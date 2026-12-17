@@ -1,0 +1,50 @@
+{
+  "version": 6,
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 27,
+    "patch": 0
+  },
+  "configurePresets": [
+    {
+      "name": "native-windows",
+      "displayName": "Polaris C++ command line",
+      "generator": "Visual Studio 18 2026",
+      "architecture": "x64",
+      "binaryDir": "${sourceDir}/../.native-build/standalone",
+      "cacheVariables": {
+        "POLARIS_BUILD_NATIVE_TOOLS": "ON"
+      }
+    },
+    {
+      "name": "desktop-windows",
+      "displayName": "Polaris C++ Qt Widgets",
+      "generator": "Visual Studio 18 2026",
+      "architecture": "x64",
+      "binaryDir": "${sourceDir}/../.native-build/desktop",
+      "cacheVariables": {
+        "CMAKE_PREFIX_PATH": "${sourceDir}/../.native-build/qt",
+        "POLARIS_BUILD_DESKTOP": "ON",
+        "POLARIS_BUILD_NATIVE_TOOLS": "ON"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "native-windows",
+      "configurePreset": "native-windows",
+      "configuration": "Release",
+      "jobs": 4
+    },
+    {
+      "name": "desktop-windows",
+      "configurePreset": "desktop-windows",
+      "configuration": "Release",
+      "jobs": 4,
+      "targets": [
+        "polaris_desktop",
+        "polaris_native"
+      ]
+    }
+  ]
+}

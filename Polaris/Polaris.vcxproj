@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" ToolsVersion="18.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>18.0</VCProjectVersion>
+    <ProjectGuid>{FD7C1E1A-0FBD-41D9-9DC7-4D590BCDD05A}</ProjectGuid>
+    <Keyword>MakeFileProj</Keyword>
+    <RootNamespace>Polaris</RootNamespace>
+    <ProjectName>Polaris</ProjectName>
+    <Platform>x64</Platform>
+    <VCProjectUpgraderObjectName>NoUpgrade</VCProjectUpgraderObjectName>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>Makefile</ConfigurationType>
+    <PlatformToolset>v145</PlatformToolset>
+    <UseDebugLibraries Condition="'$(Configuration)'=='Debug'">false</UseDebugLibraries>
+    <UseDebugLibraries Condition="'$(Configuration)'!='Debug'">false</UseDebugLibraries>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <PropertyGroup>
+    <PolarisNativeConfiguration Condition="'$(Configuration)'=='Debug'">RelWithDebInfo</PolarisNativeConfiguration>
+    <PolarisNativeConfiguration Condition="'$(Configuration)'!='Debug'">Release</PolarisNativeConfiguration>
+    <OutDir>$(ProjectDir)..\.native-build\desktop\$(PolarisNativeConfiguration)\</OutDir>
+    <IntDir>$(ProjectDir)..\.native-build\vs\$(Configuration)\</IntDir>
+    <NMakeBuildCommandLine>powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$(ProjectDir)..\build_polaris.ps1" -Configuration "$(PolarisNativeConfiguration)" -Action Build</NMakeBuildCommandLine>
+    <NMakeReBuildCommandLine>powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$(ProjectDir)..\build_polaris.ps1" -Configuration "$(PolarisNativeConfiguration)" -Action Rebuild</NMakeReBuildCommandLine>
+    <NMakeCleanCommandLine>powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$(ProjectDir)..\build_polaris.ps1" -Configuration "$(PolarisNativeConfiguration)" -Action Clean</NMakeCleanCommandLine>
+    <NMakeOutput>$(OutDir)polaris_desktop.exe</NMakeOutput>
+    <NMakeIncludeSearchPath>$(ProjectDir);$(ProjectDir)ThirdParty;$(ProjectDir)ThirdParty\assimp\include;$(ProjectDir)ThirdParty\assimp\contrib\zlib;$(ProjectDir)..\.native-build\qt\include;$(ProjectDir)..\.native-build\qt\include\QtCore;$(ProjectDir)..\.native-build\qt\include\QtGui;$(ProjectDir)..\.native-build\qt\include\QtWidgets;$(ProjectDir)..\.native-build\qt\include\QtNetwork;$(ProjectDir)..\.native-build\qt\include\QtConcurrent;$(ProjectDir)..\.native-build\qt\include\QtCore\6.8.3;$(ProjectDir)..\.native-build\qt\include\QtCore\6.8.3\QtCore;$(NMakeIncludeSearchPath)</NMakeIncludeSearchPath>
+    <PolarisResourceRoot>$([System.String]::Copy('$(ProjectDir)Native/data').Replace('\','/'))</PolarisResourceRoot>
+    <NMakePreprocessorDefinitions>NDEBUG;QT_NO_KEYWORDS;_WIN32;_WIN64;UNICODE;_UNICODE;POLARIS_RESOURCE_DIR="$(PolarisResourceRoot)";$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
+    <NMakePreprocessorDefinitions Condition="'$(Configuration)'=='Debug'">NDEBUG;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
+    <LocalDebuggerCommand>$(NMakeOutput)</LocalDebuggerCommand>
+    <LocalDebuggerWorkingDirectory>$(ProjectDir)</LocalDebuggerWorkingDirectory>
+    <LocalDebuggerEnvironment>_NO_DEBUG_HEAP=1
+PATH=$(ProjectDir)..\.native-build\qt\bin;$(PATH)
+QT_PLUGIN_PATH=$(ProjectDir)..\.native-build\qt\plugins</LocalDebuggerEnvironment>
+    <LocalDebuggerMergeEnvironment>true</LocalDebuggerMergeEnvironment>
+    <DebuggerFlavor>WindowsLocalDebugger</DebuggerFlavor>
+  </PropertyGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <LanguageStandard>stdcpp17</LanguageStandard>
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+    </ClCompile>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClCompile Include="Design\barrowman.cpp" />
+    <ClInclude Include="Design\barrowman.hpp" />
+    <ClCompile Include="Output\aggregate.cpp" />
+    <ClCompile Include="Output\animation.cpp" />
+    <ClInclude Include="Output\animation.hpp" />
+    <ClCompile Include="Design\export.cpp" />
+    <ClInclude Include="Design\export.hpp" />
+    <ClCompile Include="Simulation\environment.cpp" />
+    <ClCompile Include="GUI\GUI.cpp" />
+    <ClCompile Include="GUI\custom_output_dialog.cpp" />
+    <ClInclude Include="Simulation\environment.hpp" />
+    <ClCompile Include="Simulation\run_simulation.cpp" />
+    <ClInclude Include="Simulation\run_simulation.hpp" />
+    <ClCompile Include="GUI\main.cpp" />
+    <ClCompile Include="Output\writer.cpp" />
+    <ClInclude Include="Output\writer.hpp" />
+    <ClCompile Include="Output\plots.cpp" />
+    <ClCompile Include="Output\custom_text.cpp" />
+    <ClCompile Include="GUI\widgets.cpp" />
+    <ClInclude Include="GUI\widgets.hpp" />
+    <ClInclude Include="GUI\GUI.hpp" />
+    <ClCompile Include="Design\design.cpp" />
+    <ClInclude Include="Design\design.hpp" />
+    <ClCompile Include="Simulation\geomagnetic.cpp" />
+    <ClInclude Include="Simulation\geomagnetic.hpp" />
+    <ClCompile Include="Output\io.cpp" />
+    <ClInclude Include="Output\io.hpp" />
+    <ClCompile Include="Native\main.cpp" />
+    <ClCompile Include="Simulation\request.cpp" />
+    <ClInclude Include="Simulation\request.hpp" />
+    <ClCompile Include="Simulation\run_config.cpp" />
+    <ClCompile Include="Simulation\monte_carlo.cpp" />
+    <ClInclude Include="Simulation\monte_carlo.hpp" />
+    <ClCompile Include="GUI\state.cpp" />
+    <ClInclude Include="GUI\state.hpp" />
+    <ClCompile Include="Simulation\coordinate.cpp" />
+    <ClCompile Include="Simulation\dynamics.cpp" />
+    <ClCompile Include="Simulation\evaluation.cpp" />
+    <ClInclude Include="Simulation\evaluation.hpp" />
+    <ClCompile Include="Simulation\integration.cpp" />
+    <ClInclude Include="Simulation\integration.hpp" />
+    <ClCompile Include="Simulation\logs.cpp" />
+    <ClCompile Include="Simulation\physics.cpp" />
+    <ClInclude Include="Simulation\physics.hpp" />
+    <ClCompile Include="Simulation\solver.cpp" />
+    <ClInclude Include="Simulation\solver.hpp" />
+    <None Include="CMakeLists.txt" />
+    <None Include="CMakePresets.json" />
+    <None Include="..\Polaris_icon.ico" />
+    <None Include="Native\data\*.json" />
+    <None Include="README.md" />
+    <ClInclude Include="GUI\custom_output_dialog.hpp" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <Target Name="PackagePolaris">
+    <PropertyGroup>
+      <PolarisPackageArgument Condition="'$(PolarisPackageDirectory)'!=''">-PackageDirectory &quot;$(PolarisPackageDirectory)&quot;</PolarisPackageArgument>
+      <PolarisZipArgument Condition="'$(PolarisCreateZip)'=='true'">-CreateZip</PolarisZipArgument>
+    </PropertyGroup>
+    <Exec WorkingDirectory="$(ProjectDir).." Command="powershell.exe -NoProfile -ExecutionPolicy Bypass -File &quot;$(ProjectDir)..\build_polaris.ps1&quot; -Configuration Release -Action Build -Package $(PolarisPackageArgument) $(PolarisZipArgument)" />
+  </Target>
+</Project>

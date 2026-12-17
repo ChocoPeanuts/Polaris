@@ -1,0 +1,11 @@
+<Solution>
+  <Configurations>
+    <BuildType Name="Debug" />
+    <BuildType Name="Release" />
+    <Platform Name="x64" />
+  </Configurations>
+  <Project Path="Polaris/Polaris.vcxproj" Type="8bc9ceb8-8b4a-11d0-8d11-00a0c91bc942" Id="fd7c1e1a-0fbd-41d9-9dc7-4d590bcdd05a" DefaultStartup="true">
+    <Platform Project="x64" />
+    <Build Project="true" />
+  </Project>
+</Solution>

@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="Design" />
+    <Filter Include="Native" />
+    <Filter Include="Simulation" />
+    <Filter Include="GUI" />
+    <Filter Include="Output" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="Design\barrowman.cpp">
+      <Filter>Design</Filter>
+    </ClCompile>
+    <ClInclude Include="Design\barrowman.hpp">
+      <Filter>Design</Filter>
+    </ClInclude>
+    <ClCompile Include="Output\aggregate.cpp">
+      <Filter>Output</Filter>
+    </ClCompile>
+    <ClCompile Include="Output\animation.cpp">
+      <Filter>Output</Filter>
+    </ClCompile>
+    <ClInclude Include="Output\animation.hpp">
+      <Filter>Output</Filter>
+    </ClInclude>
+    <ClCompile Include="Design\export.cpp">
+      <Filter>Design</Filter>
+    </ClCompile>
+    <ClInclude Include="Design\export.hpp">
+      <Filter>Design</Filter>
+    </ClInclude>
+    <ClCompile Include="Simulation\environment.cpp">
+      <Filter>Simulation</Filter>
+    </ClCompile>
+    <ClInclude Include="Simulation\environment.hpp">
+      <Filter>Simulation</Filter>
+    </ClInclude>
+    <ClCompile Include="Simulation\run_simulation.cpp">
+      <Filter>Simulation</Filter>
+    </ClCompile>
+    <ClInclude Include="Simulation\run_simulation.hpp">
+      <Filter>Simulation</Filter>
+    </ClInclude>
+    <ClCompile Include="GUI\main.cpp">
+      <Filter>GUI</Filter>
+    </ClCompile>
+    <ClCompile Include="Output\writer.cpp">
+      <Filter>Output</Filter>
+    </ClCompile>
+    <ClInclude Include="Output\writer.hpp">
+      <Filter>Output</Filter>
+    </ClInclude>
+    <ClCompile Include="Output\plots.cpp">
+      <Filter>Output</Filter>
+    </ClCompile>
+    <ClCompile Include="Output\custom_text.cpp">
+      <Filter>Output</Filter>
+    </ClCompile>
+    <ClCompile Include="GUI\widgets.cpp">
+      <Filter>GUI</Filter>
+    </ClCompile>
+    <ClInclude Include="GUI\widgets.hpp">
+      <Filter>GUI</Filter>
+    </ClInclude>
+    <ClCompile Include="GUI\GUI.cpp">
+      <Filter>GUI</Filter>
+    </ClCompile>
+    <ClInclude Include="GUI\GUI.hpp">
+      <Filter>GUI</Filter>
+    </ClInclude>
+    <ClCompile Include="Design\design.cpp">
+      <Filter>Design</Filter>
+    </ClCompile>
+    <ClInclude Include="Design\design.hpp">
+      <Filter>Design</Filter>
+    </ClInclude>
+    <ClCompile Include="Simulation\geomagnetic.cpp">
+      <Filter>Simulation</Filter>
+    </ClCompile>
+    <ClInclude Include="Simulation\geomagnetic.hpp">
+      <Filter>Simulation</Filter>
+    </ClInclude>
+    <ClCompile Include="Output\io.cpp">
+      <Filter>Output</Filter>
+    </ClCompile>
+    <ClInclude Include="Output\io.hpp">
+      <Filter>Output</Filter>
+    </ClInclude>
+    <ClCompile Include="Native\main.cpp">
+      <Filter>Native</Filter>
+    </ClCompile>
+    <ClCompile Include="Simulation\request.cpp">
+      <Filter>Simulation</Filter>
+    </ClCompile>
+    <ClInclude Include="Simulation\request.hpp">
+      <Filter>Simulation</Filter>
+    </ClInclude>
+    <ClCompile Include="Simulation\run_config.cpp">
+      <Filter>Simulation</Filter>
+    </ClCompile>
+    <ClCompile Include="Simulation\monte_carlo.cpp">
+      <Filter>Simulation</Filter>
+    </ClCompile>
+    <ClInclude Include="Simulation\monte_carlo.hpp">
+      <Filter>Simulation</Filter>
+    </ClInclude>
+    <ClCompile Include="GUI\state.cpp">
+      <Filter>GUI</Filter>
+    </ClCompile>
+    <ClInclude Include="GUI\state.hpp">
+      <Filter>GUI</Filter>
+    </ClInclude>
+    <ClCompile Include="Simulation\coordinate.cpp">
+      <Filter>Simulation</Filter>
+    </ClCompile>
+    <ClCompile Include="Simulation\dynamics.cpp">
+      <Filter>Simulation</Filter>
+    </ClCompile>
+    <ClCompile Include="Simulation\evaluation.cpp">
+      <Filter>Simulation</Filter>
+    </ClCompile>
+    <ClInclude Include="Simulation\evaluation.hpp">
+      <Filter>Simulation</Filter>
+    </ClInclude>
+    <ClCompile Include="Simulation\integration.cpp">
+      <Filter>Simulation</Filter>
+    </ClCompile>
+    <ClInclude Include="Simulation\integration.hpp">
+      <Filter>Simulation</Filter>
+    </ClInclude>
+    <ClCompile Include="Simulation\logs.cpp">
+      <Filter>Simulation</Filter>
+    </ClCompile>
+    <ClCompile Include="Simulation\physics.cpp">
+      <Filter>Simulation</Filter>
+    </ClCompile>
+    <ClInclude Include="Simulation\physics.hpp">
+      <Filter>Simulation</Filter>
+    </ClInclude>
+    <ClCompile Include="Simulation\solver.cpp">
+      <Filter>Simulation</Filter>
+    </ClCompile>
+    <ClInclude Include="Simulation\solver.hpp">
+      <Filter>Simulation</Filter>
+    </ClInclude>
+    <ClCompile Include="GUI\custom_output_dialog.cpp">
+      <Filter>GUI</Filter>
+    </ClCompile>
+    <ClInclude Include="GUI\custom_output_dialog.hpp">
+      <Filter>GUI</Filter>
+    </ClInclude>
+  </ItemGroup>
+</Project>

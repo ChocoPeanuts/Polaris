@@ -1,0 +1,29 @@
+#pragma once
+#include "GUI/state.hpp"
+namespace polaris::app {
+// An input the calculation finds in error is reported as this prefix and its field keys separated by commas; the GUI names the fields.
+inline constexpr const char* input_error_prefix="#LOC_Input_Error_Fields:";
+Json parachute_deployment_modes(const Json& state);
+// A calculation-only copy. Editable/cache/export state keeps every original value.
+Json effective_simulation_state(const StateSchema&,const Json& state);
+// Environment is explicit: supplying null height_datum intentionally disables
+// datum conversion for controlled tests. No network/cache fallback is used.
+Json resolve_gui_state(const StateSchema&,const Json& state,const Json& environment,const std::filesystem::path& state_file={},const TileLoader& tiles={},const std::function<bool()>& cancel={});
+// Control surface angles (spec 1.332): the fixed input (with _min/_max/_step for Grid and an uncertainty width for Monte Carlo) and the name of its sampled value.
+struct ControlAngle{const char *key,*sample;};
+const std::vector<ControlAngle>& control_angles();
+bool payload_angle(const ControlAngle&);// A fin of the payload.
+bool control_angle_fitted(const ControlAngle&,const Json& state);// The gimbal or fin exists.
+bool control_angle_active(const ControlAngle&,const Json& state);// It exists and keeps the angle of the settings: a SIL program does not move it.
+const ControlAngle* control_angle(const std::string& key); // null for any other key
+// Sets the thrust axis, the thrust line and the fin angles of a resolved run; a sample replaces the value of the state.
+void set_control(const StateSchema&,const Json& state,const Json& samples,Json& model);
+// With a payload the vehicle inputs describe the whole vehicle (spec 1.345). Rebuilds the first stage of a resolved run from them: its
+// mass, CG and inertia in every branch, and the aerodynamics of the detached flight. Reads model.stage, flight and payload_flight; does
+// nothing without a payload.
+void derive_first_stage(Json& model);
+Json resolve_wind(const StateSchema&,const Json& state,double declination);
+Json read_gui_state(const StateSchema&,const Json& input,const std::filesystem::path& source={});
+std::string local_datetime();
+std::string default_downloads_directory();
+}
