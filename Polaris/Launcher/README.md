@@ -9,7 +9,7 @@
 - 普段のビルドの版は`CMakeLists.txt`の`project(Polaris VERSION …)`。配布物の版は`build_polaris.ps1 -Version`で指定する。
 - 版を埋め込むのは`Output/version.cpp`とWindowsのバージョン情報だけで、計算コードは版に依存しない。
 - 使用済みの番号（同名のZIPまたはGitのタグがあるもの）では配布物を作れない。
-- 画面左上の版名、`result.txt`、出力した`state.json`に版を記録する。開発者版は画面に「開発者モード」、`result.txt`に`(Developer)`が付く。
+- 画面左上の版名、`result.txt`、出力した`state.json`に版を記録する。開発者版は`result.txt`の版に`(Developer)`が付く。
 
 ## フォルダー
 
