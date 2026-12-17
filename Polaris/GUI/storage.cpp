@@ -15,7 +15,7 @@ QString input_file(){return shared_directory()+"/input.json";}
 QString settings_file(){return shared_directory()+"/settings.json";}
 QString window_file(){return mode_directory()+"/window.json";}
 QString slots_directory(){return shared_directory()+"/slots";}
-Json updated(const Json& saved,const Json& value){auto result=saved.is_object()?saved:Json::object();for(auto it=value.begin();it!=value.end();++it){auto& item=result[it.key()];if(item.is_object()&&it.value().is_object())item=updated(item,it.value());else item=it.value();}result["format"]=file_format;return result;}
+Json updated(const Json& saved,const Json& value){auto result=saved.is_object()?saved:Json::object();for(auto it=value.begin();it!=value.end();++it){auto& item=result[it.key()];if(item.is_object()&&it.value().is_object())item=updated(item,it.value());else item=it.value();}return result;}
 }
 Storage::Storage(const StateSchema& schema):schema_(schema){
     data={{"state",Json::object()},{"design_applied",Json::object()},{"settings",Json::object()},{"window",Json::object()},{"slots",Json::array()}};
@@ -27,7 +27,7 @@ Storage::Storage(const StateSchema& schema):schema_(schema){
         for(const char* key:{"sidebar_visible","quick_visible"})if(file.contains(key)&&!file.at(key).is_boolean())throw std::invalid_argument("Invalid panel visibility");if(file.contains("selected_slot")&&!file.at("selected_slot").is_string())throw std::invalid_argument("Invalid selection");data["window"]=file;});
     // The order is a list of names: a slot it does not know follows at the end.
     std::map<std::string,Json> slots;std::vector<std::string> order;
-    auto slot=[&](const std::string& id){load(slot_path(id),[&](const Json& file){(void)schema_.readable(file.at("state"),"settings");if(!file.at("name").is_string()||(file.contains("version")&&!file.at("version").is_string()))throw std::invalid_argument("Invalid slot");auto value=file;value["id"]=id;slots.emplace(id,std::move(value));slot_files_.insert(id);});};
+    auto slot=[&](const std::string& id){load(slot_path(id),[&](const Json& file){(void)schema_.readable(file.at("state"),"settings");if(!file.at("name").is_string()||(file.contains("version")&&!file.at("version").is_string()))throw std::invalid_argument("Invalid slot");Json value={{"id",id},{"name",file.at("name")},{"version",file.value("version",std::string{})},{"state",file.at("state")}};written_[slot_path(id)]=value.dump();slots.emplace(id,std::move(value));slot_files_.insert(id);});};
     for(const auto& file:QDir(slots_directory()).entryInfoList({"*.json"},QDir::Files,QDir::Time|QDir::Reversed)){auto id=file.completeBaseName().toStdString();if(!valid_slot_id(id)||id==StateStore::debug_id)continue;slot(id);order.push_back(id);}
     if(developer_version())slot(StateStore::debug_id);
     auto add=[&](const std::string& id){if(auto found=slots.find(id);found!=slots.end()){data["slots"].push_back(std::move(found->second));slots.erase(found);}};
@@ -57,8 +57,8 @@ void Storage::save(const Json& state,const Json& design_applied,const Json& sett
         write(slot_path(id),slot,[&](const Json&){Json file={{"format",file_format}};for(const char* key:{"name","version","state"})file[key]=slot.at(key);return file;});slot_files_.insert(id);}
     // Only a slot this window had is removed; one another window added stays.
     for(auto it=slot_files_.begin();it!=slot_files_.end();){if(present.count(*it)){++it;continue;}auto path=slot_path(*it);if(QFile::exists(path)&&!QFile::remove(path))throw std::runtime_error("Cannot remove the saved slot: "+path.toStdString());written_.erase(path);it=slot_files_.erase(it);}
-    auto shared=settings;shared["slot_order"]=std::move(order);write(settings_file(),shared,[&](const Json& saved){return updated(saved,shared);});
-    write(window_file(),window,[&](const Json& saved){return updated(saved,window);});
+    auto shared=settings;shared["slot_order"]=std::move(order);write(settings_file(),shared,[&](const Json& saved){auto file=updated(saved,shared);file["format"]=file_format;return file;});
+    write(window_file(),window,[&](const Json& saved){auto file=updated(saved,window);file["format"]=file_format;return file;});
 }
 void Storage::remove_inputs(){if(!locked_.count(input_file()))QFile::remove(input_file());}
 void Storage::remove_settings(){if(!locked_.count(settings_file()))QFile::remove(settings_file());}

@@ -43,7 +43,7 @@ int WINAPI wWinMain(HINSTANCE,HINSTANCE,PWSTR,int show){
         {Lock lock(home);auto launch=read_launch(home);if(!is_file(own)&&(launch.installed("release")||launch.installed("dev"))&&CopyFileW(self.c_str(),own.c_str(),TRUE)){launch.data["launcher"]=launcher_revision;launch.save();}}
         for(;;){
             std::string mode;std::optional<Version> version;bool pending=false;
-            {Lock lock(home);auto launch=read_launch(home);mode=launch.mode();if(!launch.next(mode)){mode=mode=="dev"?"release":"dev";if(!launch.next(mode))throw std::runtime_error("Polarisが配置されていません。ZIPを展開し、中のPolaris.exeを開いてください。");launch.data["mode"]=mode;launch.save();}version=launch.next(mode);pending=launch.pending(mode).has_value();}
+            {Lock lock(home);auto launch=read_launch(home);mode=launch.mode();if(!launch.next(mode)){mode=mode=="dev"?"release":"dev";if(!launch.next(mode))throw std::runtime_error("Polarisが配置されていません。ZIPを展開し、中のPolaris.exeを開いてください。");launch.data["mode"]=mode;launch.save();}else if(launch.rebuilt)launch.save();version=launch.next(mode);pending=launch.pending(mode).has_value();}
             const bool started=run(application(home,*version),arguments,show);const std::string other=mode=="dev"?"release":"dev";std::optional<Version> previous_version;bool alternative=false;
             {Lock lock(home);auto launch=read_launch(home);
                 // The window may have been told to install something else meanwhile: only this version is settled here.

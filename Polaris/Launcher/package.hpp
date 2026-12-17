@@ -93,7 +93,7 @@ inline std::string sha256(const void* data,size_t size){
 // {"format":1,"mode":"release","launcher":1,"versions":{"release":"v1.0.0"},"pending":{"dev":"v1.1.0"}}
 // A pending version has been unpacked but not started yet; the previous one stays until it has.
 struct Launch{
-    fs::path home;Json data=Json::object();
+    fs::path home;Json data=Json::object();bool rebuilt=false;// Not read from launch.json: saved by the launcher.
     std::optional<Version> read(const char* group,const std::string& channel)const{
         auto found=data.find(group);if(found==data.end()||!found->is_object())return {};auto value=found->find(channel);if(value==found->end()||!value->is_string())return {};
         auto version=parse_version(value->get<std::string>());if(!version||version->channel()!=channel||!is_file(application(home,*version)))return {};return version;
@@ -111,7 +111,7 @@ inline Launch read_launch(const fs::path& home){
     if(is_file(home/L"launch.json"))try{launch.data=Json::parse(read_file(home/L"launch.json",1024*1024));readable=launch.data.is_object()&&(!launch.data.contains("mode")||launch.data.at("mode").is_string());}catch(const std::exception&){}
     if(readable)return launch;
     // Missing or damaged settings: the newest version found of each kind.
-    launch.data={{"format",1},{"mode","release"},{"versions",Json::object()}};std::error_code error;
+    launch.rebuilt=true;launch.data={{"format",1},{"mode","release"},{"versions",Json::object()}};std::error_code error;
     for(const auto& entry:fs::directory_iterator(versions_directory(home),error)){auto version=parse_version(entry.path().filename().u8string());if(!version||!is_file(application(home,*version)))continue;auto known=launch.installed(version->channel());if(!known||*known<*version)launch.data["versions"][version->channel()]=version->text();}
     if(!launch.installed("release")&&launch.installed("dev"))launch.data["mode"]="dev";return launch;
 }
@@ -145,7 +145,9 @@ inline void remove_unused(const Launch& launch){
     std::error_code error;std::vector<fs::path> folders;for(const auto& entry:fs::directory_iterator(versions_directory(launch.home),error))folders.push_back(entry.path());
     for(const auto& path:folders){auto attributes=GetFileAttributesW(path.c_str());if(attributes==INVALID_FILE_ATTRIBUTES||!(attributes&FILE_ATTRIBUTE_DIRECTORY)||(attributes&FILE_ATTRIBUTE_REPARSE_POINT))continue;
         auto name=path.filename().u8string();if(name.rfind(".delete-",0)==0||name.rfind(".incoming-",0)==0){remove_tree(path);continue;}
-        if(!parse_version(name)||kept.count(name)||in_use(path))continue;auto aside=path.parent_path()/fs::u8path(".delete-"+name);remove_tree(aside);if(MoveFileExW(path.c_str(),aside.c_str(),0))remove_tree(aside);}
+        if(!parse_version(name)||kept.count(name)||in_use(path))continue;auto aside=path.parent_path()/fs::u8path(".delete-"+name);remove_tree(aside);
+        // A version just closed may still be read by a virus scanner.
+        for(int attempt=0;attempt<30;++attempt){if(MoveFileExW(path.c_str(),aside.c_str(),0)){remove_tree(aside);break;}Sleep(100);}}
     DeleteFileW((launch.home/L"Polaris.exe.old").c_str());
 }
 
