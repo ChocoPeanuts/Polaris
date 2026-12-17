@@ -8,9 +8,9 @@ constexpr uint32_t archive_magic=0x53444131;
 #pragma pack(push,1)
 // The program starts with the name of a shared memory and reads the wiring from its input. Every later request and response is
 // in the link at the start of that memory; texts longer than the link holds and the files go through its output.
-// operation: 0=run `count` ticks, 1=files, 2=wiring text of `size` bytes, 3=connections the program used, 4=end.
+// operation: 0=run `count` ticks from the tick `first` of the shared memory, 1=files, 2=wiring text of `size` bytes, 3=connections the program used, 4=end.
 // A run stops after the tick that changes an output, so the caller never sends the program past its own command.
-struct BoardInput {uint32_t marker=board_magic;uint8_t operation=0;uint16_t groups=0;uint32_t count=0,size=0;};
+struct BoardInput {uint32_t marker=board_magic;uint8_t operation=0;uint16_t groups=0;uint32_t count=0,first=0,size=0;};
 struct BoardFrame {uint64_t time_us=0;uint8_t lifted=0,separated=0;};
 // After the link, per tick: one BoardFrame, then one Motion per sensor delay: motion at (tick - delay). SI units; angular velocity [rad/s], temperature [deg C], velocity NED.
 struct Motion {double acceleration[3]={},angular_velocity[3]={},pressure_pa=0,temperature_c=0,llh[3]={},velocity_ned[3]={};};

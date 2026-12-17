@@ -255,11 +255,12 @@ class Device {
     template<class T>T read_packet(bool finishing=false){T value;auto bytes=read(sizeof(T),finishing);std::memcpy(&value,bytes.constData(),sizeof(T));return value;}
     void send(const QByteArray& bytes){if(process_.write(bytes)!=bytes.size())fail(program_->code,"#LOC_SIL_Error_Stopped","program input is closed");}
     polaris_sil::Link& link(){return *static_cast<polaris_sil::Link*>(motion_.data());}
-    char* frames(){return static_cast<char*>(motion_.data())+polaris_sil::frames_offset;}
+    size_t stride()const{return sizeof(polaris_sil::BoardFrame)+program_->wiring.delays.size()*sizeof(polaris_sil::Motion);}
+    char* frames(uint32_t first=0){return static_cast<char*>(motion_.data())+polaris_sil::frames_offset+first*stride();}
     void launch(){
         process_.setProcessChannelMode(QProcess::SeparateChannels);motion_.setNativeKey(QSharedMemory::platformSafeKey("polaris-sil-"+QUuid::createUuid().toString(QUuid::Id128)));const auto name=motion_.nativeKey();
         auto event=[&](const char* end){return CreateEventW(nullptr,FALSE,FALSE,reinterpret_cast<const wchar_t*>((name+end).utf16()));};asked_.value=event("-request");answered_.value=event("-response");
-        if(!asked_.value||!answered_.value||!motion_.create(qsizetype(polaris_sil::frames_offset+batch_*(sizeof(polaris_sil::BoardFrame)+program_->wiring.delays.size()*sizeof(polaris_sil::Motion)))))throw std::runtime_error("Cannot start the SIL flight program");
+        if(!asked_.value||!answered_.value||!motion_.create(qsizetype(polaris_sil::frames_offset+2*batch_*stride())))throw std::runtime_error("Cannot start the SIL flight program");
         new(&link()) polaris_sil::Link;process_.start(program_->executable,{name,QString::number(GetCurrentProcessId())});if(!process_.waitForStarted(5000))throw std::runtime_error("Cannot start the SIL flight program");
         running_.value=OpenProcess(SYNCHRONIZE,FALSE,DWORD(process_.processId()));if(!running_.value)throw std::runtime_error("Cannot start the SIL flight program");started_=true;}
     void request(const polaris_sil::BoardInput& input){link().input=input;polaris_sil::publish(link().request,[&]{SetEvent(asked_.value);});}
@@ -275,8 +276,15 @@ class Device {
         const auto& output=outputs_[row];const bool own=payload_==(output.target==SilIgnition||output.target==SilPayloadParachute);if(std::isfinite(commands[output.target])||(!own&&time>flight_->separation+same_time))return;
         double command=time+output.delay;if(output.target==SilIgnition&&payload_&&std::isfinite(flight_->separation)&&command<flight_->separation-same_time){++rejected_;return;}commands[output.target]=command;
     }
-    // Runs the ticks stored in the frames. Returns how many the program took.
-    uint32_t exchange(uint32_t count,double start){polaris_sil::BoardInput input;input.count=count;input.groups=uint16_t(program_->wiring.delays.size());request(input);return accept(start);}
+    // Runs `count` ticks of the frames. Returns how many the program took.
+    void give(uint32_t count,uint32_t first=0){polaris_sil::BoardInput input;input.count=count;input.first=first;input.groups=uint16_t(program_->wiring.delays.size());request(input);}
+    uint32_t exchange(uint32_t count,double start){give(count);return accept(start);}
+    // Stores the motion of the ticks from `tick` up to `until`, one batch at most, and returns their number.
+    uint32_t prepare(const RunConfig::SensorQuery& query,uint64_t tick,double until,uint32_t first){
+        const double start=power_on_+double(tick)*step_;uint32_t count=0;auto* at=frames(first);
+        for(double time=start;count<batch_&&time<=until+same_time;time=start+double(++count)*step_){polaris_sil::BoardFrame frame;frame.time_us=(tick+count)*1000;frame.lifted=time>=flight_->liftoff;frame.separated=time>=flight_->separation;at=store(at,frame);for(double delay:program_->wiring.delays)at=store(at,reading(query,time-delay));}
+        return count;
+    }
     uint32_t accept(double start){
         auto output=response();auto log=text(output);for(qsizetype at=0;at+qsizetype(sizeof(polaris_sil::LogEntry))<=log.size();){polaris_sil::LogEntry entry;std::memcpy(&entry,log.constData()+at,sizeof(entry));at+=sizeof(entry);if(at+qsizetype(entry.size)>log.size())throw NumericalError("Invalid SIL program response");auto decoder=decoders_.try_emplace(entry.port,QStringDecoder::Utf8).first;QString decoded=decoder->second(QByteArrayView(log.constData()+at,entry.size));at+=entry.size;retain(entry.port,decoded.toStdString());}
         tick_+=output.consumed;uint32_t raised=output.channels&~channels_;channels_=output.channels;double time=start+double(output.consumed?output.consumed-1:0)*step_;for(size_t row=0;row<outputs_.size();++row)if(raised>>row&1)signal(row,time);
@@ -318,11 +326,13 @@ public:
     // integration (`move`) it also stops after a tick that moves a surface. Returns whether it stopped.
     bool run(const RunConfig::SensorQuery& query,double until){
         moved=false;auto before=std::count_if(std::begin(commands),std::end(commands),[](double t){return std::isfinite(t);});
+        uint32_t ahead=0,first=0;// Ticks prepared while the program ran the ones before them; unused once it gives a command.
         while(next()<=until+same_time){
-            cancelled(stop_);if(tick_>=20000000)throw NumericalError("SIL control tick budget exceeded");double start=next();uint32_t count=0;auto* at=frames();
-            for(double time=start;count<batch_&&time<=until+same_time;time=start+double(++count)*step_){polaris_sil::BoardFrame frame;frame.time_us=(tick_+count)*1000;frame.lifted=time>=flight_->liftoff;frame.separated=time>=flight_->separation;at=store(at,frame);for(double delay:program_->wiring.delays)at=store(at,reading(query,time-delay));}
-            last_tick=start+double(exchange(count,start)-1)*step_;
-            if((moved&&move)||std::count_if(std::begin(commands),std::end(commands),[](double t){return std::isfinite(t);})!=before)return true;
+            cancelled(stop_);if(tick_>=20000000)throw NumericalError("SIL control tick budget exceeded");double start=next();const uint32_t count=ahead?ahead:prepare(query,tick_,until,first);
+            give(count,first);const auto last=last_;ahead=0;first=batch_-first;
+            if(count==batch_&&!move)try{ahead=prepare(query,tick_+count,until,first);}catch(const std::exception&){ahead=0;}
+            const uint32_t taken=accept(start);if(taken<count||!ahead){last_=last;ahead=0;}last_tick=start+double(taken-1)*step_;
+            if((moved&&move)||std::count_if(std::begin(commands),std::end(commands),[](double t){return std::isfinite(t);})!=before){last_=last;return true;}
         }
         return false;
     }

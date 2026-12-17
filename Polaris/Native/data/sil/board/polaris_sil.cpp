@@ -311,7 +311,7 @@ int main(int count,char** arguments){
             else if(input.operation==3)log_bytes=connections();
             else{
                 const size_t stride=sizeof(polaris_sil::BoardFrame)+input.groups*sizeof(polaris_sil::Motion);motions.resize(input.groups);
-                for(uint32_t i=0;i<input.count;++i){polaris_sil::BoardFrame frame;const char* at=packet+i*stride;std::memcpy(&frame,at,sizeof(frame));if(input.groups)std::memcpy(motions.data(),at+sizeof(frame),input.groups*sizeof(polaris_sil::Motion));
+                for(uint32_t i=0;i<input.count;++i){polaris_sil::BoardFrame frame;const char* at=packet+(input.first+i)*stride;std::memcpy(&frame,at,sizeof(frame));if(input.groups)std::memcpy(motions.data(),at+sizeof(frame),input.groups*sizeof(polaris_sil::Motion));
                     tick(frame);++output.consumed;auto next=output_levels();bool raised=(next&~levels)!=0;levels=next;if(surface_angles(servo)||raised)break;}
             }
             output.channels=levels;std::copy_n(servo,polaris_sil::surface_count,output.servo);output.log_size=uint32_t(log_bytes.size());link->output=output;const bool fits=log_bytes.size()<=sizeof(link->log);if(fits)std::memcpy(link->log,log_bytes.data(),log_bytes.size());
