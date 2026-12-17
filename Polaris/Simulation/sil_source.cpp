@@ -31,13 +31,20 @@ size_t scope_begin(const std::string& code,size_t start,size_t head,std::string*
         const size_t last=i;if(i>head&&code[i-1]=='>'){int depth=0;while(i>head){--i;if(code[i]=='>')++depth;else if(code[i]=='<'&&!--depth)break;}}while(i>head&&word(code[i-1]))--i;
         if(i==last)return start;if(scope)*scope=collapsed(code.substr(i,last-i))+(scope->empty()?"":"::")+*scope;start=i;}
 }
+// The "(" of the parameters after the word "operator": "()", a symbol or a type stands in between.
+size_t operator_parameters(const std::string& code,size_t start,size_t end){
+    auto opens=[&](size_t at){at=skip_space(code,at,end);return at<end&&code[at]=='('?at:std::string::npos;};size_t at=skip_space(code,start,end);
+    if(at<end&&code[at]=='(')if(auto close=skip_space(code,at+1,end);close<end&&code[close]==')')if(auto open=opens(close+1);open!=std::string::npos)return open;
+    size_t last=at;while(last<end&&!space(code[last])&&!word(code[last])&&code[last]!='(')++last;if(last>at)if(auto open=opens(last);open!=std::string::npos)return open;
+    last=start;while(last<end&&(word(code[last])||space(code[last])||code[last]==':'||code[last]=='&'||code[last]=='*'))++last;return last>start&&last<end&&code[last]=='('?last:std::string::npos;
+}
 // Reads "... scope::name(parameters) ..." between begin and end; body is the position of "{" or ";".
 bool read_function(const std::string& code,size_t begin,size_t end,bool declaration,const std::string& classes,SilFunction& out){
     size_t head=skip_space(code,begin,end),open=std::string::npos;if(head>=end)return false;int angle=0;
     static const std::regex access(R"(^(?:public|private|protected)\s*:(?!:))");std::smatch label;for(std::string rest=code.substr(head,end-head);std::regex_search(rest,label,access);rest=code.substr(head,end-head)){head=skip_space(code,head+size_t(label.length()),end);if(head>=end)return false;}
-    static const std::regex operators(R"(\boperator\s*(?:\(\s*\)|[^\s\w(]+|[\w:&*\s]+)\s*(?=\())");std::smatch match;auto text=code.substr(head,end-head);size_t from=std::string::npos;
-    if(text.find("operator")!=std::string::npos&&std::regex_search(text,match,operators)){from=head+size_t(match.position());open=head+size_t(match.position()+match.length());}
-    else{for(size_t i=head;i<end;++i){char c=code[i];if(c=='=')return false;if(c=='<')++angle;else if(c=='>'&&angle)--angle;else if(c=='('&&!angle){open=i;break;}}if(open==std::string::npos)return false;from=open;while(from>head&&space(code[from-1]))--from;while(from>head&&word(code[from-1]))--from;if(from>head&&code[from-1]=='~')--from;}
+    size_t from=std::string::npos;
+    for(size_t at=code.find("operator",head);at<end;at=code.find("operator",at+8))if(at==head||!word(code[at-1]))if(open=operator_parameters(code,at+8,end);open!=std::string::npos){from=at;break;}
+    if(from==std::string::npos){for(size_t i=head;i<end;++i){char c=code[i];if(c=='=')return false;if(c=='<')++angle;else if(c=='>'&&angle)--angle;else if(c=='('&&!angle){open=i;break;}}if(open==std::string::npos)return false;from=open;while(from>head&&space(code[from-1]))--from;while(from>head&&word(code[from-1]))--from;if(from>head&&code[from-1]=='~')--from;}
     size_t close=matching(code,open,end);if(close==std::string::npos)return false;auto name=collapsed(code.substr(from,open-from));
     static const std::set<std::string> other={"if","for","while","switch","catch","return","sizeof","defined","do","else","alignas","decltype","static_assert","new","delete","__attribute__","__declspec"};if(name.empty()||other.count(name)||std::isdigit(static_cast<unsigned char>(name[0])))return false;
     std::string scope;const size_t start=scope_begin(code,from,head,&scope);
