@@ -310,7 +310,7 @@ std::shared_ptr<Core> run_flight_once(const RunConfig& c,PhaseMemo* memo=nullptr
     const bool motion=c.controller&&c.controller->moves_surfaces()&&!along.motions.empty(),payload_motion=c.payload_controller&&c.payload_controller->moves_surfaces()&&!payload_along.motions.empty();
     if(motion)along.program=c.controller.get();if(payload_motion)payload_along.program=c.payload_controller.get();
     if(!along.motions.empty())memo=nullptr;
-    constexpr unsigned sensor_mask=Coordinates|Orientation|Forces|Atmospheric|(1u<<StaticPressure);
+    constexpr unsigned sensor_mask=SensorMotion|Forces;
     auto hard_query=[&](double t){return r.evaluation->evaluate("hard",t,0,sensor_mask);};
     if(motion)along.until=infinity;along.before=hard_query;
     // The motion at the CG of the attached payload, from the motion of the vehicle that carries it.
@@ -326,7 +326,7 @@ std::shared_ptr<Core> run_flight_once(const RunConfig& c,PhaseMemo* memo=nullptr
         auto acceleration=add(sample_vector(row.sample,"acceleration_eci"),mul(to_eci,correction));
         State point_state(13);for(size_t i=0;i<3;++i){point_state[i]=point[i];point_state[i+3]=point_velocity[i];}auto point_kin=kin(point_state,t);
         auto local=body_to_quaternion(mul(mul(transpose(to_eci),transpose(point_kin.c_ie)),transpose(point_kin.c_en)));
-        row.sample.put(POLARIS_QUANTITY("position_llh"),point_kin.llh);row.sample.put(POLARIS_QUANTITY("position_eci"),point);row.sample.put(POLARIS_QUANTITY("velocity_eci"),point_velocity);row.sample.put(POLARIS_QUANTITY("quaternion"),local);row.sample.put(POLARIS_QUANTITY("specific_acceleration_eci"),sub(acceleration,gravity(point)));row.sample.value[StaticPressure]=atmosphere(atmosphere_height(point_kin.llh,c.flight->height_datum))[1];return row;
+        row.sample.put_components(POLARIS_QUANTITY("position_llh"),point_kin.llh);row.sample.put_components(POLARIS_QUANTITY("position_eci"),point);row.sample.put_components(POLARIS_QUANTITY("velocity_eci"),point_velocity);row.sample.put_components(POLARIS_QUANTITY("quaternion"),local);row.sample.put_components(POLARIS_QUANTITY("specific_acceleration_eci"),sub(acceleration,gravity(point)));row.sample.value[StaticPressure]=atmosphere(atmosphere_height(point_kin.llh,c.flight->height_datum))[1];return row;
     };
     if(c.controller&&c.payload_flight){auto watch=std::dynamic_pointer_cast<SeparationWatch>(c.controller);(watch?watch->program():*c.controller).payload_view=payload_view;}
     auto& follow_until=along.until;auto& follow_mask=along.mask;auto& follow_command=along.command;double lift_time=0;
@@ -829,7 +829,7 @@ std::shared_ptr<Core> run_flight_once(const RunConfig& c,PhaseMemo* memo=nullptr
         // Finish the vehicle program on its own trajectory first. A separation command found only here restarts
         // the flight, and the payload program must not have run past that separation on the discarded branch.
         if(c.controller){r.evaluation->deployment=r.deployment;auto query=[&](double t){return r.evaluation->evaluate(std::isfinite(r.deployment)?"soft":"hard",t,0,sensor_mask);};c.controller->advance(query,body_end,0);}
-        auto parent_query=[&](double t){return r.evaluation->evaluate(std::isfinite(r.deployment)?"soft":"hard",t,0,sensor_mask|MassEngine);};
+        auto parent_query=[&](double t){return r.evaluation->evaluate(std::isfinite(r.deployment)?"soft":"hard",t,0,sensor_mask);};
         auto attached_payload_query=[&](double t){auto row=parent_query(t);return row.status==Valid?payload_view(std::move(row),t):row;};
         auto build_payload=[&](Core& dst,double ignition,bool probing,double forced_deploy=infinity){
             double payload_end=0;
@@ -950,7 +950,7 @@ std::shared_ptr<Core> run_flight_once(const RunConfig& c,PhaseMemo* memo=nullptr
                     Core probe;probe.separation=r.separation;probe.evaluation->origin=r.evaluation->origin;probe.evaluation->height_datum=r.evaluation->height_datum;probe.evaluation->ground_height=r.evaluation->ground_height;probe.evaluation->cancel=c.cancel;
                     build_payload(probe,ignition,true,chute);if(pass==0)uncommanded_deploy=probe.evaluation->payload_deployment;
                     double until=probe.payload_soft.empty()?probe.payload_hard.back()->end_time:probe.payload_soft.back()->end_time;
-                    auto query=[&](double t){return t<r.separation?attached_payload_query(t):probe.evaluation->evaluate(std::isfinite(probe.evaluation->payload_deployment)?"payload_soft":"payload_hard",t,0,sensor_mask|MassEngine);};
+                    auto query=[&](double t){return t<r.separation?attached_payload_query(t):probe.evaluation->evaluate(std::isfinite(probe.evaluation->payload_deployment)?"payload_soft":"payload_hard",t,0,sensor_mask);};
                     double command=c.payload_controller->advance(query,until,-int(mask));
                     bool ground=probe.payload_soft.empty()?has(*probe.payload_hard.back(),"PAYLOAD_HARD_GROUND_INTERNAL"):has(*probe.payload_soft.back(),"PAYLOAD_SOFT_GROUND_INTERNAL");
                     if(!std::isfinite(command)||(ground&&command>=until-simultaneous_time_s)||command>=c.end_time_s-simultaneous_time_s)break;
@@ -965,7 +965,7 @@ std::shared_ptr<Core> run_flight_once(const RunConfig& c,PhaseMemo* memo=nullptr
         if(c.payload_controller){
             for(const auto& e:r.events){if(e.code=="PAYLOAD_IGNITION")c.payload_controller->applied(4,e.time);if(e.code=="PAYLOAD_PARACHUTE_DEPLOY")c.payload_controller->applied(1,e.time);}
             bool separated=!r.payload_hard.empty();double until=separated?(r.payload_soft.empty()?r.payload_hard.back()->end_time:r.payload_soft.back()->end_time):body_end;
-            auto query=[&](double t){return !separated||t<r.separation?attached_payload_query(t):r.evaluation->evaluate(std::isfinite(r.evaluation->payload_deployment)?"payload_soft":"payload_hard",t,0,sensor_mask|MassEngine);};
+            auto query=[&](double t){return !separated||t<r.separation?attached_payload_query(t):r.evaluation->evaluate(std::isfinite(r.evaluation->payload_deployment)?"payload_soft":"payload_hard",t,0,sensor_mask);};
             c.payload_controller->advance(query,until,0);
         }
         append(r,"SIMULATION_END",std::max({body_end,hard_end,payload_end}));r.status="SUCCESS";if(c.progress)c.progress(1.);return finish();

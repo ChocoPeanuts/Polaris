@@ -271,14 +271,14 @@ std::shared_ptr<Flight> RigidCanopy::body_model(double t,int side) const {
     return (t>canopy->separation||(t==canopy->separation&&side>=0))?detached:attached;
 }
 FlightDiagnostics RigidCanopy::diagnostics(const State13& y,double t,int side) const {return diagnostics(y,t,side,true);}
-FlightDiagnostics RigidCanopy::diagnostics(const State13& y,double t,int side,bool angles) const {
-    auto model=body_model(t,side);auto d=model->diagnostics(y,t,side,angles);Vec3 drag_eci;
+FlightDiagnostics RigidCanopy::diagnostics(const State13& y,double t,int side,bool angles,CanopyLoad* load) const {
+    auto model=body_model(t,side);auto d=model->diagnostics(y,t,side,angles);CanopyLoad canopy_load;
     // The canopy shares the body's position, velocity, wind and height datum, so the body's kinematics and
     // air data equal what Parachute::diagnostics would recompute; reuse them (bitwise-identical drag).
     if(canopy->wind==model->wind&&canopy->height_datum==model->height_datum&&canopy->reference_altitude==model->reference_altitude)
-        drag_eci=ned_to_eci(drag(d.air.density,canopy->coefficients(t,side)[1],d.air.velocity_ned),d.kin);
-    else{State6 translation;std::copy_n(y.begin(),6,translation.begin());drag_eci=canopy->diagnostics(translation,t,side).drag_eci;}
-    d.acceleration=add(d.acceleration,scale(drag_eci,1/d.mass.mass));return d;
+        {auto values=canopy->coefficients(t,side);canopy_load={values[0],values[1],d.air.velocity_ned,drag(d.air.density,values[1],d.air.velocity_ned),{}};canopy_load.drag_eci=ned_to_eci(canopy_load.drag_ned,d.kin);}
+    else{State6 translation;std::copy_n(y.begin(),6,translation.begin());auto p=canopy->diagnostics(translation,t,side);canopy_load={p.factor,p.cds,p.air,p.drag_ned,p.drag_eci};}
+    d.acceleration=add(d.acceleration,scale(canopy_load.drag_eci,1/d.mass.mass));if(load)*load=canopy_load;return d;
 }
 State13 RigidCanopy::derivative(double t,const State13& y,int side) const {auto d=diagnostics(y,t,side,false);return rigid_derivative(y,d.attitude,d.acceleration,d.angular_acceleration,d.omega_ned);}
 Tipoff::Tipoff(std::shared_ptr<Flight> f,Vec3 o,Vec3 a,double rail_value,double lower,double freq,double damping_value)

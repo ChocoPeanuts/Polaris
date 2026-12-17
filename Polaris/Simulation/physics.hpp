@@ -288,12 +288,13 @@ struct Parachute {
     TranslationDiagnostics diagnostics(const State6&,double,int side=0) const;
     std::array<double,2> coefficients(double,int side=0) const;
 };
+struct CanopyLoad {double factor=0,cds=0;Vec3 air{},drag_ned{},drag_eci{};}; // air: velocity relative to the air, NED
 struct RigidCanopy {
     std::shared_ptr<Flight> attached,detached;
     std::shared_ptr<Parachute> canopy;
     std::shared_ptr<Flight> body_model(double t,int side=0) const;
     FlightDiagnostics diagnostics(const State13&,double,int side=0) const;
-    FlightDiagnostics diagnostics(const State13&,double,int side,bool angles) const;
+    FlightDiagnostics diagnostics(const State13&,double,int side,bool angles,CanopyLoad* load=nullptr) const;
     State13 derivative(double,const State13&,int side=0) const;
 };
 struct RecoverySettings {

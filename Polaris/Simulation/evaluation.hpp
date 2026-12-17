@@ -20,9 +20,12 @@ struct EvaluationSample {
     // Stores by registry entry; call sites resolve a literal name once with POLARIS_QUANTITY.
     void put(const struct QuantityDefinition&,double);
     template<class T> void put(const struct QuantityDefinition& d,const T& values){put_values(d,values.data(),values.size());}
-    void put_values(const struct QuantityDefinition&,const double*,size_t);
+    void put_values(const struct QuantityDefinition&,const double*,size_t,bool magnitude=true);
+    // Without the magnitude, for samples whose reader takes the components only.
+    template<class T> void put_components(const struct QuantityDefinition& d,const T& values){put_values(d,values.data(),values.size(),false);}
 };
-enum EvaluationGroup : unsigned {Coordinates=1u<<10,Atmospheric=1u<<11,Orientation=1u<<12,MassEngine=1u<<13,Forces=1u<<14,Constraint=1u<<15,HeightReferences=1u<<16,TerrainClearance=1u<<17};
+enum EvaluationGroup : unsigned {Coordinates=1u<<10,Atmospheric=1u<<11,Orientation=1u<<12,MassEngine=1u<<13,Forces=1u<<14,Constraint=1u<<15,HeightReferences=1u<<16,TerrainClearance=1u<<17,
+    SensorMotion=1u<<18}; // only the quantities a sensor of a flight program reads (sensor_fields), in place of the other groups
 struct QuantityDefinition {
     std::string id,name,unit,frame,kind,requires,phases,undefined;
     size_t offset,width;unsigned mask;

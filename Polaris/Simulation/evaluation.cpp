@@ -112,11 +112,11 @@ void EvaluationSample::put(const QuantityDefinition& d,double v){
     size_t index=d.offset;if(index<=QuantityCount){value[index]=v;return;}
     size_t n=index-QuantityCount;if(registered.empty())registered.reserve(256);if(registered.size()<=n)registered.resize(n+1,std::numeric_limits<double>::quiet_NaN());registered[n]=v;
 }
-void EvaluationSample::put_values(const QuantityDefinition& d,const double* values,size_t count){
+void EvaluationSample::put_values(const QuantityDefinition& d,const double* values,size_t count,bool with_magnitude){
     if(count>d.width)throw std::invalid_argument("quantity component");
     if(!count)return;
     const size_t end=d.offset+count;
-    const bool magnitude=d.has_norm&&count==3;
+    const bool magnitude=with_magnitude&&d.has_norm&&count==3;
     const size_t required=end+(magnitude?1:0);
     if(required>QuantityCount+1){if(registered.empty())registered.reserve(256);if(registered.size()<required-QuantityCount)registered.resize(required-QuantityCount,std::numeric_limits<double>::quiet_NaN());}
     for(size_t i=0;i<count;++i){size_t index=d.offset+i;if(index<=QuantityCount)value[index]=values[i];else registered[index-QuantityCount]=values[i];}
@@ -148,6 +148,12 @@ void mass_fields(EvaluationSample& s,const MassProperties& m,const EngineSample&
 }
 void force_fields(EvaluationSample& s,const Kinematics& k,const Vec3& acceleration,const Vec3& gravity){auto ned=[&](const Vec3& v){return mul(k.c_en,mul(k.c_ie,v));};
     s.put(POLARIS_QUANTITY("acceleration_eci"),acceleration);s.put(POLARIS_QUANTITY("acceleration_ned"),ned(acceleration));s.put(POLARIS_QUANTITY("specific_acceleration_eci"),sub(acceleration,gravity));s.put(POLARIS_QUANTITY("gravity_ned"),ned(gravity));}
+EvaluationSample sensor_fields(const State13& y,const Kinematics& k,const AirData& air,const Vec3& acceleration,const Vec3& gravity,const Vec3& angular_acceleration){
+    EvaluationSample s;s.value[StaticPressure]=air.pressure;s.put(POLARIS_QUANTITY("temperature"),air.temperature);
+    s.put_components(POLARIS_QUANTITY("position_eci"),k.position_eci);s.put_components(POLARIS_QUANTITY("velocity_eci"),k.velocity_eci);s.put_components(POLARIS_QUANTITY("position_llh"),k.llh);
+    s.put_components(POLARIS_QUANTITY("quaternion"),Quat{y[9],y[10],y[11],y[12]});s.put_components(POLARIS_QUANTITY("angular_velocity_body"),Vec3{y[6],y[7],y[8]});s.put_components(POLARIS_QUANTITY("angular_acceleration_body"),angular_acceleration);
+    s.put_components(POLARIS_QUANTITY("acceleration_eci"),acceleration);s.put_components(POLARIS_QUANTITY("specific_acceleration_eci"),sub(acceleration,gravity));return s;
+}
 EvaluationSample flight_fields(const Flight& model,const State13& y,double t,int side,unsigned mask,const FlightDiagnostics* provided=nullptr){
     if(!provided&&!(mask&((1u<<Acceleration)|Coordinates|Atmospheric|Orientation|MassEngine|Forces|Constraint))){
         // Keep the summary hot path small; no mass/moment diagnostic or registry
@@ -155,6 +161,7 @@ EvaluationSample flight_fields(const Flight& model,const State13& y,double t,int
         State6 a;std::copy_n(y.begin(),6,a.begin());auto k=kinematics(a,t);
         return air_sample(k,air_data(k,ned_to_body({y[9],y[10],y[11],y[12]}),model.wind,model.reference_altitude,model.height_datum,(mask&(1u<<Alpha))!=0));
     }
+    if(mask&SensorMotion){const auto d=provided?*provided:model.diagnostics(y,t,side,false);return sensor_fields(y,d.kin,d.air,d.acceleration,d.gravity,d.angular_acceleration);}
     FlightDiagnostics d{};bool full=provided||(mask&((1u<<Acceleration)|Forces));
     if(provided)d=*provided;else if(full)d=model.diagnostics(y,t,side);
     else {State6 a;std::copy_n(y.begin(),6,a.begin());d.kin=kinematics(a,t);d.c_nb=ned_to_body({y[9],y[10],y[11],y[12]});
@@ -188,12 +195,12 @@ Evaluate evaluator(std::shared_ptr<Flight> model){return [model](double t,const 
 // Launcher reporting uses the constrained CG and angular acceleration.
 Evaluate evaluator(std::shared_ptr<Tipoff> model){auto basic=evaluator(model->flight);return [model,basic](double t,const State& y,int side,unsigned mask){
     if(!(mask&(Constraint|Forces|(1u<<Acceleration))))return basic(t,y,side,mask);
-    auto d=model->diagnostics(fixed<13>(y),t,side);d.base.acceleration=d.acceleration;d.base.angular_acceleration=d.angular_acceleration;auto s=flight_fields(*model->flight,fixed<13>(y),t,side,mask,&d.base);
+    auto d=model->diagnostics(fixed<13>(y),t,side,!(mask&SensorMotion));d.base.acceleration=d.acceleration;d.base.angular_acceleration=d.angular_acceleration;auto s=flight_fields(*model->flight,fixed<13>(y),t,side,mask,&d.base);if(mask&SensorMotion)return s;
     s.put(POLARIS_QUANTITY("tail_position"),d.along-model->lower_lug);s.put(POLARIS_QUANTITY("tail_velocity"),d.along_velocity);s.put(POLARIS_QUANTITY("tail_acceleration"),d.along_acceleration);
     s.put(POLARIS_QUANTITY("constrained_acceleration_eci"),d.acceleration);s.put(POLARIS_QUANTITY("constraint_reaction_eci"),d.reaction);return s;};}
 Evaluate evaluator(std::shared_ptr<Recovery> model){return [model](double t,const State& y,int side,unsigned mask){
-    auto state=fixed<19>(y);State13 rigid;std::copy_n(y.begin(),13,rigid.begin());auto d=model->diagnostics(state,t,side);
-    auto s=flight_fields(*model->body_model(t,side),rigid,t,side,mask,&d.body);s.value[CanopyDrag]=norm(d.canopy_drag_eci);
+    auto state=fixed<19>(y);State13 rigid;std::copy_n(y.begin(),13,rigid.begin());auto d=model->diagnostics(state,t,side,!(mask&SensorMotion));
+    auto s=flight_fields(*model->body_model(t,side),rigid,t,side,mask,&d.body);if(mask&SensorMotion)return s;s.value[CanopyDrag]=norm(d.canopy_drag_eci);
     auto toBody=mul(d.body.c_nb,mul(d.body.kin.c_en,d.body.kin.c_ie));
     if(mask&Coordinates){s.put(POLARIS_QUANTITY("canopy_position_eci"),d.canopy.position_eci);s.put(POLARIS_QUANTITY("canopy_velocity_eci"),d.canopy.velocity_eci);s.put(POLARIS_QUANTITY("attachment_position_eci"),d.attachment_eci);s.put(POLARIS_QUANTITY("canopy_velocity_ned"),d.canopy.velocity_ned);s.put(POLARIS_QUANTITY("canopy_relative_body"),mul(toBody,sub(d.canopy.position_eci,d.body.kin.position_eci)));}
     if(mask&MassEngine){s.put(POLARIS_QUANTITY("cg_body"),d.cg_body);s.put(POLARIS_QUANTITY("inertia_products"),Vec3{d.inertia[1],d.inertia[2],d.inertia[5]});}
@@ -203,8 +210,7 @@ Evaluate evaluator(std::shared_ptr<Recovery> model){return [model](double t,cons
         auto delta=sub(d.canopy.position_eci,d.attachment_eci);if(d.line_length>1e-12){auto n=scale(delta,1/d.line_length);s.put(POLARIS_QUANTITY("line_inclination"),std::acos(std::clamp(-mul(d.body.kin.c_en,mul(d.body.kin.c_ie,n))[2],-1.,1.))*180/pi);s.put(POLARIS_QUANTITY("body_line_angle"),std::acos(std::clamp(mul(toBody,n)[2],-1.,1.))*180/pi);}}
     return s;};}
 Evaluate evaluator(std::shared_ptr<RigidCanopy> model){return [model](double t,const State& y,int side,unsigned mask){
-    auto state=fixed<13>(y);auto d=model->diagnostics(state,t,side);auto s=flight_fields(*model->body_model(t,side),state,t,side,mask,&d);
-    State6 translation;std::copy_n(state.begin(),6,translation.begin());auto p=model->canopy->diagnostics(translation,t,side);
+    auto state=fixed<13>(y);CanopyLoad p;auto d=model->diagnostics(state,t,side,!(mask&SensorMotion),&p);auto s=flight_fields(*model->body_model(t,side),state,t,side,mask,&d);if(mask&SensorMotion)return s;
     s.value[CanopyDrag]=norm(p.drag_ned);if(mask&Atmospheric)s.put(POLARIS_QUANTITY("canopy_airspeed"),norm(p.air));if(mask&Forces){s.put(POLARIS_QUANTITY("canopy_factor"),p.factor);s.put(POLARIS_QUANTITY("canopy_cds"),p.cds);s.put(POLARIS_QUANTITY("drag_ned"),p.drag_ned);}return s;};}
 Extremum search_extremum(const std::function<double(double,int)>& function,double start,double end,bool maximum,const SearchOptions& options,size_t& count){
     if(!std::isfinite(start)||!std::isfinite(end)||end<start||options.subdivisions<2||options.time_tolerance<=0||options.max_scan_step<=0)throw std::invalid_argument("invalid extremum search interval/options");

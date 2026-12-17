@@ -294,9 +294,13 @@ int main(int count,char** arguments){
     _setmode(_fileno(stdin),_O_BINARY);_setmode(_fileno(stdout),_O_BINARY);
     try{
         host=ConvertThreadToFiber(nullptr);cores[0].fiber=CreateFiber(1<<20,run_first,nullptr);cores[1].fiber=CreateFiber(1<<20,run_second,nullptr);if(!host||!cores[0].fiber||!cores[1].fiber)throw std::runtime_error("SIL program could not start");
-        HANDLE memory=count>1?OpenFileMappingA(FILE_MAP_READ,FALSE,arguments[1]):nullptr;const char* packet=memory?static_cast<const char*>(MapViewOfFile(memory,FILE_MAP_READ,0,0,0)):nullptr;if(!packet)throw std::runtime_error("SIL program could not start");
+        const std::string name=count>2?arguments[1]:"";HANDLE memory=OpenFileMappingA(FILE_MAP_READ|FILE_MAP_WRITE,FALSE,name.c_str()),asked=OpenEventA(SYNCHRONIZE,FALSE,(name+"-request").c_str()),answered=OpenEventA(EVENT_MODIFY_STATE,FALSE,(name+"-response").c_str()),parent=OpenProcess(SYNCHRONIZE,FALSE,count>2?DWORD(std::strtoul(arguments[2],nullptr,10)):0);
+        auto* link=memory?static_cast<polaris_sil::Link*>(MapViewOfFile(memory,FILE_MAP_READ|FILE_MAP_WRITE,0,0,0)):nullptr;if(!link||!asked||!answered||!parent)throw std::runtime_error("SIL program could not start");const char* packet=reinterpret_cast<const char*>(link)+polaris_sil::frames_offset;
         polaris_sil::BoardInput input;uint32_t levels=0;double servo[polaris_sil::surface_count];std::fill_n(servo,polaris_sil::surface_count,NAN);
-        while(std::cin.read(reinterpret_cast<char*>(&input),sizeof(input))){
+        // The wiring comes first. The program ends with Polaris.
+        const HANDLE waits[]={asked,parent};uint32_t seen=0;bool configured=false;
+        auto next_request=[&]{if(!configured)return configured=bool(std::cin.read(reinterpret_cast<char*>(&input),sizeof(input)));if(!polaris_sil::receive(link->request,seen,polaris_sil::looking_turns(input.count),[]{YieldProcessor();},[&]{return WaitForMultipleObjects(2,waits,FALSE,INFINITE)==WAIT_OBJECT_0;}))return false;input=link->input;return true;};
+        while(next_request()&&input.operation!=4){
             if(input.marker!=polaris_sil::board_magic)throw std::runtime_error("Invalid SIL input packet");
             if(input.operation==1){
                 polaris_sil::Archive archive;archive.count=uint32_t(files.size());std::cout.write(reinterpret_cast<const char*>(&archive),sizeof(archive));
@@ -310,7 +314,8 @@ int main(int count,char** arguments){
                 for(uint32_t i=0;i<input.count;++i){polaris_sil::BoardFrame frame;const char* at=packet+i*stride;std::memcpy(&frame,at,sizeof(frame));if(input.groups)std::memcpy(motions.data(),at+sizeof(frame),input.groups*sizeof(polaris_sil::Motion));
                     tick(frame);++output.consumed;auto next=output_levels();bool raised=(next&~levels)!=0;levels=next;if(surface_angles(servo)||raised)break;}
             }
-            output.channels=levels;std::copy_n(servo,polaris_sil::surface_count,output.servo);output.log_size=uint32_t(log_bytes.size());std::cout.write(reinterpret_cast<const char*>(&output),sizeof(output));std::cout.write(log_bytes.data(),std::streamsize(log_bytes.size()));std::cout.flush();log_bytes.clear();log_port=-1;
+            output.channels=levels;std::copy_n(servo,polaris_sil::surface_count,output.servo);output.log_size=uint32_t(log_bytes.size());link->output=output;const bool fits=log_bytes.size()<=sizeof(link->log);if(fits)std::memcpy(link->log,log_bytes.data(),log_bytes.size());
+            polaris_sil::publish(link->response,[&]{SetEvent(answered);});if(!fits){std::cout.write(log_bytes.data(),std::streamsize(log_bytes.size()));std::cout.flush();}log_bytes.clear();log_port=-1;
         }
     }catch(const std::exception& error){std::cerr<<error.what()<<std::endl;std::cout.flush();_exit(2);}
     std::cout.flush();_exit(0);
