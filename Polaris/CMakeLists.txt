@@ -1,5 +1,21 @@
 cmake_minimum_required(VERSION 3.27)
-project(Polaris VERSION 0.1.0 LANGUAGES C CXX)
+# <release>.<development>.<update>: development 0 is a release. Ordinary builds are the development version;
+# build_polaris.ps1 -Version names the version of a package.
+project(Polaris VERSION 0.1.1 LANGUAGES C CXX)
+set(POLARIS_PACKAGE_VERSION "" CACHE STRING "Version of the package being built (empty: an ordinary build)")
+if(POLARIS_PACKAGE_VERSION)
+  set(polaris_version ${POLARIS_PACKAGE_VERSION})
+  set(polaris_resources_path "")
+  set(polaris_cmake_path "")
+else()
+  set(polaris_version ${PROJECT_VERSION})
+  set(polaris_resources_path "${CMAKE_CURRENT_SOURCE_DIR}/Native/data")
+  set(polaris_cmake_path "${CMAKE_COMMAND}")
+endif()
+if(NOT polaris_version MATCHES "^([0-9]+)\\.([0-9]+)\\.([0-9]+)$")
+  message(FATAL_ERROR "Invalid Polaris version: ${polaris_version}")
+endif()
+string(REPLACE "." "," polaris_version_numbers "${polaris_version},0")
 option(POLARIS_BUILD_NATIVE_TOOLS "Build the command-line entry point" ON)
 option(POLARIS_BUILD_DESKTOP "Build the C++ Qt Widgets desktop" OFF)
 
@@ -21,8 +37,9 @@ polaris_compile(polaris_core)
 
 if(POLARIS_BUILD_NATIVE_TOOLS OR POLARIS_BUILD_DESKTOP)
   # Native/data/settings_schema.json is the canonical state definition.
-  add_library(polaris_application STATIC Output/io.cpp Simulation/run_config.cpp GUI/state.cpp Simulation/request.cpp Simulation/sil_codes.cpp Simulation/sil_source.cpp Simulation/geomagnetic.cpp Simulation/monte_carlo.cpp Design/design.cpp)
-  target_compile_definitions(polaris_application PUBLIC POLARIS_VERSION="${PROJECT_VERSION}" POLARIS_RESOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/Native/data")
+  add_library(polaris_application STATIC Output/io.cpp Output/version.cpp Simulation/run_config.cpp GUI/state.cpp Simulation/request.cpp Simulation/sil_codes.cpp Simulation/sil_source.cpp Simulation/geomagnetic.cpp Simulation/monte_carlo.cpp Design/design.cpp)
+  set_source_files_properties(Output/version.cpp PROPERTIES COMPILE_DEFINITIONS
+    "POLARIS_VERSION=\"${polaris_version}\";POLARIS_RESOURCE_DIR=\"${polaris_resources_path}\";POLARIS_CMAKE_COMMAND=\"${polaris_cmake_path}\"")
   target_link_libraries(polaris_application PUBLIC polaris_core)
   target_include_directories(polaris_application SYSTEM PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/ThirdParty)
   polaris_compile(polaris_application)
@@ -34,30 +51,17 @@ if(POLARIS_BUILD_NATIVE_TOOLS OR POLARIS_BUILD_DESKTOP)
 endif()
 
 if(WIN32 AND POLARIS_BUILD_DESKTOP)
-  add_executable(polaris_bundle_builder EXCLUDE_FROM_ALL Bundle/build.cpp)
-  target_include_directories(polaris_bundle_builder PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
-  target_link_libraries(polaris_bundle_builder PRIVATE bcrypt cabinet)
-  set_property(TARGET polaris_bundle_builder PROPERTY MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
-  polaris_compile(polaris_bundle_builder)
-  set(POLARIS_BUNDLE_PAYLOAD "" CACHE FILEPATH "Compressed runtime for the single-file distribution")
-  set(POLARIS_BUNDLE_MANIFEST "" CACHE FILEPATH "Manifest for the single-file distribution")
-  if(POLARIS_BUNDLE_PAYLOAD AND POLARIS_BUNDLE_MANIFEST)
-    file(GENERATE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/polaris_bundle.rc" CONTENT
-      "#pragma code_page(65001)\n201 RCDATA \"${POLARIS_BUNDLE_PAYLOAD}\"\n202 RCDATA \"${POLARIS_BUNDLE_MANIFEST}\"\n")
-    set_source_files_properties("${CMAKE_CURRENT_BINARY_DIR}/polaris_bundle.rc" PROPERTIES
-      OBJECT_DEPENDS "${POLARIS_BUNDLE_PAYLOAD};${POLARIS_BUNDLE_MANIFEST}")
-    add_executable(polaris_single_file WIN32 EXCLUDE_FROM_ALL Bundle/launcher.cpp
-      "${CMAKE_CURRENT_BINARY_DIR}/polaris_bundle.rc"
-      "${CMAKE_CURRENT_BINARY_DIR}/polaris_version.rc"
-      "${CMAKE_CURRENT_BINARY_DIR}/polaris_icon.rc")
-    target_include_directories(polaris_single_file PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
-    target_compile_definitions(polaris_single_file PRIVATE POLARIS_BUNDLE_VERSION_W=L"${PROJECT_VERSION}")
-    target_link_libraries(polaris_single_file PRIVATE bcrypt cabinet shell32 ole32 uuid user32)
-    set_target_properties(polaris_single_file PROPERTIES OUTPUT_NAME Polaris
-      MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
-    target_link_options(polaris_single_file PRIVATE "/MANIFEST:EMBED" "/MANIFESTINPUT:${CMAKE_CURRENT_SOURCE_DIR}/Bundle/app.manifest")
-    polaris_compile(polaris_single_file)
-  endif()
+  # Polaris.exe: static runtime and Windows DLLs only. Built for packages.
+  add_executable(polaris_launcher WIN32 EXCLUDE_FROM_ALL Launcher/launcher.cpp
+    "${CMAKE_CURRENT_BINARY_DIR}/polaris_version.rc"
+    "${CMAKE_CURRENT_BINARY_DIR}/polaris_icon.rc")
+  target_include_directories(polaris_launcher PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+  target_include_directories(polaris_launcher SYSTEM PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/ThirdParty)
+  target_link_libraries(polaris_launcher PRIVATE bcrypt shell32 ole32 uuid user32)
+  set_target_properties(polaris_launcher PROPERTIES OUTPUT_NAME Polaris
+    MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+  target_link_options(polaris_launcher PRIVATE "/MANIFEST:EMBED" "/MANIFESTINPUT:${CMAKE_CURRENT_SOURCE_DIR}/Launcher/app.manifest")
+  polaris_compile(polaris_launcher)
 endif()
 
 if(POLARIS_BUILD_DESKTOP)
@@ -81,11 +85,10 @@ if(POLARIS_BUILD_DESKTOP)
   target_compile_definitions(polaris_zstd PRIVATE ZSTD_DISABLE_ASM)
   find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui Widgets Network Concurrent)
   get_filename_component(polaris_qt_prefix "${Qt6_DIR}/../../.." ABSOLUTE)
-  add_library(polaris_desktop_services STATIC Simulation/environment.cpp Simulation/sil.cpp GUI/widgets.cpp Output/writer.cpp Output/custom_text.cpp GUI/GUI.cpp GUI/sil_page.cpp GUI/sil_widgets.cpp GUI/sil_presets.cpp GUI/sil_editor.cpp GUI/sil_files.cpp GUI/sil_libraries.cpp GUI/custom_output_dialog.cpp GUI/custom_run_dialog.cpp Simulation/run_simulation.cpp Simulation/custom_run.cpp Output/aggregate.cpp Design/export.cpp Output/animation.cpp Output/plots.cpp)
+  add_library(polaris_desktop_services STATIC Simulation/environment.cpp Simulation/sil.cpp GUI/widgets.cpp GUI/storage.cpp GUI/update.cpp Output/writer.cpp Output/custom_text.cpp GUI/GUI.cpp GUI/sil_page.cpp GUI/sil_widgets.cpp GUI/sil_presets.cpp GUI/sil_editor.cpp GUI/sil_files.cpp GUI/sil_libraries.cpp GUI/custom_output_dialog.cpp GUI/custom_run_dialog.cpp Simulation/run_simulation.cpp Simulation/custom_run.cpp Output/aggregate.cpp Design/export.cpp Output/animation.cpp Output/plots.cpp)
   target_compile_definitions(polaris_desktop_services PUBLIC QT_NO_KEYWORDS)
-  target_compile_definitions(polaris_desktop_services PRIVATE POLARIS_CMAKE_COMMAND="${CMAKE_COMMAND}")
   target_link_libraries(polaris_desktop_services PUBLIC polaris_application Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Network Qt6::Concurrent PRIVATE Qt6::CorePrivate)
-  target_link_libraries(polaris_desktop_services PRIVATE assimp polaris_zstd zlibstatic)
+  target_link_libraries(polaris_desktop_services PRIVATE assimp polaris_zstd zlibstatic bcrypt shell32 ole32 uuid propsys)
   target_include_directories(polaris_desktop_services PRIVATE ThirdParty/assimp/contrib/zlib ${CMAKE_CURRENT_BINARY_DIR}/ThirdParty/assimp/contrib/zlib)
   polaris_compile(polaris_desktop_services)
   add_executable(polaris_desktop WIN32 GUI/main.cpp)
@@ -114,7 +117,7 @@ if(POLARIS_BUILD_DESKTOP)
   install(FILES README.md Polaris_Technical_Specification.md DESTINATION .)
   install(FILES Simulation/README.md Simulation/SIL.md DESTINATION Simulation)
   install(FILES Output/README.md DESTINATION Output)
-  install(FILES Bundle/README.md DESTINATION Bundle)
+  install(FILES Launcher/README.md DESTINATION Launcher)
   install(FILES Design/README.md DESTINATION Design)
   install(DIRECTORY Native/data DESTINATION ${CMAKE_INSTALL_BINDIR})
   qt_generate_deploy_app_script(TARGET polaris_desktop OUTPUT_SCRIPT deploy_script
@@ -143,8 +146,8 @@ if(WIN32 AND (POLARIS_BUILD_NATIVE_TOOLS OR POLARIS_BUILD_DESKTOP))
   enable_language(RC)
   file(GENERATE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/polaris_version.rc" CONTENT "#include <winver.h>
 1 VERSIONINFO
-FILEVERSION ${PROJECT_VERSION_MAJOR},${PROJECT_VERSION_MINOR},${PROJECT_VERSION_PATCH},0
-PRODUCTVERSION ${PROJECT_VERSION_MAJOR},${PROJECT_VERSION_MINOR},${PROJECT_VERSION_PATCH},0
+FILEVERSION ${polaris_version_numbers}
+PRODUCTVERSION ${polaris_version_numbers}
 FILETYPE VFT_APP
 BEGIN
  BLOCK \"StringFileInfo\"
@@ -154,8 +157,8 @@ BEGIN
    VALUE \"CompanyName\", \"SPARK\"
    VALUE \"ProductName\", \"Polaris\"
    VALUE \"FileDescription\", \"Polaris Rocket Simulator\"
-   VALUE \"FileVersion\", \"${PROJECT_VERSION}\"
-   VALUE \"ProductVersion\", \"${PROJECT_VERSION}\"
+   VALUE \"FileVersion\", \"${polaris_version}\"
+   VALUE \"ProductVersion\", \"${polaris_version}\"
   END
  END
  BLOCK \"VarFileInfo\"

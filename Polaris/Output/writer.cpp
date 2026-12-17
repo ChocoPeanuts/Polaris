@@ -125,11 +125,12 @@ QString events_csv(const OutputContext& ctx){
 QString result_text(const OutputContext& ctx){
     auto profile=ctx.state.value("__profile",std::string{});
     if(profile=="grid_case"||profile=="monte_carlo_case"){
-        QString text="Polaris "+QString(profile=="grid_case"?"Grid":"Monte Carlo")+" Case Result\n\nCase: "+QString::fromStdString(ctx.state.value("__case_id",std::string{}))+"\nStatus: "+QString::fromStdString(ctx.core.status)+"\n";
+        QString text="Polaris "+QString(profile=="grid_case"?"Grid":"Monte Carlo")+" Case Result\n\nPolaris Version: "+QString::fromStdString(version_label())+"\nCase: "+QString::fromStdString(ctx.state.value("__case_id",std::string{}))+"\nStatus: "+QString::fromStdString(ctx.core.status)+"\n";
         for(auto it=ctx.state.at("__case_values").begin();it!=ctx.state.at("__case_values").end();++it)text+=QString::fromStdString(it.key())+": "+QString::fromStdString(it.value().dump())+'\n';
         text+='\n'+flight_summary_text(to_json(ctx.core.summary))+"\nEvents\n------\n";for(const auto& event:ctx.core.events)text+=QString::number(event.time,'f',3)+" s | "+event_caption(ctx.metadata,event.code)+'\n';return text;
     }
     const auto& c=ctx.config;auto summary=to_json(ctx.core.summary),diagnostics=to_json(ctx.core.diagnostics);QString text="Polaris Simulation Result\n=========================\n\n"+section("Run");
+    text+=report_row("Polaris Version",QString::fromStdString(version_label()));
     text+=report_row("Model",report_value(ctx.state.value("__output_title",ctx.state.value("out.name",Json(nullptr)))));
     text+=report_row("Mode",report_value(ctx.state.value("sim.mode",Json("Single"))));text+=report_row("Status",QString::fromStdString(ctx.core.status));text+=report_row("Termination",QString::fromStdString(ctx.core.termination));
     auto run=diagnostics.value("run_metadata",Json::object());text+=report_row("Success",ctx.core.status=="SUCCESS"?"Yes":"No");text+=report_row("Simulation Executed At (UTC)",report_value(run.value("executed_at_utc",Json(nullptr))));text+=report_row("Calculation Duration",report_number(run.value("calculation_duration_s",Json(nullptr)),"s"));

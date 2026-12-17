@@ -37,6 +37,31 @@ Json StateSchema::filter(const Json& state,const std::string& raw_profile,const 
     if(simulation(profile)&&eligible(definitions.at("sim.mode")))result["sim.mode"]="Single";
     return result;
 }
+bool StateSchema::in_profile(const std::string& key,const std::string& profile) const{
+    for(const auto& scope:profiles.at(profile))if(in_scope(key,scope))return true;return false;
+}
+bool StateSchema::known_choice(const Json& field,const Json& value) const{
+    auto choices=field.find("choices");if(choices==field.end())return true;const auto text=value.is_string()?value.get<std::string>():value.dump();
+    for(const auto& choice:*choices)if((choice.is_string()?choice.get<std::string>():choice.dump())==text)return true;return false;
+}
+Json StateSchema::readable(const Json& saved,const std::string& profile) const{
+    auto values=filter(saved,profile);Json::object_t result;result.reserve(values.size());
+    for(auto it=values.begin();it!=values.end();++it)if(known_choice(field(it.key()),it.value()))result.emplace_back(it.key(),it.value());return Json(std::move(result));
+}
+Json StateSchema::complete(const Json& saved,const std::string& profile,const Json& defaults) const{
+    Json::object_t result;result.reserve(fields().size());for(auto it=fields().begin();it!=fields().end();++it)if(in_profile(it.key(),profile))result.emplace_back(it.key(),defaults.at(it.key()));
+    Json values(std::move(result));values.update(readable(saved,profile));return values;
+}
+Json StateSchema::preserve(const Json& saved,const Json& current,const std::string& profile) const{
+    const auto written=filter(current,profile);Json::object_t result;result.reserve(written.size());
+    for(auto it=written.begin();it!=written.end();++it){
+        // A choice of another version was read as the default. It is kept until another choice is made here.
+        const auto& spec=field(it.key());if(spec.contains("choices")&&saved.is_object()&&spec.contains("default")&&it.value()==spec.at("default"))if(auto old=saved.find(it.key());old!=saved.end()&&!known_choice(spec,*old)){result.emplace_back(it.key(),*old);continue;}
+        result.emplace_back(it.key(),it.value());
+    }
+    if(saved.is_object())for(auto it=saved.begin();it!=saved.end();++it)if(!has_field(it.key()))result.emplace_back(it.key(),it.value());
+    return Json(std::move(result));
+}
 Json StateSchema::extract(const Json& data,const std::filesystem::path& source,StateImportScope scope) const{
     if(!data.is_object()||!data.contains("polaris_gui")||data.at("polaris_gui")!=true||!data.contains("state")||!data.at("state").is_object())throw std::invalid_argument("Invalid Polaris GUI export");
     std::string profile="settings";
@@ -141,25 +166,25 @@ std::string uuid(){std::random_device random;unsigned char b[16];for(auto& v:b)v
 }
 StateStore::StateStore(StateSchema schema):schema_(std::move(schema)){}
 size_t StateStore::index(const std::string& id)const{for(size_t i=0;i<slots_.size();++i)if(slots_[i].at("id")==id)return i;throw std::invalid_argument("Unknown save slot: "+id);}
-void StateStore::restore(const Json& cache){
-    if(!cache.is_object())throw std::invalid_argument("Cache must be an object");Json slots=Json::array();std::set<std::string> ids;
-    if(cache.contains("save_slots")&&cache.at("save_slots").is_array())for(const auto& slot:cache.at("save_slots")){
-        if(!slot.is_object())continue;auto id=slot.value("id",std::string{});if(id.empty()||ids.count(id))id=uuid();ids.insert(id);
+bool valid_slot_id(const std::string& id){return !id.empty()&&id.size()<=64&&std::all_of(id.begin(),id.end(),[](unsigned char c){return std::isalnum(c)||c=='-';});}
+void StateStore::restore(const Json& saved,const std::string& selected){
+    Json slots=Json::array();std::set<std::string> ids;
+    for(const auto& slot:saved){
+        auto id=slot.value("id",std::string{});if(!valid_slot_id(id)||!ids.insert(id).second)continue;
         auto name=slot.value("name",std::string{});if(name.empty())name="Save "+std::to_string(slots.size()+1);
-        slots.push_back({{"id",id},{"name",name},{"state",schema_.filter(slot.contains("state")?slot.at("state"):Json::object(),"settings")}});
+        slots.push_back({{"id",id},{"name",name},{"version",slot.value("version",std::string{})},{"state",slot.at("state")}});
     }
     for(auto it=slots.begin();it!=slots.end();++it)if(it->at("id")==debug_id){std::rotate(slots.begin(),it,it+1);break;}
-    std::string selected;if(cache.contains("selected_save_id")&&cache.at("selected_save_id").is_string())selected=cache.at("selected_save_id");if(!ids.count(selected))selected.clear();
-    slots_=std::move(slots);selected_=std::move(selected);
+    slots_=std::move(slots);selected_=ids.count(selected)?selected:std::string{};
 }
-Json StateStore::cache(const Json& state)const{return {{"state",schema_.filter(state,"cache")},{"save_slots",slots_},{"selected_save_id",selected_.empty()?Json(nullptr):Json(selected_)}};}
-std::string StateStore::add(const std::string& name,const Json& state){if(name.empty())throw std::invalid_argument("Save name is empty");auto id=uuid();slots_.push_back({{"id",id},{"name",name},{"state",schema_.filter(state,"settings")}});selected_=id;return id;}
-void StateStore::add_debug(const std::string& name,const Json& state){if(!has_debug())slots_.insert(slots_.begin(),Json{{"id",debug_id},{"name",name},{"state",schema_.filter(state,"settings")}});}
-void StateStore::overwrite(const std::string& id,const Json& state){slots_[index(id)]["state"]=schema_.filter(state,"settings");}
+std::string StateStore::add(const std::string& name,const Json& state){if(name.empty())throw std::invalid_argument("Save name is empty");auto id=uuid();slots_.push_back({{"id",id},{"name",name},{"version",application_version},{"state",schema_.filter(state,"settings")}});selected_=id;return id;}
+std::string StateStore::duplicate(const std::string& source,const std::string& name){if(name.empty())throw std::invalid_argument("Save name is empty");auto slot=slots_[index(source)];auto id=uuid();slot["id"]=id;slot["name"]=name;slots_.push_back(std::move(slot));selected_=id;return id;}
+void StateStore::add_debug(const std::string& name,const Json& state){if(!has_debug())slots_.insert(slots_.begin(),Json{{"id",debug_id},{"name",name},{"version",application_version},{"state",schema_.filter(state,"settings")}});}
+void StateStore::overwrite(const std::string& id,const Json& state){auto& slot=slots_[index(id)];slot["state"]=schema_.preserve(slot.at("state"),state,"settings");slot["version"]=application_version;}
 void StateStore::rename(const std::string& id,const std::string& name){if(id==debug_id)return;if(name.empty())throw std::invalid_argument("Save name is empty");slots_[index(id)]["name"]=name;}
 void StateStore::remove(const std::string& id){if(id==debug_id)return;auto i=index(id);slots_.erase(slots_.begin()+i);if(selected_==id)selected_.clear();}
 void StateStore::move(const std::string& id,size_t target){if(id==debug_id||(target==0&&has_debug()))return;auto i=index(id);if(target>=slots_.size())throw std::out_of_range("Save target index");auto slot=slots_[i];slots_.erase(slots_.begin()+i);slots_.insert(slots_.begin()+target,std::move(slot));}
-Json StateStore::load(const std::string& id)const{return slots_[index(id)].at("state");}
+Json StateStore::load(const std::string& id,const Json& defaults)const{return schema_.complete(slots_[index(id)].at("state"),"settings",defaults);}
 void StateStore::select(const std::string& id){if(!id.empty())index(id);selected_=id;}
 void replace_json(const std::filesystem::path& file,const Json& value){write_bytes(file,value.dump()+'\n',FileMode::Replace);}
 }

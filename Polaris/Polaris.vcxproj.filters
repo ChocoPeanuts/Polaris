@@ -83,6 +83,9 @@
     <ClCompile Include="Output\io.cpp">
       <Filter>Output</Filter>
     </ClCompile>
+    <ClCompile Include="Output\version.cpp">
+      <Filter>Output</Filter>
+    </ClCompile>
     <ClInclude Include="Output\io.hpp">
       <Filter>Output</Filter>
     </ClInclude>
@@ -107,7 +110,19 @@
     <ClCompile Include="GUI\state.cpp">
       <Filter>GUI</Filter>
     </ClCompile>
+    <ClCompile Include="GUI\storage.cpp">
+      <Filter>GUI</Filter>
+    </ClCompile>
+    <ClCompile Include="GUI\update.cpp">
+      <Filter>GUI</Filter>
+    </ClCompile>
     <ClInclude Include="GUI\state.hpp">
+      <Filter>GUI</Filter>
+    </ClInclude>
+    <ClInclude Include="GUI\storage.hpp">
+      <Filter>GUI</Filter>
+    </ClInclude>
+    <ClInclude Include="GUI\update.hpp">
       <Filter>GUI</Filter>
     </ClInclude>
     <ClCompile Include="Simulation\coordinate.cpp">

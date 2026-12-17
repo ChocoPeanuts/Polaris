@@ -78,7 +78,9 @@ std::string preparation_key(const Json& code,const std::vector<File>& board,cons
 }
 // First line of the project in a workspace: one made by another way of building starts over.
 const std::string workspace_version="# build 12\n";
-QString preparation_root(){return QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation)+"/Polaris/SIL";}
+QString preparation_root(){return shared_directory()+"/sil";}
+// Programs are prepared in parallel: mkpath fails when another one creates the same parent at that moment.
+bool make_folder(const QString& path){for(int attempt=0;attempt<10;++attempt)if(QDir().mkpath(path))return true;return false;}
 std::string executable_hash(const QString& path){QFile file(path);if(!file.open(QIODevice::ReadOnly))return {};QCryptographicHash hash(QCryptographicHash::Sha256);if(!hash.addData(&file))return {};return hash.result().toHex().toStdString();}
 bool valid_preparation(const std::string& key,const QString& executable){try{QFile file(QFileInfo(executable).absolutePath()+"/ready.json");if(!file.open(QIODevice::ReadOnly))return false;auto manifest=Json::parse(file.readAll().toStdString());auto digest=executable_hash(executable);return !digest.empty()&&manifest.at("id")==key&&manifest.at("sha256")==digest;}catch(const std::exception&){return false;}}
 QString tool_text(const QByteArray& bytes){QStringDecoder utf8(QStringDecoder::Utf8,QStringConverter::Flag::Stateless);QString text=utf8(bytes);return utf8.hasError()?QString::fromLocal8Bit(bytes):text;}
@@ -128,10 +130,10 @@ QString board_compiler(){
 }
 QString prepare(const Json& code,const std::vector<Package>& libraries,const std::vector<File>& runtime,const Stop& stop){
     auto key=preparation_key(code,runtime,libraries);auto root=preparation_root();auto target=root+"/prepared/"+QString::fromStdString(key)+"/flight_program.exe";
-    if(!QDir().mkpath(root+"/prepared"))throw std::runtime_error("Cannot create the SIL workspace");
+    if(!make_folder(root+"/prepared"))throw std::runtime_error("Cannot create the SIL workspace");
     QLockFile lock(root+"/prepared/"+QString::fromStdString(key)+".lock");while(!lock.tryLock(100))cancelled(stop);if(valid_preparation(key,target)){QFile used(QFileInfo(target).absolutePath()+"/ready.json");if(used.open(QIODevice::ReadWrite))used.setFileTime(QDateTime::currentDateTime(),QFileDevice::FileModificationTime);return target;}
     // Each program keeps its workspace, so a changed source compiles alone.
-    auto directory=root+"/build/"+QCryptographicHash::hash(QByteArray::fromStdString(code.at("id").get<std::string>()),QCryptographicHash::Md5).toHex();if(!QDir().mkpath(directory))throw std::runtime_error("Cannot reserve the SIL build workspace");
+    auto directory=root+"/build/"+QCryptographicHash::hash(QByteArray::fromStdString(code.at("id").get<std::string>()),QCryptographicHash::Md5).toHex();if(!make_folder(directory))throw std::runtime_error("Cannot reserve the SIL build workspace");
     QLockFile workspace(directory+".lock");while(!workspace.tryLock(100))cancelled(stop);
     QStringList sources,units,includes={"program"};std::set<QString> names;std::map<QString,std::string> files;bool c=false;
     auto put=[&](const QString& folder,const std::string& name,const std::string& text){
@@ -149,7 +151,7 @@ QString prepare(const Json& code,const std::vector<Package>& libraries,const std
         for(const auto& file:library.files){auto path=put(folder,file.name,file.text);if(source_file(path)&&!path.endsWith(".ino",Qt::CaseInsensitive)){sources<<path;c|=path.endsWith(".c",Qt::CaseInsensitive);}}}
     auto quoted=[](const QStringList& list){QStringList result;for(const auto& name:list)result<<"\""+name+"\"";return result.join(' ').toStdString();};
     files["CMakeLists.txt"]=workspace_version+"cmake_minimum_required(VERSION 3.27)\nset(CMAKE_SUPPRESS_REGENERATION ON)\nproject(PolarisFlightProgram LANGUAGES "+std::string(c?"C CXX":"CXX")+")\nadd_executable(flight_program "+quoted(sources+units)+")\ntarget_include_directories(flight_program PRIVATE "+quoted(includes)+")\ntarget_compile_definitions(flight_program PRIVATE POLARIS_SIL=1 ARDUINO=10819)\ntarget_compile_features(flight_program PRIVATE cxx_std_17)\nif(MSVC)\n target_compile_options(flight_program PRIVATE /utf-8 /O2 /fp:strict /EHsc /MT /MP)\n target_compile_definitions(flight_program PRIVATE _CRT_SECURE_NO_WARNINGS)\n# Without a console each flight starts its program in half the time.\n target_link_options(flight_program PRIVATE /SUBSYSTEM:WINDOWS /ENTRY:mainCRTStartup)\nelse()\n target_compile_options(flight_program PRIVATE -O2 -fno-fast-math)\nendif()\n";
-    QString cmake=QStandardPaths::findExecutable("cmake"),log;if(cmake.isEmpty())cmake=QString::fromUtf8(POLARIS_CMAKE_COMMAND);if(!QFileInfo::exists(cmake))throw std::runtime_error("CMake and a C++ compiler are required to run SIL");
+    QString cmake=QStandardPaths::findExecutable("cmake"),log;if(cmake.isEmpty())cmake=QString::fromUtf8(development_cmake);if(!QFileInfo::exists(cmake))throw std::runtime_error("CMake and a C++ compiler are required to run SIL");
     auto configured=[&]{QFile file(directory+"/ready");return file.open(QIODevice::ReadOnly)?file.readAll().toStdString():std::string{};};bool fresh=configured().rfind(workspace_version,0)!=0;auto built=[&]{
         if(fresh&&(!QDir(directory).removeRecursively()||!QDir().mkpath(directory)))throw std::runtime_error("Cannot write the SIL build workspace");
         QDir top(directory);bool headers=false;for(QDirIterator it(directory,QDir::Files,QDirIterator::Subdirectories);it.hasNext();){auto name=top.relativeFilePath(it.next());if(name!="ready"&&!name.startsWith("build/")&&!files.count(name)){headers|=!source_file(name);top.remove(name);}}
@@ -163,7 +165,7 @@ QString prepare(const Json& code,const std::vector<Package>& libraries,const std
     static const QRegularExpression reported(R"(\b(?:error C|LNK)\d+)");bool complete=built();if(!complete&&!fresh&&!reported.match(log).hasMatch()){fresh=true;complete=built();}
     if(!complete){QStringList checked=units;for(const auto& path:sources)if(!path.startsWith("board/"))checked<<path;compile_error(code,directory,includes,checked,log,stop);}
     auto executable=directory+"/build/Release/flight_program.exe";if(!QFileInfo::exists(executable))throw std::runtime_error("SIL build did not produce a flight program");
-    cancelled(stop);if(!QDir().mkpath(QFileInfo(target).absolutePath()))throw std::runtime_error("Cannot save the prepared SIL program");
+    cancelled(stop);if(!make_folder(QFileInfo(target).absolutePath()))throw std::runtime_error("Cannot save the prepared SIL program");
     if(QFile::exists(target)&&!QFile::remove(target))throw std::runtime_error("Cannot replace the prepared SIL program");if(!QFile::copy(executable,target))throw std::runtime_error("Cannot save the prepared SIL program");
     write_bytes(file_path(QFileInfo(target).absolutePath()+"/ready.json"),Json{{"id",key},{"sha256",executable_hash(target)}}.dump(),FileMode::Replace);return target;
 }

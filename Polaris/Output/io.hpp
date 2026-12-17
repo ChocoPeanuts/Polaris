@@ -5,7 +5,13 @@
 #include <string_view>
 namespace polaris::app {
 using Json=nlohmann::ordered_json;
-inline constexpr char application_version[]=POLARIS_VERSION;
+// "v<release>.<development>.<update>"; a development number other than 0 is a developer version.
+extern const char* const application_version;
+bool developer_version();
+std::string version_label();
+// Build-tree paths, empty in a package.
+extern const char* const development_resources;
+extern const char* const development_cmake;
 const std::filesystem::path& resource_directory();
 Json read_json(const std::filesystem::path&);
 // The GUI and calculation accept the same quoted/home-relative input paths.

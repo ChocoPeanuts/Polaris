@@ -1,7 +1,7 @@
 #pragma once
 #include "GUI/custom_output_dialog.hpp"
 #include "Simulation/run_simulation.hpp"
-#include "GUI/state.hpp"
+#include "GUI/storage.hpp"
 #include <QMainWindow>
 #include <QProgressBar>
 #include <QFutureWatcher>
@@ -15,19 +15,20 @@
 class QGridLayout;
 namespace polaris::desktop {
 class SilPage;
-bool set_application_debug(bool enabled,const QString& cache_file={});
+// The diagnostic log of the developer version: dev/debug_log.txt.
+bool set_application_debug(bool enabled);
 void application_debug(const QString& stage,const QString& message={});
 
 class Window:public QMainWindow{
 public:
-    explicit Window(const QString& cache,QWidget* parent=nullptr,Json cached=Json());
+    explicit Window(Storage storage,QWidget* parent=nullptr);
     ~Window()override;
 protected:
     bool eventFilter(QObject*,QEvent*)override;
     void closeEvent(QCloseEvent*)override;
     void resizeEvent(QResizeEvent*)override;
 private:
-    StateSchema schema_;Json state_;const Json &output_,&catalog_;QTranslator qt_translator_;Json ui_cache_;HistoryJournal history_;StateStore store_;QString cache_file_,cache_dir_;
+    StateSchema schema_;Storage storage_;Json state_;const Json &output_,&catalog_;QTranslator qt_translator_;Json ui_cache_;HistoryJournal history_;StateStore store_;
     QMultiMap<QString,QWidget*> fields_;ReorderTable* saves_=nullptr;StatusLabel* status_;QProgressBar* progress_;QPushButton *run_;bool running_=false;QFutureWatcher<Json>* watcher_=nullptr;std::shared_ptr<std::atomic<bool>> cancel_;
     QStackedWidget* pages_;QMap<QString,QWidget*> page_widgets_;QWidget* center_;QWidget *sidebar_=nullptr,*sidebar_body_=nullptr,*sidebar_host_=nullptr,*quick_mc_;
     QWidget *quick_panel_=nullptr,*quick_body_=nullptr,*quick_host_=nullptr;int quick_width_=550;
@@ -38,7 +39,6 @@ private:
     quint64 history_reveal_generation_=0;
     QPushButton *save_action_=nullptr,*save_export_=nullptr,*open_result_=nullptr,*theme_button_=nullptr;QLabel *mode_label_,*elapsed_label_;ElidedLabel* result_label_;QList<ElidedLabel*> name_previews_;
     QString selected_save_,result_directory_,active_run_mode_;QElapsedTimer elapsed_;QTimer elapsed_timer_,cache_timer_;
-    std::string last_cache_text_;
     void request_cache_save();
     void apply_values(const Json&);
     void layout_sidebar();void toggle_panel(bool right);void filter_saves();
@@ -47,7 +47,10 @@ private:
     void commit_focused_edit();
     void developer_mode_changed(bool);
     void language_changed(QComboBox*);
-    bool restart_application();
+    bool restart_application(bool launcher);
+    Json defaults()const;
+    // Update from a package ZIP, and the versions shown beside it.
+    void update_from_zip();void refresh_versions();QFutureWatcher<QString>* update_worker_=nullptr;std::shared_ptr<std::atomic<bool>> update_cancel_;
     bool restart_prepared_=false;
     void normalize_file_source(const QString&);QStringList normalize_file_sources();void show_file_fallback(const QStringList& keys,bool run=false);
     void apply_reference_file(const QString&,const QString&);
@@ -82,6 +85,6 @@ private:
     void render_nodes(QVBoxLayout*,const Json&,bool compact=false);
     void select_page(const QString&);void update_previews();void refresh_uncertainty();void sync_field(const QString&,QWidget* except=nullptr);
     void save_slot();void clear_save_selection();void update_save_action();void finish_run(const Json&);
-    void build();QWidget* page(const QString&);void apply_state(const Json* previous=nullptr,QWidget* added=nullptr);void update_field(const QString&,const Json&);void preload_models();void refresh_enabled();void refresh_saves();Json ui_settings()const;bool debug_mode()const;void run();void progress(const Progress&);void apply_theme(const QString&);Json cache_content()const;bool save_cache(bool notify=true);void import_state();void load_state(const QString&);void export_state();
+    void build();QWidget* page(const QString&);void apply_state(const Json* previous=nullptr,QWidget* added=nullptr);void update_field(const QString&,const Json&);void preload_models();void refresh_enabled();void refresh_saves();Json ui_settings()const;bool debug_mode()const;void run();void progress(const Progress&);void apply_theme(const QString&);bool save_cache(bool notify=true);void import_state();void load_state(const QString&);void export_state();
 };
 }

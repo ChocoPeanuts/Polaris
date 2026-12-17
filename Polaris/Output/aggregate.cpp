@@ -290,6 +290,7 @@ QString collection_report(const StateSchema& schema,const Json& state,const Json
     // Summary lines share one label width.
     auto field=[](const QString& label,const QString& value){return "  "+label.leftJustified(12)+": "+value+'\n';};
     text+=heading("Summary");
+    text+=field("Version",QString::fromStdString(version_label()));
     text+=field("Cases",QString("%1 requested | %2 valid | %3 failed | %4 output-only failed").arg(records.size()).arg(successful).arg(records.size()-successful).arg(outputFailed));
     if(monte){text+=field("Completion",(records.empty()?QString("N/A"):fixed(100.*successful/records.size(),1)+" %")+" (Wilson 95%: "+fixed(low,1)+" .. "+fixed(high,1)+" %)")+field("Seed",QString::number(seed));
         QStringList widths;for(const auto& parameter:uncertainty_parameters())if(uncertainty_active(parameter,state)){double width=schema.numeric_value(parameter.width,state.at(parameter.width));if(width>0){auto key=uncertainty_sample_key(parameter,state);widths<<sensitivity_short_label(key)+(uncertainty_one_sided(key)?" + ":" +/- ")+QString::number(width,'g',6)+" "+str(uncertainty_width_unit(parameter,state));}}

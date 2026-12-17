@@ -34,7 +34,7 @@ const std::filesystem::path& resource_directory(){
     std::wstring filename(32768,L'\0');auto size=GetModuleFileNameW(nullptr,filename.data(),DWORD(filename.size()));if(size&&size<filename.size()){filename.resize(size);auto path=std::filesystem::path(filename).parent_path()/"data";if(std::filesystem::is_regular_file(path/"settings_schema.json"))return path;}
 #endif
     // Development fallback. A relocated build uses its adjacent data folder.
-    auto path=std::filesystem::u8path(POLARIS_RESOURCE_DIR);if(!std::filesystem::is_regular_file(path/"settings_schema.json"))throw std::runtime_error("Polaris resources are missing");return path;
+    auto path=std::filesystem::u8path(development_resources);if(!std::filesystem::is_regular_file(path/"settings_schema.json"))throw std::runtime_error("Polaris resources are missing");return path;
     }();return directory;
 }
 Json read_json(const std::filesystem::path& path){
