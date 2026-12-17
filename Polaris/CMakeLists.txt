@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.27)
 # <release>.<development>.<update>: development 0 is a release. Ordinary builds are the development version;
 # build_polaris.ps1 -Version names the version of a package.
-project(Polaris VERSION 0.1.1 LANGUAGES C CXX)
+project(Polaris VERSION 0.2.1 LANGUAGES C CXX)
 set(POLARIS_PACKAGE_VERSION "" CACHE STRING "Version of the package being built (empty: an ordinary build)")
 if(POLARIS_PACKAGE_VERSION)
   set(polaris_version ${POLARIS_PACKAGE_VERSION})
