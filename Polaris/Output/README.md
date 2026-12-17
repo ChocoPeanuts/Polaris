@@ -299,10 +299,8 @@ assembled once with its final input-profile references.
 
 Runtime output does not create staging files, QSaveFile sidecars, or disk-backed
 map-cache temporary files. Windows output creation is exclusive, so an existing
-file cannot be overwritten by a competing writer. Replacing a settings/cache file
-preserves its previous bytes in memory and attempts rollback on an ordinary write
-error. Direct replacement is not atomic against process termination or power loss;
-the no-temporary-file policy deliberately does not provide an atomic-rename guarantee.
+file cannot be overwritten by a competing writer. User data files are replaced through a temporary
+file beside them, so an interrupted write keeps the previous file.
 An output batch can contain completed files when a later file fails.
 
 Parsed input CSV rows are shared read-only (32 MiB / 16 retained files), identified

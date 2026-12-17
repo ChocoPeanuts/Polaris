@@ -64,7 +64,7 @@ CLIだけをビルドする場合はnative-windowsを使う。
 - [出力・カスタムPNG/CSV/TXT](Output/README.md)
 - [バロウマン・パラシュート設計](Design/README.md)
 
-実装はGUI・Simulation・Output・Designに分ける。NativeにはCLIと共有資源を置く。
+実装はGUI・Simulation・Output・Designに分ける。Launcherは入口のPolaris.exeと配布物の処理。NativeにはCLIと共有資源を置く。
 Native/data/settings_schema.jsonが入力の型・上下限・単位・初期値・保存範囲の正本。
 Native/data/application_schema.jsonに画面構成と出力の数量・列・軌道・プリセットをまとめる。
 プリセット表はoutput.mode_preset_filesの一か所で管理する。
@@ -87,8 +87,7 @@ Windows一時フォルダにPolaris-work等の専用フォルダを作って保�
 アプリが行うキャッシュ破損時の復旧用コピーはユーザーデータの保護機能として維持する。
 
 アプリ実行時の出力はメモリ内で生成してから最終ファイルへ保存し、出力用の一時ファイルは作らない。
-設定キャッシュは内容が変わったときだけ保存する。置換前の内容をメモリに保持して通常の書込失敗時に
-復元を試みるが、一時ファイルによる置換を使わないため、停電やプロセス強制終了に対する原子的保存ではない。
+ユーザーデータは内容が変わったファイルだけを、一時ファイルを作ってから置き換えて保存する。
 入力CSVは32MiB・16ファイル、GUI地図画像は50MiBを上限にメモリで共有する。
 GUI地図画像はアプリ終了で破棄する。標高タイルと保存条件の永続キャッシュは保持する。
 
@@ -124,24 +123,22 @@ Monte Carloは最大10000件・一様分布を維持する。中断再開機能�
 配布物の生成・公開は別工程とし、既存配布物を今回の検証済み版として扱わない。
 別PC・クリーンVM・全ネットワーク経路・実飛行精度とコード署名は別途確認が必要である。
 
-アプリのバージョンの正本はCMakeLists.txtのproject(VERSION)。画面、保存条件、HTTP識別子、
-CLIの--version、Windows実行ファイルのFileVersion/ProductVersionへ同じ値を渡す。
+普段のビルドの版の正本はCMakeLists.txtのproject(VERSION)、配布物の版はbuild_polaris.ps1の-Version。画面、保存データ、結果、
+HTTP識別子、CLIの--version、Windows実行ファイルのFileVersion/ProductVersionへ同じ値を渡す。
 入力schema、出力契約、設計結果schemaの番号は別の契約であり、アプリ版と混同しない。
 
 通常ビルドは配布物やテストを作成しない。明示的なCMake installでだけ、外部の指定先へ
 bin（実行ファイル・data）、plugins、Qtランタイム、ライセンス表示を配置する。
-詳細な格納形式・キャッシュ・修復は[配布の仕様](Bundle/README.md)を参照する。
+版の番号、フォルダー構成、起動、更新は[配布・起動・更新の仕様](Launcher/README.md)を参照する。
 
-外側のPolarisフォルダーでPowerShellから再作成する手順（保存先は未使用の場所を指定）:
+外側のPolarisフォルダーでPowerShellから配布物を作る手順（v0.0.0は通常版、v0.1.1は開発者版の例）:
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\build_polaris.ps1 -Configuration Release -Package
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\build_polaris.ps1 -Version v0.1.1
 ```
 
-保存先はCMakeの版番号から自動でoutputs/Polaris-x.y.z-Windows-x64とする。変更する場合は-PackageDirectoryを指定する。
-指定先フォルダー・同名ZIP・同名EXEのいずれかが存在すると停止する。再作成時は未使用名を指定する。
-GUI/CLIと配布用起動部のビルド、必要DLL・data・ライセンスの配置・確認、単体EXE化を行う。ZIPは-CreateZip指定時だけ作る。
-通常の配布にはフォルダーと並ぶ同名.exeを使う。ZIPは従来のフォルダー版として利用できる。
+保存先はoutputs/Polaris-v0.1.1-Windows-x64.zip。変更する場合は-OutputDirectoryを指定する。使用済みの番号では作れない。
+GUI/CLIと入口のビルド、必要DLL・data・ライセンスの配置・確認、SHA-256の一覧作成、ZIP化を行う。
 Visual Studioで通常のビルド/F5を使う場合は従来どおりで、配布ZIPは自動生成しない。
 
 Windowsのアイコンは元PNGの透明余白を除いたPolaris_icon.icoを使う。

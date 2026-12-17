@@ -6,7 +6,7 @@ SILは、機体やペイロードに載せるプログラムをPC上で実行し
 
 ## 実行
 
-コンパイルにはCMake 3.27以上とC++17コンパイラーが必要です。WindowsではVisual StudioのC++開発ツール（Build Toolsも可）とWindows SDKを使用できます。配布版でSILを使うPCにもこれらを用意し、CMakeをPATHから実行できるようにしてください。通常のシミュレーションには不要です。
+コンパイルにはCMake 3.27以上とC++17コンパイラーが必要です。WindowsではVisual StudioのC++開発ツール（Build Toolsも可）とWindows SDKを使用できます。配布版でSILを使うPCにもこれらを用意してください。CMakeはPATH、`%LOCALAPPDATA%\Polaris\shared\sil\cmake.txt`に書いた`cmake.exe`のパス、CMakeとVisual Studioの標準の場所の順に探します。通常のシミュレーションには不要です。
 
 1. 「補助 → SIL」の「新規」でプログラムを追加し、「読み込み」で`.ino`を選びます。コードが`#include "…"`で使う自作ヘッダー（サブフォルダーを含む）と、同名の`.cpp` / `.c`は自動で読み込みます。PlatformIOのプロジェクトでは`src`の中のファイルを選ぶと、`src`・`include`・`lib`のソースをまとめて読み込みます。
 2. 左上の欄でプログラムの名前を付け、「搭載位置」で機体またはペイロードを選びます。
