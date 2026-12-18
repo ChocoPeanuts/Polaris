@@ -97,9 +97,9 @@ LRESULT CALLBACK procedure(HWND hwnd,UINT message_id,WPARAM wparam,LPARAM lparam
         add(hwnd,L"msctls_progress32",L"",0,Progress,16,y,488,16,font);SendDlgItemMessageW(hwnd,Progress,PBM_SETRANGE32,0,1000);y+=32;
         add(hwnd,L"BUTTON",L"インストール",BS_DEFPUSHBUTTON|WS_TABSTOP,Install,306,y,96,30,font);add(hwnd,L"BUTTON",L"キャンセル",BS_PUSHBUTTON|WS_TABSTOP,Cancel,408,y,96,30,font);y+=46;
         CheckDlgButton(hwnd,ZipRadio,BST_CHECKED);set_running(*window,false);
-        // The published versions are read in the background. GitHub is chosen when there is no package beside this program.
+        // GitHub is chosen first and its versions are read in the background; the ZIP is chosen when they cannot be read.
         if(github::available()){window->listing=true;SendDlgItemMessageW(hwnd,GitHubChoice,CB_ADDSTRING,0,LPARAM(L"読み込み中..."));SendDlgItemMessageW(hwnd,GitHubChoice,CB_SETCURSEL,0,0);
-            if(GetWindowTextLengthW(GetDlgItem(hwnd,ZipEdit))==0){CheckDlgButton(hwnd,ZipRadio,BST_UNCHECKED);CheckDlgButton(hwnd,GitHubRadio,BST_CHECKED);}
+            CheckDlgButton(hwnd,ZipRadio,BST_UNCHECKED);CheckDlgButton(hwnd,GitHubRadio,BST_CHECKED);
             window->lister=std::thread([hwnd](){auto* found=new std::vector<github::Release>;try{*found=github::releases();}catch(const std::exception&){}if(!PostMessageW(hwnd,releases_message,0,reinterpret_cast<LPARAM>(found)))delete found;});}
         RECT rect{0,0,scaled(hwnd,520),scaled(hwnd,y)};AdjustWindowRectExForDpi(&rect,GetWindowLongW(hwnd,GWL_STYLE),FALSE,0,GetDpiForWindow(hwnd));
         const int w=rect.right-rect.left,h=rect.bottom-rect.top;MONITORINFO monitor{sizeof(monitor)};GetMonitorInfoW(MonitorFromWindow(hwnd,MONITOR_DEFAULTTOPRIMARY),&monitor);
