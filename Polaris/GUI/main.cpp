@@ -14,6 +14,9 @@
 #include <QMessageBox>
 #include <QIcon>
 #include <future>
+#ifdef _WIN32
+#include <windows.h>
+#endif
 #include <iostream>
 class PolarisStyle:public QProxyStyle {public:PolarisStyle():QProxyStyle("Fusion"){}int styleHint(StyleHint hint,const QStyleOption* option=nullptr,const QWidget* widget=nullptr,QStyleHintReturn* result=nullptr)const override{return hint==SH_Menu_Scrollable?1:hint==SH_ToolTip_WakeUpDelay?450:QProxyStyle::styleHint(hint,option,widget,result);}};
 // An error in the reaction to one input ends that reaction, not the window with its inputs.
@@ -27,11 +30,19 @@ public:
             if(!shown_){shown_=true;QTimer::singleShot(0,this,[this,text](){QMessageBox::warning(activeWindow(),"Polaris",text);shown_=false;});}return false;}
     }
 };
+// The icon of the program's own resource, without an image format plugin.
+QIcon application_icon(){
+    QIcon icon;
+#ifdef _WIN32
+    for(int size:{16,20,24,32,40,48,64,256})if(auto* handle=static_cast<HICON>(LoadImageW(GetModuleHandleW(nullptr),L"IDI_ICON1",IMAGE_ICON,size,size,LR_DEFAULTCOLOR))){icon.addPixmap(QPixmap::fromImage(QImage::fromHICON(handle)));DestroyIcon(handle);}
+#endif
+    return icon;
+}
 int main(int argc,char** argv){
     struct DebugLogGuard {~DebugLogGuard(){polaris::desktop::application_debug("shutdown.complete");polaris::desktop::set_application_debug(false);}} debugLogGuard;
     // The two schemas are read while Qt starts; an error reappears where they are first used.
     auto resources=std::async(std::launch::async,[](){try{polaris::app::settings_schema();polaris::app::resource_json("application_schema.json");}catch(const std::exception&){}});
-    PolarisApplication app(argc,argv);app.setApplicationName("Polaris");app.setApplicationVersion(polaris::app::application_version);app.setOrganizationName("SPARK");app.setWindowIcon(QIcon(":/Polaris_icon.ico"));app.setStyle(new PolarisStyle);app.setFont(QFontDatabase::systemFont(QFontDatabase::GeneralFont));QToolTip::setFont(QFont("Yu Gothic UI",9));
+    PolarisApplication app(argc,argv);app.setApplicationName("Polaris");app.setApplicationVersion(polaris::app::application_version);app.setOrganizationName("SPARK");app.setWindowIcon(application_icon());app.setStyle(new PolarisStyle);app.setFont(QFontDatabase::systemFont(QFontDatabase::GeneralFont));QToolTip::setFont(QFont("Yu Gothic UI",9));
     struct JoinWorkers {~JoinWorkers(){QThreadPool::globalInstance()->waitForDone();}} joinWorkers;
     try{if(polaris::app::developer_version())polaris::desktop::set_application_debug(true);
     polaris::desktop::application_debug("startup.begin",QString("pid=%1 executable=%2 Qt=%3").arg(QCoreApplication::applicationPid()).arg(QCoreApplication::applicationFilePath(),qVersion()));

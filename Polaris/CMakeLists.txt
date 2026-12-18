@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.27)
 # <release>.<development>.<update>: development 0 is a release. Ordinary builds are the development version;
 # build_polaris.ps1 -Version names the version of a package.
-project(Polaris VERSION 0.2.1 LANGUAGES C CXX)
+project(Polaris VERSION 0.2.2 LANGUAGES C CXX)
 set(POLARIS_PACKAGE_VERSION "" CACHE STRING "Version of the package being built (empty: an ordinary build)")
 if(POLARIS_PACKAGE_VERSION)
   set(polaris_version ${POLARIS_PACKAGE_VERSION})
@@ -93,10 +93,6 @@ if(POLARIS_BUILD_DESKTOP)
   polaris_compile(polaris_desktop_services)
   add_executable(polaris_desktop WIN32 GUI/main.cpp)
   target_link_libraries(polaris_desktop PRIVATE polaris_desktop_services)
-  qt_add_resources(polaris_desktop "polaris_assets"
-    PREFIX "/"
-    BASE "${CMAKE_CURRENT_SOURCE_DIR}/.."
-    FILES "${CMAKE_CURRENT_SOURCE_DIR}/../Polaris_icon.ico")
   set_property(DIRECTORY PROPERTY VS_STARTUP_PROJECT polaris_desktop)
   set_target_properties(polaris_desktop PROPERTIES
     VS_DEBUGGER_WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
@@ -113,32 +109,30 @@ if(POLARIS_BUILD_DESKTOP)
     list(FILTER CMAKE_INSTALL_SYSTEM_RUNTIME_LIBS EXCLUDE REGEX "(concrt140|msvcp140_atomic_wait|msvcp140_codecvt_ids)\\.dll$")
     install(PROGRAMS ${CMAKE_INSTALL_SYSTEM_RUNTIME_LIBS} DESTINATION ${CMAKE_INSTALL_BINDIR})
   endif()
-  install(TARGETS polaris_desktop polaris_native RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
-  install(FILES README.md Polaris_Technical_Specification.md DESTINATION .)
-  install(FILES Simulation/README.md Simulation/SIL.md DESTINATION Simulation)
-  install(FILES Output/README.md DESTINATION Output)
-  install(FILES Launcher/README.md DESTINATION Launcher)
-  install(FILES Design/README.md DESTINATION Design)
+  # Only what runs: the program, its DLLs, Qt plugins in folders beside it (no qt.conf), data and one license file.
+  install(TARGETS polaris_desktop RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
   install(DIRECTORY Native/data DESTINATION ${CMAKE_INSTALL_BINDIR})
-  qt_generate_deploy_app_script(TARGET polaris_desktop OUTPUT_SCRIPT deploy_script
-    NO_TRANSLATIONS NO_COMPILER_RUNTIME NO_UNSUPPORTED_PLATFORM_ERROR
-    # Raster Widgets with the Fusion style and PNG output: no touch input, platform styles, network
-    # reachability, GIF/JPEG readers, certificate-only/OpenSSL TLS backends or D3D shader compiler is needed.
-    # qico stays for the window icon; qschannelbackend serves HTTPS terrain/map tiles.
-    DEPLOY_TOOL_OPTIONS --no-system-dxc-compiler --no-system-d3d-compiler --skip-plugin-types generic,networkinformation,styles --exclude-plugins qgif,qjpeg,qcertonlybackend,qopensslbackend)
+  # Raster Widgets with the Fusion style and PNG output: no touch input, platform styles, network reachability,
+  # image format plugins (the window icon comes from the program's own resource), certificate-only/OpenSSL TLS
+  # backends or D3D shader compiler is needed. qschannelbackend serves HTTPS terrain/map tiles.
+  qt_generate_deploy_script(TARGET polaris_desktop OUTPUT_SCRIPT deploy_script CONTENT "
+qt_deploy_runtime_dependencies(EXECUTABLE \"$<TARGET_FILE:polaris_desktop>\" BIN_DIR \"${CMAKE_INSTALL_BINDIR}\" PLUGINS_DIR \"${CMAKE_INSTALL_BINDIR}\"
+  NO_TRANSLATIONS NO_COMPILER_RUNTIME
+  DEPLOY_TOOL_OPTIONS --no-system-dxc-compiler --no-system-d3d-compiler --skip-plugin-types generic,networkinformation,styles,imageformats,iconengines --exclude-plugins qcertonlybackend,qopensslbackend)
+")
   install(SCRIPT ${deploy_script})
-  install(FILES Simulation/NOTICE.md DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/Polaris/Simulation)
-  install(FILES Design/NOTICE.md DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/Polaris/Design)
-  install(FILES Simulation/data/NOTICE.md DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/Polaris/data)
-  install(FILES ThirdParty/assimp/LICENSE DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/assimp)
-  install(FILES ThirdParty/nlohmann/LICENSE.MIT DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/nlohmann)
-  install(FILES ThirdParty/zstd/LICENSE DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/zstd)
-  install(FILES ThirdParty/assimp/contrib/zlib/README DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/zlib)
-  install(FILES ThirdParty/Qt_NOTICE.md ThirdParty/Qt_LICENSES.txt DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/Qt)
-  file(GLOB polaris_qt_sbom "${polaris_qt_prefix}/sbom/qtbase-*.spdx" "${polaris_qt_prefix}/sbom/qtbase-*.spdx.json")
-  if(polaris_qt_sbom)
-    install(FILES ${polaris_qt_sbom} DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/Qt/sbom)
-  endif()
+  set(polaris_licenses "")
+  foreach(notice IN ITEMS "Polaris|Simulation/NOTICE.md" "Polaris design|Design/NOTICE.md" "Polaris data|Simulation/data/NOTICE.md"
+      "Qt|ThirdParty/Qt_NOTICE.md" "Qt license texts|ThirdParty/Qt_LICENSES.txt" "assimp|ThirdParty/assimp/LICENSE"
+      "nlohmann/json|ThirdParty/nlohmann/LICENSE.MIT" "zstd|ThirdParty/zstd/LICENSE" "zlib|ThirdParty/assimp/contrib/zlib/README")
+    string(REPLACE "|" ";" notice "${notice}")
+    list(GET notice 0 notice_title)
+    list(GET notice 1 notice_file)
+    file(READ "${CMAKE_CURRENT_SOURCE_DIR}/${notice_file}" notice_text)
+    string(APPEND polaris_licenses "==== ${notice_title} ====\n\n${notice_text}\n\n")
+  endforeach()
+  file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/LICENSES.txt" "${polaris_licenses}")
+  install(FILES "${CMAKE_CURRENT_BINARY_DIR}/LICENSES.txt" DESTINATION .)
 endif()
 
 

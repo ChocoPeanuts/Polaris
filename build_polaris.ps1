@@ -24,7 +24,7 @@ if($Version){
     if((Get-Command git -ErrorAction SilentlyContinue) -and (& git -C $PSScriptRoot tag --list "v$packageVersion")){throw "v$packageVersion is already tagged in Git. Choose a new number."}
 }
 $targets=@('polaris_desktop')
-if($Version){$targets+=@('polaris_native','polaris_launcher')}
+if($Version){$targets+=@('polaris_launcher')}
 Push-Location -LiteralPath $sourceRoot
 try{
     & $cmake --preset desktop-windows "-DPOLARIS_PACKAGE_VERSION=$packageVersion"
@@ -44,11 +44,15 @@ try{
         $app=Join-Path $stage 'app'
         & $cmake --install $buildRoot --config Release --prefix $app
         if($LASTEXITCODE -ne 0){throw 'Deployment failed; no package was created.'}
-        foreach($relative in @('bin/polaris_desktop.exe','bin/polaris_native.exe','bin/Qt6Core.dll','bin/Qt6Gui.dll','bin/Qt6Widgets.dll','bin/Qt6Network.dll','bin/vcruntime140.dll','bin/msvcp140.dll','plugins/platforms/qwindows.dll','bin/data/settings_schema.json','bin/data/application_schema.json','bin/data/jp.json','bin/data/en.json','README.md','Polaris_Technical_Specification.md','share/licenses/Qt/Qt_LICENSES.txt')){
-            if(!(Test-Path -LiteralPath (Join-Path $app $relative) -PathType Leaf)){throw "Missing package file: $relative"}
+        # A version holds only what runs: bin\ (program, DLLs, Qt plugin folders, data) and LICENSES.txt.
+        $expected=@{''=@('bin','LICENSES.txt');'bin'=@('polaris_desktop.exe','Qt6Core.dll','Qt6Gui.dll','Qt6Network.dll','Qt6Widgets.dll','msvcp140.dll','msvcp140_1.dll','msvcp140_2.dll','vcruntime140.dll','vcruntime140_1.dll','platforms','tls','data');'bin/platforms'=@('qwindows.dll');'bin/tls'=@('qschannelbackend.dll')}
+        foreach($folder in $expected.Keys){
+            $found=@(Get-ChildItem -LiteralPath (Join-Path $app $folder) -Force | ForEach-Object Name | Sort-Object)
+            $difference=@(Compare-Object ($expected[$folder] | Sort-Object) $found | ForEach-Object{"$($_.InputObject) ($(if($_.SideIndicator -eq '=>'){'unexpected'}else{'missing'}))"})
+            if($difference){throw "Package folder app/$folder differs: $($difference -join ', '). Check the CMake deployment."}
         }
-        foreach($relative in @('bin/vc_redist.x64.exe','bin/dxcompiler.dll','bin/dxil.dll','bin/d3dcompiler_47.dll','bin/concrt140.dll','bin/msvcp140_atomic_wait.dll','bin/msvcp140_codecvt_ids.dll')){
-            if(Test-Path -LiteralPath (Join-Path $app $relative)){throw "Unexpected optional deployment file: $relative. Check the CMake deployment options."}
+        foreach($relative in @('bin/data/settings_schema.json','bin/data/application_schema.json','bin/data/jp.json','bin/data/en.json')){
+            if(!(Test-Path -LiteralPath (Join-Path $app $relative) -PathType Leaf)){throw "Missing package file: $relative"}
         }
         Copy-Item -LiteralPath (Join-Path $buildRoot 'Release/Polaris.exe') -Destination (Join-Path $stage 'Polaris.exe')
         $revision=[regex]::Match((Get-Content -LiteralPath (Join-Path $sourceRoot 'Launcher/package.hpp') -Raw),'launcher_revision=(\d+)')

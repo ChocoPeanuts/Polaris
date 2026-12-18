@@ -15,10 +15,6 @@ including other license texts does not select a different license for Polaris.
 The corresponding upstream source is available from:
 https://download.qt.io/archive/qt/6.8/6.8.3/submodules/qtbase-everywhere-src-6.8.3.tar.xz
 
-The distribution includes the QtBase SPDX software bill of materials generated
-by the exact Qt SDK used for the build. It records module, source-file,
-copyright and license identifiers for that runtime.
-
 Qt licensing: https://www.qt.io/licensing/
 
 Qt source: https://code.qt.io/cgit/qt/qtbase.git/

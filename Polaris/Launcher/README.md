@@ -19,7 +19,9 @@
 Polaris.exe          入口
 launch.json          モード、各種別の版
 versions\v0.0.0\     通常版
-versions\v0.1.1\     開発者版
+versions\v0.2.2\     開発者版
+  bin\                 polaris_desktop.exe、Qt・VCランタイムのDLL、platforms\ tls\（Qtのプラグイン）、data\
+  LICENSES.txt         Polaris・Qt・同梱ライブラリーのライセンス
 shared\              両方の版で共有するデータ
   settings.json        言語、テーマ、セーブデータの並び順など
   input.json           現在の入力、計算・出力・不確かさの設定
@@ -52,7 +54,7 @@ dev\                 デバッグ用諸元（debug_slot.json）、診断ログ�
 ./build_polaris.ps1 -Version v0.1.1
 ```
 
-`../outputs/Polaris-v0.1.1-Windows-x64.zip`を作る（`-OutputDirectory`で変更可）。中身は`Polaris.exe`、`package.json`、`app\`。`package.json`（`polaris.package/1`）は版、起動プログラムの改訂番号、全ファイルのサイズとSHA-256を持つ。`Launcher/`を変更したときは`package.hpp`の`launcher_revision`を上げる。上げない限り、配置済みの`Polaris.exe`は置き換わらない。
+`../outputs/Polaris-v0.1.1-Windows-x64.zip`を作る（`-OutputDirectory`で変更可）。中身は`Polaris.exe`、`package.json`、`app\`。`app\`が版のフォルダーになる。動かすのに要るものだけを入れ、説明書類は入れない。`build_polaris.ps1`は版のフォルダーの中身が上の一覧と違えば配布物を作らない。`bin`の階層は、配置済みの`Polaris.exe`とv0.2.1までの更新機能が`bin\polaris_desktop.exe`を前提にするため残す。`package.json`（`polaris.package/1`）は版、起動プログラムの改訂番号、全ファイルのサイズとSHA-256を持つ。`Launcher/`を変更したときは`package.hpp`の`launcher_revision`を上げる。上げない限り、配置済みの`Polaris.exe`は置き換わらない。
 
 初めて使うときはZIPを展開して`Polaris.exe`を開く。同じ方法で更新・追加もできる。配置後は展開したフォルダーを消してよい。
 

@@ -128,7 +128,7 @@ HTTP識別子、CLIの--version、Windows実行ファイルのFileVersion/Produc
 入力schema、出力契約、設計結果schemaの番号は別の契約であり、アプリ版と混同しない。
 
 通常ビルドは配布物やテストを作成しない。明示的なCMake installでだけ、外部の指定先へ
-bin（実行ファイル・data）、plugins、Qtランタイム、ライセンス表示を配置する。
+bin（実行ファイル、Qt・VCランタイム、Qtのプラグイン、data）とLICENSES.txtを配置する。
 版の番号、フォルダー構成、起動、更新は[配布・起動・更新の仕様](Launcher/README.md)を参照する。
 
 外側のPolarisフォルダーでPowerShellから配布物を作る手順（v0.0.0は通常版、v0.1.1は開発者版の例）:
@@ -152,7 +152,7 @@ GUIのEXEはWindowsサブシステムで起動し、コンソールを同時表�
 正常終了、CLI計算、DLLの読込元と隣接dataを確認した。別PCやクリーンWindows VMの確認ではない。
 配布はQt翻訳を要求しない構成とし、アプリ自身の表示はNative/data/jp.json・en.jsonを使う。選択辞書のみを起動時に読み込み、画面間で共有する。EnglishではQtの日本語翻訳を適用せず、カレンダー・アプリのファイルダイアログも英語にする。通常の生成レポート・グラフは英語とする。
 Assimp、nlohmann/json、Zstandard、zlib、Qt、数値法、設計モデル、EGM96のNOTICEまたはライセンス情報を
-CMake installへ登録した。Qtは使用SDKのQtBase SPDX SBOMを同梱する。アプリ自身のstderrは空。
+CMake installで1つのLICENSES.txtにまとめる。アプリ自身のstderrは空。
 
 GUIの寸法・余白・スタイルは、2026-10-18に表示倍率対応の変更前の換算へ戻した。
 サイドバー・クイック実行パネル・操作部品の比率、主画面とカスタム設定のサイズ指定を復元し、
