@@ -5,6 +5,7 @@
 #include <QDebug>
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QDirIterator>
 #include <functional>
 namespace polaris::desktop {
@@ -31,11 +32,15 @@ Storage::Storage(const StateSchema& schema):schema_(schema){
     std::map<std::string,Json> slots;std::vector<std::string> order;
     auto slot=[&](const std::string& id){load(slot_path(id),[&](const Json& file){(void)schema_.readable(file.at("state"),"settings");if(!file.at("name").is_string()||(file.contains("version")&&!file.at("version").is_string()))throw std::invalid_argument("Invalid slot");Json value={{"id",id},{"name",file.at("name")},{"version",file.value("version",std::string{})},{"state",file.at("state")}};written_[slot_path(id)]=value.dump();slots.emplace(id,std::move(value));slot_files_.insert(id);});};
     for(const auto& file:QDir(slots_directory()).entryInfoList({"*.json"},QDir::Files,QDir::Time|QDir::Reversed)){auto id=file.completeBaseName().toStdString();if(!valid_slot_id(id)||id==StateStore::debug_id)continue;slot(id);order.push_back(id);}
-    if(developer_version())slot(StateStore::debug_id);
+    if(developer_version()){
+        // The debug specs are shared by the versions. Until v0.0.1 they were kept in the dev folder of a version: the newest copy is taken.
+        const auto path=slot_path(StateStore::debug_id);if(!QFileInfo::exists(path)){QFileInfo newest;for(const auto& version:QDir(home_directory()+"/versions").entryInfoList(QDir::Dirs|QDir::NoDotAndDotDot)){QFileInfo file(version.absoluteFilePath()+"/dev/debug_slot.json");if(file.isFile()&&(!newest.exists()||newest.lastModified()<file.lastModified()))newest=file;}
+            if(newest.exists()){QDir().mkpath(user_directory());QFile::copy(newest.absoluteFilePath(),path);}}
+        slot(StateStore::debug_id);}
     auto add=[&](const std::string& id){if(auto found=slots.find(id);found!=slots.end()){data["slots"].push_back(std::move(found->second));slots.erase(found);}};
     add(StateStore::debug_id);for(const auto& id:data["settings"].value("slot_order",Json::array()))if(id.is_string())add(id.get<std::string>());for(const auto& id:order)add(id);
 }
-QString Storage::slot_path(const std::string& id)const{return id==StateStore::debug_id?developer_folder()+"/debug_slot.json":slots_directory()+"/"+QString::fromStdString(id)+".json";}
+QString Storage::slot_path(const std::string& id)const{return id==StateStore::debug_id?user_directory()+"/debug_slot.json":slots_directory()+"/"+QString::fromStdString(id)+".json";}
 Json Storage::read(const QString& path){
     auto value=read_json(file_path(path));
     // A file of a later format is neither used nor overwritten.

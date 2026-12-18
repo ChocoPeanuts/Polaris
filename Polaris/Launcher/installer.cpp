@@ -93,7 +93,10 @@ LRESULT CALLBACK procedure(HWND hwnd,UINT message_id,WPARAM wparam,LPARAM lparam
         add(hwnd,L"STATIC",L"保存先",SS_CENTERIMAGE,0,16,y,70,26,font);add(hwnd,L"EDIT",window->request.home.c_str(),ES_AUTOHSCROLL|WS_TABSTOP,FolderEdit,90,y,330,26,font);add(hwnd,L"BUTTON",L"参照...",BS_PUSHBUTTON|WS_TABSTOP,FolderBrowse,428,y,76,26,font);y+=40;
         add(hwnd,L"STATIC",L"入手元",SS_CENTERIMAGE,0,16,y,70,26,font);add(hwnd,L"BUTTON",L"ZIP",BS_AUTORADIOBUTTON|WS_GROUP|WS_TABSTOP,ZipRadio,90,y,60,26,font);
         add(hwnd,L"EDIT",package_beside().c_str(),ES_AUTOHSCROLL|WS_TABSTOP,ZipEdit,150,y,270,26,font);add(hwnd,L"BUTTON",L"参照...",BS_PUSHBUTTON|WS_TABSTOP,ZipBrowse,428,y,76,26,font);y+=32;
-        add(hwnd,L"BUTTON",L"GitHub",BS_AUTORADIOBUTTON|WS_TABSTOP,GitHubRadio,90,y,100,26,font);add(hwnd,WC_COMBOBOXW,L"",CBS_DROPDOWNLIST|WS_VSCROLL|WS_TABSTOP,GitHubChoice,200,y,220,300,font);y+=40;
+        add(hwnd,L"BUTTON",L"GitHub",BS_AUTORADIOBUTTON|WS_TABSTOP,GitHubRadio,90,y,60,26,font);{// Same left edge, width and height as the ZIP field above.
+            auto combo=add(hwnd,WC_COMBOBOXW,L"",CBS_DROPDOWNLIST|WS_VSCROLL|WS_TABSTOP,GitHubChoice,150,y,270,300,font);RECT edit{},box{};GetWindowRect(GetDlgItem(hwnd,ZipEdit),&edit);GetWindowRect(combo,&box);
+            const auto item=SendMessageW(combo,CB_GETITEMHEIGHT,WPARAM(-1),0);if(item>0)SendMessageW(combo,CB_SETITEMHEIGHT,WPARAM(-1),LPARAM(item+(edit.bottom-edit.top)-(box.bottom-box.top)));}
+        y+=40;
         add(hwnd,L"msctls_progress32",L"",0,Progress,16,y,488,16,font);SendDlgItemMessageW(hwnd,Progress,PBM_SETRANGE32,0,1000);y+=32;
         add(hwnd,L"BUTTON",L"インストール",BS_DEFPUSHBUTTON|WS_TABSTOP,Install,306,y,96,30,font);add(hwnd,L"BUTTON",L"キャンセル",BS_PUSHBUTTON|WS_TABSTOP,Cancel,408,y,96,30,font);y+=46;
         CheckDlgButton(hwnd,ZipRadio,BST_CHECKED);set_running(*window,false);

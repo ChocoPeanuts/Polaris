@@ -8,7 +8,7 @@
 
 - 公開版か開発版かは番号ではなく配布物の種類で決まる。`build_polaris.ps1 -Kind release|dev`で指定する。
 - 開発版は版のフォルダーに`dev\`を持つ。`dev\`があれば開発版、なければ公開版として動く。開発版の`dev\`を消すと、同じバージョンがその場で公開版になる。
-- 開発版だけの機能: 診断ログ（`dev\debug_log.txt`）、デバッグ用諸元のセーブデータ（`dev\debug_slot.json`）、計算・設計の開発用ログ。機能のコードは共通で、`dev\`がないと使われない。普段のビルド（F5）は常に開発版として動き、`dev\`をビルド先に作る。
+- 開発版だけの機能: 診断ログ（`dev\debug_log.txt`）、デバッグ用諸元のセーブデータ、計算・設計の開発用ログ。デバッグ用諸元は全バージョン共通の`user\debug_slot.json`に置き、開発版だけが読む（v0.0.1は`dev\debug_slot.json`に置いていた。`user\`になければ、最も新しい`versions\*\dev\debug_slot.json`を写す）。機能のコードは共通で、`dev\`がないと使われない。普段のビルド（F5）は常に開発版として動き、`dev\`をビルド先に作る。
 - 普段のビルドの番号は`CMakeLists.txt`の`project(Polaris VERSION …)`、配布物の番号は`build_polaris.ps1 -Version`。番号を埋め込むのは`Output/version.cpp`とWindowsのバージョン情報だけで、計算コードは番号に依存しない。
 - 使用済みの番号（同名のZIPまたはGitのタグがあるもの）では配布物を作れない。
 - 画面左上の版名、`result.txt`、出力した`state.json`にバージョンを記録する。開発版は`result.txt`のバージョンに`(Developer)`が付く。
@@ -34,6 +34,7 @@ user\                ユーザーデータ（全バージョン共通）
   input.json           現在の入力、計算・出力・不確かさの設定
   window.json          パネルの表示
   slots\<ID>.json      セーブデータ（1件1ファイル）
+  debug_slot.json      デバッグ用諸元（開発版だけが使う）
   gsi\ geoid\ sil\     地形、ジオイド、ビルド済みSILプログラム
 ```
 
