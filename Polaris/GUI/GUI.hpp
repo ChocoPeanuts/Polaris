@@ -51,7 +51,7 @@ private:
     bool restart_application(bool launcher);
     Json defaults()const;
     // Update from a package ZIP, and the versions shown beside it.
-    void update_from_zip();void refresh_versions();QFutureWatcher<QString>* update_worker_=nullptr;std::shared_ptr<std::atomic<bool>> update_cancel_;int update_progress_=-1;
+    void refresh_versions();QFutureWatcher<QString>* update_worker_=nullptr;std::shared_ptr<std::atomic<bool>> update_cancel_;int update_progress_=-1;
     using UpdateJob=std::function<void(const QString& replaced,const std::shared_ptr<std::atomic<bool>>&,const std::function<void(double)>&)>;
     bool start_update(const PackageInfo&,UpdateJob);QString version_label(const QString& version,bool developer,bool latest,bool online)const;
     // Versions published on GitHub; checked once when the settings are first shown, and with the button.

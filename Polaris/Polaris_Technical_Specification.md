@@ -2,7 +2,7 @@
 
 SPARK Platform for Integrated Computational Analysis
 
-文書版: 1.142 / 対象アプリ: v0.0.3 / 更新日: 2026-12-19
+文書版: 1.143 / 対象アプリ: v0.0.3 / 更新日: 2026-12-19
 
 対象: Windows x64 / C++17 / Qt Widgets
 
@@ -804,7 +804,7 @@ CD0は公称面積S0基準の形式の代表値（Knacke, Parachute Recovery Sys
 配布物は版ごとのZIP（Polaris-vA.B.C-Windows-x64.zip）で、入口のPolaris.exe、版のファイル一式、全ファイルのSHA-256を記した
 package.jsonからなる。番号は「リリース.開発.小さな更新」で、開発番号0が通常版、1以上が開発者版である。
 Polaris.exeを開くと`%LOCALAPPDATA%/Polaris/versions`へ配置し、以後は選んだモード（通常・開発者）の版を起動する。
-設定画面の「開発者モード」で両者を切り替え、「ZIPから更新」で新しい版を入れる。更新後の初回起動に成功すると前の版を消し、失敗すると前の版へ戻る。
+設定画面の「更新を確認」でGitHubから新しい版を入れる。任意の版は、配布物のZIPを`versions`フォルダーへ展開して置くと次の起動で取り込み、不要な版はフォルダーを消すか、バージョンの「…」から削除する。
 現在の入力とセーブデータは両方の版で共有し、版が知らない項目は読まずに残す。
 Qtプラグインはqwindows（画面）、qico（ウィンドウアイコン）、qschannelbackend（HTTPSの地形・地図タイル）だけを配置する。
 詳細はLauncher/README.mdを参照する。

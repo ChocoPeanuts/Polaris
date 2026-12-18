@@ -9,7 +9,7 @@
 namespace polaris::launcher {
 std::wstring wide(const std::string& text){int n=MultiByteToWideChar(CP_UTF8,0,text.data(),int(text.size()),nullptr,0);std::wstring result(size_t(n),L'\0');MultiByteToWideChar(CP_UTF8,0,text.data(),int(text.size()),result.data(),n);return result;}
 std::wstring error_text(const std::string& text){
-    static const std::pair<const char*,const wchar_t*> known[]={{"#LOC_Update_Error_Package",L"Polarisの配布用ZIPではありません。"},{"#LOC_Update_Error_Damaged",L"ZIPの中のファイルが壊れているか、不足しています。"},
+    static const std::pair<const char*,const wchar_t*> known[]={{"#LOC_Update_Error_Package",L"Polarisの配布物ではありません。"},{"#LOC_Update_Error_Damaged",L"ファイルが壊れているか、不足しています。"},
         {"#LOC_Update_Error_Write",L"Polarisのフォルダーへ書き込めません。"},{"#LOC_Update_Error_InUse",L"同じバージョンが起動中です。終了してからやり直してください。"},{"#LOC_Update_Error_Cancelled",L"中止しました。"},
         {"#LOC_Update_Error_Network",L"GitHubに接続できません。"},{"#LOC_Update_Error_Limit",L"GitHubへの接続回数が上限に達しました。しばらくしてからやり直してください。"}};
     for(const auto& [key,value]:known)if(text==key)return value;return wide(text);
@@ -83,8 +83,13 @@ int open_version(const fs::path& home,const Version& version,bool& opened){
     PolarisHost host{int(sizeof(PolarisHost)),home_text.c_str(),launcher_text.c_str(),folder_text.c_str(),&started,&ready};
     const int code=run(&host);opened=started.done;return code;
 }
+// Versions put into versions\ by hand.
+void take_placed(const fs::path& home){
+    const auto problems=install_placed(home);if(problems.empty())return;std::wstring text=L"versions に置かれた次のものを追加できませんでした。";
+    for(const auto& item:problems)text+=L"\n"+item.path.filename().wstring()+L"："+error_text(item.error);message(nullptr,text,MB_OK|MB_ICONWARNING);
+}
 int launch(const fs::path& home){
-    std::optional<Version> failed;std::wstring problem;
+    std::optional<Version> failed;std::wstring problem;take_placed(home);
     for(;;){
         std::optional<Version> chosen;
         {Lock lock(home);auto launch=read_launch(home);finish_removals(launch);

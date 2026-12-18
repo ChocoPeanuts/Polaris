@@ -20,11 +20,8 @@ std::vector<VersionItem> installed_versions();
 void choose_version(const QString& version);
 // Removes a version now, or once it is closed.
 void remove_version(const QString& version);
-// A package ZIP. replaced: the newest installed version of the same kind that is older than the package.
+// A published version. replaced: the newest installed version of the same kind that is older than it.
 struct PackageInfo{QString version,replaced;bool developer=false,installed=false;};
-PackageInfo read_package(const QString& zip);
-// Installs the package as the version Polaris.exe opens next, then removes `replaced` when it is not empty.
-void install_package(const QString& zip,const QString& replaced,const std::shared_ptr<std::atomic<bool>>& cancel);
 // Versions published on GitHub, newest first. online_versions blocks: call it off the window thread.
 bool online_available();
 struct OnlineItem{QString version;bool developer=false;};

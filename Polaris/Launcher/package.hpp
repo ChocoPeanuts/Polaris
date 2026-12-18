@@ -9,6 +9,7 @@
 #include <windows.h>
 #include <bcrypt.h>
 #include <shlobj.h>
+#include <shellapi.h>
 #include <nlohmann/json.hpp>
 #include "Launcher/zip.hpp"
 #include <algorithm>
@@ -30,7 +31,7 @@ using Json=nlohmann::ordered_json;
 namespace fs=std::filesystem;
 using Bytes=std::vector<unsigned char>;
 // Raised when Polaris.exe changes: the copy in the Polaris folder is replaced only by a higher revision.
-constexpr int launcher_revision=3;
+constexpr int launcher_revision=4;
 constexpr uint64_t size_limit=512ull*1024*1024;
 constexpr const wchar_t* launcher_name=L"Polaris.exe";
 constexpr const wchar_t* library_name=L"polaris.dll";
@@ -227,7 +228,8 @@ inline void place_launcher(const fs::path& home,std::string_view bytes){
 }
 // Unpacks and checks a package into versions\<version>, then makes it the version Polaris.exe opens.
 // Nothing is changed when a file is missing or damaged. `progress` gets the fraction done.
-inline void install(const fs::path& home,Source& source,const std::function<bool()>& cancelled={},const std::function<void(double)>& progress={}){
+// choose: also make it the version Polaris.exe opens.
+inline void install(const fs::path& home,Source& source,const std::function<bool()>& cancelled={},const std::function<void(double)>& progress={},bool choose=true){
     const auto& manifest=source.manifest;Lock lock(home);auto launch=read_launch(home);
     auto versions=versions_directory(home),staging=versions/(L".incoming-"+std::to_wstring(GetCurrentProcessId())),target=version_directory(home,manifest.version);Bytes launcher;
     fs::create_directories(versions);remove_tree(staging);struct Discard{fs::path path;~Discard(){remove_tree(path);}} discard{staging};uint64_t total=0,done=0;for(const auto& file:manifest.files)total+=file.size;
@@ -244,6 +246,43 @@ inline void install(const fs::path& home,Source& source,const std::function<bool
     for(int attempt=0;!MoveFileExW(staging.c_str(),target.c_str(),0);++attempt){if(attempt>=50)throw std::runtime_error("#LOC_Update_Error_Write");Sleep(100);}
     if(!is_file(home/launcher_name)||launch.launcher()<manifest.launcher){place_launcher(home,{reinterpret_cast<const char*>(launcher.data()),launcher.size()});launch.data["launcher"]=manifest.launcher;}
     auto names=launch.removals();names.erase(std::remove(names.begin(),names.end(),manifest.version.text()),names.end());launch.set_removals(names);
-    launch.data["format"]=2;launch.set_version(manifest.version);launch.save();
+    launch.data["format"]=2;if(choose||!launch.version())launch.set_version(manifest.version);launch.save();
+}
+
+// ---- Versions placed by hand ----
+// A version is added by unpacking its ZIP into versions\ (a folder holding package.json and app\, or one more folder around them),
+// or by putting the ZIP there. It is checked and installed as versions\<version> at the next start; the version chosen to open stays.
+// Removing a version is deleting its folder.
+inline bool unpacked_package(const fs::path& folder){return is_file(folder/L"package.json")&&is_folder(folder/L"app");}
+inline std::vector<fs::path> placed_packages(const fs::path& home){
+    std::vector<fs::path> result;std::error_code error;
+    for(const auto& entry:fs::directory_iterator(versions_directory(home),error)){const auto path=entry.path();const auto name=path.filename().wstring();if(name.empty()||name[0]==L'.')continue;
+        if(is_file(path)){if(_wcsicmp(path.extension().c_str(),L".zip")==0)result.push_back(path);continue;}
+        if(!is_folder(path))continue;if(unpacked_package(path)){result.push_back(path);continue;}
+        // An installed version keeps its package.json beside polaris.dll, not in app\.
+        if(parse_version(path.filename().u8string()))continue;
+        std::vector<fs::path> inner;for(const auto& child:fs::directory_iterator(path,error))if(is_folder(child.path())&&unpacked_package(child.path()))inner.push_back(child.path());
+        result.push_back(inner.size()==1?inner.front():path);}
+    std::sort(result.begin(),result.end());return result;
+}
+// To the Recycle Bin, as the user put it there.
+inline void recycle(const fs::path& path){
+    auto from=path.wstring();from.push_back(L'\0');SHFILEOPSTRUCTW operation{};operation.wFunc=FO_DELETE;operation.pFrom=from.c_str();operation.fFlags=FOF_ALLOWUNDO|FOF_NOCONFIRMATION|FOF_NOERRORUI|FOF_SILENT;
+    if(SHFileOperationW(&operation)!=0||operation.fAnyOperationsAborted){if(is_folder(path))remove_tree(path);else DeleteFileW(path.c_str());}
+}
+// Installs what was placed. The items that could not be installed are left as they are and returned with their reasons.
+struct PlacedProblem{fs::path path;std::string error;};
+inline std::vector<PlacedProblem> install_placed(const fs::path& home){
+    std::vector<PlacedProblem> problems;
+    for(const auto& path:placed_packages(home)){
+        // The folder put into versions\, not the one inside it.
+        const auto top=path.parent_path()==versions_directory(home)?path:path.parent_path();
+        bool same=false;
+        try{Source source(path);const auto target=version_directory(home,source.manifest.version);std::error_code error;same=fs::equivalent(top,target,error);
+            if(same||!intact(target,source.manifest.version))install(home,source,{},{},false);}
+        catch(const std::exception& error){problems.push_back({top,error.what()});continue;}
+        // Installed (or already there): what was placed goes, once the ZIP is closed. Placed as versions\<version>, it has become the version.
+        if(!same)recycle(top);}
+    return problems;
 }
 }

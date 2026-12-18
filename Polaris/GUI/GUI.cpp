@@ -170,7 +170,7 @@ bool Window::restart_application(bool launcher){
 Json Window::defaults()const{return schema_.defaults(local_datetime(),default_downloads_directory());}
 
 Window::Window(Storage storage,QWidget* parent):QMainWindow(parent),schema_(settings_schema()),storage_(std::move(storage)),output_(resource("application_schema.json")),catalog_(resource(english_interface(storage_.data.at("settings"))?"en.json":"jp.json")),history_(schema_),store_(schema_){
-    const auto& saved=storage_.data;const bool english=english_interface(saved.at("settings"));setProperty("language",english?"en":"jp");QLocale::setDefault(QLocale(english?QLocale::English:QLocale::Japanese));QCoreApplication::setAttribute(Qt::AA_DontUseNativeDialogs,english);if(!english&&qt_translator_.load("qtbase_ja",QLibraryInfo::path(QLibraryInfo::TranslationsPath)))qApp->installTranslator(&qt_translator_);
+    const auto& saved=storage_.data;const bool english=english_interface(saved.at("settings"));setProperty("language",english?"en":"jp");QLocale::setDefault(QLocale(english?QLocale::English:QLocale::Japanese));if(!english&&qt_translator_.load("qtbase_ja",QLibraryInfo::path(QLibraryInfo::TranslationsPath)))qApp->installTranslator(&qt_translator_);
     application_debug("startup.resources",QString("fields=%1 pages=%2").arg(schema_.fields().size()).arg(output_.at("pages").size()));
     state_=defaults();state_.update(saved.at("state"));for(auto it=saved.at("design_applied").begin();it!=saved.at("design_applied").end();++it)if(schema_.in_scope(it.key(),"startup"))design_applied_[it.key()]=it.value();
     ui_cache_={{"theme",saved.at("settings").value("theme",std::string("Light"))},{"ui_settings",saved.at("settings").value("ui_settings",Json::object())}};for(const char* key:{"sidebar_visible","quick_visible"})ui_cache_[key]=saved.at("window").value(key,true);ui_cache_["ui_settings"]["language"]=property("language").toString().toStdString();
@@ -978,16 +978,18 @@ QString Window::version_label(const QString& version,bool developer,bool latest,
 void Window::refresh_versions(){
     auto* choice=findChild<QComboBox*>("update.version");std::vector<VersionItem> items;try{items=installed_versions();}catch(const std::exception& error){qWarning()<<"Installed versions:"<<error.what();}
     auto number=[](const QString& version){return QVersionNumber::fromString(version.mid(1));};const QString running=application_version;
-    // A build that is not installed is listed with the versions, and so are the published versions that are not installed.
+    // A build that is not installed is listed with the versions. Of the published versions that are not installed, only the newest of each kind
+    // (release, developer) is listed, and only when it is newer than every installed version of that kind.
     struct Row{QString version;bool developer=false,current=false,online=false;};std::vector<Row> rows;for(const auto& item:items)rows.push_back({item.version,item.developer,item.current,false});
     if(std::none_of(rows.begin(),rows.end(),[](const Row& row){return row.current;}))rows.push_back({running,developer_version(),true,false});
-    for(const auto& item:online_)if(std::none_of(rows.begin(),rows.end(),[&](const Row& row){return row.version==item.version;}))rows.push_back({item.version,item.developer,false,true});
+    for(bool developer:{false,true}){const OnlineItem* newest=nullptr;for(const auto& item:online_)if(item.developer==developer&&(!newest||number(newest->version)<number(item.version)))newest=&item;
+        if(newest&&std::none_of(rows.begin(),rows.end(),[&](const Row& row){return row.developer==developer&&!(number(row.version)<number(newest->version));}))rows.push_back({newest->version,developer,false,true});}
     std::stable_sort(rows.begin(),rows.end(),[&](const Row& a,const Row& b){return number(b.version)<number(a.version);});
     const auto latest=std::find_if(rows.begin(),rows.end(),[](const Row& row){return !row.developer;});
     const bool updating=update_worker_&&update_worker_->isRunning(),checking=online_worker_&&online_worker_->isRunning();
-    if(choice){QSignalBlocker blocked(choice);choice->clear();for(auto row=rows.begin();row!=rows.end();++row){choice->addItem(version_label(row->version,row->developer,row==latest,row->online),row->version);choice->setItemData(choice->count()-1,row->online,Qt::UserRole+1);if(row->current)choice->setCurrentIndex(choice->count()-1);}choice->setEnabled(!updating);}
-    if(auto* zip=findChild<QPushButton*>("update.zip")){zip->setEnabled(!updating);zip->setText(updating?translated(catalog_,"#LOC_Update_Running")+(update_progress_>=0?QString(" %1%").arg(update_progress_):QString{}):translated(catalog_,"#LOC_Update_Zip_Button"));}
-    if(auto* check=findChild<QPushButton*>("update.check")){check->setEnabled(online_available()&&!updating&&!checking);check->setText(translated(catalog_,checking?"#LOC_Update_Checking":"#LOC_Update_Check_Button"));}
+    if(choice){QSignalBlocker blocked(choice);choice->clear();for(auto row=rows.begin();row!=rows.end();++row){choice->addItem(version_label(row->version,row->developer,row==latest,row->online),row->version);choice->setItemData(choice->count()-1,row->online,Qt::UserRole+1);choice->setItemData(choice->count()-1,row->online,choice_no_more_role);if(row->current)choice->setCurrentIndex(choice->count()-1);}choice->setEnabled(!updating);}
+    if(auto* check=findChild<QPushButton*>("update.check")){check->setEnabled(online_available()&&!updating&&!checking);
+        check->setText(updating?translated(catalog_,"#LOC_Update_Running")+(update_progress_>=0?QString(" %1%").arg(update_progress_):QString{}):translated(catalog_,checking?"#LOC_Update_Checking":"#LOC_Update_Check_Button"));}
 }
 void Window::check_online(bool report){
     if(!online_available()||(online_worker_&&online_worker_->isRunning()))return;online_checked_=true;
@@ -1016,11 +1018,6 @@ void Window::version_chosen(QComboBox* choice){
     bool restarted=false;try{choose_version(selected);restarted=restart_application(true);if(!restarted)choose_version(application_version);}catch(const std::exception& error){qWarning()<<"Version change failed:"<<error.what();}
     if(!restarted){refresh_versions();QMessageBox::warning(this,translated(catalog_,"#LOC_Dialog_RestartFailed_Title"),translated(catalog_,"#LOC_Dialog_RestartFailed_Message"));}
 }
-void Window::update_from_zip(){
-    const auto title=translated(catalog_,"#LOC_Update_Section_Title");auto zip=QFileDialog::getOpenFileName(this,title,default_downloads_directory().c_str(),"Polaris (*.zip)");if(zip.isEmpty())return;
-    PackageInfo package;try{package=read_package(zip);}catch(const std::exception& error){QMessageBox::warning(this,title,translated(catalog_,error.what()));return;}
-    start_update(package,[zip](const QString& replaced,const std::shared_ptr<std::atomic<bool>>& cancel,const std::function<void(double)>&){install_package(zip,replaced,cancel);});
-}
 bool Window::start_update(const PackageInfo& package,UpdateJob job){
     const auto title=translated(catalog_,"#LOC_Update_Section_Title");const auto name=version_label(package.version,package.developer,false,false);
     if(package.installed){QMessageBox::information(this,title,translated(catalog_,"#LOC_Update_Same_Message").replace("<<1>>",name));return false;}
@@ -1048,14 +1045,13 @@ void Window::build_settings_page(QVBoxLayout* layout){
         choice_more(version,[this,version](int row,QMenu& menu){const auto chosen=version->itemData(row).toString(),label=version->itemText(row);auto* remove=menu.addAction(translated(catalog_,"#LOC_Button_Delete"),this,[this,chosen,label](){
             if(!ui_confirm(this,catalog_,translated(catalog_,"#LOC_Update_Section_Title"),translated(catalog_,"#LOC_Update_Delete_Message").replace("<<1>>",label)))return;try{remove_version(chosen);}catch(const std::exception& error){QMessageBox::warning(this,translated(catalog_,"#LOC_Update_Section_Title"),translated(catalog_,error.what()));}refresh_versions();});
             remove->setEnabled(chosen!=QString(application_version)&&!(update_worker_&&update_worker_->isRunning()));});}
-    // The buttons sit under the dropdown, with its left and right edges and its height.
-    {auto* version=findChild<QComboBox*>("update.version");auto* buttons=new QWidget(pane);auto* row=new QHBoxLayout(buttons);row->setContentsMargins(0,0,0,0);const int gap=ui_pixels(this,6);row->setSpacing(gap);
-        auto* check=new QPushButton(tr("#LOC_Update_Check_Button"),buttons);check->setObjectName("update.check");auto* zip=new QPushButton(tr("#LOC_Update_Zip_Button"),buttons);zip->setObjectName("update.zip");row->addWidget(check);row->addWidget(zip);
-        // ui_controls gives both the same height and a button at least its text width (plus 4); the longest texts are measured.
-        int button=ui_pixels(this,UiMetrics::button_width);for(auto* item:{check,zip}){for(const char* key:{"#LOC_Update_Check_Button","#LOC_Update_Checking","#LOC_Update_Zip_Button"}){item->setText(tr(key));button=std::max(button,item->sizeHint().width()+ui_pixels(this,4));}}
-        zip->setText(tr("#LOC_Update_Running")+" 100%");button=std::max(button,zip->sizeHint().width()+ui_pixels(this,4));check->setText(tr("#LOC_Update_Check_Button"));zip->setText(tr("#LOC_Update_Zip_Button"));
-        const int width=std::max(version->minimumWidth(),2*button+gap);version->setFixedWidth(width);buttons->setFixedWidth(width);for(auto* item:{check,zip}){item->setSizePolicy(QSizePolicy::Expanding,QSizePolicy::Fixed);row->setStretchFactor(item,1);}
-        update->addWidget(buttons,line,1,Qt::AlignLeft);connect(zip,&QPushButton::clicked,this,[this](){update_from_zip();});connect(check,&QPushButton::clicked,this,[this](){check_online(true);});}
+    // The button sits under the dropdown, with its left and right edges and its height. Versions are added or removed by hand in the versions folder.
+    {auto* version=findChild<QComboBox*>("update.version");auto* holder=new QWidget(pane);auto* row=new QHBoxLayout(holder);row->setContentsMargins(0,0,0,0);
+        auto* check=new QPushButton(tr("#LOC_Update_Check_Button"),holder);check->setObjectName("update.check");check->setSizePolicy(QSizePolicy::Expanding,QSizePolicy::Fixed);row->addWidget(check);
+        // ui_controls gives the button at least its text width (plus 4) and stretches it no further than its holder; the longest texts are measured.
+        int width=version->minimumWidth();for(const auto& text:{tr("#LOC_Update_Check_Button"),tr("#LOC_Update_Checking"),tr("#LOC_Update_Running")+" 100%"}){check->setText(text);width=std::max(width,check->sizeHint().width()+ui_pixels(this,4));}
+        check->setText(tr("#LOC_Update_Check_Button"));version->setFixedWidth(width);holder->setFixedWidth(width);
+        update->addWidget(holder,line,1,Qt::AlignLeft);connect(check,&QPushButton::clicked,this,[this](){check_online(true);});}
     if(auto* box=update->parentWidget())box->installEventFilter(new ShownHook(box,[this](){if(!online_checked_)check_online(false);}));
     auto* cache=group("#LOC_Settings_Cache_Section_Title");QList<QRadioButton*> switches;
     for(auto name:{"Temporary","Inputs","Saves","Preferences"}){

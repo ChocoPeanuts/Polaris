@@ -33,13 +33,6 @@ std::vector<VersionItem> installed_versions(){
 }
 void choose_version(const QString& version){const auto home=home_directory();Lock lock(home,10000);auto launch=read_launch(home);launch.set_version(parsed(version));launch.save();}
 void remove_version(const QString& version){const auto home=home_directory();Lock lock(home,10000);auto launch=read_launch(home);package::remove_version(launch,parsed(version));}
-PackageInfo read_package(const QString& zip){
-    Source source(file_path(zip));return package_info(source.manifest.version,source.manifest.developer);
-}
-void install_package(const QString& zip,const QString& replaced,const std::shared_ptr<std::atomic<bool>>& cancel){
-    Source source(file_path(zip));const auto home=home_directory();install(home,source,[&]{return cancel&&cancel->load();});
-    if(!replaced.isEmpty()){Lock lock(home,10000);auto launch=read_launch(home);package::remove_version(launch,parsed(replaced));}
-}
 bool online_available(){return github::available();}
 std::vector<OnlineItem> online_versions(){
     auto releases=github::releases();std::vector<OnlineItem> result;for(const auto& item:releases)result.push_back({QString::fromStdString(item.version.text()),item.developer});

@@ -145,7 +145,9 @@ QComboBox* searchable(QWidget*,const QList<QPair<QString,QString>>& choices,cons
 QComboBox* dropdown(QWidget*,const QList<QPair<QString,QString>>& choices,const QString& current,int width=0,bool search=true);
 void choice_tooltips(QWidget*,const Json& field,const Json& catalog);
 // A "…" at the right end of each choice of a dropdown, opening a menu that `menu` fills for that row.
+// A row whose item data at choice_no_more_role is true has none.
 void choice_more(QComboBox*,std::function<void(int row,QMenu& menu)> menu);
+constexpr int choice_no_more_role=Qt::UserRole+20;
 // Keep the selected value and inline completion; browse categories in a separate popup.
 void choice_categories(QComboBox*,const QMap<QString,QStringList>&,const QString& searchPlaceholder);
 QMap<QString,QStringList> quantity_categories(const Json&,const Json&);
