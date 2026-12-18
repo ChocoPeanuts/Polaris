@@ -108,7 +108,7 @@ SHA-256は破損の検出だけを行い、作成者は確認しない。GitHub�
 
 ## GitHub
 
-- リポジトリは`Launcher/github.hpp`の`repository`（`所有者/名前`）。空のあいだはGitHubを出さない（インストール画面のGitHubと「更新を確認」が押せない）。
+- リポジトリは`Launcher/github.hpp`の`repository`（`所有者/名前`、現在は`ChocoPeanuts/Polaris`）。公開（Public）にする。空にするとGitHubを出さない（インストール画面のGitHubと「更新を確認」が押せない）。
 - 公開中のバージョンは`api.github.com`の`/repos/<repository>/releases`から読む。下書き、`Polaris-<バージョン>-Windows-x64.zip`のないリリース、番号の形が違うタグは除く。
 - 認証なしのAPIは1つのIPアドレスから1時間60回まで。上限で断られたときは`github.com/<repository>/releases.atom`（新しい約10件）を読み、ZIPは`releases/download/<タグ>/`から受け取る。大学などの共有回線では上限に達していることがある。
 - 設定画面では、設定を初めて開いたときに1回、以後は「更新を確認」で読む。起動だけでは通信しない。読めないときはドロップダウンに入っているバージョンだけを出す。

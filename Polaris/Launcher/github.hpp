@@ -10,7 +10,7 @@
 namespace polaris::github {
 using namespace polaris::package;
 // owner/name of the repository. Empty: not published, GitHub is not offered.
-constexpr const char* repository="";
+constexpr const char* repository="ChocoPeanuts/Polaris";
 
 struct Release{Version version;bool developer=false;std::string url;uint64_t size=0;};
 

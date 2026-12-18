@@ -16,7 +16,7 @@ Barrowman最適化の詳細は [Design/README.md](../Design/README.md) を参照
 
 計算は変えていない。正本は[Launcher/README.md](../Launcher/README.md)の「GitHub」。
 
-**GitHub。** インストール画面のGitHub、設定画面の「更新を確認」を使えるようにした。公開中のバージョンをドロップダウンに「未インストール」として並べ、選ぶとダウンロードして入れる。通信はWinHTTP（`Launcher/github.hpp`、`Polaris.exe`と`polaris.dll`で共通）。APIの回数上限（認証なしで1時間60回/IPアドレス）で断られたときは、リリースのフィードから読む。リポジトリ名は未設定で、設定するまでGitHubは出ない。
+**GitHub。** インストール画面のGitHub、設定画面の「更新を確認」を使えるようにした。公開中のバージョンをドロップダウンに「未インストール」として並べ、選ぶとダウンロードして入れる。通信はWinHTTP（`Launcher/github.hpp`、`Polaris.exe`と`polaris.dll`で共通）。APIの回数上限（認証なしで1時間60回/IPアドレス）で断られたときは、リリースのフィードから読む。リポジトリは`ChocoPeanuts/Polaris`。
 **種類の判断。** 開発版はリリース名に「開発版」を入れて公開する（pre-releaseの印はフィードに出ないため）。受け取ったZIPのバージョンと種類がリリースと違えば入れない。
 **保存先の初期値。** インストール画面の初期値を`%LOCALAPPDATA%\Polaris`にした。
 **表示。** ドロップダウンの印を「（最新・未インストール）」のように1つの括弧にまとめた。更新中はボタンに進み具合を出す。`launcher_revision`を3にした。
