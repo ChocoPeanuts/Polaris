@@ -1,6 +1,6 @@
 # Polaris シミュレーター実装仕様書
 
-仕様書版: 1.351 / 更新日: 2026-12-18 / 対象アプリ: Polaris v0.0.2
+仕様書版: 1.351 / 更新日: 2026-12-18 / 対象アプリ: Polaris v0.0.1
 
 利用者・解析者向けの体系的な説明は [Polaris技術仕様書](../Polaris_Technical_Specification.md) を参照する。
 本ファイルは詳細な保守仕様・変更履歴の正本として維持する。
@@ -12,9 +12,9 @@
 [現行構成と制限](../README.md)を優先し、全面的な同等性を主張しない。
 Barrowman最適化の詳細は [Design/README.md](../Design/README.md) を参照。
 
-### GitHubからのインストール・更新（2026-12-18、仕様1.351、v0.0.2）
+### GitHubからのインストール・更新（2026-12-18、仕様1.351、v0.0.1）
 
-計算は変えていない。正本は[Launcher/README.md](../Launcher/README.md)の「GitHub」。
+計算は変えていない。最初の公開（GitHubのpre-release）として、この時点をv0.0.1にした（1.350の時点で作ったv0.0.1は公開せず破棄した）。正本は[Launcher/README.md](../Launcher/README.md)の「GitHub」。
 
 **GitHub。** インストール画面のGitHub、設定画面の「更新を確認」を使えるようにした。公開中のバージョンをドロップダウンに「未インストール」として並べ、選ぶとダウンロードして入れる。通信はWinHTTP（`Launcher/github.hpp`、`Polaris.exe`と`polaris.dll`で共通）。APIの回数上限（認証なしで1時間60回/IPアドレス）で断られたときは、リリースのフィードから読む。リポジトリは`ChocoPeanuts/Polaris`。
 **種類の判断。** 開発版はリリース名に「開発版」を入れて公開する（pre-releaseの印はフィードに出ないため）。受け取ったZIPのバージョンと種類がリリースと違えば入れない。

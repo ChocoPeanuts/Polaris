@@ -85,7 +85,7 @@ user\                ユーザーデータ（全バージョン共通）
 `../outputs/Polaris-v0.0.1-Windows-x64.zip`を作る（`-OutputDirectory`で変更可）。中身は`Polaris.exe`、`package.json`、`app\`。`app\`がバージョンのフォルダーになる。動かすのに要るものだけを入れ、説明書類は入れない。`build_polaris.ps1`はバージョンのフォルダーの中身が上の一覧と違えば配布物を作らない。
 
 - `package.json`（`polaris.package/2`）: バージョン、種類（`release`/`dev`）、`Polaris.exe`の改訂番号（`launcher`）、DLLとの取り決めの番号（`interface`）、全ファイルのサイズとSHA-256。
-- GitHubへは、タグをバージョン（`v0.0.2`）、ZIPをそのまま添付したリリースとして公開する。開発版はリリース名に「開発版」を入れ（例: `v0.0.2（開発版）`）、pre-releaseにする。種類はリリース名で判断する（下記のフィードには名前しか出ないため）。
+- GitHubへは、タグをバージョン（`v0.0.2`）、ZIPをそのまま添付したリリースとして公開する。インストールを始めるための`Polaris.exe`も単体で添付する。開発版はリリース名に「開発版」を入れ（例: `v0.0.2（開発版）`）、pre-releaseにする。種類はリリース名で判断する（下記のフィードには名前しか出ないため）。
 - `Launcher/`を変更したときは`package.hpp`の`launcher_revision`を上げる。上げない限り、入っている`Polaris.exe`は置き換わらない。`host.hpp`の`PolarisHost`を変えたときは`host_interface`を上げる。
 - `Polaris.exe`は静的なC++ランタイムとWindowsのDLLだけで動き（約0.6 MB）、ZIPを自分で読む（zlib）。
 - 初めて使うときは、ZIPの中の`Polaris.exe`を取り出して開くか、ZIPを展開して開く。
