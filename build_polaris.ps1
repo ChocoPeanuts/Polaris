@@ -1,8 +1,9 @@
 param(
     [ValidateSet('Debug','Release','RelWithDebInfo')][string]$Configuration='Release',
     [ValidateSet('Build','Rebuild','Clean')][string]$Action='Build',
-    # Makes the package of this version, e.g. v0.0.0 (release) or v0.1.1 (developer).
+    # Makes the package of this version, e.g. v0.0.1, as a release or a development version (-Kind).
     [ValidatePattern('^v?(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$')][string]$Version,
+    [ValidateSet('release','dev')][string]$Kind,
     [string]$OutputDirectory,
     [ValidateRange(1,16)][int]$Jobs=1
 )
@@ -15,6 +16,7 @@ if(!(Test-Path -LiteralPath $cmake)){throw 'Native CMake is missing.'}
 $packageVersion=''
 if($Version){
     if($Configuration -ne 'Release' -or $Action -eq 'Clean'){throw 'Packaging requires a Release Build or Rebuild.'}
+    if(!$Kind){throw 'Packaging requires -Kind release or -Kind dev.'}
     $packageVersion=$Version.TrimStart('v')
     if(!$OutputDirectory){$OutputDirectory=Join-Path (Split-Path -Parent $PSScriptRoot) 'outputs'}
     $OutputDirectory=$ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutputDirectory)
@@ -38,27 +40,35 @@ try{
     }
     if($LASTEXITCODE -ne 0){throw "C++ $Action failed."}
     if($Version){
-        # package.json lists every file with its size and SHA-256; the launcher and the update check them.
+        # package.json lists every file with its size and SHA-256; Polaris.exe and the update check them.
         $stage=Join-Path $PSScriptRoot '.native-build/package'
         if(Test-Path -LiteralPath $stage){Remove-Item -LiteralPath $stage -Recurse -Force}
         $app=Join-Path $stage 'app'
         & $cmake --install $buildRoot --config Release --prefix $app
         if($LASTEXITCODE -ne 0){throw 'Deployment failed; no package was created.'}
-        # A version holds only what runs: bin\ (program, DLLs, Qt plugin folders, data) and LICENSES.txt.
-        $expected=@{''=@('bin','LICENSES.txt');'bin'=@('polaris_desktop.exe','Qt6Core.dll','Qt6Gui.dll','Qt6Network.dll','Qt6Widgets.dll','msvcp140.dll','msvcp140_1.dll','msvcp140_2.dll','vcruntime140.dll','vcruntime140_1.dll','platforms','tls','data');'bin/platforms'=@('qwindows.dll');'bin/tls'=@('qschannelbackend.dll')}
+        # dev\ makes a development version: removing it from a copy makes the same build a release.
+        if($Kind -eq 'dev'){
+            New-Item -ItemType Directory -Path (Join-Path $app 'dev') | Out-Null
+            Copy-Item -LiteralPath (Join-Path $sourceRoot 'Launcher/dev_README.txt') -Destination (Join-Path $app 'dev/README.txt')
+        }
+        # A version holds only what runs: polaris.dll, its DLLs, Qt plugin folders, data and LICENSES.txt.
+        $top=@('polaris.dll','Qt6Core.dll','Qt6Gui.dll','Qt6Network.dll','Qt6Widgets.dll','msvcp140.dll','msvcp140_1.dll','msvcp140_2.dll','vcruntime140.dll','vcruntime140_1.dll','platforms','tls','data','LICENSES.txt')
+        if($Kind -eq 'dev'){$top+=@('dev')}
+        $expected=@{''=$top;'platforms'=@('qwindows.dll');'tls'=@('qschannelbackend.dll')}
         foreach($folder in $expected.Keys){
             $found=@(Get-ChildItem -LiteralPath (Join-Path $app $folder) -Force | ForEach-Object Name | Sort-Object)
             $difference=@(Compare-Object ($expected[$folder] | Sort-Object) $found | ForEach-Object{"$($_.InputObject) ($(if($_.SideIndicator -eq '=>'){'unexpected'}else{'missing'}))"})
             if($difference){throw "Package folder app/$folder differs: $($difference -join ', '). Check the CMake deployment."}
         }
-        foreach($relative in @('bin/data/settings_schema.json','bin/data/application_schema.json','bin/data/jp.json','bin/data/en.json')){
+        foreach($relative in @('data/settings_schema.json','data/application_schema.json','data/jp.json','data/en.json')){
             if(!(Test-Path -LiteralPath (Join-Path $app $relative) -PathType Leaf)){throw "Missing package file: $relative"}
         }
         Copy-Item -LiteralPath (Join-Path $buildRoot 'Release/Polaris.exe') -Destination (Join-Path $stage 'Polaris.exe')
         $revision=[regex]::Match((Get-Content -LiteralPath (Join-Path $sourceRoot 'Launcher/package.hpp') -Raw),'launcher_revision=(\d+)')
-        if(!$revision.Success){throw 'Cannot read the launcher revision.'}
+        $interface=[regex]::Match((Get-Content -LiteralPath (Join-Path $sourceRoot 'Launcher/host.hpp') -Raw),'host_interface=(\d+)')
+        if(!$revision.Success -or !$interface.Success){throw 'Cannot read the launcher revision or the host interface.'}
         $files=@(Get-ChildItem -LiteralPath $stage -Recurse -File | Sort-Object FullName | ForEach-Object{[ordered]@{path=$_.FullName.Substring($stage.Length+1).Replace('\','/');size=$_.Length;sha256=(Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()}})
-        $manifest=[ordered]@{format='polaris.package/1';version="v$packageVersion";launcher=[int]$revision.Groups[1].Value;files=$files}
+        $manifest=[ordered]@{format='polaris.package/2';version="v$packageVersion";kind=$Kind;launcher=[int]$revision.Groups[1].Value;interface=[int]$interface.Groups[1].Value;files=$files}
         [System.IO.File]::WriteAllText((Join-Path $stage 'package.json'),($manifest|ConvertTo-Json -Depth 4),(New-Object System.Text.UTF8Encoding $false))
         [System.IO.Directory]::CreateDirectory($OutputDirectory) | Out-Null
         Push-Location -LiteralPath $stage

@@ -5,8 +5,12 @@
 #include <string_view>
 namespace polaris::app {
 using Json=nlohmann::ordered_json;
-// "v<release>.<development>.<update>"; a development number other than 0 is a developer version.
+// "v<a>.<b>.<c>".
 extern const char* const application_version;
+// The folder of this program (polaris.dll in a version, the program of a build).
+const std::filesystem::path& module_directory();
+// dev\ of the version. Its presence makes a version a development version; a build that is not packaged always is one.
+std::filesystem::path developer_directory();
 bool developer_version();
 std::string version_label();
 // Build-tree paths, empty in a package.

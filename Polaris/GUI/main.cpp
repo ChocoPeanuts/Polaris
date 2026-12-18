@@ -1,5 +1,6 @@
 #include "GUI/GUI.hpp"
 #include "GUI/update.hpp"
+#include "Simulation/environment.hpp"
 #include "Output/io.hpp"
 #include <QApplication>
 #include <QStandardPaths>
@@ -13,7 +14,6 @@
 #include <QThread>
 #include <QMessageBox>
 #include <QIcon>
-#include <QDir>
 #include "GUI/storage.hpp"
 #include "GUI/widgets.hpp"
 #include <future>
@@ -41,7 +41,13 @@ QIcon application_icon(){
 #endif
     return icon;
 }
-int main(int argc,char** argv){
+// polaris.dll: Polaris.exe loads it from the folder of the version and calls polaris_run.
+extern "C" __declspec(dllexport) int polaris_interface(){return polaris::package::host_interface;}
+extern "C" __declspec(dllexport) int polaris_run(const PolarisHost* host){
+    if(host&&host->size<int(sizeof(PolarisHost)))return 1;polaris::desktop::set_host(host);
+    // Qt plugins (platforms\, tls\) are beside this DLL, not beside Polaris.exe.
+    QCoreApplication::addLibraryPath(polaris::desktop::path_string(polaris::app::module_directory()));
+    static int argc=1;static char name[]="Polaris";static char* argv[]={name,nullptr};
     struct DebugLogGuard {~DebugLogGuard(){polaris::desktop::application_debug("shutdown.complete");polaris::desktop::set_application_debug(false);}} debugLogGuard;
     // The two schemas are read while Qt starts; an error reappears where they are first used.
     auto resources=std::async(std::launch::async,[](){try{polaris::app::settings_schema();polaris::app::resource_json("application_schema.json");}catch(const std::exception&){}});
@@ -52,9 +58,6 @@ int main(int argc,char** argv){
 #ifdef _MSC_VER
     polaris::desktop::application_debug("startup.runtime",QString("iterator_debug_level=%1 threads=%2 no_debug_heap=%3").arg(_ITERATOR_DEBUG_LEVEL).arg(QThread::idealThreadCount()).arg(qEnvironmentVariable("_NO_DEBUG_HEAP","unset")));
 #endif
-    // Data moved to a drive that is not connected: open with empty data only when asked.
-    if(const auto location=polaris::desktop::data_location();location.moved&&!location.reachable){const auto catalog=polaris::app::resource_json("jp.json");
-        if(QMessageBox::question(nullptr,"Polaris",polaris::desktop::translated(catalog,"#LOC_DataLocation_Missing_Message").replace("<<1>>",QDir::toNativeSeparators(location.path)))!=QMessageBox::Yes)return 0;polaris::desktop::forget_data_location();}
     QElapsedTimer startup;startup.start();polaris::desktop::Window window{polaris::desktop::Storage{polaris::app::settings_schema()}};app.setProperty("startup_ms",startup.nsecsElapsed()/1e6);polaris::desktop::application_debug("startup.window_ready",QString("elapsed_ms=%1").arg(app.property("startup_ms").toDouble()));
     polaris::desktop::set_taskbar_identity(&window);window.showMaximized();QTimer::singleShot(0,&window,[](){polaris::desktop::announce_start();polaris::desktop::application_debug("startup.event_loop");});return app.exec();}catch(const std::exception& error){polaris::desktop::application_debug("application.error",QString::fromUtf8(error.what()));std::cerr<<error.what()<<'\n';QMessageBox::critical(nullptr,"Polaris",QString::fromUtf8(error.what()));return 1;}
 }

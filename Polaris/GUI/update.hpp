@@ -1,23 +1,31 @@
 #pragma once
+#include "Launcher/host.hpp"
 #include <QString>
 #include <QWidget>
 #include <atomic>
 #include <memory>
+#include <vector>
 namespace polaris::desktop {
-// The installed version of each mode; empty when there is none. A version waiting for its first start counts.
-struct InstalledVersions{QString release,developer;};
-InstalledVersions installed_versions();
-// Polaris.exe of the Polaris folder; empty when Polaris is not installed there.
+// Given by Polaris.exe; null in a build that is not installed.
+void set_host(const PolarisHost* host);
+// Polaris.exe of the Polaris folder; empty when there is none.
 QString installed_launcher();
-// Whether this program runs from the versions folder (and not from a build).
+// Whether Polaris.exe opened this version (and not a build).
 bool runs_installed();
-void save_mode(bool developer);
-// A package ZIP. `current` is the version it would replace.
-struct PackageInfo{QString version,current;bool developer=false;};
+// The versions in the Polaris folder, newest first. latest: the newest release.
+struct VersionItem{QString version;bool developer=false,intact=false,current=false,latest=false;};
+std::vector<VersionItem> installed_versions();
+// The version Polaris.exe opens next.
+void choose_version(const QString& version);
+// Removes a version now, or once it is closed.
+void remove_version(const QString& version);
+// A package ZIP. replaced: the newest installed version of the same kind that is older than the package.
+struct PackageInfo{QString version,replaced;bool developer=false,installed=false;};
 PackageInfo read_package(const QString& zip);
-void install_package(const QString& zip,const std::shared_ptr<std::atomic<bool>>& cancel);
-// Tells the launcher that this version has started.
+// Installs the package as the version Polaris.exe opens next, then removes `replaced` when it is not empty.
+void install_package(const QString& zip,const QString& replaced,const std::shared_ptr<std::atomic<bool>>& cancel);
+// Tells Polaris.exe that the window has opened.
 void announce_start();
-// Keeps a taskbar pin on the launcher, whose path does not change with the version.
+// Keeps a taskbar pin on Polaris.exe of the Polaris folder.
 void set_taskbar_identity(QWidget* window);
 }

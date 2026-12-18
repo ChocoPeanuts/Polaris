@@ -13,6 +13,8 @@
 #include <QPointer>
 #include <QFrame>
 #include <QProgressBar>
+#include <QMenu>
+#include <functional>
 class QVBoxLayout;
 namespace polaris::desktop {
 class WidgetUpdateGuard final {
@@ -35,7 +37,8 @@ int ui_numeric_width(const QWidget*);
 void ui_controls(QWidget*);
 void ui_spacing(QWidget*);
 QString ui_style(const QString&,const QWidget*);
-bool ui_confirm(QWidget*,const Json&,const QString&,const QString&,const QString& accept={},const QString& reject={});
+// With `checked`, a check box `option` under the message, starting from and returning into *checked.
+bool ui_confirm(QWidget*,const Json&,const QString&,const QString&,const QString& accept={},const QString& reject={},const QString& option={},bool* checked=nullptr);
 class ElidedLabel:public QLabel {
 public:explicit ElidedLabel(QWidget*,const QString& tooltip={});void setText(const QString&);void clear(){setText({});}
 protected:void resizeEvent(QResizeEvent*)override;void changeEvent(QEvent*)override;
@@ -141,6 +144,8 @@ QComboBox* searchable(QWidget*,const QList<QPair<QString,QString>>& choices,cons
 // search: typing narrows the list.
 QComboBox* dropdown(QWidget*,const QList<QPair<QString,QString>>& choices,const QString& current,int width=0,bool search=true);
 void choice_tooltips(QWidget*,const Json& field,const Json& catalog);
+// A "…" at the right end of each choice of a dropdown, opening a menu that `menu` fills for that row.
+void choice_more(QComboBox*,std::function<void(int row,QMenu& menu)> menu);
 // Keep the selected value and inline completion; browse categories in a separate popup.
 void choice_categories(QComboBox*,const QMap<QString,QStringList>&,const QString& searchPlaceholder);
 QMap<QString,QStringList> quantity_categories(const Json&,const Json&);

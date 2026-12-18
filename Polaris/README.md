@@ -21,17 +21,12 @@ C++17 / Qt Widgetsによるロケットのシミュレーション・設計ア�
 
 ## 配布版の起動
 
-Windows x64用のPolaris-x.y.z-Windows-x64.exeを起動する。この単体EXEだけを別PCへコピーできる。
-Qt6Network.dllを含むQt・プラグイン・Visual C++ランタイム・data・ライセンスをEXEへ同梱する。
-初回は%LOCALAPPDATA%/Polaris/runtime/版番号-内容ハッシュへ配置し、次回以降は再利用する。
-同梱ファイルの欠損やサイズ・更新日時の変化を検出したらSHA-256を確認し、必要なファイルだけ修復する。
-通常のシミュレーションにはVisual Studio、Python、Blenderのインストールは不要。起動に管理者権限は要求しない。
+配布物のZIPの中のPolaris.exeを開き、保存先とZIPを選んでインストールする。以後はスタートメニューのPolaris、または任意の場所に置いたPolaris.exeから開く。
+Polaris.exeはQt・プラグイン・Visual C++ランタイムを含むバージョンのフォルダーを選んで読み込む唯一の実行ファイル。インストール・起動・更新・アンインストールは[配布・起動・更新の仕様](Launcher/README.md)を参照する。
+通常のシミュレーションにはVisual Studio、Python、Blenderのインストールは不要。起動に管理者権限は要求しない。コード署名は含まない。
 SILのコードをコンパイルする場合はCMake 3.27以上とC++17コンパイラーが別途必要。
 WindowsではVisual StudioのC++開発ツール（Build Toolsも可）とWindows SDKを用意し、CMakeをPATHから実行できるようにする。
 操作・接続方法は[SILのコード接続](Simulation/SIL.md)を参照する。
-フォルダー版のbin/polaris_desktop.exeはDLL等と一緒に使う内部実行ファイル。ZIPが必要な場合のみ作成時に-CreateZipを指定する。
-ユーザー設定は通常どおりユーザープロファイル内のPolaris/cacheへ保存する。
-この配布物はユーザー別のランタイムキャッシュを使うポータブル版。インストーラーとコード署名は含まない。
 
 ## 起動・ビルド
 
@@ -128,16 +123,16 @@ HTTP識別子、CLIの--version、Windows実行ファイルのFileVersion/Produc
 入力schema、出力契約、設計結果schemaの番号は別の契約であり、アプリ版と混同しない。
 
 通常ビルドは配布物やテストを作成しない。明示的なCMake installでだけ、外部の指定先へ
-bin（実行ファイル、Qt・VCランタイム、Qtのプラグイン、data）とLICENSES.txtを配置する。
+バージョンのフォルダー（polaris.dll、Qt・VCランタイム、Qtのプラグイン、data、LICENSES.txt）を配置する。
 版の番号、フォルダー構成、起動、更新は[配布・起動・更新の仕様](Launcher/README.md)を参照する。
 
-外側のPolarisフォルダーでPowerShellから配布物を作る手順（v0.0.0は通常版、v0.1.1は開発者版の例）:
+外側のPolarisフォルダーでPowerShellから配布物を作る手順（公開版は-Kind release、開発版は-Kind dev）:
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\build_polaris.ps1 -Version v0.1.1
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\build_polaris.ps1 -Version v0.0.1 -Kind dev
 ```
 
-保存先はoutputs/Polaris-v0.1.1-Windows-x64.zip。変更する場合は-OutputDirectoryを指定する。使用済みの番号では作れない。
+保存先はoutputs/Polaris-v0.0.1-Windows-x64.zip。変更する場合は-OutputDirectoryを指定する。使用済みの番号では作れない。
 GUI/CLIと入口のビルド、必要DLL・data・ライセンスの配置・確認、SHA-256の一覧作成、ZIP化を行う。
 Visual Studioで通常のビルド/F5を使う場合は従来どおりで、配布ZIPは自動生成しない。
 

@@ -22,6 +22,16 @@ void parallel_for(size_t count,size_t workers,const std::function<void(size_t)>&
     auto work=[&](){try{while(!failed.load()){size_t i=next.fetch_add(1);if(i>=count)break;task(i);}}catch(...){std::lock_guard<std::mutex> lock(mutex);if(!error)error=std::current_exception();failed=true;}};
     std::vector<std::thread> threads;try{for(size_t i=1;i<workers;++i)threads.emplace_back(work);}catch(...){failed=true;for(auto& thread:threads)thread.join();throw;}work();for(auto& thread:threads)thread.join();if(error)std::rethrow_exception(error);
 }
+const std::filesystem::path& module_directory(){
+    static const std::filesystem::path directory=[](){
+#ifdef _WIN32
+    HMODULE module=nullptr;if(GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS|GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,reinterpret_cast<LPCWSTR>(&module_directory),&module)){
+        std::wstring filename(32768,L'\0');auto size=GetModuleFileNameW(module,filename.data(),DWORD(filename.size()));if(size&&size<filename.size()){filename.resize(size);return std::filesystem::path(filename).parent_path();}}
+#endif
+    return std::filesystem::current_path();
+    }();return directory;
+}
+std::filesystem::path developer_directory(){return module_directory()/"dev";}
 const std::filesystem::path& resource_directory(){
     static const std::filesystem::path directory=[](){
 #ifdef _WIN32
@@ -31,7 +41,7 @@ const std::filesystem::path& resource_directory(){
     if(const auto* value=std::getenv("POLARIS_RESOURCE_PATH");value&&*value){auto path=std::filesystem::u8path(value);if(!std::filesystem::is_regular_file(path/"settings_schema.json"))throw std::runtime_error("Configured Polaris resource directory is invalid");return path;}
 #endif
 #ifdef _WIN32
-    std::wstring filename(32768,L'\0');auto size=GetModuleFileNameW(nullptr,filename.data(),DWORD(filename.size()));if(size&&size<filename.size()){filename.resize(size);auto path=std::filesystem::path(filename).parent_path()/"data";if(std::filesystem::is_regular_file(path/"settings_schema.json"))return path;}
+    if(auto path=module_directory()/"data";std::filesystem::is_regular_file(path/"settings_schema.json"))return path;
 #endif
     // Development fallback. A relocated build uses its adjacent data folder.
     auto path=std::filesystem::u8path(development_resources);if(!std::filesystem::is_regular_file(path/"settings_schema.json"))throw std::runtime_error("Polaris resources are missing");return path;

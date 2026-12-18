@@ -78,7 +78,7 @@ std::string preparation_key(const Json& code,const std::vector<File>& board,cons
 }
 // First line of the project in a workspace: one made by another way of building starts over.
 const std::string workspace_version="# build 12\n";
-QString preparation_root(){return shared_directory()+"/sil";}
+QString preparation_root(){return user_directory()+"/sil";}
 // On PATH, named in shared/sil/cmake.txt, of the build tree, or where the CMake and Visual Studio installers put it.
 QString find_cmake(){
     auto found=QStandardPaths::findExecutable("cmake");if(!found.isEmpty())return found;

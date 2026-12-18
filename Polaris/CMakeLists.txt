@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.27)
-# <release>.<development>.<update>: development 0 is a release. Ordinary builds are the development version;
-# build_polaris.ps1 -Version names the version of a package.
-project(Polaris VERSION 0.2.3 LANGUAGES C CXX)
+# Ordinary builds are development builds of this version; build_polaris.ps1 -Version names the version of a package
+# and -Kind whether it is a release or a development version (Launcher/README.md).
+project(Polaris VERSION 0.0.1 LANGUAGES C CXX)
 set(POLARIS_PACKAGE_VERSION "" CACHE STRING "Version of the package being built (empty: an ordinary build)")
 if(POLARIS_PACKAGE_VERSION)
   set(polaris_version ${POLARIS_PACKAGE_VERSION})
@@ -51,13 +51,18 @@ if(POLARIS_BUILD_NATIVE_TOOLS OR POLARIS_BUILD_DESKTOP)
 endif()
 
 if(WIN32 AND POLARIS_BUILD_DESKTOP)
-  # Polaris.exe: static runtime and Windows DLLs only. Built for packages.
-  add_executable(polaris_launcher WIN32 EXCLUDE_FROM_ALL Launcher/launcher.cpp
+  # Polaris.exe: static runtime and Windows DLLs only, so it runs before any version is installed. Its own zlib
+  # (inflate only) follows the static runtime.
+  set(polaris_zlib ThirdParty/assimp/contrib/zlib)
+  add_executable(polaris_launcher WIN32 EXCLUDE_FROM_ALL Launcher/launcher.cpp Launcher/installer.cpp
+    ${polaris_zlib}/adler32.c ${polaris_zlib}/crc32.c ${polaris_zlib}/inffast.c ${polaris_zlib}/inflate.c ${polaris_zlib}/inftrees.c ${polaris_zlib}/zutil.c
     "${CMAKE_CURRENT_BINARY_DIR}/polaris_version.rc"
     "${CMAKE_CURRENT_BINARY_DIR}/polaris_icon.rc")
   target_include_directories(polaris_launcher PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
-  target_include_directories(polaris_launcher SYSTEM PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/ThirdParty)
-  target_link_libraries(polaris_launcher PRIVATE bcrypt shell32 ole32 uuid user32)
+  target_include_directories(polaris_launcher SYSTEM PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/ThirdParty ${CMAKE_CURRENT_SOURCE_DIR}/${polaris_zlib} ${CMAKE_CURRENT_BINARY_DIR}/ThirdParty/assimp/contrib/zlib)
+  target_link_libraries(polaris_launcher PRIVATE bcrypt shell32 ole32 uuid user32 advapi32 comctl32 gdi32 propsys)
+  set_source_files_properties(${polaris_zlib}/adler32.c ${polaris_zlib}/crc32.c ${polaris_zlib}/inffast.c ${polaris_zlib}/inflate.c ${polaris_zlib}/inftrees.c ${polaris_zlib}/zutil.c
+    TARGET_DIRECTORY polaris_launcher PROPERTIES COMPILE_OPTIONS "/w")
   set_target_properties(polaris_launcher PROPERTIES OUTPUT_NAME Polaris
     MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
   target_link_options(polaris_launcher PRIVATE "/MANIFEST:EMBED" "/MANIFESTINPUT:${CMAKE_CURRENT_SOURCE_DIR}/Launcher/app.manifest")
@@ -91,8 +96,17 @@ if(POLARIS_BUILD_DESKTOP)
   target_link_libraries(polaris_desktop_services PRIVATE assimp polaris_zstd zlibstatic bcrypt shell32 ole32 uuid propsys)
   target_include_directories(polaris_desktop_services PRIVATE ThirdParty/assimp/contrib/zlib ${CMAKE_CURRENT_BINARY_DIR}/ThirdParty/assimp/contrib/zlib)
   polaris_compile(polaris_desktop_services)
-  add_executable(polaris_desktop WIN32 GUI/main.cpp)
-  target_link_libraries(polaris_desktop PRIVATE polaris_desktop_services)
+  # polaris.dll: the application. Polaris.exe loads it from the folder of a version.
+  add_library(polaris_app SHARED GUI/main.cpp)
+  target_link_libraries(polaris_app PRIVATE polaris_desktop_services)
+  target_include_directories(polaris_app PRIVATE ThirdParty/assimp/contrib/zlib ${CMAKE_CURRENT_BINARY_DIR}/ThirdParty/assimp/contrib/zlib)
+  set_target_properties(polaris_app PROPERTIES OUTPUT_NAME polaris)
+  add_dependencies(polaris_app polaris_resources)
+  polaris_compile(polaris_app)
+  # polaris_desktop.exe opens the polaris.dll beside it: the program of a build (F5, launch_polaris.ps1). Not packaged.
+  add_executable(polaris_desktop WIN32 GUI/runner.cpp)
+  target_include_directories(polaris_desktop PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+  target_link_libraries(polaris_desktop PRIVATE polaris_app)
   set_property(DIRECTORY PROPERTY VS_STARTUP_PROJECT polaris_desktop)
   set_target_properties(polaris_desktop PROPERTIES
     VS_DEBUGGER_WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
@@ -102,21 +116,22 @@ if(POLARIS_BUILD_DESKTOP)
   # Explicit install only: ordinary builds never stage a distribution or run checks.
   include(GNUInstallDirs)
   if(MSVC)
-    set(CMAKE_INSTALL_SYSTEM_RUNTIME_DESTINATION ${CMAKE_INSTALL_BINDIR})
+    set(CMAKE_INSTALL_SYSTEM_RUNTIME_DESTINATION .)
     # No deployed module imports ConcRT, the atomic-wait or the codecvt satellite DLLs (dumpbin /dependents).
     set(CMAKE_INSTALL_SYSTEM_RUNTIME_LIBS_SKIP TRUE)
     include(InstallRequiredSystemLibraries)
     list(FILTER CMAKE_INSTALL_SYSTEM_RUNTIME_LIBS EXCLUDE REGEX "(concrt140|msvcp140_atomic_wait|msvcp140_codecvt_ids)\\.dll$")
-    install(PROGRAMS ${CMAKE_INSTALL_SYSTEM_RUNTIME_LIBS} DESTINATION ${CMAKE_INSTALL_BINDIR})
+    install(PROGRAMS ${CMAKE_INSTALL_SYSTEM_RUNTIME_LIBS} DESTINATION .)
   endif()
-  # Only what runs: the program, its DLLs, Qt plugins in folders beside it (no qt.conf), data and one license file.
-  install(TARGETS polaris_desktop RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
-  install(DIRECTORY Native/data DESTINATION ${CMAKE_INSTALL_BINDIR})
+  # The folder of a version holds only what runs: polaris.dll, its DLLs, Qt plugins in folders beside it (no qt.conf),
+  # data and one license file. Polaris.exe is beside the package, not in it.
+  install(TARGETS polaris_app RUNTIME DESTINATION .)
+  install(DIRECTORY Native/data DESTINATION .)
   # Raster Widgets with the Fusion style and PNG output: no touch input, platform styles, network reachability,
   # image format plugins (the window icon comes from the program's own resource), certificate-only/OpenSSL TLS
   # backends or D3D shader compiler is needed. qschannelbackend serves HTTPS terrain/map tiles.
-  qt_generate_deploy_script(TARGET polaris_desktop OUTPUT_SCRIPT deploy_script CONTENT "
-qt_deploy_runtime_dependencies(EXECUTABLE \"$<TARGET_FILE:polaris_desktop>\" BIN_DIR \"${CMAKE_INSTALL_BINDIR}\" PLUGINS_DIR \"${CMAKE_INSTALL_BINDIR}\"
+  qt_generate_deploy_script(TARGET polaris_app OUTPUT_SCRIPT deploy_script CONTENT "
+qt_deploy_runtime_dependencies(EXECUTABLE \"$<TARGET_FILE:polaris_app>\" BIN_DIR . PLUGINS_DIR .
   NO_TRANSLATIONS NO_COMPILER_RUNTIME
   DEPLOY_TOOL_OPTIONS --no-system-dxc-compiler --no-system-d3d-compiler --skip-plugin-types generic,networkinformation,styles,imageformats,iconengines --exclude-plugins qcertonlybackend,qopensslbackend)
 ")
@@ -168,6 +183,7 @@ END
     file(GENERATE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/polaris_icon.rc"
       CONTENT "IDI_ICON1 ICON DISCARDABLE \"Polaris_icon.ico\"\n")
     target_sources(polaris_desktop PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/polaris_version.rc")
+    target_sources(polaris_app PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/polaris_version.rc")
     target_sources(polaris_desktop PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/polaris_icon.rc")
   endif()
 endif()

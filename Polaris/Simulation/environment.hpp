@@ -16,8 +16,8 @@ struct Environment {
 Environment load_environment(const QString& cache,std::function<bool()> cancel={});
 double coordinate_altitude(const QString& cache,double latitude,double longitude,std::function<bool()> cancel={});
 double egm96_height(double latitude,double longitude,double ellipsoid,const QString& resource);
-// %LOCALAPPDATA%/Polaris/shared: downloaded terrain, compiled SIL programs and the user data.
-QString shared_directory();
+// user\ of the Polaris folder: downloaded terrain, compiled SIL programs and the user data.
+QString user_directory();
 QString path_string(const std::filesystem::path&);
 std::filesystem::path file_path(const QString&);
 }

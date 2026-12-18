@@ -45,12 +45,12 @@ private:
     void replay_history(bool redo);void reveal_history(const HistoryEntry&);
     bool working()const;void stop_workers();
     void commit_focused_edit();
-    void developer_mode_changed(bool);
+    void version_chosen(QComboBox*);
     void language_changed(QComboBox*);
     bool restart_application(bool launcher);
     Json defaults()const;
     // Update from a package ZIP, and the versions shown beside it.
-    void update_from_zip();void refresh_versions();void move_data_location(bool back);void refresh_data_location();QFutureWatcher<QString>* update_worker_=nullptr;std::shared_ptr<std::atomic<bool>> update_cancel_;
+    void update_from_zip();void refresh_versions();QFutureWatcher<QString>* update_worker_=nullptr;std::shared_ptr<std::atomic<bool>> update_cancel_;
     bool restart_prepared_=false;
     void normalize_file_source(const QString&);QStringList normalize_file_sources();void show_file_fallback(const QStringList& keys,bool run=false);
     void apply_reference_file(const QString&,const QString&);

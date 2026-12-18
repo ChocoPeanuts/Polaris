@@ -1,5 +1,5 @@
 #pragma once
-// Installed versions, launch settings and packages. Shared by the launcher (no Qt) and the application.
+// The Polaris folder, its versions, launch.json and packages. Shared by Polaris.exe (no Qt) and polaris.dll.
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
@@ -10,6 +10,7 @@
 #include <bcrypt.h>
 #include <shlobj.h>
 #include <nlohmann/json.hpp>
+#include "Launcher/zip.hpp"
 #include <algorithm>
 #include <filesystem>
 #include <functional>
@@ -28,11 +29,12 @@ namespace polaris::package {
 using Json=nlohmann::ordered_json;
 namespace fs=std::filesystem;
 using Bytes=std::vector<unsigned char>;
-// Raised when the launcher itself changes: an installed launcher is replaced only by a newer one.
-constexpr int launcher_revision=1;
+// Raised when Polaris.exe changes: the copy in the Polaris folder is replaced only by a higher revision.
+constexpr int launcher_revision=2;
 constexpr uint64_t size_limit=512ull*1024*1024;
 constexpr const wchar_t* launcher_name=L"Polaris.exe";
-constexpr const char* channels[]={"release","dev"};
+constexpr const wchar_t* library_name=L"polaris.dll";
+constexpr const wchar_t* registry_key=L"Software\\SPARK\\Polaris";
 
 [[noreturn]] inline void fail(const char* message){throw std::system_error(int(GetLastError()),std::system_category(),message);}
 struct Handle{
@@ -42,14 +44,13 @@ struct Handle{
     Handle(const Handle&)=delete;Handle& operator=(const Handle&)=delete;
 };
 
-// v<release>.<development>.<update>: development 0 is a release, any other number a development version.
+// v<a>.<b>.<c>. Whether a version is a release or a development version is not in the number: see `developer`.
 struct Version{
-    unsigned release=0,development=0,update=0;
-    bool developer()const{return development>0;}
-    const char* channel()const{return developer()?"dev":"release";}
-    std::string text()const{return "v"+std::to_string(release)+"."+std::to_string(development)+"."+std::to_string(update);}
-    friend bool operator<(const Version& a,const Version& b){return std::tie(a.release,a.development,a.update)<std::tie(b.release,b.development,b.update);}
+    unsigned major=0,minor=0,update=0;
+    std::string text()const{return "v"+std::to_string(major)+"."+std::to_string(minor)+"."+std::to_string(update);}
+    friend bool operator<(const Version& a,const Version& b){return std::tie(a.major,a.minor,a.update)<std::tie(b.major,b.minor,b.update);}
     friend bool operator==(const Version& a,const Version& b){return !(a<b)&&!(b<a);}
+    friend bool operator!=(const Version& a,const Version& b){return !(a==b);}
 };
 inline std::optional<Version> parse_version(const std::string& text){
     if(text.empty()||text.front()!='v')return {};unsigned parts[3]={};size_t at=1;
@@ -57,16 +58,28 @@ inline std::optional<Version> parse_version(const std::string& text){
     if(at!=text.size())return {};return Version{parts[0],parts[1],parts[2]};
 }
 
-// The one folder of Polaris: %LOCALAPPDATA%/Polaris, or POLARIS_HOME.
+// ---- The Polaris folder ----
+// Chosen when Polaris is installed and kept in HKCU\Software\SPARK\Polaris (Home), so Polaris.exe finds it from anywhere.
+// POLARIS_HOME (an absolute path) replaces it without touching the registry.
+inline std::optional<fs::path>& home_override(){static std::optional<fs::path> value;return value;}
+inline std::optional<fs::path> environment_home(){
+    auto length=GetEnvironmentVariableW(L"POLARIS_HOME",nullptr,0);if(length<=1)return {};std::wstring value(length,L'\0');value.resize(GetEnvironmentVariableW(L"POLARIS_HOME",value.data(),length));
+    fs::path path(value);if(!path.is_absolute())throw std::runtime_error("POLARIS_HOME must be an absolute path");return path.lexically_normal().make_preferred();
+}
+inline std::optional<fs::path> registered_home(){
+    wchar_t value[32768];DWORD size=sizeof(value);if(RegGetValueW(HKEY_CURRENT_USER,registry_key,L"Home",RRF_RT_REG_SZ,nullptr,value,&size)!=ERROR_SUCCESS||!value[0])return {};
+    fs::path path(value);if(!path.is_absolute())return {};return path.lexically_normal().make_preferred();
+}
+inline fs::path known_folder(const KNOWNFOLDERID& id){PWSTR value=nullptr;auto status=SHGetKnownFolderPath(id,KF_FLAG_DONT_VERIFY,nullptr,&value);if(FAILED(status)){CoTaskMemFree(value);throw std::runtime_error("Cannot locate a Windows folder");}fs::path path(value);CoTaskMemFree(value);return path;}
+// A build that is not installed uses %LOCALAPPDATA%\Polaris when no Polaris folder is registered.
 inline fs::path home_directory(){
-    if(auto length=GetEnvironmentVariableW(L"POLARIS_HOME",nullptr,0);length>1){std::wstring value(length,L'\0');value.resize(GetEnvironmentVariableW(L"POLARIS_HOME",value.data(),length));fs::path path(value);if(!path.is_absolute())throw std::runtime_error("POLARIS_HOME must be an absolute path");return path.lexically_normal().make_preferred();}
-    PWSTR value=nullptr;auto status=SHGetKnownFolderPath(FOLDERID_LocalAppData,KF_FLAG_DONT_VERIFY,nullptr,&value);if(FAILED(status)){CoTaskMemFree(value);throw std::runtime_error("Cannot locate LocalAppData");}
-    fs::path path(value);CoTaskMemFree(value);return path/L"Polaris";
+    if(home_override())return *home_override();if(auto path=environment_home())return *path;if(auto path=registered_home())return *path;return known_folder(FOLDERID_LocalAppData)/L"Polaris";
 }
 inline fs::path versions_directory(const fs::path& home){return home/L"versions";}
 inline fs::path version_directory(const fs::path& home,const Version& version){return versions_directory(home)/fs::path(version.text());}
-inline fs::path application(const fs::path& home,const Version& version){return version_directory(home,version)/L"bin"/L"polaris_desktop.exe";}
+inline fs::path user_directory(const fs::path& home){return home/L"user";}
 inline bool is_file(const fs::path& path){auto attributes=GetFileAttributesW(path.c_str());return attributes!=INVALID_FILE_ATTRIBUTES&&!(attributes&FILE_ATTRIBUTE_DIRECTORY);}
+inline bool is_folder(const fs::path& path){auto attributes=GetFileAttributesW(path.c_str());return attributes!=INVALID_FILE_ATTRIBUTES&&(attributes&FILE_ATTRIBUTE_DIRECTORY);}
 
 inline std::string read_file(const fs::path& path,uint64_t limit=size_limit){
     std::ifstream stream(path,std::ios::binary);if(!stream)throw std::runtime_error("Cannot open: "+path.u8string());
@@ -89,31 +102,78 @@ inline std::string sha256(const void* data,size_t size){
     std::string text;for(auto byte:digest){text+="0123456789abcdef"[byte>>4];text+="0123456789abcdef"[byte&15];}return text;
 }
 
-// ---- Launch settings: launch.json ----
-// {"format":1,"mode":"release","launcher":1,"versions":{"release":"v1.0.0"},"pending":{"dev":"v1.1.0"}}
-// A pending version has been unpacked but not started yet; the previous one stays until it has.
-struct Launch{
-    fs::path home;Json data=Json::object();bool rebuilt=false;// Not read from launch.json: saved by the launcher.
-    std::optional<Version> read(const char* group,const std::string& channel)const{
-        auto found=data.find(group);if(found==data.end()||!found->is_object())return {};auto value=found->find(channel);if(value==found->end()||!value->is_string())return {};
-        auto version=parse_version(value->get<std::string>());if(!version||version->channel()!=channel||!is_file(application(home,*version)))return {};return version;
+// ---- Packages ----
+// A package is a ZIP (or its unpacked folder) holding package.json, Polaris.exe and app/, the folder of the version.
+// app/dev/ is in development versions only: without it the same build runs as a release.
+struct File{std::string path,sha256;uint64_t size=0;};
+struct Manifest{Version version;bool developer=false;int launcher=0,host=0;std::vector<File> files;};
+inline bool safe_path(const std::string& path){
+    if(path.empty()||path.size()>400||path.back()=='/')return false;size_t begin=0;
+    for(size_t i=0;i<=path.size();++i){if(i<path.size()){unsigned char c=static_cast<unsigned char>(path[i]);if(c<32||c>126||std::string_view("\\:*?\"<>|").find(char(c))!=std::string_view::npos)return false;if(c!='/')continue;}
+        auto part=path.substr(begin,i-begin);if(part.empty()||part.back()=='.'||part.back()==' ')return false;begin=i+1;}
+    return true;
+}
+inline Manifest read_manifest(std::string_view text){
+    auto invalid=[]{return std::runtime_error("#LOC_Update_Error_Package");};Json json;try{json=Json::parse(text);}catch(const std::exception&){throw invalid();}
+    try{
+        if(json.at("format")!="polaris.package/2")throw invalid();auto version=parse_version(json.at("version").get<std::string>());const auto kind=json.at("kind").get<std::string>();if(!version||(kind!="release"&&kind!="dev"))throw invalid();
+        Manifest result{*version,kind=="dev",json.at("launcher").get<int>(),json.at("interface").get<int>(),{}};std::set<std::string> names;uint64_t total=0;bool dev=false;
+        for(const auto& item:json.at("files")){File file{item.at("path").get<std::string>(),item.at("sha256").get<std::string>(),item.at("size").get<uint64_t>()};auto name=file.path;std::transform(name.begin(),name.end(),name.begin(),[](unsigned char c){return char(std::tolower(c));});
+            if(!safe_path(file.path)||(file.path!="Polaris.exe"&&file.path.rfind("app/",0)!=0)||file.path=="app/package.json"||!names.insert(name).second||file.size>size_limit||(total+=file.size)>size_limit||names.size()>4096)throw invalid();dev|=name.rfind("app/dev/",0)==0;result.files.push_back(std::move(file));}
+        if(!names.count("polaris.exe")||!names.count("app/polaris.dll")||dev!=result.developer)throw invalid();return result;
+    }catch(const Json::exception&){throw invalid();}
+}
+// The files of a package, from a ZIP or a folder. A ZIP packed again by hand may hold the package in one folder.
+class Source{
+    std::optional<Zip> zip_;fs::path folder_;std::string prefix_;
+public:
+    Manifest manifest;
+    explicit Source(const fs::path& path){
+        if(is_folder(path)){folder_=path;if(!is_file(path/L"package.json"))throw std::runtime_error("#LOC_Update_Error_Package");manifest=read_manifest(read_file(path/L"package.json",16*1024*1024));return;}
+        zip_.emplace(path);std::string found;
+        for(const auto& name:zip_->names()){auto slash=name.find('/');if((name=="package.json")||(slash!=std::string::npos&&name.substr(slash+1)=="package.json"&&name.find('/',slash+1)==std::string::npos))if(found.empty()||name.size()<found.size())found=name;}
+        if(found.empty())throw std::runtime_error("#LOC_Update_Error_Package");prefix_=found.substr(0,found.size()-12);auto bytes=zip_->read(found,16*1024*1024);manifest=read_manifest(std::string_view(reinterpret_cast<const char*>(bytes.data()),bytes.size()));
     }
-    std::optional<Version> installed(const std::string& channel)const{return read("versions",channel);}
-    std::optional<Version> pending(const std::string& channel)const{return read("pending",channel);}
-    // What the mode would start now.
-    std::optional<Version> next(const std::string& channel)const{auto version=pending(channel);return version?version:installed(channel);}
-    std::string mode()const{return data.value("mode",std::string{})=="dev"?"dev":"release";}
-    void erase_pending(const std::string& channel){if(auto found=data.find("pending");found!=data.end()&&found->is_object()){found->erase(channel);if(found->empty())data.erase("pending");}}
+    Bytes read(const std::string& path){
+        if(zip_)return zip_->read(prefix_+path,size_limit);auto file=(folder_/fs::u8path(path)).make_preferred();if(!is_file(file))throw std::runtime_error("#LOC_Update_Error_Damaged");auto text=read_file(file);return Bytes(text.begin(),text.end());
+    }
+};
+
+// ---- Installed versions ----
+// A version folder keeps its package.json. It is intact when every file listed under app/ (app/dev/ aside) is there with its size.
+inline std::optional<Manifest> version_manifest(const fs::path& folder){try{return read_manifest(read_file(folder/L"package.json",16*1024*1024));}catch(const std::exception&){return {};}}
+inline bool intact(const fs::path& folder,const Version& version){
+    auto manifest=version_manifest(folder);if(!manifest||manifest->version!=version)return false;
+    for(const auto& file:manifest->files){if(file.path.rfind("app/",0)!=0||file.path.rfind("app/dev/",0)==0)continue;WIN32_FILE_ATTRIBUTE_DATA data;
+        auto path=(folder/fs::u8path(file.path.substr(4))).make_preferred();if(!GetFileAttributesExW(path.c_str(),GetFileExInfoStandard,&data)||(data.dwFileAttributes&FILE_ATTRIBUTE_DIRECTORY)||((uint64_t(data.nFileSizeHigh)<<32)|data.nFileSizeLow)!=file.size)return false;}
+    return true;
+}
+struct Installed{Version version;bool developer=false,intact=false;};
+// Newest first.
+inline std::vector<Installed> installed_versions(const fs::path& home){
+    std::vector<Installed> result;std::error_code error;
+    for(const auto& entry:fs::directory_iterator(versions_directory(home),error)){auto version=parse_version(entry.path().filename().u8string());if(!version||!is_folder(entry.path()))continue;result.push_back({*version,is_folder(entry.path()/L"dev"),intact(entry.path(),*version)});}
+    std::sort(result.begin(),result.end(),[](const Installed& a,const Installed& b){return b.version<a.version;});return result;
+}
+
+// ---- launch.json ----
+// {"format":2,"version":"v0.0.2","launcher":2,"starting":{"version":"v0.0.2","pid":123},"remove":["v0.0.1"]}
+// version: the version Polaris.exe opens. starting: a version being opened (left behind when it ended before its window opened).
+// remove: versions to remove once they are closed.
+struct Launch{
+    fs::path home;Json data=Json::object();bool rebuilt=false;
+    std::optional<Version> version()const{auto found=data.find("version");if(found==data.end()||!found->is_string())return {};return parse_version(found->get<std::string>());}
+    void set_version(const Version& version){data["version"]=version.text();}
+    int launcher()const{auto found=data.find("launcher");return found!=data.end()&&found->is_number_integer()?found->get<int>():0;}
+    std::vector<std::string> removals()const{std::vector<std::string> result;if(auto found=data.find("remove");found!=data.end()&&found->is_array())for(const auto& item:*found)if(item.is_string()&&parse_version(item.get<std::string>()))result.push_back(item.get<std::string>());return result;}
+    void set_removals(const std::vector<std::string>& names){if(names.empty())data.erase("remove");else data["remove"]=names;}
     void save()const{fs::create_directories(home);replace_file(home/L"launch.json",data.dump(2)+'\n');}
 };
 inline Launch read_launch(const fs::path& home){
-    Launch launch{home};bool readable=false;
-    if(is_file(home/L"launch.json"))try{launch.data=Json::parse(read_file(home/L"launch.json",1024*1024));readable=launch.data.is_object()&&(!launch.data.contains("mode")||launch.data.at("mode").is_string());}catch(const std::exception&){}
-    if(readable)return launch;
-    // Missing or damaged settings: the newest version found of each kind.
-    launch.rebuilt=true;launch.data={{"format",1},{"mode","release"},{"versions",Json::object()}};std::error_code error;
-    for(const auto& entry:fs::directory_iterator(versions_directory(home),error)){auto version=parse_version(entry.path().filename().u8string());if(!version||!is_file(application(home,*version)))continue;auto known=launch.installed(version->channel());if(!known||*known<*version)launch.data["versions"][version->channel()]=version->text();}
-    if(!launch.installed("release")&&launch.installed("dev"))launch.data["mode"]="dev";return launch;
+    Launch launch{home};
+    if(is_file(home/L"launch.json"))try{launch.data=Json::parse(read_file(home/L"launch.json",1024*1024));if(launch.data.is_object()&&launch.data.value("format",0)==2)return launch;}catch(const std::exception&){}
+    // Missing or damaged: the newest intact version.
+    launch.rebuilt=true;launch.data={{"format",2}};for(const auto& item:installed_versions(home))if(item.intact){launch.set_version(item.version);break;}return launch;
 }
 // Serializes changes of launch.json and of the versions folder between windows and launchers.
 class Lock{
@@ -133,67 +193,57 @@ inline void remove_tree(const fs::path& path){
         else{if(attributes&FILE_ATTRIBUTE_READONLY)SetFileAttributesW(child.c_str(),FILE_ATTRIBUTE_NORMAL);DeleteFileW(child.c_str());}}
     RemoveDirectoryW(path.c_str());
 }
-// The image of a running program cannot be opened for writing. (Windows lets its folder be renamed, so a rename is no test.)
+// A loaded DLL cannot be opened for writing.
 inline bool in_use(const fs::path& version){
-    std::error_code error;for(const auto& entry:fs::directory_iterator(version/L"bin",error)){if(_wcsicmp(entry.path().extension().c_str(),L".exe")!=0)continue;
-        auto file=CreateFileW(entry.path().c_str(),GENERIC_WRITE,0,nullptr,OPEN_EXISTING,FILE_ATTRIBUTE_NORMAL,nullptr);if(file==INVALID_HANDLE_VALUE){if(GetLastError()==ERROR_FILE_NOT_FOUND)continue;return true;}CloseHandle(file);}
-    return false;
+    auto file=CreateFileW((version/library_name).c_str(),GENERIC_WRITE,0,nullptr,OPEN_EXISTING,FILE_ATTRIBUTE_NORMAL,nullptr);if(file==INVALID_HANDLE_VALUE)return GetLastError()!=ERROR_FILE_NOT_FOUND&&GetLastError()!=ERROR_PATH_NOT_FOUND;CloseHandle(file);return false;
 }
-// Removes every version launch.json does not name, unless it is running. Other names are never touched. Call under the lock.
-inline void remove_unused(const Launch& launch){
-    std::set<std::string> kept;for(const char* group:{"versions","pending"})if(auto found=launch.data.find(group);found!=launch.data.end()&&found->is_object())for(const auto& value:*found)if(value.is_string())kept.insert(value.get<std::string>());
-    std::error_code error;std::vector<fs::path> folders;for(const auto& entry:fs::directory_iterator(versions_directory(launch.home),error))folders.push_back(entry.path());
-    for(const auto& path:folders){auto attributes=GetFileAttributesW(path.c_str());if(attributes==INVALID_FILE_ATTRIBUTES||!(attributes&FILE_ATTRIBUTE_DIRECTORY)||(attributes&FILE_ATTRIBUTE_REPARSE_POINT))continue;
-        auto name=path.filename().u8string();if(name.rfind(".delete-",0)==0||name.rfind(".incoming-",0)==0){remove_tree(path);continue;}
-        if(!parse_version(name)||kept.count(name)||in_use(path))continue;auto aside=path.parent_path()/fs::u8path(".delete-"+name);remove_tree(aside);
-        // A version just closed may still be read by a virus scanner.
-        for(int attempt=0;attempt<30;++attempt){if(MoveFileExW(path.c_str(),aside.c_str(),0)){remove_tree(aside);break;}Sleep(100);}}
-    DeleteFileW((launch.home/L"Polaris.exe.old").c_str());
+// Moved aside first, so a half-removed version never looks like one.
+inline bool remove_folder(const fs::path& path){
+    auto aside=path.parent_path()/(L".delete-"+path.filename().wstring());remove_tree(aside);
+    for(int attempt=0;attempt<30;++attempt){if(MoveFileExW(path.c_str(),aside.c_str(),0)){remove_tree(aside);return true;}Sleep(100);}return false;
+}
+// Removes a version now, or once it is closed. Call under the lock; saves launch.json.
+inline void remove_version(Launch& launch,const Version& version){
+    auto folder=version_directory(launch.home,version);auto names=launch.removals();names.erase(std::remove(names.begin(),names.end(),version.text()),names.end());
+    if(is_folder(folder)&&(in_use(folder)||!remove_folder(folder)))names.push_back(version.text());launch.set_removals(names);
+    if(launch.version()==version){launch.data.erase("version");for(const auto& item:installed_versions(launch.home))if(item.intact&&item.version!=version&&std::find(names.begin(),names.end(),item.version.text())==names.end()){launch.set_version(item.version);break;}}
+    launch.save();
+}
+// The removals left from before, and the leftovers of interrupted work. Call under the lock.
+inline void finish_removals(Launch& launch){
+    std::vector<std::string> left;for(const auto& name:launch.removals()){auto folder=versions_directory(launch.home)/fs::u8path(name);if(is_folder(folder)&&(in_use(folder)||!remove_folder(folder)))left.push_back(name);}
+    if(left!=launch.removals()){launch.set_removals(left);launch.save();}
+    std::error_code error;std::vector<fs::path> leftovers;for(const auto& entry:fs::directory_iterator(versions_directory(launch.home),error)){auto name=entry.path().filename().wstring();if(name.rfind(L".delete-",0)==0||name.rfind(L".incoming-",0)==0)leftovers.push_back(entry.path());}
+    for(const auto& path:leftovers)remove_tree(path);DeleteFileW((launch.home/L"Polaris.exe.old").c_str());
 }
 
-// ---- Packages ----
-// A package is a folder or ZIP holding package.json, Polaris.exe and app/.
-struct File{std::string path,sha256;uint64_t size=0;};
-struct Manifest{Version version;int launcher=0;std::vector<File> files;};
-inline bool safe_path(const std::string& path){
-    if(path.empty()||path.size()>400||path.back()=='/')return false;size_t begin=0;
-    for(size_t i=0;i<=path.size();++i){if(i<path.size()){unsigned char c=static_cast<unsigned char>(path[i]);if(c<32||c>126||std::string_view("\\:*?\"<>|").find(char(c))!=std::string_view::npos)return false;if(c!='/')continue;}
-        auto part=path.substr(begin,i-begin);if(part.empty()||part.back()=='.'||part.back()==' ')return false;begin=i+1;}
-    return true;
+// ---- Installing ----
+// Puts Polaris.exe into the Polaris folder. A running Polaris.exe can be renamed but not overwritten.
+inline void place_launcher(const fs::path& home,std::string_view bytes){
+    auto own=home/launcher_name,old=home/L"Polaris.exe.old",fresh=home/L"Polaris.exe.new";DeleteFileW(old.c_str());replace_file(fresh,bytes);
+    const bool moved=is_file(own);if(moved&&!MoveFileExW(own.c_str(),old.c_str(),MOVEFILE_REPLACE_EXISTING)){DeleteFileW(fresh.c_str());throw std::runtime_error("#LOC_Update_Error_Write");}
+    if(!MoveFileExW(fresh.c_str(),own.c_str(),MOVEFILE_REPLACE_EXISTING)){if(moved)MoveFileExW(old.c_str(),own.c_str(),0);throw std::runtime_error("#LOC_Update_Error_Write");}
+    DeleteFileW(old.c_str());
 }
-inline Manifest read_manifest(std::string_view text){
-    auto invalid=[]{return std::runtime_error("#LOC_Update_Error_Package");};Json json;try{json=Json::parse(text);}catch(const std::exception&){throw invalid();}
-    try{
-        if(json.at("format")!="polaris.package/1")throw invalid();auto version=parse_version(json.at("version").get<std::string>());if(!version)throw invalid();
-        Manifest result{*version,json.at("launcher").get<int>(),{}};std::set<std::string> names;uint64_t total=0;
-        for(const auto& item:json.at("files")){File file{item.at("path").get<std::string>(),item.at("sha256").get<std::string>(),item.at("size").get<uint64_t>()};auto name=file.path;std::transform(name.begin(),name.end(),name.begin(),[](unsigned char c){return char(std::tolower(c));});
-            if(!safe_path(file.path)||(file.path!="Polaris.exe"&&file.path.rfind("app/",0)!=0)||!names.insert(name).second||file.size>size_limit||(total+=file.size)>size_limit||names.size()>4096)throw invalid();result.files.push_back(std::move(file));}
-        if(!names.count("polaris.exe")||!names.count("app/bin/polaris_desktop.exe"))throw invalid();return result;
-    }catch(const Json::exception&){throw invalid();}
-}
-// Unpacks and checks a package, then names it in launch.json: as the version of its kind when there is none yet,
-// otherwise as pending. Nothing is changed when a file is missing or damaged. `read` returns one file of the package.
-inline void install(const fs::path& home,const Manifest& manifest,const std::function<Bytes(const std::string&)>& read,const std::function<bool()>& cancelled={}){
-    Lock lock(home);auto launch=read_launch(home);const std::string channel=manifest.version.channel();auto current=launch.installed(channel);
-    if(current&&*current==manifest.version){if(launch.data.contains("pending")){launch.erase_pending(channel);launch.save();}return;}
+// Unpacks and checks a package into versions\<version>, then makes it the version Polaris.exe opens.
+// Nothing is changed when a file is missing or damaged. `progress` gets the fraction done.
+inline void install(const fs::path& home,Source& source,const std::function<bool()>& cancelled={},const std::function<void(double)>& progress={}){
+    const auto& manifest=source.manifest;Lock lock(home);auto launch=read_launch(home);
     auto versions=versions_directory(home),staging=versions/(L".incoming-"+std::to_wstring(GetCurrentProcessId())),target=version_directory(home,manifest.version);Bytes launcher;
-    fs::create_directories(versions);remove_tree(staging);struct Discard{fs::path path;~Discard(){remove_tree(path);}} discard{staging};
+    fs::create_directories(versions);remove_tree(staging);struct Discard{fs::path path;~Discard(){remove_tree(path);}} discard{staging};uint64_t total=0,done=0;for(const auto& file:manifest.files)total+=file.size;
     for(const auto& file:manifest.files){
-        if(cancelled&&cancelled())throw std::runtime_error("#LOC_Update_Error_Cancelled");auto bytes=read(file.path);if(bytes.size()!=file.size||sha256(bytes.data(),bytes.size())!=file.sha256)throw std::runtime_error("#LOC_Update_Error_Damaged");
-        if(file.path=="Polaris.exe"){launcher=std::move(bytes);continue;}
-        auto path=(staging/fs::u8path(file.path.substr(4))).make_preferred();fs::create_directories(path.parent_path());std::ofstream stream(path,std::ios::binary);if(!stream.write(reinterpret_cast<const char*>(bytes.data()),std::streamsize(bytes.size())).flush())throw std::runtime_error("#LOC_Update_Error_Write");
+        if(cancelled&&cancelled())throw std::runtime_error("#LOC_Update_Error_Cancelled");auto bytes=source.read(file.path);if(bytes.size()!=file.size||sha256(bytes.data(),bytes.size())!=file.sha256)throw std::runtime_error("#LOC_Update_Error_Damaged");
+        if(file.path=="Polaris.exe")launcher=std::move(bytes);
+        else{auto path=(staging/fs::u8path(file.path.substr(4))).make_preferred();fs::create_directories(path.parent_path());std::ofstream stream(path,std::ios::binary);if(!stream.write(reinterpret_cast<const char*>(bytes.data()),std::streamsize(bytes.size())).flush())throw std::runtime_error("#LOC_Update_Error_Write");}
+        done+=file.size;if(progress)progress(total?double(done)/double(total):1.0);
     }
-    if(fs::exists(target)){if(in_use(target))throw std::runtime_error("#LOC_Update_Error_InUse");remove_tree(target);}
+    {Json json;json["format"]="polaris.package/2";json["version"]=manifest.version.text();json["kind"]=manifest.developer?"dev":"release";json["launcher"]=manifest.launcher;json["interface"]=manifest.host;json["files"]=Json::array();
+        for(const auto& file:manifest.files)json["files"].push_back({{"path",file.path},{"size",file.size},{"sha256",file.sha256}});replace_file(staging/L"package.json",json.dump(1)+'\n');}
+    if(is_folder(target)){if(in_use(target))throw std::runtime_error("#LOC_Update_Error_InUse");if(!remove_folder(target))throw std::runtime_error("#LOC_Update_Error_Write");}
     // A virus scanner may still read the new files.
     for(int attempt=0;!MoveFileExW(staging.c_str(),target.c_str(),0);++attempt){if(attempt>=50)throw std::runtime_error("#LOC_Update_Error_Write");Sleep(100);}
-    auto own=home/launcher_name;if(!is_file(own)||launch.data.value("launcher",0)<manifest.launcher){
-        // A running launcher can be renamed but not overwritten.
-        auto old=home/L"Polaris.exe.old",fresh=home/L"Polaris.exe.new";DeleteFileW(old.c_str());replace_file(fresh,{reinterpret_cast<const char*>(launcher.data()),launcher.size()});
-        const bool moved=is_file(own);if(moved&&!MoveFileExW(own.c_str(),old.c_str(),MOVEFILE_REPLACE_EXISTING))throw std::runtime_error("#LOC_Update_Error_Write");
-        if(!MoveFileExW(fresh.c_str(),own.c_str(),MOVEFILE_REPLACE_EXISTING)){if(moved)MoveFileExW(old.c_str(),own.c_str(),0);throw std::runtime_error("#LOC_Update_Error_Write");}
-        launch.data["launcher"]=manifest.launcher;
-    }
-    const bool first=!launch.installed("release")&&!launch.installed("dev");if(!launch.data.contains("format"))launch.data["format"]=1;if(first)launch.data["mode"]=channel;
-    launch.erase_pending(channel);launch.data[current?"pending":"versions"][channel]=manifest.version.text();launch.save();
+    if(!is_file(home/launcher_name)||launch.launcher()<manifest.launcher){place_launcher(home,{reinterpret_cast<const char*>(launcher.data()),launcher.size()});launch.data["launcher"]=manifest.launcher;}
+    auto names=launch.removals();names.erase(std::remove(names.begin(),names.end(),manifest.version.text()),names.end());launch.set_removals(names);
+    launch.data["format"]=2;launch.set_version(manifest.version);launch.save();
 }
 }
