@@ -153,13 +153,6 @@ void application_debug(const QString& stage,const QString& message){
 #endif
     std::ostringstream stamp;stamp<<std::put_time(&utc,"%Y-%m-%dT%H:%M:%S")<<'.'<<std::setw(3)<<std::setfill('0')<<(std::chrono::duration_cast<std::chrono::milliseconds>(now.time_since_epoch()).count()%1000)<<'Z';std::lock_guard<std::mutex> lock(log.mutex);if(log.enabled){log.stream<<stamp.str()<<" | "<<stage.toStdString()<<" | "<<message.toUtf8().toStdString()<<'\n';log.stream.flush();}
 }
-void Window::version_chosen(QComboBox* choice){
-    const auto selected=choice->currentData().toString();if(selected.isEmpty()||selected==QString(application_version))return;
-    auto message=translated(catalog_,"#LOC_Update_Switch_Message").replace("<<1>>",choice->currentText());if(working())message+='\n'+translated(catalog_,"#LOC_Dialog_RestartRunning_Message");
-    if(!ui_confirm(this,catalog_,translated(catalog_,"#LOC_Update_Section_Title"),message,translated(catalog_,"#LOC_Button_RestartNow"))){refresh_versions();return;}
-    bool restarted=false;try{choose_version(selected);restarted=restart_application(true);if(!restarted)choose_version(application_version);}catch(const std::exception& error){qWarning()<<"Version change failed:"<<error.what();}
-    if(!restarted){refresh_versions();QMessageBox::warning(this,translated(catalog_,"#LOC_Dialog_RestartFailed_Title"),translated(catalog_,"#LOC_Dialog_RestartFailed_Message"));}
-}
 void Window::language_changed(QComboBox* choice){
     auto previous=property("language").toString(),selected=choice->currentData().toString();if(selected==previous)return;
     auto rollback=[&](){QSignalBlocker blocked(choice);choice->setCurrentIndex(choice->findData(previous));ui_cache_["ui_settings"]["language"]=previous.toStdString();};
@@ -971,32 +964,80 @@ void Window::design_export(bool barrowman){
     bool debug=settings.value("developer_mode",false);view.export_button->setEnabled(false);auto* worker=new QFutureWatcher<Json>(this);view.export_worker=worker;connect(worker,&QFutureWatcher<Json>::finished,this,[this,worker,barrowman,result](){auto response=worker->result();worker->deleteLater();auto& view=designs_[barrowman?0:1];view.export_worker=nullptr;if(response.contains("path")&&view.result==result)view.status->setText(QString::fromStdString(response.at("path")));else if(response.contains("error"))QMessageBox::warning(this,translated(catalog_,"#LOC_Button_ExportResult"),translated(catalog_,response.at("error")));view.export_button->setEnabled(design_current(barrowman));});worker->setFuture(QtConcurrent::run([=](){try{return Json{{"path",export_design(result,barrowman,directory,name,debug).toStdString()}};}catch(const std::exception& e){return Json{{"error",e.what()}};}}));
 }
 
+namespace {
+class ShownHook:public QObject{
+public:ShownHook(QObject* parent,std::function<void()> shown):QObject(parent),shown_(std::move(shown)){}
+protected:bool eventFilter(QObject*,QEvent* event)override{if(event->type()==QEvent::Show)shown_();return false;}
+private:std::function<void()> shown_;
+};
+}
+QString Window::version_label(const QString& version,bool developer,bool latest,bool online)const{
+    QStringList marks;if(latest)marks<<translated(catalog_,"#LOC_Update_Latest_Suffix");if(developer)marks<<translated(catalog_,"#LOC_Update_Developer_Suffix");if(online)marks<<translated(catalog_,"#LOC_Update_Online_Suffix");
+    return marks.empty()?version:version+translated(catalog_,"#LOC_Update_Suffix_Format").replace("<<1>>",marks.join(translated(catalog_,"#LOC_Update_Suffix_Separator")));
+}
 void Window::refresh_versions(){
     auto* choice=findChild<QComboBox*>("update.version");std::vector<VersionItem> items;try{items=installed_versions();}catch(const std::exception& error){qWarning()<<"Installed versions:"<<error.what();}
-    // A build that is not installed is listed with the versions.
     auto number=[](const QString& version){return QVersionNumber::fromString(version.mid(1));};const QString running=application_version;
-    if(std::none_of(items.begin(),items.end(),[](const VersionItem& item){return item.current;})){VersionItem own{running,developer_version(),true,true,false};auto at=std::find_if(items.begin(),items.end(),[&](const VersionItem& item){return number(item.version)<number(running);});items.insert(at,own);}
-    const bool updating=update_worker_&&update_worker_->isRunning();
-    if(choice){QSignalBlocker blocked(choice);choice->clear();for(const auto& item:items){choice->addItem(item.version+(item.developer?translated(catalog_,"#LOC_Update_Developer_Suffix"):item.latest?translated(catalog_,"#LOC_Update_Latest_Suffix"):QString{}),item.version);if(item.current)choice->setCurrentIndex(choice->count()-1);}choice->setEnabled(!updating);}
-    if(auto* zip=findChild<QPushButton*>("update.zip")){zip->setEnabled(!updating);zip->setText(translated(catalog_,updating?"#LOC_Update_Running":"#LOC_Update_Zip_Button"));}
+    // A build that is not installed is listed with the versions, and so are the published versions that are not installed.
+    struct Row{QString version;bool developer=false,current=false,online=false;};std::vector<Row> rows;for(const auto& item:items)rows.push_back({item.version,item.developer,item.current,false});
+    if(std::none_of(rows.begin(),rows.end(),[](const Row& row){return row.current;}))rows.push_back({running,developer_version(),true,false});
+    for(const auto& item:online_)if(std::none_of(rows.begin(),rows.end(),[&](const Row& row){return row.version==item.version;}))rows.push_back({item.version,item.developer,false,true});
+    std::stable_sort(rows.begin(),rows.end(),[&](const Row& a,const Row& b){return number(b.version)<number(a.version);});
+    const auto latest=std::find_if(rows.begin(),rows.end(),[](const Row& row){return !row.developer;});
+    const bool updating=update_worker_&&update_worker_->isRunning(),checking=online_worker_&&online_worker_->isRunning();
+    if(choice){QSignalBlocker blocked(choice);choice->clear();for(auto row=rows.begin();row!=rows.end();++row){choice->addItem(version_label(row->version,row->developer,row==latest,row->online),row->version);choice->setItemData(choice->count()-1,row->online,Qt::UserRole+1);if(row->current)choice->setCurrentIndex(choice->count()-1);}choice->setEnabled(!updating);}
+    if(auto* zip=findChild<QPushButton*>("update.zip")){zip->setEnabled(!updating);zip->setText(updating?translated(catalog_,"#LOC_Update_Running")+(update_progress_>=0?QString(" %1%").arg(update_progress_):QString{}):translated(catalog_,"#LOC_Update_Zip_Button"));}
+    if(auto* check=findChild<QPushButton*>("update.check")){check->setEnabled(online_available()&&!updating&&!checking);check->setText(translated(catalog_,checking?"#LOC_Update_Checking":"#LOC_Update_Check_Button"));}
+}
+void Window::check_online(bool report){
+    if(!online_available()||(online_worker_&&online_worker_->isRunning()))return;online_checked_=true;
+    if(online_worker_)online_worker_->deleteLater();online_worker_=new QFutureWatcher<OnlineResult>(this);auto* worker=online_worker_;
+    connect(worker,&QFutureWatcher<OnlineResult>::finished,this,[this,worker,report](){
+        const auto result=worker->result();if(result.error.isEmpty())online_=result.items;refresh_versions();if(!report||restart_prepared_||!isVisible())return;
+        const auto title=translated(catalog_,"#LOC_Update_Section_Title");if(!result.error.isEmpty()){QMessageBox::warning(this,title,translated(catalog_,result.error.toStdString()));return;}
+        // The newest published version of the kind that is running, when nothing of that kind as new is installed.
+        const bool developer=developer_version();auto number=[](const QString& version){return QVersionNumber::fromString(version.mid(1));};
+        const auto newest=std::find_if(online_.begin(),online_.end(),[&](const OnlineItem& item){return item.developer==developer;});
+        bool current=newest==online_.end()||!(number(QString(application_version))<number(newest->version));
+        if(!current)try{for(const auto& item:installed_versions())if(item.developer==developer&&!(number(item.version)<number(newest->version)))current=true;}catch(const std::exception&){}
+        if(current){QMessageBox::information(this,title,translated(catalog_,"#LOC_Update_Latest_Message"));return;}
+        PackageInfo package;try{package=online_package(newest->version);}catch(const std::exception& error){QMessageBox::warning(this,title,translated(catalog_,error.what()));return;}
+        const auto version=newest->version;start_update(package,[version](const QString& replaced,const std::shared_ptr<std::atomic<bool>>& cancel,const std::function<void(double)>& progress){install_online(version,replaced,cancel,progress);});});
+    worker->setFuture(QtConcurrent::run([](){OnlineResult result;try{result.items=online_versions();}catch(const std::exception& error){result.error=QString::fromUtf8(error.what());}return result;}));refresh_versions();
+}
+void Window::version_chosen(QComboBox* choice){
+    const auto selected=choice->currentData().toString();if(selected.isEmpty()||selected==QString(application_version))return;
+    // A published version that is not installed is downloaded first.
+    if(choice->currentData(Qt::UserRole+1).toBool()){
+        PackageInfo package;try{package=online_package(selected);}catch(const std::exception& error){refresh_versions();QMessageBox::warning(this,translated(catalog_,"#LOC_Update_Section_Title"),translated(catalog_,error.what()));return;}
+        if(!start_update(package,[selected](const QString& replaced,const std::shared_ptr<std::atomic<bool>>& cancel,const std::function<void(double)>& progress){install_online(selected,replaced,cancel,progress);}))refresh_versions();return;}
+    auto message=translated(catalog_,"#LOC_Update_Switch_Message").replace("<<1>>",choice->currentText());if(working())message+='\n'+translated(catalog_,"#LOC_Dialog_RestartRunning_Message");
+    if(!ui_confirm(this,catalog_,translated(catalog_,"#LOC_Update_Section_Title"),message,translated(catalog_,"#LOC_Button_RestartNow"))){refresh_versions();return;}
+    bool restarted=false;try{choose_version(selected);restarted=restart_application(true);if(!restarted)choose_version(application_version);}catch(const std::exception& error){qWarning()<<"Version change failed:"<<error.what();}
+    if(!restarted){refresh_versions();QMessageBox::warning(this,translated(catalog_,"#LOC_Dialog_RestartFailed_Title"),translated(catalog_,"#LOC_Dialog_RestartFailed_Message"));}
 }
 void Window::update_from_zip(){
     const auto title=translated(catalog_,"#LOC_Update_Section_Title");auto zip=QFileDialog::getOpenFileName(this,title,default_downloads_directory().c_str(),"Polaris (*.zip)");if(zip.isEmpty())return;
     PackageInfo package;try{package=read_package(zip);}catch(const std::exception& error){QMessageBox::warning(this,title,translated(catalog_,error.what()));return;}
-    const auto name=package.version+(package.developer?translated(catalog_,"#LOC_Update_Developer_Suffix"):QString{});if(package.installed){QMessageBox::information(this,title,translated(catalog_,"#LOC_Update_Same_Message").replace("<<1>>",name));return;}
+    start_update(package,[zip](const QString& replaced,const std::shared_ptr<std::atomic<bool>>& cancel,const std::function<void(double)>&){install_package(zip,replaced,cancel);});
+}
+bool Window::start_update(const PackageInfo& package,UpdateJob job){
+    const auto title=translated(catalog_,"#LOC_Update_Section_Title");const auto name=version_label(package.version,package.developer,false,false);
+    if(package.installed){QMessageBox::information(this,title,translated(catalog_,"#LOC_Update_Same_Message").replace("<<1>>",name));return false;}
     // Only the version this one replaces can be removed with it: the newest of the same kind that is older.
     bool remove=!package.replaced.isEmpty();
-    if(package.replaced.isEmpty()){if(!ui_confirm(this,catalog_,title,translated(catalog_,"#LOC_Update_Add_Message").replace("<<1>>",name)))return;}
-    else if(!ui_confirm(this,catalog_,title,translated(catalog_,"#LOC_Update_Confirm_Message").replace("<<1>>",package.replaced).replace("<<2>>",name),{},{},translated(catalog_,"#LOC_Update_DeleteCurrent_Option"),&remove))return;
+    if(package.replaced.isEmpty()){if(!ui_confirm(this,catalog_,title,translated(catalog_,"#LOC_Update_Add_Message").replace("<<1>>",name)))return false;}
+    else if(!ui_confirm(this,catalog_,title,translated(catalog_,"#LOC_Update_Confirm_Message").replace("<<1>>",package.replaced).replace("<<2>>",name),{},{},translated(catalog_,"#LOC_Update_DeleteCurrent_Option"),&remove))return false;
     const auto replaced=remove?package.replaced:QString{};
-    update_cancel_=std::make_shared<std::atomic<bool>>(false);if(update_worker_)update_worker_->deleteLater();update_worker_=new QFutureWatcher<QString>(this);auto* worker=update_worker_;
-    connect(worker,&QFutureWatcher<QString>::finished,this,[this,worker,package,name,replaced,title](){
-        refresh_versions();if(restart_prepared_||!isVisible())return;if(const auto error=worker->result();!error.isEmpty()){QMessageBox::warning(this,title,translated(catalog_,error.toStdString()));return;}
+    update_cancel_=std::make_shared<std::atomic<bool>>(false);update_progress_=-1;if(update_worker_)update_worker_->deleteLater();update_worker_=new QFutureWatcher<QString>(this);auto* worker=update_worker_;
+    connect(worker,&QFutureWatcher<QString>::finished,this,[this,worker,name,replaced,title](){
+        update_progress_=-1;refresh_versions();if(restart_prepared_||!isVisible())return;if(const auto error=worker->result();!error.isEmpty()){QMessageBox::warning(this,title,translated(catalog_,error.toStdString()));return;}
         auto message=translated(catalog_,"#LOC_Update_Restart_Message").replace("<<1>>",name);if(working())message+='\n'+translated(catalog_,"#LOC_Dialog_RestartRunning_Message");
         bool restarted=false;if(ui_confirm(this,catalog_,title,message,translated(catalog_,"#LOC_Button_RestartNow"),translated(catalog_,"#LOC_Button_Later"))){try{restarted=restart_application(true);}catch(const std::exception& error){qWarning()<<"Restart failed:"<<error.what();}if(!restarted)QMessageBox::warning(this,translated(catalog_,"#LOC_Dialog_RestartFailed_Title"),translated(catalog_,"#LOC_Dialog_RestartFailed_Message"));}
         // Later: this version opens again next time, unless it is being removed.
         if(!restarted&&replaced!=QString(application_version))try{choose_version(application_version);}catch(const std::exception& error){qWarning()<<"Version choice failed:"<<error.what();}});
-    worker->setFuture(QtConcurrent::run([zip,replaced,cancel=update_cancel_](){try{install_package(zip,replaced,cancel);return QString{};}catch(const std::exception& error){return QString::fromUtf8(error.what());}}));refresh_versions();
+    auto progress=[this](double done){const int percent=int(done*100);QMetaObject::invokeMethod(this,[this,percent](){if(update_worker_&&update_worker_->isRunning()&&percent!=update_progress_){update_progress_=percent;refresh_versions();}},Qt::QueuedConnection);};
+    worker->setFuture(QtConcurrent::run([job=std::move(job),replaced,cancel=update_cancel_,progress](){try{job(replaced,cancel,progress);return QString{};}catch(const std::exception& error){return QString::fromUtf8(error.what());}}));refresh_versions();return true;
 }
 void Window::build_settings_page(QVBoxLayout* layout){
     auto* pane=layout->parentWidget();auto tr=[this](const char* key){return translated(catalog_,key);};auto group=[&](const char* title){auto* box=new QGroupBox(tr(title),pane);auto* grid=new QGridLayout(box);grid->setContentsMargins(10,18,10,10);grid->setHorizontalSpacing(8);grid->setVerticalSpacing(8);grid->setColumnStretch(1,1);layout->addWidget(box);return grid;};
@@ -1007,8 +1048,8 @@ void Window::build_settings_page(QVBoxLayout* layout){
         choice_more(version,[this,version](int row,QMenu& menu){const auto chosen=version->itemData(row).toString(),label=version->itemText(row);auto* remove=menu.addAction(translated(catalog_,"#LOC_Button_Delete"),this,[this,chosen,label](){
             if(!ui_confirm(this,catalog_,translated(catalog_,"#LOC_Update_Section_Title"),translated(catalog_,"#LOC_Update_Delete_Message").replace("<<1>>",label)))return;try{remove_version(chosen);}catch(const std::exception& error){QMessageBox::warning(this,translated(catalog_,"#LOC_Update_Section_Title"),translated(catalog_,error.what()));}refresh_versions();});
             remove->setEnabled(chosen!=QString(application_version)&&!(update_worker_&&update_worker_->isRunning()));});}
-    // Checking online is not available yet.
-    auto* updateButtons=new QHBoxLayout;auto* check=new QPushButton(tr("#LOC_Update_Check_Button"),pane);check->setObjectName("update.check");check->setEnabled(false);auto* zip=new QPushButton(tr("#LOC_Update_Zip_Button"),pane);zip->setObjectName("update.zip");updateButtons->addWidget(check);updateButtons->addWidget(zip);updateButtons->addStretch();update->addLayout(updateButtons,line,0,1,2);connect(zip,&QPushButton::clicked,this,[this](){update_from_zip();});
+    auto* updateButtons=new QHBoxLayout;auto* check=new QPushButton(tr("#LOC_Update_Check_Button"),pane);check->setObjectName("update.check");auto* zip=new QPushButton(tr("#LOC_Update_Zip_Button"),pane);zip->setObjectName("update.zip");updateButtons->addWidget(check);updateButtons->addWidget(zip);updateButtons->addStretch();update->addLayout(updateButtons,line,0,1,2);connect(zip,&QPushButton::clicked,this,[this](){update_from_zip();});connect(check,&QPushButton::clicked,this,[this](){check_online(true);});
+    if(auto* box=update->parentWidget())box->installEventFilter(new ShownHook(box,[this](){if(!online_checked_)check_online(false);}));
     auto* cache=group("#LOC_Settings_Cache_Section_Title");QList<QRadioButton*> switches;
     for(auto name:{"Temporary","Inputs","Saves","Preferences"}){
         auto* card=new QFrame(pane);card->setObjectName(QString("cache.card.")+name);card->setStyleSheet("QFrame[cache_card=\"true\"] {background:palette(alternate-base);border:1px solid palette(mid);border-radius:5px;}");card->setProperty("cache_card",true);

@@ -2,6 +2,7 @@
 #include "GUI/custom_output_dialog.hpp"
 #include "Simulation/run_simulation.hpp"
 #include "GUI/storage.hpp"
+#include "GUI/update.hpp"
 #include <QMainWindow>
 #include <QProgressBar>
 #include <QFutureWatcher>
@@ -50,7 +51,11 @@ private:
     bool restart_application(bool launcher);
     Json defaults()const;
     // Update from a package ZIP, and the versions shown beside it.
-    void update_from_zip();void refresh_versions();QFutureWatcher<QString>* update_worker_=nullptr;std::shared_ptr<std::atomic<bool>> update_cancel_;
+    void update_from_zip();void refresh_versions();QFutureWatcher<QString>* update_worker_=nullptr;std::shared_ptr<std::atomic<bool>> update_cancel_;int update_progress_=-1;
+    using UpdateJob=std::function<void(const QString& replaced,const std::shared_ptr<std::atomic<bool>>&,const std::function<void(double)>&)>;
+    bool start_update(const PackageInfo&,UpdateJob);QString version_label(const QString& version,bool developer,bool latest,bool online)const;
+    // Versions published on GitHub; checked once when the settings are first shown, and with the button.
+    void check_online(bool report);std::vector<OnlineItem> online_;struct OnlineResult{std::vector<OnlineItem> items;QString error;};QFutureWatcher<OnlineResult>* online_worker_=nullptr;bool online_checked_=false;
     bool restart_prepared_=false;
     void normalize_file_source(const QString&);QStringList normalize_file_sources();void show_file_fallback(const QStringList& keys,bool run=false);
     void apply_reference_file(const QString&,const QString&);

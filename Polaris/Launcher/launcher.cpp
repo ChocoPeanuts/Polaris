@@ -10,7 +10,8 @@ namespace polaris::launcher {
 std::wstring wide(const std::string& text){int n=MultiByteToWideChar(CP_UTF8,0,text.data(),int(text.size()),nullptr,0);std::wstring result(size_t(n),L'\0');MultiByteToWideChar(CP_UTF8,0,text.data(),int(text.size()),result.data(),n);return result;}
 std::wstring error_text(const std::string& text){
     static const std::pair<const char*,const wchar_t*> known[]={{"#LOC_Update_Error_Package",L"Polarisの配布用ZIPではありません。"},{"#LOC_Update_Error_Damaged",L"ZIPの中のファイルが壊れているか、不足しています。"},
-        {"#LOC_Update_Error_Write",L"Polarisのフォルダーへ書き込めません。"},{"#LOC_Update_Error_InUse",L"同じバージョンが起動中です。終了してからやり直してください。"},{"#LOC_Update_Error_Cancelled",L"中止しました。"}};
+        {"#LOC_Update_Error_Write",L"Polarisのフォルダーへ書き込めません。"},{"#LOC_Update_Error_InUse",L"同じバージョンが起動中です。終了してからやり直してください。"},{"#LOC_Update_Error_Cancelled",L"中止しました。"},
+        {"#LOC_Update_Error_Network",L"GitHubに接続できません。"},{"#LOC_Update_Error_Limit",L"GitHubへの接続回数が上限に達しました。しばらくしてからやり直してください。"}};
     for(const auto& [key,value]:known)if(text==key)return value;return wide(text);
 }
 int message(HWND owner,const std::wstring& text,UINT type){return MessageBoxW(owner,text.c_str(),L"Polaris",type|MB_SETFOREGROUND);}
@@ -140,7 +141,7 @@ int WINAPI wWinMain(HINSTANCE,HINSTANCE,PWSTR,int){
         const auto test=environment_home();std::optional<fs::path> home=test?test:registered_home();
         if(remove)return uninstall(home);
         const bool fresh=!home||!is_folder(*home)||(!is_file(*home/L"launch.json")&&!is_folder(versions_directory(*home)));
-        if(fresh){auto installed=run_installer({home.value_or(known_folder(FOLDERID_Documents)/L"Polaris"),true,L""});if(!installed)return 0;home=installed;}
+        if(fresh){auto installed=run_installer({home.value_or(known_folder(FOLDERID_LocalAppData)/L"Polaris"),true,L""});if(!installed)return 0;home=installed;}
         else{
             // An older copy (a download, the desktop) hands over to the newer Polaris.exe of the Polaris folder.
             const auto own=*home/launcher_name;std::error_code error;

@@ -2,7 +2,7 @@
 
 SPARK Platform for Integrated Computational Analysis
 
-文書版: 1.139 / 対象アプリ: v0.0.1 / 更新日: 2026-12-18
+文書版: 1.140 / 対象アプリ: v0.0.2 / 更新日: 2026-12-18
 
 対象: Windows x64 / C++17 / Qt Widgets
 
