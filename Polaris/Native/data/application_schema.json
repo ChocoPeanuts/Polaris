@@ -1287,102 +1287,188 @@
               "title_key": "#LOC_Control_Page_Title",
               "children": [
                 {
-                  "layout": "toggle_button_row",
-                  "key": "payload.control.fins_enabled"
-                },
-                {
-                  "layout": "segmented_row",
-                  "key": "payload.control.fin_count"
-                },
-                {
-                  "layout": "field",
-                  "key": "payload.control.fin_azimuth"
-                },
-                {
-                  "layout": "base_toggle_field",
-                  "key": "payload.control.fin_position",
-                  "base_key": "payload.control.fin_position_base"
-                },
-                {
-                  "layout": "segmented_row",
-                  "key": "payload.control.fin_cna_source",
-                  "choices": [
-                    "Constant",
-                    "File"
-                  ]
-                },
-                {
-                  "layout": "browse_field",
-                  "key": "payload.control.fin_cna_file",
-                  "file": true
-                },
-                {
-                  "layout": "field",
-                  "key": "payload.control.fin_const_cna"
-                },
-                {
-                  "layout": "components_row",
-                  "label_key": "#LOC_Control_FinCP_Label",
-                  "tooltip_key": "#LOC_Control_FinCP_Tooltip",
-                  "items": [
-                    {
-                      "key": "payload.control.fin_cp_x",
-                      "label_key": "#LOC_Output_Custom_Insert_X",
-                      "width": 8
-                    },
-                    {
-                      "key": "payload.control.fin_cp_y",
-                      "label_key": "#LOC_Output_Custom_Insert_Y",
-                      "width": 8
-                    }
-                  ]
-                },
-                {
-                  "layout": "components_row",
-                  "label_key": "#LOC_Control_FinAngle_Label",
-                  "tooltip_key": "#LOC_Control_FinAngle_Tooltip",
-                  "items": [
-                    {
-                      "key": "payload.control.fin_1",
-                      "label_key": "#LOC_Control_Fin_1_Short",
-                      "width": 8
-                    },
-                    {
-                      "key": "payload.control.fin_2",
-                      "label_key": "#LOC_Control_Fin_2_Short",
-                      "width": 8
-                    },
-                    {
-                      "key": "payload.control.fin_3",
-                      "label_key": "#LOC_Control_Fin_3_Short",
-                      "width": 8
-                    },
-                    {
-                      "key": "payload.control.fin_4",
-                      "label_key": "#LOC_Control_Fin_4_Short",
-                      "width": 8
-                    }
-                  ]
-                },
-                {
-                  "layout": "field_group",
-                  "title_key": "#LOC_Control_Servo_Title",
+                  "layout": "section",
+                  "title_key": "#LOC_Control_TVC_Title",
                   "children": [
                     {
-                      "layout": "field",
-                      "key": "payload.control.fin_servo_neutral"
+                      "layout": "toggle_button_row",
+                      "key": "payload.control.tvc_enabled"
+                    },
+                    {
+                      "layout": "base_toggle_field",
+                      "key": "payload.control.tvc_pivot",
+                      "base_key": "payload.control.tvc_pivot_base"
+                    },
+                    {
+                      "layout": "components_row",
+                      "label_key": "#LOC_Control_TVCAngle_Label",
+                      "tooltip_key": "#LOC_Control_TVCAngle_Tooltip",
+                      "items": [
+                        {
+                          "key": "payload.control.tvc_x",
+                          "label_key": "#LOC_Output_Custom_Insert_X",
+                          "width": 8
+                        },
+                        {
+                          "key": "payload.control.tvc_y",
+                          "label_key": "#LOC_Output_Custom_Insert_Y",
+                          "width": 8
+                        }
+                      ]
+                    },
+                    {
+                      "layout": "field_group",
+                      "title_key": "#LOC_Control_Servo_Title",
+                      "children": [
+                        {
+                          "layout": "components_row",
+                          "label_key": "#LOC_Control_ServoNeutral_Label",
+                          "tooltip_key": "#LOC_Control_TVCServoNeutral_Tooltip",
+                          "items": [
+                            {
+                              "key": "payload.control.tvc_servo_neutral_x",
+                              "label_key": "#LOC_Output_Custom_Insert_X",
+                              "width": 8
+                            },
+                            {
+                              "key": "payload.control.tvc_servo_neutral_y",
+                              "label_key": "#LOC_Output_Custom_Insert_Y",
+                              "width": 8
+                            }
+                          ]
+                        },
+                        {
+                          "layout": "components_row",
+                          "label_key": "#LOC_Control_TVCServoRatio_Label",
+                          "tooltip_key": "#LOC_Control_TVCServoRatio_Tooltip",
+                          "items": [
+                            {
+                              "key": "payload.control.tvc_servo_ratio_x",
+                              "label_key": "#LOC_Output_Custom_Insert_X",
+                              "width": 8
+                            },
+                            {
+                              "key": "payload.control.tvc_servo_ratio_y",
+                              "label_key": "#LOC_Output_Custom_Insert_Y",
+                              "width": 8
+                            }
+                          ]
+                        },
+                        {
+                          "layout": "field",
+                          "key": "payload.control.tvc_max_angle"
+                        },
+                        {
+                          "layout": "field",
+                          "key": "payload.control.tvc_max_rate"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "layout": "section",
+                  "title_key": "#LOC_Control_Fins_Title",
+                  "children": [
+                    {
+                      "layout": "toggle_button_row",
+                      "key": "payload.control.fins_enabled"
+                    },
+                    {
+                      "layout": "segmented_row",
+                      "key": "payload.control.fin_count"
                     },
                     {
                       "layout": "field",
-                      "key": "payload.control.fin_servo_ratio"
+                      "key": "payload.control.fin_azimuth"
+                    },
+                    {
+                      "layout": "base_toggle_field",
+                      "key": "payload.control.fin_position",
+                      "base_key": "payload.control.fin_position_base"
+                    },
+                    {
+                      "layout": "segmented_row",
+                      "key": "payload.control.fin_cna_source",
+                      "choices": [
+                        "Constant",
+                        "File"
+                      ]
+                    },
+                    {
+                      "layout": "browse_field",
+                      "key": "payload.control.fin_cna_file",
+                      "file": true
                     },
                     {
                       "layout": "field",
-                      "key": "payload.control.fin_max_angle"
+                      "key": "payload.control.fin_const_cna"
                     },
                     {
-                      "layout": "field",
-                      "key": "payload.control.fin_max_rate"
+                      "layout": "components_row",
+                      "label_key": "#LOC_Control_FinCP_Label",
+                      "tooltip_key": "#LOC_Control_FinCP_Tooltip",
+                      "items": [
+                        {
+                          "key": "payload.control.fin_cp_x",
+                          "label_key": "#LOC_Output_Custom_Insert_X",
+                          "width": 8
+                        },
+                        {
+                          "key": "payload.control.fin_cp_y",
+                          "label_key": "#LOC_Output_Custom_Insert_Y",
+                          "width": 8
+                        }
+                      ]
+                    },
+                    {
+                      "layout": "components_row",
+                      "label_key": "#LOC_Control_FinAngle_Label",
+                      "tooltip_key": "#LOC_Control_FinAngle_Tooltip",
+                      "items": [
+                        {
+                          "key": "payload.control.fin_1",
+                          "label_key": "#LOC_Control_Fin_1_Short",
+                          "width": 8
+                        },
+                        {
+                          "key": "payload.control.fin_2",
+                          "label_key": "#LOC_Control_Fin_2_Short",
+                          "width": 8
+                        },
+                        {
+                          "key": "payload.control.fin_3",
+                          "label_key": "#LOC_Control_Fin_3_Short",
+                          "width": 8
+                        },
+                        {
+                          "key": "payload.control.fin_4",
+                          "label_key": "#LOC_Control_Fin_4_Short",
+                          "width": 8
+                        }
+                      ]
+                    },
+                    {
+                      "layout": "field_group",
+                      "title_key": "#LOC_Control_Servo_Title",
+                      "children": [
+                        {
+                          "layout": "field",
+                          "key": "payload.control.fin_servo_neutral"
+                        },
+                        {
+                          "layout": "field",
+                          "key": "payload.control.fin_servo_ratio"
+                        },
+                        {
+                          "layout": "field",
+                          "key": "payload.control.fin_max_angle"
+                        },
+                        {
+                          "layout": "field",
+                          "key": "payload.control.fin_max_rate"
+                        }
+                      ]
                     }
                   ]
                 }
@@ -2074,6 +2160,25 @@
                     },
                     {
                       "key": "uncertainty.payload_thrust_offset_y_width",
+                      "label_key": "#LOC_Output_Custom_Insert_Y",
+                      "layout": "uncertainty_row",
+                      "width": 8
+                    }
+                  ]
+                },
+                {
+                  "layout": "components_row",
+                  "label_key": "#LOC_Control_TVCAngle_Label",
+                  "tooltip_key": "#LOC_Control_PayloadUncertainty_Tooltip",
+                  "items": [
+                    {
+                      "key": "uncertainty.payload_tvc_x_width",
+                      "label_key": "#LOC_Output_Custom_Insert_X",
+                      "layout": "uncertainty_row",
+                      "width": 8
+                    },
+                    {
+                      "key": "uncertainty.payload_tvc_y_width",
                       "label_key": "#LOC_Output_Custom_Insert_Y",
                       "layout": "uncertainty_row",
                       "width": 8

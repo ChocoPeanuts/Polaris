@@ -1,6 +1,6 @@
 {
   "format": "polaris.settings-schema/1",
-  "state_contract_version": "3.15",
+  "state_contract_version": "3.16",
   "sil_wiring": {
     "format": "polaris.settings-schema/1",
     "fields": {
@@ -9876,6 +9876,249 @@
       ],
       "section_key": "#LOC_Control_Page_Title"
     },
+    "payload.control.tvc_enabled": {
+      "type": "bool",
+      "ui": "toggle",
+      "label_key": "#LOC_Control_TVC_Title",
+      "tooltip_key": "#LOC_Control_PayloadTVC_Tooltip",
+      "page": "payload",
+      "default": false,
+      "state_scope": [
+        "startup",
+        "save",
+        "export",
+        "history",
+        "single",
+        "grid",
+        "montecarlo"
+      ],
+      "section_key": "#LOC_Control_Page_Title"
+    },
+    "payload.control.tvc_pivot": {
+      "type": "float",
+      "ui": "numeric",
+      "label_key": "#LOC_Control_Pivot_Label",
+      "tooltip_key": "#LOC_Control_PayloadPivot_Tooltip",
+      "page": "payload",
+      "default": "0",
+      "unit": "mm",
+      "min": -1000000,
+      "max": 1000000,
+      "decimals": 6,
+      "entry_max_width": 12,
+      "state_scope": [
+        "startup",
+        "save",
+        "export",
+        "history",
+        "single",
+        "grid",
+        "montecarlo"
+      ],
+      "section_key": "#LOC_Control_Page_Title"
+    },
+    "payload.control.tvc_pivot_base": {
+      "type": "str",
+      "ui": "text",
+      "label_key": "#LOC_Control_Base_Label",
+      "tooltip_key": "#LOC_Aero_Constant_CP_Base_Tooltip",
+      "page": "payload",
+      "default": "Tail",
+      "base_selector": true,
+      "state_scope": [
+        "startup",
+        "save",
+        "export",
+        "history",
+        "single",
+        "grid",
+        "montecarlo"
+      ]
+    },
+    "payload.control.tvc_x": {
+      "type": "float",
+      "ui": "numeric",
+      "label_key": "#LOC_Control_PayloadTVC_X_Label",
+      "tooltip_key": "#LOC_Control_TVCAngle_Tooltip",
+      "page": "payload",
+      "default": "0",
+      "unit": "deg",
+      "min": -30,
+      "max": 30,
+      "decimals": 6,
+      "entry_max_width": 12,
+      "state_scope": [
+        "startup",
+        "save",
+        "export",
+        "history",
+        "single",
+        "grid",
+        "montecarlo"
+      ],
+      "section_key": "#LOC_Control_Page_Title"
+    },
+    "payload.control.tvc_y": {
+      "type": "float",
+      "ui": "numeric",
+      "label_key": "#LOC_Control_PayloadTVC_Y_Label",
+      "tooltip_key": "#LOC_Control_TVCAngle_Tooltip",
+      "page": "payload",
+      "default": "0",
+      "unit": "deg",
+      "min": -30,
+      "max": 30,
+      "decimals": 6,
+      "entry_max_width": 12,
+      "state_scope": [
+        "startup",
+        "save",
+        "export",
+        "history",
+        "single",
+        "grid",
+        "montecarlo"
+      ],
+      "section_key": "#LOC_Control_Page_Title"
+    },
+    "payload.control.tvc_servo_neutral_x": {
+      "type": "float",
+      "ui": "numeric",
+      "label_key": "#LOC_Control_TVCServoNeutral_X_Label",
+      "tooltip_key": "#LOC_Control_TVCServoNeutral_Tooltip",
+      "page": "payload",
+      "default": "90",
+      "unit": "deg",
+      "min": 0,
+      "max": 180,
+      "decimals": 6,
+      "entry_max_width": 12,
+      "state_scope": [
+        "startup",
+        "save",
+        "export",
+        "history",
+        "single",
+        "grid",
+        "montecarlo"
+      ],
+      "section_key": "#LOC_Control_Page_Title"
+    },
+    "payload.control.tvc_servo_neutral_y": {
+      "type": "float",
+      "ui": "numeric",
+      "label_key": "#LOC_Control_TVCServoNeutral_Y_Label",
+      "tooltip_key": "#LOC_Control_TVCServoNeutral_Tooltip",
+      "page": "payload",
+      "default": "90",
+      "unit": "deg",
+      "min": 0,
+      "max": 180,
+      "decimals": 6,
+      "entry_max_width": 12,
+      "state_scope": [
+        "startup",
+        "save",
+        "export",
+        "history",
+        "single",
+        "grid",
+        "montecarlo"
+      ],
+      "section_key": "#LOC_Control_Page_Title"
+    },
+    "payload.control.tvc_servo_ratio_x": {
+      "type": "float",
+      "ui": "numeric",
+      "label_key": "#LOC_Control_TVCServoRatio_X_Label",
+      "tooltip_key": "#LOC_Control_TVCServoRatio_Tooltip",
+      "page": "payload",
+      "default": "1",
+      "unit": "deg/deg",
+      "min": -100,
+      "max": 100,
+      "decimals": 6,
+      "entry_max_width": 12,
+      "state_scope": [
+        "startup",
+        "save",
+        "export",
+        "history",
+        "single",
+        "grid",
+        "montecarlo"
+      ],
+      "section_key": "#LOC_Control_Page_Title"
+    },
+    "payload.control.tvc_servo_ratio_y": {
+      "type": "float",
+      "ui": "numeric",
+      "label_key": "#LOC_Control_TVCServoRatio_Y_Label",
+      "tooltip_key": "#LOC_Control_TVCServoRatio_Tooltip",
+      "page": "payload",
+      "default": "1",
+      "unit": "deg/deg",
+      "min": -100,
+      "max": 100,
+      "decimals": 6,
+      "entry_max_width": 12,
+      "state_scope": [
+        "startup",
+        "save",
+        "export",
+        "history",
+        "single",
+        "grid",
+        "montecarlo"
+      ],
+      "section_key": "#LOC_Control_Page_Title"
+    },
+    "payload.control.tvc_max_angle": {
+      "type": "float",
+      "ui": "numeric",
+      "label_key": "#LOC_Control_TVCMaxAngle_Label",
+      "tooltip_key": "#LOC_Control_TVCMaxAngle_Tooltip",
+      "page": "payload",
+      "default": "5",
+      "unit": "deg",
+      "min": 0,
+      "max": 30,
+      "decimals": 6,
+      "entry_max_width": 12,
+      "state_scope": [
+        "startup",
+        "save",
+        "export",
+        "history",
+        "single",
+        "grid",
+        "montecarlo"
+      ],
+      "section_key": "#LOC_Control_Page_Title"
+    },
+    "payload.control.tvc_max_rate": {
+      "type": "float",
+      "ui": "numeric",
+      "label_key": "#LOC_Control_ServoMaxRate_Label",
+      "tooltip_key": "#LOC_Control_TVCMaxRate_Tooltip",
+      "page": "payload",
+      "default": "300",
+      "unit": "deg/s",
+      "min": 0.001,
+      "max": 1000000,
+      "decimals": 6,
+      "entry_max_width": 12,
+      "state_scope": [
+        "startup",
+        "save",
+        "export",
+        "history",
+        "single",
+        "grid",
+        "montecarlo"
+      ],
+      "section_key": "#LOC_Control_Page_Title"
+    },
     "payload.control.fins_enabled": {
       "type": "bool",
       "ui": "toggle",
@@ -10280,6 +10523,42 @@
         "montecarlo"
       ],
       "section_key": "#LOC_Control_Page_Title"
+    },
+    "uncertainty.payload_tvc_x_width": {
+      "type": "float",
+      "ui": "numeric",
+      "label_key": "#LOC_Control_PayloadTVC_X_Label",
+      "tooltip_key": "#LOC_Control_PayloadUncertainty_Tooltip",
+      "page": "uncertainty",
+      "default": "0",
+      "unit": "deg",
+      "min": 0,
+      "max": 60,
+      "decimals": 4,
+      "entry_max_width": 10,
+      "state_scope": [
+        "startup",
+        "history"
+      ],
+      "section_key": "#LOC_Common_Payload_Label"
+    },
+    "uncertainty.payload_tvc_y_width": {
+      "type": "float",
+      "ui": "numeric",
+      "label_key": "#LOC_Control_PayloadTVC_Y_Label",
+      "tooltip_key": "#LOC_Control_PayloadUncertainty_Tooltip",
+      "page": "uncertainty",
+      "default": "0",
+      "unit": "deg",
+      "min": 0,
+      "max": 60,
+      "decimals": 4,
+      "entry_max_width": 10,
+      "state_scope": [
+        "startup",
+        "history"
+      ],
+      "section_key": "#LOC_Common_Payload_Label"
     },
     "uncertainty.payload_fin_1_width": {
       "type": "float",

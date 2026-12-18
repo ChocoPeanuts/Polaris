@@ -233,16 +233,19 @@ std::string default_downloads_directory(){
     throw std::runtime_error("User home directory is unavailable");
 }
 const std::vector<ControlAngle>& control_angles(){static const std::vector<ControlAngle> angles={{"control.tvc_x","tvc_x_deg"},{"control.tvc_y","tvc_y_deg"},{"control.fin_1","fin_1_deg"},{"control.fin_2","fin_2_deg"},{"control.fin_3","fin_3_deg"},{"control.fin_4","fin_4_deg"},
-    {"payload.control.fin_1","payload_fin_1_deg"},{"payload.control.fin_2","payload_fin_2_deg"},{"payload.control.fin_3","payload_fin_3_deg"},{"payload.control.fin_4","payload_fin_4_deg"}};return angles;}
+    {"payload.control.fin_1","payload_fin_1_deg"},{"payload.control.fin_2","payload_fin_2_deg"},{"payload.control.fin_3","payload_fin_3_deg"},{"payload.control.fin_4","payload_fin_4_deg"},
+    {"payload.control.tvc_x","payload_tvc_x_deg"},{"payload.control.tvc_y","payload_tvc_y_deg"}};return angles;}
 bool payload_angle(const ControlAngle& angle){return std::string_view(angle.key).find("payload.")==0;}
+bool gimbal_angle(const ControlAngle& angle){return std::string_view(angle.key).find("control.tvc_")!=std::string_view::npos;}
 bool control_angle_fitted(const ControlAngle& angle,const Json& state){
-    const std::string key=angle.key;if(key.rfind("control.tvc_",0)==0)return state.value("control.tvc_enabled",false);
-    const bool payload=payload_angle(angle);const std::string prefix=payload?"payload.control.":"control.";
+    const std::string key=angle.key;const bool payload=payload_angle(angle);const std::string prefix=payload?"payload.control.":"control.";
+    // The payload gimbal turns the thrust of the payload engine.
+    if(gimbal_angle(angle))return (!payload||(state.value("payload.enabled",false)&&state.value("payload.engine.enabled",false)))&&state.value(prefix+"tvc_enabled",false);
     return (!payload||state.value("payload.enabled",false))&&state.value(prefix+"fins_enabled",false)&&key.back()<=state.value(prefix+"fin_count",std::string("4")).at(0);
 }
 bool control_angle_active(const ControlAngle& angle,const Json& state){
     if(!control_angle_fitted(angle,state))return false;
-    const std::string key=angle.key;return !sil_use(state).targets[key.rfind("control.tvc_",0)==0?SilTvcX+(key.back()-'x'):(payload_angle(angle)?SilPayloadFin1:SilFin1)+(key.back()-'1')];
+    const std::string key=angle.key;const bool payload=payload_angle(angle);return !sil_use(state).targets[gimbal_angle(angle)?(payload?SilPayloadTvcX:SilTvcX)+(key.back()-'x'):(payload?SilPayloadFin1:SilFin1)+(key.back()-'1')];
 }
 const ControlAngle* control_angle(const std::string& key){for(const auto& angle:control_angles())if(key==angle.key)return &angle;return nullptr;}
 void set_control(const StateSchema& schema,const Json& state,const Json& samples,Json& model){
@@ -255,6 +258,7 @@ void set_control(const StateSchema& schema,const Json& state,const Json& samples
     // With TVC the line above is the one at zero gimbal angles; an axis that a SIL program moves starts there.
     const bool tvc=state.value("control.tvc_enabled",false);State gimbal;if(tvc)for(const auto& angle:control_angles())if(std::string(angle.key).rfind("control.tvc_",0)==0)gimbal.push_back(control_angle_active(angle,state)?value(angle.sample,angle.key):0.);
     for(const char* branch:{"flight","detached_flight"}){auto& flight=model[branch];flight["thrust_axis"]=State(axis.begin(),axis.end());flight["thrust_point"]=State(point.begin(),point.end());if(tvc)flight["gimbal"]={{"pivot",in.position("control.tvc_pivot",in.m("structure.length"))},{"axis",flight["thrust_axis"]},{"point",flight["thrust_point"]},{"angles_deg",gimbal}};}
+    if(auto payload=model.find("payload_flight");payload!=model.end()&&payload->is_object()&&payload->contains("gimbal")){State payload_gimbal;for(const auto& angle:control_angles())if(payload_angle(angle)&&gimbal_angle(angle))payload_gimbal.push_back(control_angle_active(angle,state)?value(angle.sample,angle.key):0.);(*payload)["gimbal"]["angles_deg"]=payload_gimbal;}
 }
 Json resolve_wind(const StateSchema& schema,const Json& state,double declination){auto active=effective_simulation_state(schema,state);return wind(Input{schema,active,std::filesystem::current_path()},declination);}
 Json read_gui_state(const StateSchema& schema,const Json& input,const std::filesystem::path& source){
@@ -301,9 +305,12 @@ Json effective_simulation_state(const StateSchema& schema,const Json& state){
         else if(value("para.second_mode")=="Timer")reset("para.second_open_altitude");
         else reset("para.second_timer_after_first_deploy");
     }
-    if(!enabled("control.tvc_enabled"))resetPrefix("control.tvc_","control.tvc_enabled");
-    for(const char* axis:{"x","y"})if(const std::string key=std::string("control.tvc_")+axis;use.targets[SilTvcX+(*axis-'x')])reset(key);else for(const char* servo:{"control.tvc_servo_neutral_","control.tvc_servo_ratio_"})reset(std::string(servo)+axis);
-    if(!use.targets[SilTvcX]&&!use.targets[SilTvcY])for(const char* key:{"control.tvc_max_angle","control.tvc_max_rate"})reset(key);
+    auto gimbal=[&](const std::string& prefix,int first){
+        if(!enabled(prefix+"tvc_enabled"))resetPrefix(prefix+"tvc_",prefix+"tvc_enabled");
+        for(const char* axis:{"x","y"})if(const std::string key=prefix+"tvc_"+axis;use.targets[first+(*axis-'x')])reset(key);else for(const char* servo:{"tvc_servo_neutral_","tvc_servo_ratio_"})reset(prefix+servo+axis);
+        if(!use.targets[first]&&!use.targets[first+1])for(const char* key:{"tvc_max_angle","tvc_max_rate"})reset(prefix+key);
+    };
+    gimbal("control.",SilTvcX);
     auto control_fins=[&](const std::string& prefix,int first){
         if(!enabled(prefix+"fins_enabled"))resetPrefix(prefix+"fin_","");
         else {
@@ -316,6 +323,9 @@ Json effective_simulation_state(const StateSchema& schema,const Json& state){
     if(!enabled("payload.enabled"))resetPrefix("payload.","payload.enabled");
     else {
         control_fins("payload.control.",SilPayloadFin1);
+        // The payload gimbal needs the payload engine.
+        if(!enabled("payload.engine.enabled"))reset("payload.control.tvc_enabled");
+        gimbal("payload.control.",SilPayloadTvcX);
         if(!enabled("payload.fairing_enabled"))resetPrefix("payload.fairing_","payload.fairing_enabled");
         if(value("payload.separation_mode")!="Timer"||use.targets[SilSeparation])reset("payload.separation_timer_after_ignition");
         if(use.targets[SilIgnition])reset("payload.ignition_delay");
@@ -386,6 +396,8 @@ Json resolve_gui_state(const StateSchema& schema,const Json& state,const Json& e
         // The payload thrust axis and line take the same inputs as the vehicle, read through the payload view (zero while its engine is off).
         double payload_tilt_x=std::tan(child.n("engine.thrust_tilt_x")*(pi/180)),payload_tilt_y=std::tan(child.n("engine.thrust_tilt_y")*(pi/180)),payload_tilt=std::sqrt(1+payload_tilt_x*payload_tilt_x+payload_tilt_y*payload_tilt_y);
         component_flight["thrust_axis"]=State{payload_tilt_x/payload_tilt,payload_tilt_y/payload_tilt,1/payload_tilt};component_flight["thrust_point"]=State{child.n("engine.thrust_offset_x")*.001,child.n("engine.thrust_offset_y")*.001,0};
+        // The payload gimbal turns that line about its pivot on the payload axis; set_control gives its angles.
+        if(in.b("payload.engine.enabled")&&child.b("control.tvc_enabled"))component_flight["gimbal"]={{"pivot",child.position("control.tvc_pivot",pl)},{"axis",component_flight["thrust_axis"]},{"point",component_flight["thrust_point"]},{"angles_deg",State{0.,0.}}};
     }catch(const std::invalid_argument& error){
         // The payload is read through an unprefixed view (payload.X -> X); name the payload field the user edits in the message.
         std::string text=error.what();auto colon=text.rfind(": ");if(colon!=std::string::npos&&schema.has_field("payload."+text.substr(colon+2)))text.insert(colon+2,"payload.");throw std::invalid_argument(text);

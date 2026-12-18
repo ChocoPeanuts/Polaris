@@ -88,7 +88,8 @@ const std::map<std::string,QString>& sampled_input_axes(){
         {"payload_thrust_tilt_x_deg","Payload thrust tilt X [deg]"},{"payload_thrust_tilt_y_deg","Payload thrust tilt Y [deg]"},{"payload_thrust_offset_x_mm","Payload thrust offset X [mm]"},{"payload_thrust_offset_y_mm","Payload thrust offset Y [mm]"},
         {"payload_parachute_cds_m2","Payload parachute CdS [m²]"},{"payload_parachute_timing_offset_s","Payload parachute timing offset [s]"},{"payload_parachute_inflation_time_s","Payload parachute inflation time [s]"},
         {"tvc_x_deg","TVC X [deg]"},{"tvc_y_deg","TVC Y [deg]"},{"fin_1_deg","Fin 1 [deg]"},{"fin_2_deg","Fin 2 [deg]"},{"fin_3_deg","Fin 3 [deg]"},{"fin_4_deg","Fin 4 [deg]"},
-        {"payload_fin_1_deg","Payload fin 1 [deg]"},{"payload_fin_2_deg","Payload fin 2 [deg]"},{"payload_fin_3_deg","Payload fin 3 [deg]"},{"payload_fin_4_deg","Payload fin 4 [deg]"}};
+        {"payload_fin_1_deg","Payload fin 1 [deg]"},{"payload_fin_2_deg","Payload fin 2 [deg]"},{"payload_fin_3_deg","Payload fin 3 [deg]"},{"payload_fin_4_deg","Payload fin 4 [deg]"},
+        {"payload_tvc_x_deg","Payload TVC X [deg]"},{"payload_tvc_y_deg","Payload TVC Y [deg]"}};
     return labels;
 }
 // Label of a sampled value as recorded in cases.csv (the azimuth is the absolute sampled azimuth there).

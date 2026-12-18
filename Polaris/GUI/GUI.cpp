@@ -282,7 +282,7 @@ QMap<QString,QStringList> Window::input_context_errors(){
         if(lower>upper||(state_["structure.tipoff_enabled"]==true&&upper<=lower))mark({"structure.upper_lug","structure.lower_lug"},message("#LOC_Input_LugOrder"));
     });
     if(state_["aero.cp_source"]=="Constant")within("aero.const_cp","structure.length");
-    for(auto key:{"control.tvc_pivot","control.fin_position"})within(key,"structure.length");within("payload.control.fin_position","payload.structure.length");
+    for(auto key:{"control.tvc_pivot","control.fin_position"})within(key,"structure.length");within("payload.control.fin_position","payload.structure.length");within("payload.control.tvc_pivot","payload.structure.length");
     for(const std::string body:{"","payload."}){
         const auto x=body+"control.fin_cp_x",diameter=body+"structure.diameter",one=body+"control.fin_const_cna",whole=body+"aero.const_cna";
         check({x.c_str(),diameter.c_str()},[&](){if(n(diameter.c_str())/2+n(x.c_str())<0)mark({x.c_str()},message("#LOC_Input_Positive"));});

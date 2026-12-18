@@ -159,7 +159,7 @@ private:
     }
     // ---- Wiring ----
     const Json* board()const{return sil_find(boards_,code_.value("board",std::string{}));}
-    Choices targets()const{Choices result;const char* keys[]={"#LOC_SIL_MainParachute","#LOC_Common_SecondParachute_Label","#LOC_Output_Custom_Event_PAYLOAD_SEPARATION","#LOC_SIL_PayloadIgnition","#LOC_SIL_PayloadParachute","#LOC_Control_Fin_1_Label","#LOC_Control_Fin_2_Label","#LOC_Control_Fin_3_Label","#LOC_Control_Fin_4_Label","#LOC_Control_PayloadFin_1_Label","#LOC_Control_PayloadFin_2_Label","#LOC_Control_PayloadFin_3_Label","#LOC_Control_PayloadFin_4_Label","#LOC_Control_TVC_X_Label","#LOC_Control_TVC_Y_Label"};int i=0;for(const auto& id:sil_target_ids())result.push_back({text(keys[i++]),qt(id)});return result;}
+    Choices targets()const{Choices result;const char* keys[]={"#LOC_SIL_MainParachute","#LOC_Common_SecondParachute_Label","#LOC_Output_Custom_Event_PAYLOAD_SEPARATION","#LOC_SIL_PayloadIgnition","#LOC_SIL_PayloadParachute","#LOC_Control_Fin_1_Label","#LOC_Control_Fin_2_Label","#LOC_Control_Fin_3_Label","#LOC_Control_Fin_4_Label","#LOC_Control_PayloadFin_1_Label","#LOC_Control_PayloadFin_2_Label","#LOC_Control_PayloadFin_3_Label","#LOC_Control_PayloadFin_4_Label","#LOC_Control_TVC_X_Label","#LOC_Control_TVC_Y_Label","#LOC_Control_PayloadTVC_X_Label","#LOC_Control_PayloadTVC_Y_Label"};int i=0;for(const auto& id:sil_target_ids())result.push_back({text(keys[i++]),qt(id)});return result;}
     QString partName(const Json& part)const{auto type=part.value("type",std::string{});if(type=="flight")return text("#LOC_SIL_FlightPin");if(type=="separation")return text("#LOC_SIL_SeparationPin");if(sil_card(part))return text("#LOC_SIL_Card");auto* sensor=sil_find(sensors_,type);return sensor?qt(sensor->value("name",std::string{})):QString{};}
     QMap<int,SilPinUse> uses()const{
         QMap<int,SilPinUse> result;const auto mark=QString::fromUtf8("、");
@@ -320,7 +320,7 @@ private:
     }
     void addOutput(){
         std::set<std::string> used;for(const auto& output:code_.at("outputs"))used.insert(output.value("target",std::string{}));std::string target;
-        const auto order=code_.at("body")=="payload"?std::vector<const char*>{"ignition","payload_parachute","payload_fin_1","payload_fin_2","payload_fin_3","payload_fin_4","main","second","separation","fin_1","fin_2","fin_3","fin_4","tvc_x","tvc_y"}:std::vector<const char*>{"main","second","separation","ignition","payload_parachute","tvc_x","tvc_y","fin_1","fin_2","fin_3","fin_4","payload_fin_1","payload_fin_2","payload_fin_3","payload_fin_4"};for(const char* id:order)if(target.empty()&&!used.count(id))target=id;
+        const auto order=code_.at("body")=="payload"?std::vector<const char*>{"ignition","payload_parachute","payload_tvc_x","payload_tvc_y","payload_fin_1","payload_fin_2","payload_fin_3","payload_fin_4","main","second","separation","tvc_x","tvc_y","fin_1","fin_2","fin_3","fin_4"}:std::vector<const char*>{"main","second","separation","ignition","payload_parachute","tvc_x","tvc_y","fin_1","fin_2","fin_3","fin_4","payload_tvc_x","payload_tvc_y","payload_fin_1","payload_fin_2","payload_fin_3","payload_fin_4"};for(const char* id:order)if(target.empty()&&!used.count(id))target=id;
         code_["outputs"].push_back({{"target",target},{"pin",nullptr},{"method","servo"},{"angle",sil_field("output.angle").at("default")},{"level","HIGH"},{"delay_ms",0}});added_=1;touch(true);
     }
 };

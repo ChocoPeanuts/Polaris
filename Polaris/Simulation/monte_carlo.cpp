@@ -56,7 +56,9 @@ const std::vector<Parameter>& uncertainty_parameters(){static const std::vector<
     {"uncertainty.payload_fin_1_width","payload.control.fin_1","payload_fin_1_deg",false,NAN},
     {"uncertainty.payload_fin_2_width","payload.control.fin_2","payload_fin_2_deg",false,NAN},
     {"uncertainty.payload_fin_3_width","payload.control.fin_3","payload_fin_3_deg",false,NAN},
-    {"uncertainty.payload_fin_4_width","payload.control.fin_4","payload_fin_4_deg",false,NAN}};return p;}
+    {"uncertainty.payload_fin_4_width","payload.control.fin_4","payload_fin_4_deg",false,NAN},
+    {"uncertainty.payload_tvc_x_width","payload.control.tvc_x","payload_tvc_x_deg",false,NAN},
+    {"uncertainty.payload_tvc_y_width","payload.control.tvc_y","payload_tvc_y_deg",false,NAN}};return p;}
 bool uncertainty_active(const Parameter& parameter,const Json& state){auto name=std::string_view(parameter.name);
     if(auto* angle=control_angle(parameter.target))return control_angle_active(*angle,state);
     // Payload inputs need the payload; propulsion inputs its engine, parachute inputs its parachute (the timing offset not under SIL).
@@ -273,7 +275,7 @@ Json apply_samples(const StateSchema& schema,const Json& state,const Json& sourc
             pm["dry_mass"]=pmass;pm["dry_cg"]=pcg*.001;pm["payload_cg"]=pcg*.001;}
         auto pinput=[&](const char* name,const char* key){return value(name,num(key));};
         double ptx=std::tan(pinput("payload_thrust_tilt_x_deg","payload.engine.thrust_tilt_x")*(pi/180)),pty=std::tan(pinput("payload_thrust_tilt_y_deg","payload.engine.thrust_tilt_y")*(pi/180)),ptilt=std::sqrt(1+ptx*ptx+pty*pty);
-        if(state.value("payload.engine.enabled",false)){pf["thrust_axis"]=State{ptx/ptilt,pty/ptilt,1/ptilt};pf["thrust_point"]=State{pinput("payload_thrust_offset_x_mm","payload.engine.thrust_offset_x")*.001,pinput("payload_thrust_offset_y_mm","payload.engine.thrust_offset_y")*.001,0};}
+        if(state.value("payload.engine.enabled",false)){pf["thrust_axis"]=State{ptx/ptilt,pty/ptilt,1/ptilt};pf["thrust_point"]=State{pinput("payload_thrust_offset_x_mm","payload.engine.thrust_offset_x")*.001,pinput("payload_thrust_offset_y_mm","payload.engine.thrust_offset_y")*.001,0};if(pf.contains("gimbal")){pf["gimbal"]["axis"]=pf["thrust_axis"];pf["gimbal"]["point"]=pf["thrust_point"];}}
         curve(pf["cd"],value("payload_cd_percent_of_nominal",100)/100,value("payload_cd_offset",0));curve(pf["cna"],value("payload_cna_percent_of_nominal",100)/100,value("payload_cna_offset",0));curve(pf["cp"],value("payload_lcp_percent_of_nominal",100)/100,value("payload_lcp_offset_mm",0)*.001);
         solver["payload_parachute_cds_m2"]=value("payload_parachute_cds_m2",solver["payload_parachute_cds_m2"]);solver["payload_parachute_inflation_time_s"]=value("payload_parachute_inflation_time_s",solver["payload_parachute_inflation_time_s"]);
         model["payload_parachute_timing_offset_s"]=value("payload_parachute_timing_offset_s",model.value("payload_parachute_timing_offset_s",0.));

@@ -7,9 +7,13 @@
 namespace polaris::app {
 // SIL programs and their wiring (state fields sil.codes, sil.active, sil.boards, sil.sensors and sil.libraries).
 // Events an output row can drive, then the surfaces it can move: the control fins and the axes of the gimbal.
-enum SilTarget {SilMain,SilSecond,SilSeparation,SilIgnition,SilPayloadParachute,SilFin1,SilFin2,SilFin3,SilFin4,SilPayloadFin1,SilPayloadFin2,SilPayloadFin3,SilPayloadFin4,SilTvcX,SilTvcY,SilTargetCount,SilEventCount=SilFin1};
+enum SilTarget {SilMain,SilSecond,SilSeparation,SilIgnition,SilPayloadParachute,SilFin1,SilFin2,SilFin3,SilFin4,SilPayloadFin1,SilPayloadFin2,SilPayloadFin3,SilPayloadFin4,SilTvcX,SilTvcY,SilPayloadTvcX,SilPayloadTvcY,SilTargetCount,SilEventCount=SilFin1};
 inline bool sil_surface(int target){return target>=SilFin1&&target<SilTargetCount;}// A servo that moves a control fin or the gimbal, not an event.
-inline bool sil_payload_fin(int surface){return surface>=SilPayloadFin1-SilFin1&&surface<SilTvcX-SilFin1;}// Of the surfaces counted from SilFin1.
+inline bool sil_payload_fin(int surface){return (surface>=SilPayloadFin1-SilFin1&&surface<SilTvcX-SilFin1)||surface>=SilPayloadTvcX-SilFin1;}// A surface of the payload (its fins or its gimbal), counted from SilFin1.
+// The set of servos a surface belongs to (vehicle fins, payload fins, vehicle gimbal, payload gimbal) and its place in the set.
+inline int sil_surface_set(int surface){return surface<8?surface/4:surface<10?2:3;}
+inline int sil_surface_index(int surface){return surface<8?surface%4:surface<10?surface-8:surface-10;}
+inline int sil_set_target(int set,int index){return set<2?SilFin1+set*4+index:(set==2?SilTvcX:SilPayloadTvcX)+index;}
 const std::vector<std::string>& sil_target_ids();
 int sil_target(const std::string& id);// -1: unknown
 bool sil_servo(const Json& output);// How an output row of a sketch is watched: servo angle or pin level.

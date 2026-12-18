@@ -160,14 +160,16 @@ QString prepare(const Json& code,const std::vector<Package>& libraries,const std
     auto quoted=[](const QStringList& list){QStringList result;for(const auto& name:list)result<<"\""+name+"\"";return result.join(' ').toStdString();};
     files["CMakeLists.txt"]=workspace_version+"cmake_minimum_required(VERSION 3.27)\nset(CMAKE_SUPPRESS_REGENERATION ON)\nproject(PolarisFlightProgram LANGUAGES "+std::string(c?"C CXX":"CXX")+")\nadd_executable(flight_program "+quoted(sources+units)+")\ntarget_include_directories(flight_program PRIVATE "+quoted(includes)+")\ntarget_compile_definitions(flight_program PRIVATE POLARIS_SIL=1 ARDUINO=10819)\ntarget_compile_features(flight_program PRIVATE cxx_std_17)\nif(MSVC)\n target_compile_options(flight_program PRIVATE /utf-8 /O2 /fp:strict /EHsc /MT /MP)\n target_compile_definitions(flight_program PRIVATE _CRT_SECURE_NO_WARNINGS)\n# Without a console each flight starts its program in half the time.\n target_link_options(flight_program PRIVATE /SUBSYSTEM:WINDOWS /ENTRY:mainCRTStartup)\nelse()\n target_compile_options(flight_program PRIVATE -O2 -fno-fast-math)\nendif()\n";
     QString cmake=find_cmake(),log;if(cmake.isEmpty())throw std::runtime_error("CMake and a C++ compiler are required to run SIL");
-    auto configured=[&]{QFile file(directory+"/ready");return file.open(QIODevice::ReadOnly)?file.readAll().toStdString():std::string{};};bool fresh=configured().rfind(workspace_version,0)!=0;auto built=[&]{
+    auto configured=[&]{QFile file(directory+"/ready");return file.open(QIODevice::ReadOnly)?file.readAll().toStdString():std::string{};};// A workspace copied or moved from another folder keeps the paths of that folder in its CMake cache: it starts over.
+    const auto place=QDir(directory).absolutePath().toCaseFolded().toStdString();auto placed=[&]{QFile file(directory+"/build/place.txt");return file.open(QIODevice::ReadOnly)&&file.readAll().toStdString()==place;};
+    bool fresh=configured().rfind(workspace_version,0)!=0||!placed();auto built=[&]{
         if(fresh&&(!QDir(directory).removeRecursively()||!QDir().mkpath(directory)))throw std::runtime_error("Cannot write the SIL build workspace");
         QDir top(directory);bool headers=false;for(QDirIterator it(directory,QDir::Files,QDirIterator::Subdirectories);it.hasNext();){auto name=top.relativeFilePath(it.next());if(name!="ready"&&!name.startsWith("build/")&&!files.count(name)){headers|=!source_file(name);top.remove(name);}}
         // MSBuild does not track headers below the local application data: a changed one makes every source new.
         for(const auto& [name,text]:files)if(name!="CMakeLists.txt"&&!source_file(name)){QFile file(top.filePath(name));headers|=!file.open(QIODevice::ReadOnly)||file.readAll().toStdString()!=text;}
         if(headers)for(const auto& [name,text]:files)if(source_file(name))if(QFile file(top.filePath(name));file.open(QIODevice::ReadWrite)&&!file.setFileTime(QDateTime::currentDateTime(),QFileDevice::FileModificationTime))throw std::runtime_error("Cannot write the SIL build workspace");
         for(const auto& [name,text]:files){if(!top.mkpath(QFileInfo(name).path()))throw std::runtime_error("Cannot write the SIL build workspace");write_bytes(file_path(directory+"/"+name),text,FileMode::Replace);}// An unchanged file keeps its time.
-        log.clear();const auto& project=files.at("CMakeLists.txt");if(configured()!=project){QFile::remove(directory+"/ready");if(!run_tool(cmake,{"-S",".","-B","build"},directory,stop,log)){if(fresh)throw std::runtime_error("SIL compiler could not be configured:\n"+log.right(8000).toStdString());return false;}write_bytes(file_path(directory+"/ready"),project);}
+        log.clear();const auto& project=files.at("CMakeLists.txt");if(configured()!=project){QFile::remove(directory+"/ready");if(!run_tool(cmake,{"-S",".","-B","build"},directory,stop,log)){if(fresh)throw std::runtime_error("SIL compiler could not be configured:\n"+log.right(8000).toStdString());return false;}write_bytes(file_path(directory+"/build/place.txt"),place);write_bytes(file_path(directory+"/ready"),project);}
         return run_tool(cmake,{"--build","build","--config","Release"},directory,stop,log);};
     // A failure without a message of the compiler or linker starts over in an empty workspace.
     static const QRegularExpression reported(R"(\b(?:error C|LNK)\d+)");bool complete=built();if(!complete&&!fresh&&!reported.match(log).hasMatch()){fresh=true;complete=built();}
@@ -411,7 +413,7 @@ class Group final:public RunConfig::Controller {
     bool following_=false;
 public:
     // The servos of one set: angle of surface i = (servo angle - neutral[i]) * ratio[i], within +-limit [deg].
-    struct Surfaces {std::shared_ptr<SurfaceMotion> motion;std::array<double,4> neutral{},ratio{};double limit=0,rate=0;} surfaces[3];// The fins of the vehicle, those of the payload, the gimbal.
+    struct Surfaces {std::shared_ptr<SurfaceMotion> motion;std::array<double,4> neutral{},ratio{};double limit=0,rate=0;} surfaces[4];// The fins of the vehicle, those of the payload, the gimbal of the vehicle, that of the payload.
     Group(bool payload,std::shared_ptr<Flight> flight,std::vector<std::shared_ptr<Device>> devices,std::vector<std::shared_ptr<Device>> wired):payload_(payload),flight_(std::move(flight)),devices_(std::move(devices)),wired_(std::move(wired)){}
     void start(const RunConfig::SensorQuery& query,double liftoff,double)override{++flight_->query;if(!payload_)flight_->liftoff=liftoff;else for(const auto* list:{&devices_,&wired_})for(const auto& device:*list)device->separated();for(const auto& device:devices_)device->start(view(*device,query));}
     double advance(const RunConfig::SensorQuery& query,double until,int output)override{
@@ -425,12 +427,12 @@ public:
         }
         double command=first(wanted);return command<=until+same_time?command:INFINITY;
     }
-    bool moves_surfaces()const override{return std::any_of(devices_.begin(),devices_.end(),[&](const auto& device){return payload_?surfaces[1].motion&&device->moves_payload():device->moves();});}
+    bool moves_surfaces()const override{return std::any_of(devices_.begin(),devices_.end(),[&](const auto& device){return payload_?(surfaces[1].motion||surfaces[3].motion)&&device->moves_payload():device->moves();});}
     double follow(const RunConfig::SensorQuery& query,double until,unsigned mask)override{
         auto wanted=mask?targets(-int(mask)):std::vector<int>{};++flight_->query;double tick=INFINITY;
         auto given=[&]{return std::count_if(wanted.begin(),wanted.end(),[&](int t){return std::isfinite(first({t}));});};const auto before=given();
         for(const auto& device:devices_)if(device->moves())device->move=[&](int fin,double time,double servo){
-            const auto& set=surfaces[fin/4];const size_t i=size_t(fin%4);if(!set.motion)return;set.motion->command(i,time,std::clamp((servo-set.neutral[i])*set.ratio[i],-set.limit,set.limit)*(pi/180));};
+            const auto& set=surfaces[sil_surface_set(fin)];const size_t i=size_t(sil_surface_index(fin));if(!set.motion)return;set.motion->command(i,time,std::clamp((servo-set.neutral[i])*set.ratio[i],-set.limit,set.limit)*(pi/180));};
         struct Release {std::vector<std::shared_ptr<Device>>& devices;~Release(){for(const auto& device:devices)device->move={};}} release{devices_};
         if(payload_&&!following_){following_=true;for(const auto& device:devices_)device->repeat(flight_->separation);}
         for(;;){
@@ -450,7 +452,7 @@ public:
 };
 }
 struct SilProgram::Impl {
-    std::unique_ptr<QTemporaryDir> directory;Stop stop;bool capture_output=true;std::vector<std::shared_ptr<const Program>> programs;SilUse use;long long epoch=0;uint64_t seed=0;Group::Surfaces servo[3];
+    std::unique_ptr<QTemporaryDir> directory;Stop stop;bool capture_output=true;std::vector<std::shared_ptr<const Program>> programs;SilUse use;long long epoch=0;uint64_t seed=0;Group::Surfaces servo[4];
     mutable std::mutex mutex;std::vector<std::shared_ptr<Device>> devices;
 };
 SilProgram::SilProgram(const Json& state,std::shared_ptr<std::atomic<bool>> stop,bool capture_output):impl_(std::make_shared<Impl>()){
@@ -473,7 +475,7 @@ SilProgram::SilProgram(const Json& state,std::shared_ptr<std::atomic<bool>> stop
     if(state.value("uncertainty.fixed_seed_enabled",false))impl.seed=uint64_t(settings_schema().numeric_value("uncertainty.seed",state.at("uncertainty.seed")));
     for(int set:{0,1}){const std::string prefix=set?"payload.control.":"control.";const bool* used=impl.use.targets+(set?SilPayloadFin1:SilFin1);if(std::none_of(used,used+4,[](bool on){return on;}))continue;
         auto control=[&](const char* key){return settings_schema().numeric_value(prefix+key,state.at(prefix+key));};impl.servo[set]={nullptr,{},{},control("fin_max_angle"),control("fin_max_rate")*(pi/180)};impl.servo[set].neutral.fill(control("fin_servo_neutral"));impl.servo[set].ratio.fill(control("fin_servo_ratio"));}
-    if(impl.use.targets[SilTvcX]||impl.use.targets[SilTvcY]){auto control=[&](const char* key){const std::string name=std::string("control.tvc_")+key;return settings_schema().numeric_value(name,state.at(name));};impl.servo[2]={nullptr,{control("servo_neutral_x"),control("servo_neutral_y")},{control("servo_ratio_x"),control("servo_ratio_y")},control("max_angle"),control("max_rate")*(pi/180)};}
+    for(int set:{2,3})if(const int first=set==2?SilTvcX:SilPayloadTvcX;impl.use.targets[first]||impl.use.targets[first+1]){auto control=[&](const char* key){const std::string name=std::string(set==2?"control.tvc_":"payload.control.tvc_")+key;return settings_schema().numeric_value(name,state.at(name));};impl.servo[set]={nullptr,{control("servo_neutral_x"),control("servo_neutral_y")},{control("servo_ratio_x"),control("servo_ratio_y")},control("max_angle"),control("max_rate")*(pi/180)};}
     static std::once_flag cleaned;std::call_once(cleaned,remove_unused);impl.directory=std::make_unique<QTemporaryDir>(preparation_root()+"/session-XXXXXX");if(!impl.directory->isValid())throw std::runtime_error("Cannot reserve the SIL workspace");
 }
 void SilProgram::configure(RunConfig& config,const std::string& label,bool monitor){
@@ -485,12 +487,13 @@ void SilProgram::configure(RunConfig& config,const std::string& label,bool monit
         if(device->payload()){payload.push_back(device);if(to_vehicle)vehicle.push_back(device);}else{vehicle.push_back(device);if(to_payload)payload_wired.push_back(device);}}
     if(all.size()>1)flight->motion.resize(512);const auto& target=impl.use.targets;
     // One motion for every model that carries a set of fins or the gimbal: the vehicle on the rail, in flight and without the payload, and the payload.
-    Group::Surfaces servo[3]={impl.servo[0],impl.servo[1],impl.servo[2]};
-    for(auto& set:servo)if(set.rate>0){const int at=int(&set-servo);set.motion=std::make_shared<SurfaceMotion>();set.motion->rate=set.rate;const int count=at==2?2:4;set.motion->commands.resize(size_t(count));for(int i=0;i<count;++i)set.motion->driven.push_back(target[SilFin1+at*4+i]);}
+    Group::Surfaces servo[4]={impl.servo[0],impl.servo[1],impl.servo[2],impl.servo[3]};
+    for(auto& set:servo)if(set.rate>0){const int at=int(&set-servo);set.motion=std::make_shared<SurfaceMotion>();set.motion->rate=set.rate;const int count=at>=2?2:4;set.motion->commands.resize(size_t(count));for(int i=0;i<count;++i)set.motion->driven.push_back(target[sil_set_target(at,i)]);}
     auto drive=[&](std::vector<std::shared_ptr<const ControlFins>>& sets){for(auto& set:sets)if(const auto& motion=servo[set->payload].motion){auto moved=std::make_shared<ControlFins>(*set);moved->motion=motion;set=std::move(moved);}};
     if(servo[0].motion||servo[1].motion){drive(config.flight->fins);drive(config.detached_flight->fins);drive(config.launcher->fins);if(config.payload_flight)drive(config.payload_flight->fins);if(config.tipoff_launcher&&config.tipoff_launcher->flight!=config.flight)config.tipoff_launcher->flight->fins=config.flight->fins;}
     if(servo[2].motion&&config.flight->gimbal){auto moved=std::make_shared<Gimbal>(*config.flight->gimbal);moved->motion=servo[2].motion;config.flight->gimbal=config.detached_flight->gimbal=config.launcher->gimbal=moved;if(config.tipoff_launcher)config.tipoff_launcher->flight->gimbal=moved;}
-    auto group=[&](bool of_payload,std::vector<std::shared_ptr<Device>> devices,std::vector<std::shared_ptr<Device>> wired){auto result=std::make_shared<Group>(of_payload,flight,std::move(devices),std::move(wired));std::copy_n(servo,3,result->surfaces);return result;};
+    if(servo[3].motion&&config.payload_flight&&config.payload_flight->gimbal){auto moved=std::make_shared<Gimbal>(*config.payload_flight->gimbal);moved->motion=servo[3].motion;config.payload_flight->gimbal=moved;}
+    auto group=[&](bool of_payload,std::vector<std::shared_ptr<Device>> devices,std::vector<std::shared_ptr<Device>> wired){auto result=std::make_shared<Group>(of_payload,flight,std::move(devices),std::move(wired));std::copy_n(servo,4,result->surfaces);return result;};
     if(!vehicle.empty())config.controller=group(false,std::move(vehicle),{});
     if(config.parachute_deployment_mode!="off"){if(target[SilMain])config.parachute_deployment_mode="sil";if(config.second_parachute_enabled&&target[SilSecond])config.second_parachute_mode="sil";}
     if(config.payload_flight){if(!payload.empty()||!payload_wired.empty())config.payload_controller=group(true,std::move(payload),std::move(payload_wired));if(target[SilSeparation])config.payload_separation_mode="sil";config.payload_ignition_sil=target[SilIgnition];if(config.payload_parachute_enabled&&target[SilPayloadParachute])config.payload_parachute_mode="sil";}
