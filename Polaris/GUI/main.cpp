@@ -13,6 +13,9 @@
 #include <QThread>
 #include <QMessageBox>
 #include <QIcon>
+#include <QDir>
+#include "GUI/storage.hpp"
+#include "GUI/widgets.hpp"
 #include <future>
 #ifdef _WIN32
 #include <windows.h>
@@ -49,6 +52,9 @@ int main(int argc,char** argv){
 #ifdef _MSC_VER
     polaris::desktop::application_debug("startup.runtime",QString("iterator_debug_level=%1 threads=%2 no_debug_heap=%3").arg(_ITERATOR_DEBUG_LEVEL).arg(QThread::idealThreadCount()).arg(qEnvironmentVariable("_NO_DEBUG_HEAP","unset")));
 #endif
+    // Data moved to a drive that is not connected: open with empty data only when asked.
+    if(const auto location=polaris::desktop::data_location();location.moved&&!location.reachable){const auto catalog=polaris::app::resource_json("jp.json");
+        if(QMessageBox::question(nullptr,"Polaris",polaris::desktop::translated(catalog,"#LOC_DataLocation_Missing_Message").replace("<<1>>",QDir::toNativeSeparators(location.path)))!=QMessageBox::Yes)return 0;polaris::desktop::forget_data_location();}
     QElapsedTimer startup;startup.start();polaris::desktop::Window window{polaris::desktop::Storage{polaris::app::settings_schema()}};app.setProperty("startup_ms",startup.nsecsElapsed()/1e6);polaris::desktop::application_debug("startup.window_ready",QString("elapsed_ms=%1").arg(app.property("startup_ms").toDouble()));
     polaris::desktop::set_taskbar_identity(&window);window.showMaximized();QTimer::singleShot(0,&window,[](){polaris::desktop::announce_start();polaris::desktop::application_debug("startup.event_loop");});return app.exec();}catch(const std::exception& error){polaris::desktop::application_debug("application.error",QString::fromUtf8(error.what()));std::cerr<<error.what()<<'\n';QMessageBox::critical(nullptr,"Polaris",QString::fromUtf8(error.what()));return 1;}
 }

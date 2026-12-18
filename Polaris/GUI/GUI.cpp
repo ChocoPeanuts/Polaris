@@ -38,6 +38,7 @@
 #include <QDesktopServices>
 #include <QUrl>
 #include <QKeyEvent>
+#include <QProgressDialog>
 #include <QContextMenuEvent>
 #include <QScopedValueRollback>
 #include <QRegularExpression>
@@ -990,6 +991,24 @@ void Window::update_from_zip(){
         bool restarted=false;try{save_mode(developer_version());restarted=restart_application(true);}catch(const std::exception& error){qWarning()<<"Restart failed:"<<error.what();}if(!restarted)QMessageBox::warning(this,translated(catalog_,"#LOC_Dialog_RestartFailed_Title"),translated(catalog_,"#LOC_Dialog_RestartFailed_Message"));});
     worker->setFuture(QtConcurrent::run([zip,cancel=update_cancel_](){try{install_package(zip,cancel);return QString{};}catch(const std::exception& error){return QString::fromUtf8(error.what());}}));refresh_versions();
 }
+void Window::refresh_data_location(){
+    const auto location=data_location();if(auto* label=findChild<QLabel*>("data.location"))label->setText(QDir::toNativeSeparators(location.path));
+    if(auto* reset=findChild<QPushButton*>("data.location.reset"))reset->setEnabled(location.moved);
+}
+void Window::move_data_location(bool back){
+    const auto title=translated(catalog_,"#LOC_DataLocation_Section_Title");if(working()||(update_worker_&&update_worker_->isRunning())){QMessageBox::warning(this,title,translated(catalog_,"#LOC_DataLocation_Error_Busy"));return;}
+    QString target;if(!back){auto chosen=QFileDialog::getExistingDirectory(this,title,QFileInfo(data_location().path).path());if(chosen.isEmpty())return;target=QDir::cleanPath(chosen)+"/Polaris";}
+    const auto shown=QDir::toNativeSeparators(back?home_directory():target);if(!ui_confirm(this,catalog_,title,translated(catalog_,"#LOC_DataLocation_Confirm_Message").replace("<<1>>",shown)))return;
+    commit_focused_edit();if(!save_cache(false))return;cache_timer_.stop();const bool logging=developer_version();set_application_debug(false);// The log file is part of the data.
+    QProgressDialog dialog(translated(catalog_,"#LOC_DataLocation_Moving"),translated(catalog_,"#LOC_Button_Cancel"),0,1000,this);dialog.setWindowTitle(title);dialog.setWindowModality(Qt::WindowModal);dialog.setMinimumDuration(0);dialog.setAutoClose(false);dialog.setAutoReset(false);
+    auto stop=std::make_shared<std::atomic<bool>>(false);QPointer<QProgressDialog> guard(&dialog);connect(&dialog,&QProgressDialog::canceled,this,[stop](){stop->store(true);});
+    QFutureWatcher<Json> worker;connect(&worker,&QFutureWatcher<Json>::finished,&dialog,[&dialog](){dialog.done(0);});
+    worker.setFuture(QtConcurrent::run([target,stop,guard](){try{auto left=move_data(target,[stop](){return stop->load();},[guard](double done){QMetaObject::invokeMethod(qApp,[guard,done](){if(guard)guard->setValue(int(done*1000));},Qt::QueuedConnection);});Json names=Json::array();for(const auto& item:left)names.push_back(item.toStdString());return Json{{"left",names}};}catch(const std::exception& error){return Json{{"error",error.what()}};}}));
+    dialog.exec();worker.waitForFinished();const auto result=worker.result();if(logging)set_application_debug(true);application_debug("data.move",QString::fromStdString(result.dump()));refresh_data_location();
+    if(result.contains("error")){QMessageBox::warning(this,title,translated(catalog_,result.at("error").get<std::string>()));return;}
+    QStringList left;for(const auto& item:result.at("left"))left<<QString::fromStdString(item.get<std::string>());
+    if(!left.isEmpty())QMessageBox::warning(this,title,translated(catalog_,"#LOC_DataLocation_Leftover_Message").replace("<<1>>",left.join('\n')));
+}
 void Window::build_settings_page(QVBoxLayout* layout){
     auto* pane=layout->parentWidget();auto tr=[this](const char* key){return translated(catalog_,key);};auto group=[&](const char* title){auto* box=new QGroupBox(tr(title),pane);auto* grid=new QGridLayout(box);grid->setContentsMargins(10,18,10,10);grid->setHorizontalSpacing(8);grid->setVerticalSpacing(8);grid->setColumnStretch(1,1);layout->addWidget(box);return grid;};
     auto toggle=[&](QGridLayout* grid,int row,const char* label,const char* tip,bool value){auto* text=new QLabel(tr(label),pane);text->setToolTip(tr(tip));auto* sw=new Toggle(pane);sw->setChecked(value);grid->addWidget(text,row,0);grid->addWidget(sw,row,1,Qt::AlignLeft);return sw;};
@@ -997,6 +1016,9 @@ void Window::build_settings_page(QVBoxLayout* layout){
     auto* update=group("#LOC_Update_Section_Title");int line=0;for(const auto& [label,name]:{std::pair{"#LOC_Update_Release_Label","update.release"},std::pair{"#LOC_Update_Developer_Label","update.developer"}}){auto* value=new QLabel(pane);value->setObjectName(name);update->addWidget(new QLabel(tr(label),pane),line,0);update->addWidget(value,line++,1);}
     // Checking online is not available yet.
     auto* updateButtons=new QHBoxLayout;auto* check=new QPushButton(tr("#LOC_Update_Check_Button"),pane);check->setObjectName("update.check");check->setEnabled(false);auto* zip=new QPushButton(tr("#LOC_Update_Zip_Button"),pane);zip->setObjectName("update.zip");updateButtons->addWidget(check);updateButtons->addWidget(zip);updateButtons->addStretch();update->addLayout(updateButtons,line,0,1,2);connect(zip,&QPushButton::clicked,this,[this](){update_from_zip();});
+    auto* place=group("#LOC_DataLocation_Section_Title");{auto* path=new QLabel(pane);path->setObjectName("data.location");path->setTextInteractionFlags(Qt::TextSelectableByMouse);path->setWordWrap(true);place->addWidget(new QLabel(tr("#LOC_DataLocation_Label"),pane),0,0);place->addWidget(path,0,1);
+        auto* buttons=new QHBoxLayout;auto* change=new QPushButton(tr("#LOC_DataLocation_Change_Button"),pane);change->setObjectName("data.location.change");auto* reset=new QPushButton(tr("#LOC_DataLocation_Reset_Button"),pane);reset->setObjectName("data.location.reset");buttons->addWidget(change);buttons->addWidget(reset);buttons->addStretch();place->addLayout(buttons,1,0,1,2);
+        connect(change,&QPushButton::clicked,this,[this](){move_data_location(false);});connect(reset,&QPushButton::clicked,this,[this](){move_data_location(true);});}
     auto* cache=group("#LOC_Settings_Cache_Section_Title");QList<QRadioButton*> switches;
     for(auto name:{"Temporary","Inputs","Saves","Preferences"}){
         auto* card=new QFrame(pane);card->setObjectName(QString("cache.card.")+name);card->setStyleSheet("QFrame[cache_card=\"true\"] {background:palette(alternate-base);border:1px solid palette(mid);border-radius:5px;}");card->setProperty("cache_card",true);
@@ -1004,7 +1026,7 @@ void Window::build_settings_page(QVBoxLayout* layout){
         auto* text=new QVBoxLayout;auto label="#LOC_Settings_Cache_"+std::string(name)+"_Label",tip="#LOC_Settings_Cache_"+std::string(name)+"_Tooltip";auto* title=new QLabel(tr(label.c_str()),card);auto font=title->font();font.setBold(true);title->setFont(font);title->setWordWrap(true);text->addWidget(title);card->setToolTip(tr(tip.c_str()));row->addLayout(text,1);cache->addWidget(card,switches.size()-1,0,1,2);
     }
     auto* clear=new QPushButton(tr("#LOC_Settings_Cache_Clear_Button"),pane);clear->setObjectName("cache.clear");clear->setEnabled(false);cache->addWidget(clear,4,0,1,2,Qt::AlignLeft);for(auto* choice:switches)connect(choice,&QRadioButton::toggled,clear,[switches,clear](){bool selected=false;for(auto* choice:switches)selected|=choice->isChecked();clear->setEnabled(selected);});
-    auto* developer=group("#LOC_Settings_Developer_Section_Title");auto* debug=toggle(developer,0,"#LOC_Settings_DeveloperMode_Label","#LOC_Settings_DeveloperMode_Tooltip",debug_mode());debug->setObjectName("settings.developer_mode");connect(debug,&QToolButton::toggled,this,[this](bool enabled){developer_mode_changed(enabled);});refresh_versions();
+    auto* developer=group("#LOC_Settings_Developer_Section_Title");auto* debug=toggle(developer,0,"#LOC_Settings_DeveloperMode_Label","#LOC_Settings_DeveloperMode_Tooltip",debug_mode());debug->setObjectName("settings.developer_mode");connect(debug,&QToolButton::toggled,this,[this](bool enabled){developer_mode_changed(enabled);});refresh_versions();refresh_data_location();
     connect(clear,&QPushButton::clicked,this,[this,switches,decimals](){
         QStringList selected;const char* labels[]={"#LOC_Settings_Cache_Temporary_Label","#LOC_Settings_Cache_Inputs_Label","#LOC_Settings_Cache_Saves_Label","#LOC_Settings_Cache_Preferences_Label"};for(int i=0;i<4;++i)if(switches[i]->isChecked())selected<<translated(catalog_,labels[i]);if(selected.empty())return;
         if(!ui_confirm(this,catalog_,translated(catalog_,"#LOC_Settings_Cache_Section_Title"),translated(catalog_,"#LOC_Settings_Cache_Confirm_Message").replace("<<1>>",selected.join('\n'))))return;

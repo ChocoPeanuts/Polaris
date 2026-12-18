@@ -13,6 +13,16 @@ QString shared_directory();
 // The state of the window and the diagnostics of this version.
 QString mode_directory();
 
+// Where the user data (shared, release, dev) is: the Polaris folder, or a chosen folder that junctions in the
+// Polaris folder lead to, so every version and the launcher find it at the same paths.
+struct DataLocation{QString path;bool moved=false,reachable=true;};
+DataLocation data_location();
+// Copies the user data to `target` (the Polaris folder when empty), switches the junctions and removes the old copy.
+// Throws a #LOC key and leaves the data where it was. Returns the folders of the old copy that could not be removed.
+QStringList move_data(const QString& target,const std::function<bool()>& cancelled,const std::function<void(double)>& progress);
+// Opens with empty data in the Polaris folder: the junctions to an unreachable place go, the data there stays.
+void forget_data_location();
+
 // User data on disk. Fields this version does not know stay in every file it writes.
 class Storage{
 public:
