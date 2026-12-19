@@ -24,6 +24,7 @@
 #include <QRegularExpression>
 #include <QSignalBlocker>
 #include <QTimer>
+#include <QElapsedTimer>
 #include <QEasingCurve>
 #include <cmath>
 #include <QCursor>
@@ -479,6 +480,9 @@ public:
     }
     ~SearchChoice()override{hidePopup();}
     QMap<QString,QStringList> categories;std::function<void(int,QMenu&)> more;
+    // The open "…" menu, the row it belongs to, and when it last closed.
+    QPointer<QMenu> more_menu_;int more_row_=-1;QElapsedTimer more_closed_;
+    int rowIndex(int row)const{if(results_)for(int i=0;i<results_->count();++i)if(results_->item(i)->data(Qt::UserRole).toInt()==row)return i;return -1;}
     void bindEditor(){
         // Only an explicit menu choice commits a value. Qt's editable-combo
         // auto-match would replace an existing nested expression with its scaffold.
@@ -500,6 +504,9 @@ protected:
         // A forwarded event may be ignored and bubble back from the target.
         // Consume that return path instead of forwarding the same key forever.
         if(forwarding_&&(event->type()==QEvent::KeyPress||event->type()==QEvent::InputMethod||event->type()==QEvent::InputMethodQuery)){auto* widget=qobject_cast<QWidget*>(watched);return !forward_target_||(!widget||widget!=forward_target_&&!forward_target_->isAncestorOf(widget));}
+        // While a "…" menu is open it holds the mouse: the row under the cursor is highlighted, and moving to another row closes the menu.
+        if(event->type()==QEvent::MouseMove&&more_menu_&&more_menu_->isVisible()&&watched==more_menu_&&results_){const auto global=static_cast<QMouseEvent*>(event)->globalPosition().toPoint();
+            if(!more_menu_->geometry().contains(global)){const auto local=results_->viewport()->mapFromGlobal(global);if(results_->viewport()->rect().contains(local))if(auto* item=results_->itemAt(local);item&&item->data(Qt::UserRole).toInt()!=more_row_){more_row_=-1;more_menu_->close();results_->setCurrentItem(item);}}}
         if(event->type()==QEvent::ApplicationDeactivate||((event->type()==QEvent::Hide||event->type()==QEvent::Close)&&watched==window())){hidePopup();return false;}
         if(watched==lineEdit()&&event->type()==QEvent::FocusIn&&!popup_->isVisible())display_=lineEdit()->text();
         if(event->type()==QEvent::WindowDeactivate&&watched==window())QTimer::singleShot(0,this,[this](){auto* active=QApplication::activePopupWidget();bool own=active&&ownsPopup(active);if(!own&&!window()->isActiveWindow())hidePopup();});
@@ -543,10 +550,13 @@ private:
                 if(more){results_->setProperty("choice_more",true);results_->viewport()->installEventFilter(new ChoiceMoreFilter(results_,[this](int row,const QPoint& global){
                     // The menu opens over the list, which stays open; a chosen action runs once the list is closed (it may open a dialog).
                     // A child of the list's popup counts as inside it; the next populate() deletes it.
+                    // The "…" pressed again closes its menu: the press that closed it comes back to the list.
+                    if(row==more_row_&&more_closed_.isValid()&&more_closed_.elapsed()<400){more_row_=-1;return;}
                     // `more` fills a menu that is not shown; the one shown copies its actions.
                     auto* menu=new QMenu(popup_);menu->setObjectName("choice.more");auto* source=new QMenu(menu);more(row,*source);if(source->isEmpty()){menu->deleteLater();return;}
                     for(auto* action:source->actions()){if(action->isSeparator()){menu->addSeparator();continue;}auto* copy=menu->addAction(action->icon(),action->text());copy->setEnabled(action->isEnabled());
                         connect(copy,&QAction::triggered,this,[this,original=QPointer<QAction>(action)](){QTimer::singleShot(0,this,[this,original](){hidePopup();if(original)original->trigger();});});}
+                    more_menu_=menu;more_row_=row;connect(menu,&QMenu::aboutToHide,this,[this](){more_closed_.restart();});if(auto* item=results_->item(rowIndex(row)))results_->setCurrentItem(item);
                     menu->popup(global);}));}}
             for(int row=0;row<count();++row){auto index=model()->index(row,modelColumn());if(!(model()->flags(index)&Qt::ItemIsEnabled))continue;auto code=itemData(row).toString();auto path=categories.value(code);auto haystack=(itemText(row)+" "+code+" "+path.join(' ')).normalized(QString::NormalizationForm_KC).toCaseFolded();bool match=true;for(const auto& word:words)match&=haystack.contains(word);if(!match)continue;
                 if(results_){auto* item=new QListWidgetItem(itemText(row),results_);item->setData(Qt::UserRole,row);item->setData(choice_no_more_role,itemData(row,choice_no_more_role));item->setData(Qt::CheckStateRole,row==currentIndex()?Qt::Checked:Qt::Unchecked);item->setToolTip(itemData(row,Qt::ToolTipRole).toString());continue;}
