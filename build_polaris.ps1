@@ -25,11 +25,24 @@ if($Version){
     if(Test-Path -LiteralPath $zip){throw "v$packageVersion already exists: $zip"}
     if((Get-Command git -ErrorAction SilentlyContinue) -and (& git -C $PSScriptRoot tag --list "v$packageVersion")){throw "v$packageVersion is already tagged in Git. Choose a new number."}
 }
+# An update of Visual Studio removes the compiler folder that CMake recorded: the next configuration fails once, and the
+# paths of the C++ runtime and the linker stay wrong. Records of folders that no longer exist are dropped, so CMake finds the new ones.
+$staleOptions=@()
+$cache=Join-Path $buildRoot 'CMakeCache.txt'
+if(Test-Path -LiteralPath $cache){
+    foreach($line in Get-Content -LiteralPath $cache -Encoding UTF8){
+        if($line -match '^([^/#][^:=]*):[^=]*=(.+/VC/(?:Tools|Redist)/MSVC/[^/;]+)' -and !(Test-Path -LiteralPath $Matches[2])){$staleOptions+=@('-U',$Matches[1])}
+    }
+    foreach($file in Get-ChildItem -Path (Join-Path $buildRoot 'CMakeFiles/*/CMake*Compiler.cmake') -ErrorAction SilentlyContinue){
+        $compiler=[regex]::Match((Get-Content -LiteralPath $file.FullName -Raw -Encoding UTF8),'set\(CMAKE_\w+_COMPILER "([^"]+)"\)')
+        if($compiler.Success -and !(Test-Path -LiteralPath $compiler.Groups[1].Value)){Remove-Item -LiteralPath $file.FullName}
+    }
+}
 $targets=@('polaris_desktop')
 if($Version){$targets+=@('polaris_launcher')}
 Push-Location -LiteralPath $sourceRoot
 try{
-    & $cmake --preset desktop-windows "-DPOLARIS_PACKAGE_VERSION=$packageVersion"
+    & $cmake --preset desktop-windows @staleOptions "-DPOLARIS_PACKAGE_VERSION=$packageVersion"
     if($LASTEXITCODE -ne 0){throw 'CMake configuration failed.'}
     if($Action -eq 'Clean'){
         & $cmake --build $buildRoot --config $Configuration --target clean @buildOptions
