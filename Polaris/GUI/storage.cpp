@@ -19,10 +19,10 @@ QString settings_file(){return user_directory()+"/settings.json";}
 QString window_file(){return user_directory()+"/window.json";}
 QString slots_directory(){return user_directory()+"/slots";}
 Json updated(const Json& saved,const Json& value){auto result=saved.is_object()?saved:Json::object();for(auto it=value.begin();it!=value.end();++it){auto& item=result[it.key()];if(item.is_object()&&it.value().is_object())item=updated(item,it.value());else item=it.value();}return result;}
-// The debug specs of a development version (dev/debug/): the files go to user/debug/, where they outlive the version, and "<debug>/" in the
+// The debug specs of a development version (dev/debugParameters/): the files go to user/debugParameters/, where they outlive the version, and "<debug>/" in the
 // inputs becomes that folder. Files already there are kept.
 void seed_debug_specs(const QString& path){
-    const QString source=developer_folder()+"/debug",target=user_directory()+"/debug";if(!QFile::exists(source+"/slot.json"))return;auto slot=read_json(file_path(source+"/slot.json"));
+    const QString source=developer_folder()+"/debugParameters",target=user_directory()+"/debugParameters";if(!QFile::exists(source+"/slot.json"))return;auto slot=read_json(file_path(source+"/slot.json"));
     if(!QDir().mkpath(target))throw std::runtime_error("Cannot make the folder of the debug specs");
     for(const auto& file:QDir(source).entryInfoList({"*.csv"},QDir::Files)){const auto copy=target+"/"+file.fileName();if(!QFile::exists(copy)&&!QFile::copy(file.absoluteFilePath(),copy))throw std::runtime_error("Cannot copy the debug specs");}
     std::function<void(Json&)> place=[&](Json& value){if(value.is_structured())for(auto& item:value)place(item);else if(value.is_string()){auto text=QString::fromStdString(value.get<std::string>());if(text.startsWith("<debug>/"))value=(target+text.mid(7)).toStdString();}};

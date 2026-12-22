@@ -9,7 +9,7 @@
 - 公開版か開発版かは番号ではなく配布物の種類で決まる。`build_polaris.ps1 -Kind release|dev`で指定する。
 - 開発版は版のフォルダーに`dev\`を持つ。`dev\`があれば開発版、なければ公開版として動く。開発版の`dev\`を消すと、同じバージョンがその場で公開版になる。
 - 開発版だけの機能: 診断ログ（`dev\debug_log.txt`）、デバッグ用諸元のセーブデータ、計算・設計の開発用ログ。デバッグ用諸元は全バージョン共通の`user\debug_slot.json`に置き、開発版だけが読む（v0.0.1は`dev\debug_slot.json`に置いていた。`user\`になければ、最も新しい`versions\*\dev\debug_slot.json`を写す）。機能のコードは共通で、`dev\`がないと使われない。普段のビルド（F5）は常に開発版として動き、`dev\`をビルド先に作る。
-- 開発版の配布物はデバッグ用諸元の初期値（`Launcher/debug/`、配布物では`app\dev\debug\`）を含む。`user\debug_slot.json`がなく、古い`dev\debug_slot.json`もないときに、CSVを`user\debug\`へ写し、`<debug>/`をその場所に置き換えて`user\debug_slot.json`を作る。すでにあるものは変えない。
+- 開発版の配布物はデバッグ用諸元の初期値（`Launcher/debugParameters/`、配布物では`app\dev\debugParameters\`）を含む。`user\debug_slot.json`がなく、古い`dev\debug_slot.json`もないときに、CSVを`user\debugParameters\`へ写し、`<debug>/`をその場所に置き換えて`user\debug_slot.json`を作る。すでにあるものは変えない。
 - 普段のビルドの番号は`CMakeLists.txt`の`project(Polaris VERSION …)`、配布物の番号は`build_polaris.ps1 -Version`。番号を埋め込むのは`Output/version.cpp`とWindowsのバージョン情報だけで、計算コードは番号に依存しない。
 - 使用済みの番号（同名のZIPまたはGitのタグがあるもの）では配布物を作れない。
 - 画面左上の版名、`result.txt`、出力した`state.json`にバージョンを記録する。開発版は`result.txt`のバージョンに`(Developer)`が付く。
@@ -36,7 +36,7 @@ user\                ユーザーデータ（全バージョン共通）
   window.json          パネルの表示
   slots\<ID>.json      セーブデータ（1件1ファイル）
   debug_slot.json      デバッグ用諸元（開発版だけが使う）
-  debug\               その推力・空力・風のCSV
+  debugParameters\     その推力・空力・風のCSV
   gsi\ geoid\ sil\     地形、ジオイド、ビルド済みSILプログラム
 ```
 
@@ -46,12 +46,12 @@ user\                ユーザーデータ（全バージョン共通）
 
 `Polaris.exe`をどこからでも開ける。記録された場所がない、またはその場所に`launch.json`も`versions\`もないときは初回とみなし、インストール画面を出す。
 
-- 画面: 保存先（参照で選んだフォルダーの中に`Polaris\`を作る）、バージョン、進行表示。バージョンはGitHubで公開中のものを読み込み、公開版の最新を選んでおく。ZIPを展開した中の`Polaris.exe`を開いたとき（隣に`package.json`と`app\`がある）は、そのフォルダーのバージョンを先頭に加えて選んでおく（GitHubに繋がらなくても入れられる）。ZIPを選んで入れる欄は廃止した。
-- 選べる保存先: このPCの固定・リムーバブルドライブで、Program Files・Windowsの外。中にファイルがあってもよい。以前のPolarisのファイル（アンインストール後に残る`user\`など）があればそこへ入れ、`Polaris.exe`と同じバージョンは上書きし、`user\`とほかのファイルは残す。Polarisと関係のないファイルがあるフォルダーを指定したときは、その中の`Polaris\`へ入れる。既存のPolarisフォルダーでは`versions\`に置いたものを取り込み、バージョンがあれば新しく選ばなくても使える。OneDriveで同期しているフォルダーは確認してから使う。書き込めないフォルダーは選べない。
+- 画面: 保存先（選んだフォルダーをそのまま使う）、バージョン、進行表示。バージョンはGitHubで公開中のものを読み込み、公開版の最新を選んでおく。ZIPを展開した中の`Polaris.exe`を開いたとき（隣に`package.json`と`app\`がある）は、そのフォルダーのバージョンを先頭に加えて選んでおく（GitHubに繋がらなくても入れられる）。ZIPを選んで入れる欄は廃止した。
+- 選べる保存先: このPCの固定・リムーバブルドライブで、Program Files・Windowsの外。中にファイルがあるときは「上書きしますか？」と確認し、「はい」ならそのフォルダーへ入れる。`Polaris.exe`、`launch.json`、同じバージョンは上書きし、`user\`とほかのファイルは残す。「いいえ」ならインストール画面へ戻る。既存のPolarisフォルダーでは`versions\`に置いたものを取り込み、バージョンがあれば新しく選ばなくても使える。OneDriveで同期しているフォルダーは確認してから使う。書き込めないフォルダーは選べない。
 - GitHubのZIPは`versions\.download-*.zip`へダウンロードしてから入れ、入れ終えたら消す。ZIPの`package.json`のバージョンと種類がリリースと違えば入れない。
 - 配布物を`versions\.incoming-*`へ展開しながら全ファイルのサイズとSHA-256を確かめ、バージョンのフォルダーへ改名する。失敗・中止では何も変えない。
 - バージョンを入れ終えてから、`Polaris.exe`を保存先へ置き、レジストリ、スタートメニューの`Polaris`（アプリケーションID `SPARK.Polaris`）、「設定 → アプリ」の項目を作る。
-- アンインストールは「設定 → アプリ」または`Polaris.exe --uninstall`。バージョン、`launch.json`、`Polaris.exe`、登録を消す。「入力・セーブデータも削除する」を選んだときだけ`user\`も消す。Polarisを開いている間はできない。
+- アンインストールは「設定 → アプリ」または`Polaris.exe --uninstall`。保存先と`versions\`にあるPolaris以外のファイルは残す。バージョン、`launch.json`、`Polaris.exe`、登録を消す。「入力・セーブデータも削除する」を選んだときだけ`user\`も消す。Polarisを開いている間はできない。
 
 ## 起動
 

@@ -34,13 +34,6 @@ bool inside(const fs::path& path,const fs::path& folder){auto a=path.lexically_n
 std::optional<std::pair<fs::path,Manifest>> package_beside(){
     const auto folder=own_path().parent_path();if(!unpacked_package(folder))return {};try{return std::pair{folder,Source(folder).manifest};}catch(const std::exception&){return {};}
 }
-// Files of an earlier Polaris (an uninstalled one leaves user/) are kept or replaced by the new ones. A folder that holds
-// something else is not mixed with Polaris: its Polaris/ is used.
-fs::path chosen_home(fs::path path){
-    if(path.is_absolute()&&!path.has_filename()&&path!=path.root_path())path=path.parent_path();
-    const bool own=_wcsicmp(path.filename().c_str(),L"Polaris")==0||polaris_folder(path)||is_file(path/launcher_name);
-    return path.is_absolute()&&!own&&!empty_folder(path)?path/L"Polaris":path;
-}
 // Checks the chosen folder. Empty when it can be used.
 std::wstring folder_problem(HWND hwnd,const fs::path& path){
     if(!path.is_absolute()||path.wstring().rfind(L"\\\\",0)==0)return L"このPCのドライブのフォルダーを選んでください。";
@@ -50,6 +43,8 @@ std::wstring folder_problem(HWND hwnd,const fs::path& path){
     // Files synchronized by OneDrive may be held or replaced while Polaris uses them.
     for(const wchar_t* name:{L"OneDrive",L"OneDriveConsumer",L"OneDriveCommercial"}){wchar_t value[MAX_PATH];auto length=GetEnvironmentVariableW(name,value,MAX_PATH);if(length&&length<MAX_PATH&&inside(path,fs::path(value))){
         if(message(hwnd,L"OneDriveで同期しているフォルダーです。同期中のファイルは読み書きに失敗することがあります。このフォルダーを使いますか？",MB_YESNO|MB_ICONWARNING)!=IDYES)return L"-";break;}}
+    // Polaris files there are replaced; user/ and other files stay.
+    if(!empty_folder(path)&&message(hwnd,L"保存先のフォルダーにはすでにファイルがあります。上書きしますか？\n"+path.wstring(),MB_YESNO|MB_ICONWARNING)!=IDYES)return L"-";
     return {};
 }
 void set_running(Window& window,bool running){
@@ -74,7 +69,7 @@ void finish(Window& window,const fs::path& home){
 }
 void start(Window& window){
     const auto hwnd=window.hwnd;fs::path home=window.request.home;
-    if(window.request.choose_folder){home=chosen_home(fs::path(trimmed(text_of(hwnd,FolderEdit))));SetDlgItemTextW(hwnd,FolderEdit,home.c_str());if(auto problem=folder_problem(hwnd,home);!problem.empty()){if(problem!=L"-")message(hwnd,problem,MB_OK|MB_ICONWARNING);return;}}
+    if(window.request.choose_folder){home=fs::path(trimmed(text_of(hwnd,FolderEdit)));if(auto problem=folder_problem(hwnd,home);!problem.empty()){if(problem!=L"-")message(hwnd,problem,MB_OK|MB_ICONWARNING);return;}}
     // The list holds the package beside this program first, then the published versions.
     const auto chosen=SendDlgItemMessageW(hwnd,VersionChoice,CB_GETCURSEL,0,0);const size_t first=window.beside?1:0;
     const bool local=window.beside&&chosen==0,online=chosen>=LRESULT(first)&&size_t(chosen)-first<window.releases.size();const auto source=local?window.beside->first:fs::path{};
@@ -119,7 +114,7 @@ LRESULT CALLBACK procedure(HWND hwnd,UINT message_id,WPARAM wparam,LPARAM lparam
         SetWindowPos(hwnd,nullptr,(monitor.rcWork.left+monitor.rcWork.right-w)/2,(monitor.rcWork.top+monitor.rcWork.bottom-h)/2,w,h,SWP_NOZORDER);return 0;}
     case WM_COMMAND:
         switch(LOWORD(wparam)){
-        case FolderBrowse:if(auto chosen=browse(hwnd,fs::path(trimmed(text_of(hwnd,FolderEdit))))){auto path=*chosen;if(_wcsicmp(path.filename().c_str(),L"Polaris")!=0&&!polaris_folder(path))path/=L"Polaris";SetDlgItemTextW(hwnd,FolderEdit,path.c_str());}return 0;
+        case FolderBrowse:if(auto chosen=browse(hwnd,fs::path(trimmed(text_of(hwnd,FolderEdit))))){SetDlgItemTextW(hwnd,FolderEdit,chosen->c_str());}return 0;
         case Install:if(!window->running){start(*window);if(window->finished)DestroyWindow(hwnd);}return 0;
         case Cancel:if(window->running)window->cancel=true;else DestroyWindow(hwnd);return 0;
         }break;

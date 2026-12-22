@@ -122,7 +122,8 @@ int uninstall(const std::optional<fs::path>& home){
     std::wstring left;
     if(home&&is_folder(*home)){
         Lock lock(*home);for(const auto& item:installed_versions(*home))if(in_use(version_directory(*home,item.version))){message(nullptr,L"Polarisを閉じてからアンインストールしてください。",MB_OK|MB_ICONWARNING);return 1;}
-        remove_tree(versions_directory(*home));DeleteFileW((*home/L"launch.json").c_str());if(data)remove_tree(user_directory(*home));
+        // The folder may hold other files: only the versions and Polaris's own leftovers are removed.
+        for(const auto& item:installed_versions(*home))remove_tree(version_directory(*home,item.version));auto launch=read_launch(*home);finish_removals(launch);RemoveDirectoryW(versions_directory(*home).c_str());DeleteFileW((*home/L"launch.json").c_str());if(data)remove_tree(user_directory(*home));
     }
     DeleteFileW(shortcut_path().c_str());RegDeleteTreeW(HKEY_CURRENT_USER,uninstall_key);RegDeleteTreeW(HKEY_CURRENT_USER,registry_key);RegDeleteKeyW(HKEY_CURRENT_USER,L"Software\\SPARK");
     if(home){const auto own=*home/launcher_name,self=own_path();
