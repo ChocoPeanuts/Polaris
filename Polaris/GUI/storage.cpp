@@ -19,6 +19,15 @@ QString settings_file(){return user_directory()+"/settings.json";}
 QString window_file(){return user_directory()+"/window.json";}
 QString slots_directory(){return user_directory()+"/slots";}
 Json updated(const Json& saved,const Json& value){auto result=saved.is_object()?saved:Json::object();for(auto it=value.begin();it!=value.end();++it){auto& item=result[it.key()];if(item.is_object()&&it.value().is_object())item=updated(item,it.value());else item=it.value();}return result;}
+// The debug specs of a development version (dev/debug/): the files go to user/debug/, where they outlive the version, and "<debug>/" in the
+// inputs becomes that folder. Files already there are kept.
+void seed_debug_specs(const QString& path){
+    const QString source=developer_folder()+"/debug",target=user_directory()+"/debug";if(!QFile::exists(source+"/slot.json"))return;auto slot=read_json(file_path(source+"/slot.json"));
+    if(!QDir().mkpath(target))throw std::runtime_error("Cannot make the folder of the debug specs");
+    for(const auto& file:QDir(source).entryInfoList({"*.csv"},QDir::Files)){const auto copy=target+"/"+file.fileName();if(!QFile::exists(copy)&&!QFile::copy(file.absoluteFilePath(),copy))throw std::runtime_error("Cannot copy the debug specs");}
+    std::function<void(Json&)> place=[&](Json& value){if(value.is_structured())for(auto& item:value)place(item);else if(value.is_string()){auto text=QString::fromStdString(value.get<std::string>());if(text.startsWith("<debug>/"))value=(target+text.mid(7)).toStdString();}};
+    place(slot);package::replace_file(file_path(path),slot.dump(1)+'\n');
+}
 }
 Storage::Storage(const StateSchema& schema):schema_(schema){
     data={{"state",Json::object()},{"design_applied",Json::object()},{"settings",Json::object()},{"window",Json::object()},{"slots",Json::array()}};
@@ -35,7 +44,8 @@ Storage::Storage(const StateSchema& schema):schema_(schema){
     if(developer_version()){
         // The debug specs are shared by the versions. Until v0.0.1 they were kept in the dev folder of a version: the newest copy is taken.
         const auto path=slot_path(StateStore::debug_id);if(!QFileInfo::exists(path)){QFileInfo newest;for(const auto& version:QDir(home_directory()+"/versions").entryInfoList(QDir::Dirs|QDir::NoDotAndDotDot)){QFileInfo file(version.absoluteFilePath()+"/dev/debug_slot.json");if(file.isFile()&&(!newest.exists()||newest.lastModified()<file.lastModified()))newest=file;}
-            if(newest.exists()){QDir().mkpath(user_directory());QFile::copy(newest.absoluteFilePath(),path);}}
+            if(newest.exists()){QDir().mkpath(user_directory());QFile::copy(newest.absoluteFilePath(),path);}
+            else try{seed_debug_specs(path);}catch(const std::exception& error){qWarning()<<"Debug specs not copied:"<<error.what();}}
         slot(StateStore::debug_id);}
     auto add=[&](const std::string& id){if(auto found=slots.find(id);found!=slots.end()){data["slots"].push_back(std::move(found->second));slots.erase(found);}};
     add(StateStore::debug_id);for(const auto& id:data["settings"].value("slot_order",Json::array()))if(id.is_string())add(id.get<std::string>());for(const auto& id:order)add(id);

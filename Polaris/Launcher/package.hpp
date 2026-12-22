@@ -221,7 +221,8 @@ inline void finish_removals(Launch& launch){
 // ---- Installing ----
 // Puts Polaris.exe into the Polaris folder. A running Polaris.exe can be renamed but not overwritten.
 inline void place_launcher(const fs::path& home,std::string_view bytes){
-    auto own=home/launcher_name,old=home/L"Polaris.exe.old",fresh=home/L"Polaris.exe.new";DeleteFileW(old.c_str());replace_file(fresh,bytes);
+    auto own=home/launcher_name,old=home/L"Polaris.exe.old",fresh=home/L"Polaris.exe.new";
+    for(const auto& file:{own,old})if(is_file(file))SetFileAttributesW(file.c_str(),FILE_ATTRIBUTE_NORMAL);DeleteFileW(old.c_str());replace_file(fresh,bytes);
     const bool moved=is_file(own);if(moved&&!MoveFileExW(own.c_str(),old.c_str(),MOVEFILE_REPLACE_EXISTING)){DeleteFileW(fresh.c_str());throw std::runtime_error("#LOC_Update_Error_Write");}
     if(!MoveFileExW(fresh.c_str(),own.c_str(),MOVEFILE_REPLACE_EXISTING)){if(moved)MoveFileExW(old.c_str(),own.c_str(),0);throw std::runtime_error("#LOC_Update_Error_Write");}
     DeleteFileW(old.c_str());
@@ -241,6 +242,8 @@ inline void install(const fs::path& home,Source& source,const std::function<bool
     }
     {Json json;json["format"]="polaris.package/2";json["version"]=manifest.version.text();json["kind"]=manifest.developer?"dev":"release";json["launcher"]=manifest.launcher;json["interface"]=manifest.host;json["files"]=Json::array();
         for(const auto& file:manifest.files)json["files"].push_back({{"path",file.path},{"size",file.size},{"sha256",file.sha256}});replace_file(staging/L"package.json",json.dump(1)+'\n');}
+    // What is already there is replaced.
+    if(is_file(target)){SetFileAttributesW(target.c_str(),FILE_ATTRIBUTE_NORMAL);DeleteFileW(target.c_str());}
     if(is_folder(target)){if(in_use(target))throw std::runtime_error("#LOC_Update_Error_InUse");if(!remove_folder(target))throw std::runtime_error("#LOC_Update_Error_Write");}
     // A virus scanner may still read the new files.
     for(int attempt=0;!MoveFileExW(staging.c_str(),target.c_str(),0);++attempt){if(attempt>=50)throw std::runtime_error("#LOC_Update_Error_Write");Sleep(100);}
