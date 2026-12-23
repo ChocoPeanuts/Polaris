@@ -238,7 +238,7 @@ void shape_coefficients(Json& flight,const BodyShape& shape,double length,double
     std::optional<Curve> top;if(carried)top=read_curve(carried->body.at("cd"));
     for(double m:mach){
         double n=own.sum(m,0,0),moment=own.sum(m,1,0),roll=own.roll(m);if(carried){const double c=carried->cna.at(m)*carried->area/area;n+=c;moment+=c*(carried->mount+carried->cp.at(m));roll+=carried->roll(m)/(area*length*length);}
-        if(!carried&&n<-1e-9)throw std::invalid_argument(std::string(input_error_prefix)+"structure.tail_diameter");
+        if(n<-1e-9)throw std::invalid_argument(std::string(input_error_prefix)+"structure.tail_diameter");
         cna.push_back(n);cp.push_back(std::abs(n)>1e-9?moment/n:length/2);clp.push_back(std::min(0.,roll));
         for(const auto& [key,axis]:damping_axes)(axis?cmq:cnr).push_back(std::min(0.,-2*(own.sum(m,2,cg,axis)+(carried?carried->second(key,axis,m,cg)/area:0))/(length*length)));
         cd.push_back(carried&&!upper?shape_drag(shape,nullptr,m)-front_drag(m)*face+top->at(m)*carried->area/area-base_drag(m)*face:shape_drag(shape,upper,m));
@@ -522,7 +522,7 @@ BodySummary body_summary(const StateSchema& schema,const Json& state,bool payloa
     const auto config=read_run_config(resolve_gui_state(schema,input,{{"format","polaris.environment/1"},{"height_datum",nullptr}}));const auto& flight=*config.flight;constexpr double mach=BodySummary::mach;
     BodySummary r;r.length=flight.length;r.cg=flight.mass->at(-1.).cg;r.cp=flight.reported_cp(mach);r.cd=flight.cd.at(mach);r.clp=-flight.clp.at(mach);r.cmq=-flight.cmq.at(mach);r.cnr=-flight.cnr.at(mach);
     const double cna=flight.cna.at(mach),moment=cna*flight.cp.at(mach);double dx=0,mx=0;for(const auto& set:flight.asymmetry){dx+=set.xx(mach);mx+=set.xx(mach)*set.cp;}
-    for(int i:{0,1}){const double sign=i?-1:1;r.cna[i]=cna+sign*dx;r.cp_axis[i]=(moment+sign*mx)/r.cna[i];}
+    for(int i:{0,1}){const double sign=i?-1:1;r.cna[i]=cna+sign*dx;r.cp_axis[i]=std::abs(r.cna[i])>1e-9?(moment+sign*mx)/r.cna[i]:r.cp;}
     return r;
 }
 }

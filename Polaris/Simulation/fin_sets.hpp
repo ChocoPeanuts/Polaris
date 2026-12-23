@@ -18,6 +18,7 @@ std::optional<FinKey> fin_key(const std::string& key);
 std::string fin_key(bool payload,const std::string& id,const std::string& field);
 bool has_setting(const Json& state,const std::string& key);
 bool setting_defined(const StateSchema&,const std::string& key);  // whether or not the set exists
+std::string fin_set_name(const Json& sets,const Json& set);// The name of a set for a column; a number tells sets of the same name apart.
 std::string setting_name(const Json& state,const std::string& key);// with the name of the set in place of its id
 const Json& setting_field(const StateSchema&,const std::string& key);
 Json setting_value(const Json& state,const std::string& key);

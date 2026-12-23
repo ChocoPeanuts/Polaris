@@ -479,7 +479,7 @@ SilProgram::SilProgram(const Json& state,std::shared_ptr<std::atomic<bool>> stop
         const std::string prefix=payload?"payload.control.tvc_":"control.tvc_",label=payload?"payload_":"";auto control=[&](const char* key){return settings_schema().numeric_value(prefix+key,state.at(prefix+key));};
         const bool* used=impl.use.targets+(payload?SilPayloadTvcX:SilTvcX);if(used[0]||used[1])impl.servo.push_back({payload,"",{label+"tvc_x",label+"tvc_y"},{used[0],used[1]},{control("servo_neutral_x"),control("servo_neutral_y")},{control("servo_ratio_x"),control("servo_ratio_y")},control("max_angle"),control("max_rate")*(pi/180),{}});
         const auto sets=fin_sets(state,payload);for(const auto& set:*sets){const auto id=set.at("id").get<std::string>();const int count=fin_count(set);std::vector<bool> driven;std::vector<std::string> names;
-            for(int i=1;i<=count;++i){driven.push_back(impl.use.drives(payload,id,i));names.push_back(label+set.value("name",id)+"_"+std::to_string(i));}if(std::none_of(driven.begin(),driven.end(),[](bool on){return on;}))continue;
+            for(int i=1;i<=count;++i){driven.push_back(impl.use.drives(payload,id,i));names.push_back(label+fin_set_name(*sets,set)+"_"+std::to_string(i));}if(std::none_of(driven.begin(),driven.end(),[](bool on){return on;}))continue;
             impl.servo.push_back({payload,id,names,driven,State(size_t(count),fin_number(set,"servo_neutral")),State(size_t(count),fin_number(set,"servo_ratio")),fin_number(set,"max_angle"),fin_number(set,"max_rate")*(pi/180),{}});}
     }
     static std::once_flag cleaned;std::call_once(cleaned,remove_unused);impl.directory=std::make_unique<QTemporaryDir>(preparation_root()+"/session-XXXXXX");if(!impl.directory->isValid())throw std::runtime_error("Cannot reserve the SIL workspace");
@@ -511,7 +511,7 @@ QStringList SilProgram::writeArtifacts(const QString& directory,const std::strin
     // The angles the programs gave, every 0.01 s of the time they ran.
     std::vector<Group::Surfaces> motions;{std::lock_guard<std::mutex> lock(impl_->mutex);if(auto found=impl_->motions.find(label);found!=impl_->motions.end())motions=found->second;}
     double end=-INFINITY;for(const auto& device:devices)if(device->moves())end=std::max(end,device->last_tick);
-    if(!motions.empty()&&end>=0){std::string text="time[s]";for(const auto& set:motions)for(size_t i=0;i<set.driven.size();++i)if(set.driven[i])text+=","+set.names[i]+"[deg]";text+="\n";char number[32];
+    if(!motions.empty()&&end>=0){std::string text="time[s]";for(const auto& set:motions)for(size_t i=0;i<set.driven.size();++i)if(set.driven[i])text+=","+csv_field(QString::fromStdString(set.names[i]+"[deg]")).toStdString();text+="\n";char number[32];
         for(size_t row=0;row<=size_t(end*100+1e-6);++row){const double time=double(row)*.01;std::snprintf(number,sizeof number,"%.2f",time);text+=number;for(const auto& set:motions)for(size_t i=0;i<set.driven.size();++i)if(set.driven[i]){std::snprintf(number,sizeof number,",%.6g",set.motion->at(i,time)*(180/pi));text+=number;}text+="\n";}
         auto name=QString::fromStdString(target+"/control_log.csv");write_bytes(file_path(output_path(directory,name)),text);files<<name;}
     return files;

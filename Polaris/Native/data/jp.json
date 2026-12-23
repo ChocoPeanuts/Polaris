@@ -100,6 +100,7 @@
   "#LOC_SIL_Error_PayloadDisabled": "「<<1>>」はペイロードのプログラムです。ペイロードを有効にしてください。",
   "#LOC_SIL_Error_Output": "「<<1>>」の出力の対象を選択してください。",
   "#LOC_SIL_Error_TargetDisabled": "「<<1>>」の出力の対象が機体の設定で無効です。",
+  "#LOC_SIL_Error_OutputLimit": "「<<1>>」の出力が多すぎます。<<2>>個までにしてください。",
   "#LOC_SIL_Error_TargetTwice": "「<<1>>」で同じ出力の対象が重複しています。",
   "#LOC_SIL_Error_Board": "「<<1>>」のマイコンを選択してください。",
   "#LOC_SIL_Error_Pin": "「<<1>>」のピンを選択してください。",

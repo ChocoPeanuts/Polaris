@@ -250,7 +250,7 @@ private:
         }else if(auto* sensor=sil_find(sensors_,type);sensor||sil_card(part)){
             label(text("#LOC_SIL_Connection"));auto* bus=dropdown(frame,buses(part),qt(part.value("bus",std::string{})),84);bus->setObjectName("sil.part.bus");line->addWidget(bus);
             connect(bus,&QComboBox::currentIndexChanged,this,[this,frame,bus](){if(bus->currentIndex()<0)return;const size_t row=size_t(frame->row);code_["parts"][row]["bus"]=bus->currentData().toString().toStdString();address(row);assign(row);touch(true);});
-            if(part.value("bus",std::string{}).rfind("I2C",0)==0){
+            if(sensor&&part.value("bus",std::string{}).rfind("I2C",0)==0){
                 label(text("#LOC_SIL_Address"));Choices addresses;for(const auto& value:sensor->value("addresses",Json::array()))addresses.push_back({sil_hex(value),QString::number(value.get<int>())});auto given=part.value("address",Json());auto* address_choice=dropdown(frame,addresses,given.is_number_integer()?QString::number(given.get<int>()):QString{},84);address_choice->setObjectName("sil.part.address");line->addWidget(address_choice);
                 connect(address_choice,&QComboBox::currentIndexChanged,this,[this,frame,address_choice](){if(address_choice->currentIndex()<0)return;code_["parts"][size_t(frame->row)]["address"]=address_choice->currentData().toInt();touch();});
             }

@@ -1,4 +1,5 @@
 #include "Simulation/sil_codes.hpp"
+#include "Native/data/sil/board/protocol.hpp"
 #include "Simulation/fin_sets.hpp"
 #include "GUI/state.hpp"
 #include "Simulation/sil_source.hpp"
@@ -128,6 +129,7 @@ Json sil_problems(const Json& state){
         if(code.at("body")=="payload"&&!payload)add("#LOC_SIL_Error_PayloadDisabled");
         const auto& outputs=code.at("outputs");std::set<std::string> targets;auto number=[](const Json& object,const char* key){return object.value(key,Json()).is_number();};// Unfinished input is kept as text.
         if(!number(code.at("power"),"on_s"))add("#LOC_SIL_Error_Value");
+        if(outputs.size()>size_t(polaris_sil::surface_count))add("#LOC_SIL_Error_OutputLimit","outputs",size_t(polaris_sil::surface_count),std::to_string(polaris_sil::surface_count));// The board reports 32 rows.
         for(size_t i=0;i<outputs.size();++i){int target=sil_target(outputs[i].value("target",std::string{}));if(target<0){add("#LOC_SIL_Error_Output","outputs",i);continue;}const auto name=outputs[i].at("target").get<std::string>();const auto surface=sil_surface(name);if(surface?!fitted(*surface):!parts_on[target])add("#LOC_SIL_Error_TargetDisabled","outputs",i);if(!targets.insert(name).second)add("#LOC_SIL_Error_TargetTwice","outputs",i);
             if(!sil_surface(target)&&(!number(outputs[i],"delay_ms")||(sil_servo(outputs[i])&&!number(outputs[i],"angle"))))add("#LOC_SIL_Error_Value","outputs",i);}
         auto board=sil_find(*boards,code.value("board",std::string{}));if(!board){add("#LOC_SIL_Error_Board");continue;}

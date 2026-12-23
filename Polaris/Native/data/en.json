@@ -100,6 +100,7 @@
   "#LOC_SIL_Error_PayloadDisabled": "\"<<1>>\" is a payload program. Enable the payload.",
   "#LOC_SIL_Error_Output": "Select the target of an output of \"<<1>>\".",
   "#LOC_SIL_Error_TargetDisabled": "An output of \"<<1>>\" drives a part that is disabled in the rocket settings.",
+  "#LOC_SIL_Error_OutputLimit": "\"<<1>>\" has too many outputs. The limit is <<2>>.",
   "#LOC_SIL_Error_TargetTwice": "\"<<1>>\" drives the same target twice.",
   "#LOC_SIL_Error_Board": "Select the board of \"<<1>>\".",
   "#LOC_SIL_Error_Pin": "Select the pins of \"<<1>>\".",

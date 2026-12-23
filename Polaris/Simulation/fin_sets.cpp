@@ -26,8 +26,12 @@ const Json* find_set(const Json& sets,const std::string& id){for(const auto& set
 }
 bool has_setting(const Json& state,const std::string& key){auto fin=fin_key(key);return fin?fin_schema().has_field(fin->field)&&find_set(*fin_sets(state,fin->payload),fin->id):state.contains(key);}
 bool setting_defined(const StateSchema& schema,const std::string& key){auto fin=fin_key(key);return fin?fin_schema().has_field(fin->field):schema.has_field(key);}
+std::string fin_set_name(const Json& sets,const Json& set){
+    auto name=[](const Json& s){return s.value("name",s.at("id").get<std::string>());};int same=0;for(const auto& other:sets){if(name(other)==name(set))++same;if(other.at("id")==set.at("id"))break;}
+    return same>1?name(set)+" ("+std::to_string(same)+")":name(set);
+}
 std::string setting_name(const Json& state,const std::string& key){
-    auto fin=fin_key(key);if(!fin)return key;auto sets=fin_sets(state,fin->payload);auto* set=find_set(*sets,fin->id);return set?fin_key(fin->payload,set->value("name",fin->id),fin->field):key;
+    auto fin=fin_key(key);if(!fin)return key;auto sets=fin_sets(state,fin->payload);auto* set=find_set(*sets,fin->id);return set?fin_key(fin->payload,fin_set_name(*sets,*set),fin->field):key;
 }
 const Json& setting_field(const StateSchema& schema,const std::string& key){auto fin=fin_key(key);return fin?fin_schema().field(fin->field):schema.field(key);}
 Json setting_value(const Json& state,const std::string& key){
