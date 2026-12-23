@@ -209,6 +209,7 @@ static Json validated_custom_output_specs(const Json& state){
     }
     return specs;
 }
+QByteArray csv_bytes(const QString& text){auto bytes=text.toUtf8();if(bytes.size()!=text.size())bytes.prepend("\xEF\xBB\xBF");return bytes;}
 QString csv_field(QString s){if(s.contains(',')||s.contains('"')||s.contains('\n')||s.contains('\r')){s.replace('"',"\"\"");s='"'+s+'"';}return s;}
 QString output_unit(const std::string& code){auto a=code.rfind('['),b=code.rfind(']');return a==std::string::npos?QString{}:QString::fromStdString(code.substr(a+1,b-a-1));}
 // scope_log_columns: columns of the standard logs, which follow the settings. scope_columns: every column for every

@@ -513,7 +513,7 @@ QStringList SilProgram::writeArtifacts(const QString& directory,const std::strin
     double end=-INFINITY;for(const auto& device:devices)if(device->moves())end=std::max(end,device->last_tick);
     if(!motions.empty()&&end>=0){std::string text="time[s]";for(const auto& set:motions)for(size_t i=0;i<set.driven.size();++i)if(set.driven[i])text+=","+csv_field(QString::fromStdString(set.names[i]+"[deg]")).toStdString();text+="\n";char number[32];
         for(size_t row=0;row<=size_t(end*100+1e-6);++row){const double time=double(row)*.01;std::snprintf(number,sizeof number,"%.2f",time);text+=number;for(const auto& set:motions)for(size_t i=0;i<set.driven.size();++i)if(set.driven[i]){std::snprintf(number,sizeof number,",%.6g",set.motion->at(i,time)*(180/pi));text+=number;}text+="\n";}
-        auto name=QString::fromStdString(target+"/control_log.csv");write_bytes(file_path(output_path(directory,name)),text);files<<name;}
+        auto name=QString::fromStdString(target+"/control_log.csv");write_bytes(file_path(output_path(directory,name)),csv_bytes(QString::fromStdString(text)).toStdString());files<<name;}
     return files;
 }
 Json SilProgram::report()const{

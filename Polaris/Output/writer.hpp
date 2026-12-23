@@ -38,6 +38,7 @@ void start_kml(QXmlStreamWriter&,const QString& name={});// Up to the open <Docu
 bool landing_branch_enabled(const Json& state,const std::string& branch);
 std::pair<std::string,std::string> summary_key_unit(const std::string& key);// Name without the unit suffix, unit.
 QString csv_field(QString);
+QByteArray csv_bytes(const QString&);// UTF-8. Text beyond ASCII gets the byte order mark: without it Excel shows wrong letters.
 QString custom_series_label(const Json& metadata,const Json& series);
 Json active_output_metadata(const Json&,const Json& state);
 QString custom_output_filename(const Json&);

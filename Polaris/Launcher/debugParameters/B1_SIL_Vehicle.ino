@@ -50,6 +50,8 @@ const uint32_t IMU_LOST_MS = 100;     // 加速度と角速度を読めないと
 const uint32_t IMU_MS            = 5;       // 加速度と角速度の読み取り周期
 const uint32_t SAMPLE_MS         = 20;      // 気圧の読み取り周期
 const uint32_t LOG_MS            = 50;      // 記録の周期
+const uint32_t CONTROL_LOG_MS    = 20;      // 制御履歴の周期。サーボの更新周期と同じ
+const uint32_t CONTROL_END_MS    = 500;     // 分離後、制御履歴を続ける時間（中立へ戻る様子まで残す）
 const uint32_t FLUSH_MS          = 1000;    // SDへ書き出す周期。書き出しは制御を止めるので、毎回は行わない
 const uint32_t PIN_HOLD_MS       = 200;     // フライトピンが抜け続ける時間
 const float    LIFTOFF_ACCEL     = 20.0f;   // 離床とみなす加速度 [m/s^2]
@@ -73,7 +75,7 @@ const char* const PHASE_NAME[] = {"待機", "燃焼", "慣性飛行", "分離", 
 Adafruit_BME280 bme;
 LSM6DSV16XSensor imu(&Wire1, LSM6DSV16X_I2C_ADD_L);
 Servo separationServo, parachuteServo, tvcServo[2], finServo[4];
-File logFile;
+File logFile, controlFile;   // 全体の記録、制御履歴
 bool bmeOK = false, imuOK = false, sdOK = false;
 
 Phase phase = WAITING;
@@ -84,7 +86,7 @@ int fallCount = 0;
 
 // 姿勢。turn は発射台上の姿勢から今の姿勢への回転（クォータニオン）、error はその角度
 float gyro[3] = {0, 0, 0}, bias[3] = {0, 0, 0}, turn[4] = {1, 0, 0, 0}, error[3] = {0, 0, 0}, tvc[2] = {0, 0};   // [deg/s]、[deg]
-uint32_t imuUs = 0, imuGoodMs = 0, stillMs = 0, unsteadyMs = 0, flushMs = 0;
+uint32_t imuUs = 0, imuGoodMs = 0, stillMs = 0, unsteadyMs = 0, flushMs = 0, controlLogMs = 0, controlFlushMs = 0;
 bool still = false, biased = false;
 float up[3] = {0, 0, 1}, speed = 0, fin[4] = {0, 0, 0, 0};   // 発射台上の鉛直上向き（機体軸）、機首向きの推定速度 [m/s]、舵角 [deg]
 
@@ -248,6 +250,17 @@ void record(uint32_t now) {
   Serial1.print(line);
 }
 
+// 離床から分離までの制御履歴。TVC角と舵角は、サーボへ送った指令値
+void recordControl(uint32_t now) {
+  if (!controlFile || phase == WAITING) return;
+  char line[240];
+  snprintf(line, sizeof(line), "%.3f,%lu,%s,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.1f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f\n", (now - liftoffMs) * 0.001f, (unsigned long)now, PHASE_NAME[phase], error[0], error[1], error[2],
+           gyro[0] - bias[0], gyro[1] - bias[1], gyro[2] - bias[2], speed, tvc[0], tvc[1], fin[0], fin[1], fin[2], fin[3]);
+  controlFile.print(line);
+  if (phase >= SEPARATED && now - separationMs >= CONTROL_END_MS) controlFile.close();
+  else if (now - controlFlushMs >= FLUSH_MS) { controlFlushMs = now; controlFile.flush(); }
+}
+
 void setup() {
   Serial.begin(115200);
   Serial1.setTX(PIN_TWELITE_TX);
@@ -285,10 +298,11 @@ void setup() {
   SPI.setCS(PIN_SD_CS);
   sdOK = SD.begin(PIN_SD_CS);
   if (sdOK) {
-    char name[20];
-    for (int i = 1; i < 1000; i++) {
+    char name[20], controlName[20];
+    for (int i = 1; i < 1000; i++) {   // 2つのファイルは同じ番号にする
       snprintf(name, sizeof(name), "veh%03d.csv", i);
-      if (!SD.exists(name)) break;
+      snprintf(controlName, sizeof(controlName), "ctl%03d.csv", i);
+      if (!SD.exists(name) && !SD.exists(controlName)) break;
     }
     logFile = SD.open(name, FILE_WRITE);
     sdOK = logFile;
@@ -296,6 +310,8 @@ void setup() {
       logFile.print("\xEF\xBB\xBF");   // Excelで文字化けしないための目印（BOM）
       logFile.print("時刻[ms],状態,気圧[hPa],温度[℃],高度[m],加速度[m/s2],フライトピン,傾きX[deg],傾きY[deg],ロール[deg],TVC角X[deg],TVC角Y[deg],推定速度[m/s],舵角1[deg],舵角2[deg],舵角3[deg],舵角4[deg]\n");
     }
+    controlFile = SD.open(controlName, FILE_WRITE);
+    if (controlFile) controlFile.print("\xEF\xBB\xBF離床からの時間[s],時刻[ms],状態,傾きX[deg],傾きY[deg],ロール[deg],角速度X[deg/s],角速度Y[deg/s],角速度Z[deg/s],推定速度[m/s],TVC角X指令[deg],TVC角Y指令[deg],舵角1指令[deg],舵角2指令[deg],舵角3指令[deg],舵角4指令[deg]\n");
   }
   Serial.printf("BME280=%d LSM6DSV16X=%d SD=%d\n", bmeOK, imuOK, sdOK);
   digitalWrite(LED_BUILTIN, bmeOK && imuOK && sdOK);
@@ -325,6 +341,10 @@ void loop() {
     separationMs = now;
     event(steady ? "ペイロード分離" : "ペイロード分離（姿勢が整わないまま）");
     Serial.printf("発射台上の姿勢からの傾き=%.2f deg 首振り=%.2f deg/s\n", hypotf(error[0], error[1]), hypotf(gyro[0] - bias[0], gyro[1] - bias[1]));
+  }
+  if (now - controlLogMs >= CONTROL_LOG_MS) {
+    controlLogMs = now;
+    recordControl(now);
   }
   if (now - logMs >= (phase == WAITING ? 1000 : LOG_MS)) {
     logMs = now;
