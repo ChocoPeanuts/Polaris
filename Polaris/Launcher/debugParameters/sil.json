@@ -76,6 +76,26 @@
      "target": "tvc_y",
      "method": "servo",
      "pin": 7
+    },
+    {
+     "target": "fin/c/1",
+     "method": "servo",
+     "pin": 8
+    },
+    {
+     "target": "fin/c/2",
+     "method": "servo",
+     "pin": 9
+    },
+    {
+     "target": "fin/c/3",
+     "method": "servo",
+     "pin": 10
+    },
+    {
+     "target": "fin/c/4",
+     "method": "servo",
+     "pin": 11
     }
    ],
    "io": {}
@@ -154,26 +174,6 @@
      "pin": 22,
      "angle": 90,
      "delay_ms": 225
-    },
-    {
-     "target": "payload_fin/r/1",
-     "method": "servo",
-     "pin": 6
-    },
-    {
-     "target": "payload_fin/r/2",
-     "method": "servo",
-     "pin": 7
-    },
-    {
-     "target": "payload_fin/r/3",
-     "method": "servo",
-     "pin": 8
-    },
-    {
-     "target": "payload_fin/r/4",
-     "method": "servo",
-     "pin": 9
     }
    ],
    "io": {}

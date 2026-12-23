@@ -1,6 +1,6 @@
 // デバッグ用諸元の機体プログラム（Raspberry Pi Pico 2）
-// 離床検知 → 燃焼中はTVCで姿勢を制御 → 燃焼終了検知（TVCを中立へ戻す） → ペイロード分離 → 頂点検知 → パラシュート開傘
-// TVCはロールを制御できない。燃焼中のロールと、燃焼終了後の姿勢は、ペイロードのプログラムが制御フィンで制御する
+// 離床検知 → 燃焼中: 傾きをTVC、ロールを制御フィンで制御 → 燃焼終了検知 → 傾きとロールを制御フィンで制御 → 姿勢が整ったらペイロードを分離 → 頂点検知 → パラシュート開傘
+// 基板、センサー、制御フィンと分離のサーボは、段間部のすぐ下の電装部にある
 #include <Wire.h>
 #include <SPI.h>
 #include <SD.h>
@@ -15,6 +15,7 @@ const uint8_t PIN_TWELITE_RX = 1;
 const uint8_t PIN_BME_SDA    = 4;    // BME280: I2C0
 const uint8_t PIN_BME_SCL    = 5;
 const uint8_t PIN_TVC[2]     = {6, 7};   // TVCのサーボ X、Y（仮のピン）
+const uint8_t PIN_FIN[4]     = {8, 9, 10, 11};   // 制御フィン1〜4のサーボ（仮のピン）
 const uint8_t PIN_FLIGHT     = 13;   // 挿入=LOW、抜けたらHIGH
 const uint8_t PIN_SD_MISO    = 16;
 const uint8_t PIN_SD_CS      = 17;
@@ -29,18 +30,27 @@ const uint8_t PIN_IMU_SCL    = 27;
 const int SEPARATION_CLOSE = 0,   SEPARATION_OPEN = 90;
 const int PARACHUTE_CLOSE  = 180, PARACHUTE_OPEN  = 0;
 
-// ---- 姿勢制御（燃焼中だけ） ----
+// ---- 姿勢制御（離床から分離まで） ----
 // TVC角が正のとき、推力はXでは機体の+X、Yでは+Yの向きへ傾く。発射台上の姿勢を基準とするPD制御
 const float SERVO_NEUTRAL = 90.0f;    // TVC角0度のサーボ角 [deg]（Polarisの「中立サーボ角」と同じ値）
 const float TVC_PER_SERVO = 0.1f;     // サーボ1度あたりのTVC角（Polarisの「サーボ1°あたりのTVC角」と同じ値）
 const float MAX_TVC       = 5.0f;     // 使うTVC角の上限 [deg]
 const float KP_TVC = 1.0f, KD_TVC = 0.3f;   // TVC角[deg] / 傾き[deg]、TVC角[deg] / 角速度[deg/s]
-const uint32_t IMU_LOST_MS = 100;     // 角速度を読めないとき、TVCを中立へ戻すまでの時間
+// フィン1=+X、2=+Y、3=-X、4=-Y側。舵角が正のとき、1は+Y、2は-X、3は-Y、4は+Xの向きへ押す
+const float FIN_PER_SERVO   = 0.5f;     // サーボ1度あたりの舵角（Polarisの「サーボ1°あたりの舵角」と同じ値）
+const float MAX_FIN         = 12.0f;    // 使う舵角の上限 [deg]
+const float MAX_ROLL_FIN    = 4.0f;     // ロールに使う舵角の上限 [deg]
+const float REFERENCE_SPEED = 125.0f;   // ゲインを決めた速度 [m/s]。舵の効きは速度の2乗に比例するので割り戻す
+const float MIN_SPEED       = 35.0f;    // これより遅いときは、この速度のゲインを使う [m/s]
+const float KP_TILT = 1.50f, KD_TILT = 0.27f;   // 舵角[deg] / 傾き[deg]、舵角[deg] / 角速度[deg/s]
+const float KP_ROLL = 0.15f, KD_ROLL = 0.027f;
+const uint32_t IMU_LOST_MS = 100;     // 加速度と角速度を読めないとき、故障とみなす時間（TVCとフィンは中立へ戻す）
 
 // ---- 判定 ----
 const uint32_t IMU_MS            = 5;       // 加速度と角速度の読み取り周期
 const uint32_t SAMPLE_MS         = 20;      // 気圧の読み取り周期
 const uint32_t LOG_MS            = 50;      // 記録の周期
+const uint32_t FLUSH_MS          = 1000;    // SDへ書き出す周期。書き出しは制御を止めるので、毎回は行わない
 const uint32_t PIN_HOLD_MS       = 200;     // フライトピンが抜け続ける時間
 const float    LIFTOFF_ACCEL     = 20.0f;   // 離床とみなす加速度 [m/s^2]
 const uint32_t ACCEL_HOLD_MS     = 100;     // 加速度が続く時間
@@ -48,6 +58,10 @@ const float    BURNOUT_ACCEL     = 0.0f;    // 機首向きの加速度がこれ
 const uint32_t BURNOUT_LOCK_MS   = 1000;    // 離床後、燃焼終了を判定しない時間
 const uint32_t BURNOUT_BACKUP_MS = 10000;   // 燃焼終了を検知できないときの時刻（離床後）
 const uint32_t SEPARATION_MS     = 2200;    // 燃焼終了（推力 < 抗力）から分離まで。残りの推力がなくなるのを待つ
+const uint32_t SEPARATION_END_MS = 3200;    // 姿勢が整わなくても分離する時刻（燃焼終了後）
+const float    SEPARATION_TILT   = 3.0f;    // 分離してよい、発射台上の姿勢からの傾き [deg]
+const float    SEPARATION_RATE   = 5.0f;    // 分離してよい首振りの角速度 [deg/s]
+const uint32_t STEADY_MS         = 200;     // その状態が続く時間
 const uint32_t PARACHUTE_LOCK_MS = 500;     // 分離後、頂点を判定しない時間
 const uint32_t APOGEE_BACKUP_MS  = 25300;   // 頂点を検知できないときに開傘する時刻（離床後）。計算した頂点＋約3秒
 const float    FALL_HPA          = 0.4f;    // 最低気圧からの上昇量
@@ -58,7 +72,7 @@ const char* const PHASE_NAME[] = {"待機", "燃焼", "慣性飛行", "分離", 
 
 Adafruit_BME280 bme;
 LSM6DSV16XSensor imu(&Wire1, LSM6DSV16X_I2C_ADD_L);
-Servo separationServo, parachuteServo, tvcServo[2];
+Servo separationServo, parachuteServo, tvcServo[2], finServo[4];
 File logFile;
 bool bmeOK = false, imuOK = false, sdOK = false;
 
@@ -70,8 +84,9 @@ int fallCount = 0;
 
 // 姿勢。turn は発射台上の姿勢から今の姿勢への回転（クォータニオン）、error はその角度
 float gyro[3] = {0, 0, 0}, bias[3] = {0, 0, 0}, turn[4] = {1, 0, 0, 0}, error[3] = {0, 0, 0}, tvc[2] = {0, 0};   // [deg/s]、[deg]
-uint32_t imuUs = 0, imuGoodMs = 0, stillMs = 0;
+uint32_t imuUs = 0, imuGoodMs = 0, stillMs = 0, unsteadyMs = 0, flushMs = 0;
 bool still = false, biased = false;
+float up[3] = {0, 0, 1}, speed = 0, fin[4] = {0, 0, 0, 0};   // 発射台上の鉛直上向き（機体軸）、機首向きの推定速度 [m/s]、舵角 [deg]
 
 float altitude() {
   if (groundPressure <= 0 || pressure <= 0) return 0;
@@ -97,8 +112,17 @@ void moveTvc(float x, float y) {
   }
 }
 
+void moveFins(const float wanted[4]) {
+  for (int i = 0; i < 4; i++) {
+    fin[i] = constrain(wanted[i], -MAX_FIN, MAX_FIN);
+    finServo[i].writeMicroseconds(500 + lroundf((SERVO_NEUTRAL + fin[i] / FIN_PER_SERVO) * 2000.0f / 180.0f));
+  }
+}
+
+bool imuHealthy(uint32_t now) { return imuOK && now - imuGoodMs < IMU_LOST_MS; }
+
 // 発射台で静止している間は角速度の零点を測り、その後は角速度を積分して姿勢を追う
-void trackAttitude(uint32_t now, const int32_t mdps[3]) {
+void trackAttitude(uint32_t now, const int32_t mg[3], const int32_t mdps[3]) {
   uint32_t us = micros();
   float dt = imuUs ? (us - imuUs) * 1e-6f : 0, w[3], rate = 0;
   imuUs = us;
@@ -113,10 +137,15 @@ void trackAttitude(uint32_t now, const int32_t mdps[3]) {
   still = quiet;
   if (still) {
     if (now - stillMs >= 500) {
-      for (int i = 0; i < 3; i++) bias[i] = biased ? bias[i] + 0.01f * (gyro[i] - bias[i]) : gyro[i];
+      for (int i = 0; i < 3; i++) {
+        float a = mg[i] * 0.00980665f / accel;
+        bias[i] = biased ? bias[i] + 0.01f * (gyro[i] - bias[i]) : gyro[i];
+        up[i] = biased ? up[i] + 0.02f * (a - up[i]) : a;
+      }
       biased = true;
     }
     turn[0] = 1; turn[1] = turn[2] = turn[3] = 0;
+    speed = 0;
   } else {
     float x = w[0] * dt / 2, y = w[1] * dt / 2, z = w[2] * dt / 2, q[4];
     q[0] = turn[0] - turn[1] * x - turn[2] * y - turn[3] * z;
@@ -125,15 +154,39 @@ void trackAttitude(uint32_t now, const int32_t mdps[3]) {
     q[3] = turn[3] + turn[0] * z + turn[1] * y - turn[2] * x;
     float n = sqrtf(q[0] * q[0] + q[1] * q[1] + q[2] * q[2] + q[3] * q[3]);
     for (int i = 0; i < 4; i++) turn[i] = q[i] / n;
+    // 機首の軸と鉛直の内積（発射台上の鉛直を今の機体軸へ移したときのZ成分）
+    float rise = 2 * (turn[1] * turn[3] + turn[0] * turn[2]) * up[0] + 2 * (turn[2] * turn[3] - turn[0] * turn[1]) * up[1] + (1 - 2 * (turn[1] * turn[1] + turn[2] * turn[2])) * up[2];
+    speed = fmaxf(0, speed + (axial - 9.80665f * rise) * dt);
   }
   float side = turn[0] < 0 ? -114.59156f : 114.59156f;
   for (int i = 0; i < 3; i++) error[i] = side * turn[i + 1];
 }
 
 void control(uint32_t now) {
-  if (phase == ASCENT && biased && now - imuGoodMs < IMU_LOST_MS)
-    moveTvc(KP_TVC * error[1] + KD_TVC * (gyro[1] - bias[1]), -(KP_TVC * error[0] + KD_TVC * (gyro[0] - bias[0])));
+  bool ready = biased && imuHealthy(now);
+  float rate[3];
+  for (int i = 0; i < 3; i++) rate[i] = gyro[i] - bias[i];
+
+  if (ready && phase == ASCENT) moveTvc(KP_TVC * error[1] + KD_TVC * rate[1], -(KP_TVC * error[0] + KD_TVC * rate[0]));
   else moveTvc(0, 0);
+
+  float wanted[4] = {0, 0, 0, 0};
+  if (ready && (phase == ASCENT || phase == COAST)) {   // 分離後は中立へ戻し、尾翼の静安定に任せる
+    float scale = REFERENCE_SPEED / fmaxf(speed, MIN_SPEED);
+    scale *= scale;
+    // ロールは回転を止めることを優先し、戻す角度は±30度までとする
+    float roll = -scale * (KP_ROLL * constrain(2 * RAD_TO_DEG * atan2f(turn[3], turn[0]), -30.0f, 30.0f) + KD_ROLL * rate[2]);
+    roll = constrain(roll, -MAX_ROLL_FIN, MAX_ROLL_FIN);
+    bool steer = phase == COAST;   // 燃焼中の傾きはTVCに任せる
+    float pitch = steer ? scale * (KP_TILT * error[0] + KD_TILT * rate[0]) : 0;   // X軸まわり
+    float yaw   = steer ? scale * (KP_TILT * error[1] + KD_TILT * rate[1]) : 0;   // Y軸まわり
+    wanted[0] = roll + pitch;
+    wanted[1] = roll + yaw;
+    wanted[2] = roll - pitch;
+    wanted[3] = roll - yaw;
+  }
+  moveFins(wanted);
+  if (!ready || hypotf(error[0], error[1]) > SEPARATION_TILT || hypotf(rate[0], rate[1]) > SEPARATION_RATE) unsteadyMs = now;
 }
 
 void readImu(uint32_t now) {
@@ -142,7 +195,7 @@ void readImu(uint32_t now) {
   imuGoodMs = now;
   accel = 0.00980665f * sqrtf((float)mg[0] * mg[0] + (float)mg[1] * mg[1] + (float)mg[2] * mg[2]);
   axial = 0.00980665f * mg[2];
-  trackAttitude(now, mdps);
+  trackAttitude(now, mg, mdps);
 }
 
 void waitForLiftoff(uint32_t now) {
@@ -155,7 +208,7 @@ void waitForLiftoff(uint32_t now) {
   accelOver = over;
   if (over && now - accelMs >= ACCEL_HOLD_MS) accelerated = true;
   if (!out) accelerated = false;
-  if (out && now - pinMs >= PIN_HOLD_MS && (accelerated || !imuOK)) {
+  if (out && now - pinMs >= PIN_HOLD_MS && (accelerated || !imuHealthy(now))) {
     phase = ASCENT;
     liftoffMs = pinMs;
     minPressure = pressure;
@@ -164,10 +217,10 @@ void waitForLiftoff(uint32_t now) {
 }
 
 void waitForBurnout(uint32_t now) {
-  bool low = axial < BURNOUT_ACCEL;
+  bool low = imuHealthy(now) && axial < BURNOUT_ACCEL;
   if (low && !accelLow) lowMs = now;
   accelLow = low;
-  bool burnout = imuOK && low && now - lowMs >= ACCEL_HOLD_MS && now - liftoffMs >= BURNOUT_LOCK_MS;
+  bool burnout = low && now - lowMs >= ACCEL_HOLD_MS && now - liftoffMs >= BURNOUT_LOCK_MS;
   bool backup = now - liftoffMs >= BURNOUT_BACKUP_MS;
   if (!burnout && !backup) return;
   phase = COAST;
@@ -186,9 +239,12 @@ void waitForApogee(uint32_t now) {
 }
 
 void record(uint32_t now) {
-  char line[240];
-  snprintf(line, sizeof(line), "%lu,%s,%.2f,%.2f,%.1f,%.2f,%d,%.2f,%.2f,%.2f,%.2f,%.2f\n", (unsigned long)now, PHASE_NAME[phase], pressure, temperature, altitude(), accel, digitalRead(PIN_FLIGHT), error[0], error[1], error[2], tvc[0], tvc[1]);
-  if (sdOK) { logFile.print(line); logFile.flush(); }
+  char line[300];
+  snprintf(line, sizeof(line), "%lu,%s,%.2f,%.2f,%.1f,%.2f,%d,%.2f,%.2f,%.2f,%.2f,%.2f,%.1f,%.2f,%.2f,%.2f,%.2f\n", (unsigned long)now, PHASE_NAME[phase], pressure, temperature, altitude(), accel, digitalRead(PIN_FLIGHT), error[0], error[1], error[2], tvc[0], tvc[1], speed, fin[0], fin[1], fin[2], fin[3]);
+  if (sdOK) {
+    logFile.print(line);
+    if (now - flushMs >= FLUSH_MS) { flushMs = now; logFile.flush(); }
+  }
   Serial1.print(line);
 }
 
@@ -207,6 +263,9 @@ void setup() {
 
   for (int i = 0; i < 2; i++) tvcServo[i].attach(PIN_TVC[i], 500, 2500);
   moveTvc(0, 0);
+  for (int i = 0; i < 4; i++) finServo[i].attach(PIN_FIN[i], 500, 2500);
+  const float neutral[4] = {0, 0, 0, 0};
+  moveFins(neutral);
 
   Wire.setSDA(PIN_BME_SDA);
   Wire.setSCL(PIN_BME_SCL);
@@ -235,7 +294,7 @@ void setup() {
     sdOK = logFile;
     if (sdOK) {
       logFile.print("\xEF\xBB\xBF");   // Excelで文字化けしないための目印（BOM）
-      logFile.print("時刻[ms],状態,気圧[hPa],温度[℃],高度[m],加速度[m/s2],フライトピン,傾きX[deg],傾きY[deg],ロール[deg],TVC角X[deg],TVC角Y[deg]\n");
+      logFile.print("時刻[ms],状態,気圧[hPa],温度[℃],高度[m],加速度[m/s2],フライトピン,傾きX[deg],傾きY[deg],ロール[deg],TVC角X[deg],TVC角Y[deg],推定速度[m/s],舵角1[deg],舵角2[deg],舵角3[deg],舵角4[deg]\n");
     }
   }
   Serial.printf("BME280=%d LSM6DSV16X=%d SD=%d\n", bmeOK, imuOK, sdOK);
@@ -259,11 +318,13 @@ void loop() {
       else if (phase == SEPARATED) waitForApogee(now);
     }
   }
-  if (phase == COAST && now - burnoutMs >= SEPARATION_MS) {
+  bool steady = now - unsteadyMs >= STEADY_MS;
+  if (phase == COAST && ((now - burnoutMs >= SEPARATION_MS && steady) || now - burnoutMs >= SEPARATION_END_MS)) {
     separationServo.write(SEPARATION_OPEN);
     phase = SEPARATED;
     separationMs = now;
-    event("ペイロード分離");
+    event(steady ? "ペイロード分離" : "ペイロード分離（姿勢が整わないまま）");
+    Serial.printf("発射台上の姿勢からの傾き=%.2f deg 首振り=%.2f deg/s\n", hypotf(error[0], error[1]), hypotf(gyro[0] - bias[0], gyro[1] - bias[1]));
   }
   if (now - logMs >= (phase == WAITING ? 1000 : LOG_MS)) {
     logMs = now;
