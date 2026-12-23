@@ -1,0 +1,182 @@
+{
+ "programs": [
+  {
+   "id": "0f6d3c52-7a1e-4b8f-9c24-5e8a61d7b301",
+   "name": "デバッグ SIL 機体",
+   "body": "vehicle",
+   "environment": "arduino",
+   "board": "pico2",
+   "power": {
+    "on_s": 60,
+    "duration_s": 1800
+   },
+   "files": [
+    {
+     "name": "B1_SIL_Vehicle.ino"
+    }
+   ],
+   "parts": [
+    {
+     "type": "bme280",
+     "bus": "I2C0",
+     "address": 118,
+     "pins": {
+      "SDA": 4,
+      "SCL": 5
+     }
+    },
+    {
+     "type": "lsm6dsv16x",
+     "bus": "I2C1",
+     "address": 106,
+     "pins": {
+      "SDA": 26,
+      "SCL": 27
+     }
+    },
+    {
+     "type": "sd",
+     "bus": "SPI0",
+     "pins": {
+      "CS": 17,
+      "SCK": 18,
+      "MISO": 16,
+      "MOSI": 19
+     }
+    },
+    {
+     "type": "flight",
+     "pins": {
+      "PIN": 13
+     },
+     "level": "HIGH"
+    }
+   ],
+   "outputs": [
+    {
+     "target": "main",
+     "method": "servo",
+     "pin": 22,
+     "angle": 0,
+     "delay_ms": 450
+    },
+    {
+     "target": "separation",
+     "method": "servo",
+     "pin": 21,
+     "angle": 90,
+     "delay_ms": 225
+    },
+    {
+     "target": "tvc_x",
+     "method": "servo",
+     "pin": 6
+    },
+    {
+     "target": "tvc_y",
+     "method": "servo",
+     "pin": 7
+    }
+   ],
+   "io": {}
+  },
+  {
+   "id": "a4e79b18-2c5d-4f03-8b6a-d91f7c3e5402",
+   "name": "デバッグ SIL ペイロード",
+   "body": "payload",
+   "environment": "arduino",
+   "board": "pico",
+   "power": {
+    "on_s": 60,
+    "duration_s": 1800
+   },
+   "files": [
+    {
+     "name": "B1_SIL_Payload.ino"
+    }
+   ],
+   "parts": [
+    {
+     "type": "bme280",
+     "bus": "I2C0",
+     "address": 118,
+     "pins": {
+      "SDA": 4,
+      "SCL": 5
+     }
+    },
+    {
+     "type": "lsm6dsv16x",
+     "bus": "I2C1",
+     "address": 106,
+     "pins": {
+      "SDA": 26,
+      "SCL": 27
+     }
+    },
+    {
+     "type": "gps",
+     "bus": "UART0",
+     "pins": {
+      "TX": 0,
+      "RX": 1
+     }
+    },
+    {
+     "type": "sd",
+     "bus": "SPI0",
+     "pins": {
+      "CS": 20,
+      "SCK": 18,
+      "MISO": 16,
+      "MOSI": 19
+     }
+    },
+    {
+     "type": "separation",
+     "pins": {
+      "PIN": 13
+     },
+     "level": "HIGH"
+    }
+   ],
+   "outputs": [
+    {
+     "target": "ignition",
+     "method": "digital",
+     "pin": 15,
+     "level": "HIGH",
+     "delay_ms": 0
+    },
+    {
+     "target": "payload_parachute",
+     "method": "servo",
+     "pin": 22,
+     "angle": 90,
+     "delay_ms": 225
+    },
+    {
+     "target": "payload_fin/r/1",
+     "method": "servo",
+     "pin": 6
+    },
+    {
+     "target": "payload_fin/r/2",
+     "method": "servo",
+     "pin": 7
+    },
+    {
+     "target": "payload_fin/r/3",
+     "method": "servo",
+     "pin": 8
+    },
+    {
+     "target": "payload_fin/r/4",
+     "method": "servo",
+     "pin": 9
+    }
+   ],
+   "io": {}
+  }
+ ]
+}

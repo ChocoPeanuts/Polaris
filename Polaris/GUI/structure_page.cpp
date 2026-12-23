@@ -35,7 +35,7 @@ bool weak_fin_direction(const StateSchema& schema,const Json& state,bool payload
 }catch(const std::exception&){return false;}
 class OutlineView final:public QWidget {
 public:
-    std::function<void(bool)> chosen;QString names[2];double cg=NAN,cp=NAN;bool payload=false,separation=false;
+    std::function<void(bool)> chosen;QString names[2];double cg=NAN,cp=NAN;bool payload=false,alone=false,separation=false;
     explicit OutlineView(QWidget* parent):QWidget(parent){setMouseTracking(true);}
     void setState(const StateSchema& schema,const Json& state){
         shapes_[0]=shapes_[1]={};mount_=0;length_=0;exposed_=false;if(auto front=body_front(schema,state,false)){
@@ -62,15 +62,15 @@ protected:
         auto small=font();small.setPointSizeF(small.pointSizeF()*.9);painter.setFont(small);const QFontMetricsF metrics(small);
         if(scale_>0){
             for(int body:{0,1})if(shapes_[body]){
-                const bool lit=payload?body==1:true,inside=body==1&&!exposed_;const QColor fill=lit?QColor("#4a78a4"):QColor(dark?"#4b4f51":"#d9dcde"),line=lit?QColor(dark?"#8fb8de":"#2c5577"):muted;
+                const bool shown=lit(body),inside=body==1&&!exposed_;const QColor fill=shown?QColor("#4a78a4"):QColor(dark?"#4b4f51":"#d9dcde"),line=shown?QColor(dark?"#8fb8de":"#2c5577"):muted;
                 for(bool front:{false,true}){
                     for(const auto& fin:fins_[body]=fin_paths(body))if(fin.front==front){painter.setPen(QPen(line,fin.edge?2*s:1.2*s));painter.setBrush(fill);painter.drawPath(fin.path);}
                     if(!front){QPen pen(line,1.2*s,inside&&!payload?Qt::DashLine:Qt::SolidLine);painter.setPen(pen);painter.setBrush(inside&&!payload?QBrush(Qt::NoBrush):QBrush(fill));painter.drawPath(bodies_[body]=body_path(body));}}
             }else{bodies_[body]={};fins_[body].clear();}
             // Names under the axis, clear of the dots on it.
-            for(int body:{0,1})if(shapes_[body]){const auto& shape=*shapes_[body];const double from=body?mount_:0,at=x(from+shape.length*(body?.42:.36)),half=shape.diameter/2*scale_;const bool lit=payload?body==1:true,fits=half>metrics.height()*1.25;
+            for(int body:{0,1})if(shapes_[body]){const auto& shape=*shapes_[body];const double from=body?mount_:0,at=x(from+shape.length*(body?.42:.36)),half=shape.diameter/2*scale_;const bool fits=half>metrics.height()*1.25;
                 const double y=body&&!exposed_&&!payload?axis()-half-metrics.height()*.2:fits?axis()+half*.5+metrics.height()*.35:axis()+half+metrics.height();
-                painter.setPen(fits&&!(body&&!exposed_&&!payload)&&lit?QColor(Qt::white):text);painter.drawText(QPointF(at-metrics.horizontalAdvance(names[body])/2,y),names[body]);}
+                painter.setPen(fits&&!(body&&!exposed_&&!payload)&&lit(body)?QColor(Qt::white):text);painter.drawText(QPointF(at-metrics.horizontalAdvance(names[body])/2,y),names[body]);}
             const double from=payload?mount_:0;const bool close=std::isfinite(cg)&&std::isfinite(cp)&&std::abs(cg-cp)*scale_<metrics.horizontalAdvance("CGCP");
             auto dot=[&](double value,const QString& name,const QColor& color,bool below){if(!std::isfinite(value))return;const QPointF at(x(from+value),axis());painter.setPen(QPen(Qt::white,1.4*s));painter.setBrush(color);painter.drawEllipse(at,5.5*s,5.5*s);
                 auto bold=small;bold.setBold(true);painter.setFont(bold);const double width=QFontMetricsF(bold).horizontalAdvance(name),y=below?at.y()+8*s+metrics.ascent():at.y()-9*s;
@@ -89,6 +89,7 @@ private:
     std::optional<BodyShape> shapes_[2];double mount_=0,length_=0,radius_=0,scale_=0;bool exposed_=false;std::array<double,3> velocity_{};int room_=600;
     QPainterPath bodies_[2];std::vector<Fin> fins_[2];
     double unit()const{return ui_pixels(this,100)/100.;}
+    bool lit(int body)const{return payload?body==1:body==0||!alone;}// The whole vehicle carries the payload.
     double left()const{return 26*unit();}
     double right()const{return 118*unit();}// The axis marker and the arrow.
     double top()const{return 16*unit();}
@@ -138,7 +139,7 @@ StructureOutline::StructureOutline(QWidget* parent,const StateSchema& schema,con
 }
 void StructureOutline::changeEvent(QEvent* event){QWidget::changeEvent(event);if(event->type()==QEvent::PaletteChange)showValues();}
 void StructureOutline::setState(const Json& state,const std::array<std::optional<BodySummary>,2>& summaries){summaries_=summaries;view_->setState(schema_,state);static_cast<OutlineScroll*>(scroll_)->fit();showValues();}
-void StructureOutline::choose(bool payload,bool separation){payload_=payload;view_->payload=payload;view_->separation=separation;showValues();}
+void StructureOutline::choose(bool payload,bool alone,bool separation){payload_=payload;view_->payload=payload;view_->alone=alone;view_->separation=separation;showValues();}
 void StructureOutline::showValues(){
     const auto& value=summaries_[payload_];const bool dark=palette().color(QPalette::Window).lightness()<128;const auto none=QString::fromUtf8("—");
     view_->cg=value?value->cg:NAN;view_->cp=value?value->cp:NAN;view_->update();texts_[0]->setText(translated(catalog_,payload_?"#LOC_Common_Payload_Label":"#LOC_Common_Vehicle_Label"));

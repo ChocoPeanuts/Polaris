@@ -15,7 +15,8 @@ class StructureOutline final:public QWidget {
 public:
     StructureOutline(QWidget*,const app::StateSchema&,const Json& catalog);
     void setState(const Json& state,const std::array<std::optional<app::BodySummary>,2>& summaries);
-    void choose(bool payload,bool separation);// The body shown, and whether to draw the direction of the separation.
+    // The body shown; alone: only its own part is lit, not the payload it carries; separation: the direction of the separation is drawn.
+    void choose(bool payload,bool alone,bool separation);
     std::function<void(bool payload)> chosen;
 protected:void changeEvent(QEvent*)override;
 private:

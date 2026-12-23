@@ -1,12 +1,15 @@
 #include "GUI/storage.hpp"
 #include "Launcher/package.hpp"
 #include "Simulation/environment.hpp"
+#include "Simulation/fin_sets.hpp"
+#include "Simulation/sil_codes.hpp"
 #include <QDateTime>
 #include <QDebug>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
 #include <QDirIterator>
+#include <algorithm>
 #include <functional>
 namespace polaris::desktop {
 QString home_directory(){static const QString path=QDir::fromNativeSeparators(path_string(package::home_directory()));return path;}
@@ -19,16 +22,29 @@ QString settings_file(){return user_directory()+"/settings.json";}
 QString window_file(){return user_directory()+"/window.json";}
 QString slots_directory(){return user_directory()+"/slots";}
 Json updated(const Json& saved,const Json& value){auto result=saved.is_object()?saved:Json::object();for(auto it=value.begin();it!=value.end();++it){auto& item=result[it.key()];if(item.is_object()&&it.value().is_object())item=updated(item,it.value());else item=it.value();}return result;}
+// The debug specs that come with a development version; a build that is not installed takes them from the sources.
+QString debug_source(){const QString own=developer_folder()+"/debugParameters";if(QFile::exists(own+"/slot.json")||!*development_resources)return own;return QDir::cleanPath(QString::fromUtf8(development_resources)+"/../../Launcher/debugParameters");}
 // The debug specs of a development version (dev/debugParameters/): the files go to user/debugParameters/, where they outlive the version, and "<debug>/" in the
 // inputs becomes that folder. Files already there are kept.
 void seed_debug_specs(const QString& path){
-    const QString source=developer_folder()+"/debugParameters",target=user_directory()+"/debugParameters";if(!QFile::exists(source+"/slot.json"))return;auto slot=read_json(file_path(source+"/slot.json"));
+    const QString source=debug_source(),target=user_directory()+"/debugParameters";if(!QFile::exists(source+"/slot.json"))return;auto slot=read_json(file_path(source+"/slot.json"));
     if(!QDir().mkpath(target))throw std::runtime_error("Cannot make the folder of the debug specs");
     for(const auto& file:QDir(source).entryInfoList({"*.csv"},QDir::Files)){const auto copy=target+"/"+file.fileName();if(!QFile::exists(copy)&&!QFile::copy(file.absoluteFilePath(),copy))throw std::runtime_error("Cannot copy the debug specs");}
     std::function<void(Json&)> place=[&](Json& value){if(value.is_structured())for(auto& item:value)place(item);else if(value.is_string()){auto text=QString::fromStdString(value.get<std::string>());if(text.startsWith("<debug>/"))value=(target+text.mid(7)).toStdString();}};
     place(slot);package::replace_file(file_path(path),slot.dump(1)+'\n');
 }
 }
+void add_debug_programs(Json& values,const Json& state)try{
+    const QString source=debug_source();if(!QFile::exists(source+"/sil.json"))return;const auto bundled=read_json(file_path(source+"/sil.json"));auto codes=*sil_codes(state);bool changed=false;
+    auto missing=[&](const Json& output){const auto id=output.value("target",std::string{});const auto surface=sil_surface(id);if(!surface||surface->set.empty())return sil_target(id)<0;const auto sets=fin_sets(values,surface->payload);for(const auto& set:*sets)if(set.at("id")==surface->set)return surface->index>=fin_count(set);return true;};
+    for(auto program:bundled.at("programs")){
+        auto kept=std::find_if(codes.begin(),codes.end(),[&](const Json& code){return code.at("id")==program.at("id");});
+        if(kept!=codes.end()){const auto& outputs=kept->at("outputs");if(std::any_of(outputs.begin(),outputs.end(),missing)){(*kept)["outputs"]=program.at("outputs");changed=true;}continue;}
+        for(auto& file:program["files"]){QFile text(source+"/"+QString::fromStdString(file.at("name").get<std::string>()));if(!text.open(QIODevice::ReadOnly))throw std::runtime_error("SIL program of the debug specs missing");file["text"]=QString::fromUtf8(text.readAll()).remove('\r').toStdString();}
+        codes.push_back(std::move(program));changed=true;
+    }
+    if(changed)values["sil.codes"]=codes.dump();
+}catch(const std::exception& error){qWarning()<<"Debug programs not added:"<<error.what();}
 Storage::Storage(const StateSchema& schema):schema_(schema){
     data={{"state",Json::object()},{"design_applied",Json::object()},{"settings",Json::object()},{"window",Json::object()},{"slots",Json::array()}};
     auto load=[this](const QString& path,const std::function<void(const Json&)>& use){if(!QFile::exists(path))return;try{use(read(path));}catch(const std::exception& error){set_aside(path,error.what());}};

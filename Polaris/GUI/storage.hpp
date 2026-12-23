@@ -12,6 +12,9 @@ QString home_directory();
 QString user_directory();
 // dev\ of this version: the diagnostics and the debug slot of a development version.
 QString developer_folder();
+// Adds to `values`, the loaded debug specs, the SIL programs that belong to them where `state` does not have them. A program that is there stays as it is;
+// only outputs that name a fin these specs do not have are set again.
+void add_debug_programs(Json& values,const Json& state);
 
 // User data on disk. Fields this version does not know stay in every file it writes.
 class Storage{
