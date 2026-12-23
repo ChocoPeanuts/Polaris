@@ -5,6 +5,7 @@
 #include <locale>
 #include <sstream>
 #include <QPainter>
+#include <QRegularExpression>
 #include <QXmlStreamWriter>
 #include <numeric>
 #include <cmath>
@@ -93,8 +94,8 @@ const std::map<std::string,QString>& sampled_input_axes(){
     return labels;
 }
 // Label of a sampled value as recorded in cases.csv (the azimuth is the absolute sampled azimuth there).
-QString sample_axis_label(const std::string& key){if(key=="launch_azimuth_deg")return "Launch azimuth [deg]";if(key=="dry_cg_mm")return "Dry CG [mm]";int set=0,fin=0,end=0;const bool payload=key.rfind("payload_",0)==0;
-    if(std::sscanf(key.c_str()+(payload?8:0),"fin_%d_%d_deg%n",&set,&fin,&end)==2&&end)return QString(payload?"Payload fin set %1, fin %2 [deg]":"Fin set %1, fin %2 [deg]").arg(set).arg(fin);
+QString sample_axis_label(const std::string& key){if(key=="launch_azimuth_deg")return "Launch azimuth [deg]";if(key=="dry_cg_mm")return "Dry CG [mm]";const bool payload=key.rfind("payload_",0)==0;
+    static const QRegularExpression fin("^(?:payload_)?fin_(\\d+)_(\\d+)_deg");if(const auto match=fin.match(QString::fromStdString(key));match.hasMatch())return QString(payload?"Payload fin set %1, fin %2 [deg]":"Fin set %1, fin %2 [deg]").arg(match.captured(1),match.captured(2));
     auto found=sampled_input_axes().find(key);return found==sampled_input_axes().end()?report_label(key):found->second;}
 QString sensitivity_short_label(const std::string& key){auto label=sample_axis_label(key);int unit=label.lastIndexOf(" [");return unit>0?label.left(unit):label;}
 // Comparison mode (comparison.mode): Off writes the dispersion outputs; Nominal and Input write the same comparison outputs, comparing every

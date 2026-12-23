@@ -5,6 +5,7 @@ namespace polaris::app {
 // The fin sets of a body (state fields structure.fins and payload.structure.fins): JSON text, a list of {id, name, and the fields of fin_schema()}.
 // A field that is missing has its default; unfinished input is kept as text.
 const StateSchema& fin_schema();
+// Keep the pointer in a variable while reading: another call may replace the list held inside.
 std::shared_ptr<const Json> fin_sets(const Json& state,bool payload);
 const char* fin_list_key(bool payload);
 Json fin_value(const Json& set,const std::string& field);          // or the default
@@ -21,6 +22,7 @@ const Json& setting_field(const StateSchema&,const std::string& key);
 Json setting_value(const Json& state,const std::string& key);
 double setting_number(const StateSchema&,const Json& state,const std::string& key);
 void set_setting(Json& state,const std::string& key,const Json& value);
+bool fin_used(const Json& set);// Also without the coefficients of the shape: a control fin set, or one of two fins, whose lift depends on the direction.
 // The outer shape of a body as entered. `front`: where the body ends (the payload that stands on it begins there). With `shape` false only
 // what the fins need is read. An error names the fields as input_error_prefix does.
 BodyShape body_shape(const StateSchema&,const Json& state,bool payload,double front,bool shape);

@@ -38,6 +38,7 @@ void set_setting(Json& state,const std::string& key,const Json& value){
     auto fin=fin_key(key);if(!fin){state[key]=value;return;}auto sets=*fin_sets(state,fin->payload);for(auto& set:sets)if(set.at("id")==fin->id){set[fin->field]=value;state[fin_list_key(fin->payload)]=sets.dump();return;}
     throw std::invalid_argument("Unknown fin set: "+key);
 }
+bool fin_used(const Json& set){return fin_value(set,"control")==true||fin_count(set)==2||fin_count(set)==0;}
 BodyShape body_shape(const StateSchema& schema,const Json& state,bool payload,double front,bool shape){
     const std::string prefix=payload?"payload.structure.":"structure.";auto m=[&](const char* key){return schema.length_metres(prefix+key,state.at(prefix+key));};
     BodyShape b;b.length=front;b.diameter=m("diameter");b.tail_length=m("tail_length");b.tail_diameter=m("tail_diameter");b.nose_diameter=b.diameter;
@@ -45,14 +46,14 @@ BodyShape body_shape(const StateSchema& schema,const Json& state,bool payload,do
         b.nose_shape=shapes.at(state.at(prefix+"nose_shape").get<std::string>());b.nose_diameter=m("nose_diameter");b.nose_length=m("nose_length");}
     else if(b.tail_length>front||b.tail_diameter>b.diameter)b.tail_length=0;
     const double length=m("length");const auto sets=fin_sets(state,payload);
-    for(const auto& set:*sets){auto f=[&](const char* key){const auto value=fin_value(set,key);try{return fin_schema().numeric_value(key,value)*(fin_schema().field(key).value("unit",std::string{})=="mm"?1e-3:1);}catch(const std::invalid_argument&){throw std::invalid_argument(input_error_prefix+fin_key(payload,set.at("id").get<std::string>(),key));}};
-        FinShape fin;fin.count=int(f("count"));fin.thickness=f("thickness");fin.root=f("root");fin.tip=f("tip");fin.span=f("span");fin.azimuth=f("azimuth")*(pi/180);
+    for(size_t i=0;i<sets->size();++i){const auto& set=(*sets)[i];if(!shape&&!fin_used(set))continue;auto f=[&](const char* key){const auto value=fin_value(set,key);try{return fin_schema().numeric_value(key,value)*(fin_schema().field(key).value("unit",std::string{})=="mm"?1e-3:1);}catch(const std::invalid_argument&){throw std::invalid_argument(input_error_prefix+fin_key(payload,set.at("id").get<std::string>(),key));}};
+        FinShape fin;fin.entry=i;fin.count=int(f("count"));fin.thickness=f("thickness");fin.root=f("root");fin.tip=f("tip");fin.span=f("span");fin.azimuth=f("azimuth")*(pi/180);
         fin.offset=f("position");if(fin_value(set,"position_base")=="Nose")fin.offset=length-fin.offset;
         if(fin_value(set,"trailing_mode")=="angle"){const double angle=f("trailing_angle");fin.trailing=angle==90?0:-fin.span/std::tan(angle*(pi/180));}else fin.trailing=f("trailing");
         b.fins.push_back(fin);}
     try{check_shape(b);}catch(const ShapeError& e){
-        const bool angle=e.fin>=0&&e.field=="trailing"&&fin_value((*sets)[size_t(e.fin)],"trailing_mode")=="angle";
-        throw std::invalid_argument(input_error_prefix+(e.fin>=0?fin_key(payload,(*sets)[size_t(e.fin)].at("id").get<std::string>(),angle?"trailing_angle":e.field):prefix+e.field));}
+        const size_t at=e.fin>=0?b.fins[size_t(e.fin)].entry:0;const bool angle=e.fin>=0&&e.field=="trailing"&&fin_value((*sets)[at],"trailing_mode")=="angle";
+        throw std::invalid_argument(input_error_prefix+(e.fin>=0?fin_key(payload,(*sets)[at].at("id").get<std::string>(),angle?"trailing_angle":e.field):prefix+e.field));}
     return b;
 }
 }

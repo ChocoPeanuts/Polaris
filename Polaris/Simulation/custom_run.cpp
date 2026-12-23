@@ -172,6 +172,7 @@ bool custom_override_applicable(const std::string& key,const std::string& mode){
 }
 bool custom_override_allowed(const StateSchema& schema,const std::string& key){if(auto fin=fin_key(key))return setting_defined(schema,key)&&fin->field!="position_base";return schema.has_field(key)&&custom_input_index().count(key)!=0;}
 Json custom_jobs(const Json& state){auto jobs=Json::parse(state.value("sim.custom_jobs",std::string("[]")));if(!jobs.is_array()||jobs.size()>100)throw std::invalid_argument("#LOC_CustomRun_InvalidJobs");return jobs;}
+namespace {bool setting_is(const Json& state,const std::string& key,const char* value){return has_setting(state,key)&&setting_value(state,key)==value;}}
 Json custom_effective_state(const StateSchema& schema,const Json& baseline,const Json& job){
     auto mode=job.at("mode").get<std::string>();if(mode!="Single"&&mode!="Grid"&&mode!="Monte Carlo")throw std::invalid_argument("#LOC_CustomRun_InvalidMode");
     Json out=baseline;out.erase("__barrowman");out.erase("__output_directory");out["sim.mode"]=mode;std::set<std::string> keys;
@@ -193,7 +194,7 @@ Json custom_effective_state(const StateSchema& schema,const Json& baseline,const
                 auto raw=text(value).trimmed();bool offset=item.contains("value")&&(raw.startsWith('+')||raw.startsWith('-'));if(raw.startsWith('=')){offset=false;raw.remove(0,1);}
                 if(offset){std::istringstream stream(raw.toStdString());stream.imbue(std::locale::classic());double delta;stream>>delta;if(!stream||!(stream>>std::ws).eof()||!std::isfinite(delta))throw std::invalid_argument("#LOC_CustomRun_InvalidOverride");value=setting_number(schema,out,key)+delta;}
                 else value=raw.toStdString();
-            }catch(const std::exception&){auto trial=out;set_setting(trial,key,"unfinished");if(setting_value(effective_simulation_state(schema,trial),key)=="unfinished")throw;value=item.value("value",setting_value(out,key));}
+            }catch(const std::exception&){auto trial=out;set_setting(trial,key,"unfinished");if(setting_is(effective_simulation_state(schema,trial),key,"unfinished"))throw;value=item.value("value",setting_value(out,key));}
         }
         if(type=="bool"){if(!value.is_boolean())throw std::invalid_argument("#LOC_CustomRun_InvalidOverride");}
         else if(type!="float"&&type!="int"){if(!value.is_string())throw std::invalid_argument("#LOC_CustomRun_InvalidOverride");if(field.contains("choices")&&std::find(field.at("choices").begin(),field.at("choices").end(),value)==field.at("choices").end())throw std::invalid_argument("#LOC_CustomRun_InvalidOverride");}

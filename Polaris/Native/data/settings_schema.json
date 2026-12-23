@@ -221,8 +221,8 @@
           "angle"
         ],
         "choice_keys": {
-          "length": "#LOC_Structure_TrailingLength_Label",
-          "angle": "#LOC_Structure_TrailingAngle_Label"
+          "length": "#LOC_Barrowman_EdgeLength",
+          "angle": "#LOC_Barrowman_EdgeAngle"
         },
         "state_scope": []
       },

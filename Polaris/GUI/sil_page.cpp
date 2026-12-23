@@ -3,6 +3,7 @@
 #include "GUI/sil_files.hpp"
 #include "GUI/sil_libraries.hpp"
 #include "GUI/sil_presets.hpp"
+#include "Simulation/fin_sets.hpp"
 #include <QPushButton>
 #include <QScrollBar>
 #include <QTextBlock>
@@ -71,20 +72,19 @@ protected:
 class SilCodePanel final:public QWidget {
 public:
     std::function<void(const Json& code)> edited;std::function<void(bool boards,const QString& selected)> presets;std::function<void(const QString& library,const QString& file,int line)> libraries;std::function<void(bool redo)> history;
-    SilCodePanel(const Json& catalog,const Json& code,const Json& boards,const Json& sensors,QWidget* parent):QWidget(parent),catalog_(catalog),code_(code),boards_(boards),sensors_(sensors){
+    SilCodePanel(const Json& catalog,const Json& code,const Json& boards,const Json& sensors,const Choices& targets,QWidget* parent):QWidget(parent),catalog_(catalog),code_(code),boards_(boards),sensors_(sensors),targets_(targets){
         auto* layout=new QVBoxLayout(this);layout->setContentsMargins(8,8,8,8);layout->setSpacing(8);auto* top=new QHBoxLayout;top->setSpacing(8);
         name_=new QLineEdit(qt(code_.at("name")),this);name_->setObjectName("sil.name");name_->setPlaceholderText(text("#LOC_Common_Name_Label"));name_->setAccessibleName(text("#LOC_Common_Name_Label"));name_->setFixedWidth(ui_pixels(this,240));top->addWidget(name_);top->addSpacing(14);connect(name_,&QLineEdit::editingFinished,this,[this](){takeName();});
-        top->addWidget(new QLabel(text("#LOC_SIL_Body"),this));body_=dropdown(this,{{text("#LOC_Common_Vehicle_Label"),"vehicle"},{text("#LOC_Common_Payload_Label"),"payload"}},qt(code_.at("body")),130);body_->setObjectName("sil.body");top->addWidget(body_);top->addSpacing(14);
         top->addStretch();layout->addLayout(top);
-        connect(body_,&QComboBox::currentIndexChanged,this,[this](){code_["body"]=body_->currentData().toString().toStdString();touch();});
         inner_=new SilViews(this);inner_->setObjectName("sil.views");inner_->addTab(program(),text("#LOC_SIL_Program"));wiring_=new QWidget(inner_);(new QVBoxLayout(wiring_))->setContentsMargins(8,8,8,8);inner_->addTab(wiring_,text("#LOC_SIL_Wiring"));inner_->addTab(monitor(),text("#LOC_SIL_Monitor"));layout->addWidget(inner_,1);
         typing_.setSingleShot(true);typing_.setInterval(600);connect(&typing_,&QTimer::timeout,this,[this](){flush();});rewire_.setSingleShot(true);rewire_.setInterval(0);connect(&rewire_,&QTimer::timeout,this,[this](){wire();});wire();showFiles();ui_spacing(this);
     }
     void setCode(const Json& code,const Json& boards,const Json& sensors){// A change made elsewhere: Undo, Redo or the preset window.
         const bool files=code.at("files")!=code_.at("files");auto rest=[](Json value){value.erase("files");value.erase("name");return value;};const bool wiring=boards!=boards_||sensors!=sensors_||rest(code)!=rest(code_);stale_|=boards!=boards_||sensors!=sensors_||code.value("board",Json())!=code_.value("board",Json());code_=code;boards_=boards;sensors_=sensors;
-        if(files)showFiles();if(wiring){QSignalBlocker block(body_);body_->setCurrentIndex(body_->findData(qt(code_.at("body"))));wire();}
+        if(files)showFiles();if(wiring)wire();
         if(name_->text()!=qt(code_.at("name")))name_->setText(qt(code_.at("name")));if(files!=wiring)inner_->setCurrentIndex(files?0:1);
     }
+    void setTargets(const Choices& targets){if(targets_==targets)return;targets_=targets;if(page_){refreshTargets();markRows();}}
     void setProblems(const Json& problems){if(problems_==problems)return;problems_=problems;markRows();}
     void setMonitor(const Json& lines){
         compiler_.clear();logs_.clear();if(lines.is_array())for(const auto& chunk:lines){// Text arrives in pieces.
@@ -107,7 +107,7 @@ public:
     }
     void flush(){takeName();if(!typing_.isActive())return;typing_.stop();code_["files"][size_t(file_)]["text"]=editor_->toPlainText().toStdString();touch();}
 private:
-    const Json& catalog_;Json code_,boards_,sensors_,problems_=Json::array();QLineEdit* name_;QComboBox *body_,*files_,*ports_;QTabWidget* inner_;QWidget* wiring_;SilCodeEditor* editor_;QLabel* cursor_;MonitorLog* log_;QLineEdit* search_;
+    const Json& catalog_;Json code_,boards_,sensors_,problems_=Json::array();QLineEdit* name_;QComboBox *files_,*ports_;Choices targets_;QTabWidget* inner_;QWidget* wiring_;SilCodeEditor* editor_;QLabel* cursor_;MonitorLog* log_;QLineEdit* search_;
     int file_=0;QTimer typing_,rewire_;QMap<int,QStringList> logs_;QString compiler_;
     // The wiring page: each row widget with the settings it was made from, so that a change replaces only the rows it concerns.
     struct Card {SilCard* frame;Json made;};std::vector<Card> cards_[2];QVBoxLayout* lists_[2]={};QWidget* page_=nullptr;QScrollArea* area_=nullptr;int added_=-1;bool stale_=false;// stale_: the choices of every row changed; added_: the list that got a new row.
@@ -159,7 +159,6 @@ private:
     }
     // ---- Wiring ----
     const Json* board()const{return sil_find(boards_,code_.value("board",std::string{}));}
-    Choices targets()const{Choices result;const char* keys[]={"#LOC_SIL_MainParachute","#LOC_Common_SecondParachute_Label","#LOC_Output_Custom_Event_PAYLOAD_SEPARATION","#LOC_SIL_PayloadIgnition","#LOC_SIL_PayloadParachute","#LOC_Control_Fin_1_Label","#LOC_Control_Fin_2_Label","#LOC_Control_Fin_3_Label","#LOC_Control_Fin_4_Label","#LOC_Control_PayloadFin_1_Label","#LOC_Control_PayloadFin_2_Label","#LOC_Control_PayloadFin_3_Label","#LOC_Control_PayloadFin_4_Label","#LOC_Control_TVC_X_Label","#LOC_Control_TVC_Y_Label","#LOC_Control_PayloadTVC_X_Label","#LOC_Control_PayloadTVC_Y_Label"};int i=0;for(const auto& id:sil_target_ids())result.push_back({text(keys[i++]),qt(id)});return result;}
     QString partName(const Json& part)const{auto type=part.value("type",std::string{});if(type=="flight")return text("#LOC_SIL_FlightPin");if(type=="separation")return text("#LOC_SIL_SeparationPin");if(sil_card(part))return text("#LOC_SIL_Card");auto* sensor=sil_find(sensors_,type);return sensor?qt(sensor->value("name",std::string{})):QString{};}
     QMap<int,SilPinUse> uses()const{
         QMap<int,SilPinUse> result;const auto mark=QString::fromUtf8("、");
@@ -169,7 +168,7 @@ private:
             if(!found->part.split(mark).contains(part))found->part+=mark+part;if(found->role.isEmpty())found->role=role;if(colour==sil_color("bad"))found->color=colour;
         };
         const auto& parts=code_.at("parts");for(size_t i=0;i<parts.size();++i)for(const auto& pin:sil_part_pins(parts[i],sensors_))add(parts[i].value("pins",Json::object()).value(pin.role,Json()),partName(parts[i]),pin.role=="PIN"?QString{}:qt(pin.role),sil_color(sil_signal(parts[i])?"signal":"part"),"parts",i);
-        auto names=targets();const auto& outputs=code_.at("outputs");for(size_t i=0;i<outputs.size();++i){int target=sil_target(outputs[i].value("target",std::string{}));if(target>=0)add(outputs[i].value("pin",Json()),names[target].first,{},sil_color("output"),"outputs",i);}return result;
+        const auto& outputs=code_.at("outputs");for(size_t i=0;i<outputs.size();++i){const auto id=qt(outputs[i].value("target",std::string{}));for(const auto& target:targets_)if(target.second==id)add(outputs[i].value("pin",Json()),target.first,{},sil_color("output"),"outputs",i);}return result;
     }
     void markRows(){
         for(int list:{0,1})for(int row=0;row<int(cards_[list].size());++row){QStringList tips;for(const auto& problem:problems_)if(problem.value("list",std::string{})==(list?"outputs":"parts")&&problem.value("index",-1)==row)if(auto tip=text(problem.at("key")).replace("<<1>>",qt(problem.value("name",std::string{}))).replace("<<2>>",qt(problem.value("value",std::string{})));!tips.contains(tip))tips<<tip;cards_[list][size_t(row)].frame->setBad(!tips.isEmpty(),tips.join('\n'));}
@@ -260,21 +259,21 @@ private:
         finishCard(line,"parts",frame);if(auto shown=detailText(part);!shown.isEmpty()){auto* note=new QLabel(shown,frame);note->setObjectName("sil.part.note");note->setProperty("muted",true);static_cast<QVBoxLayout*>(frame->layout())->addWidget(note);}return frame;
     }
     Choices freeTargets(size_t row)const{// Without the targets of the other rows.
-        auto result=targets();const auto& outputs=code_.at("outputs");for(size_t i=0;i<outputs.size();++i)if(i!=row)for(qsizetype k=result.size();k--;)if(result[k].second==qt(outputs[i].value("target",std::string{})))result.removeAt(k);return result;
+        auto result=targets_;const auto& outputs=code_.at("outputs");for(size_t i=0;i<outputs.size();++i)if(i!=row)for(qsizetype k=result.size();k--;)if(result[k].second==qt(outputs[i].value("target",std::string{})))result.removeAt(k);return result;
     }
     void refreshTargets(){
         const auto& outputs=code_.at("outputs");for(size_t i=0;i<cards_[1].size()&&i<outputs.size();++i)if(auto* combo=cards_[1][i].frame->findChild<QComboBox*>("sil.output.target")){
-            auto wanted=freeTargets(i);bool same=combo->count()==wanted.size();for(int k=0;same&&k<combo->count();++k)same=combo->itemData(k).toString()==wanted[k].second;if(same)continue;
+            auto wanted=freeTargets(i);bool same=combo->count()==wanted.size();for(int k=0;same&&k<combo->count();++k)same=combo->itemData(k).toString()==wanted[k].second&&combo->itemText(k)==wanted[k].first;if(same)continue;
             QSignalBlocker block(combo);combo->clear();for(const auto& choice:wanted)combo->addItem(choice.first,choice.second);const int current=combo->findData(qt(outputs[i].value("target",std::string{})));combo->setCurrentIndex(current);if(current<0)combo->setEditText({});}
     }
     SilCard* outputRow(size_t at){
         const auto& output=code_.at("outputs")[at];SilCard* frame=nullptr;auto* line=card(1,frame);
-        auto choose=[&](const char* key,const Choices& choices,int width,bool rebuild=false){auto* combo=dropdown(frame,choices,qt(output.value(key,std::string{})),width);combo->setObjectName(QString("sil.output.")+key);line->addWidget(combo);connect(combo,&QComboBox::currentIndexChanged,this,[this,frame,key,combo,rebuild](){if(combo->currentIndex()<0)return;auto& row=code_["outputs"][size_t(frame->row)];const auto before=sil_target(row.value("target",std::string{}));row[key]=combo->currentData().toString().toStdString();touch(rebuild||sil_surface(before)!=sil_surface(sil_target(row.value("target",std::string{}))));if(key==std::string("target"))refreshTargets();});};
+        auto choose=[&](const char* key,const Choices& choices,int width,bool rebuild=false){auto* combo=dropdown(frame,choices,qt(output.value(key,std::string{})),width);combo->setObjectName(QString("sil.output.")+key);line->addWidget(combo);connect(combo,&QComboBox::currentIndexChanged,this,[this,frame,key,combo,rebuild](){if(combo->currentIndex()<0)return;auto& row=code_["outputs"][size_t(frame->row)];const bool before=sil_surface(row.value("target",std::string{})).has_value();row[key]=combo->currentData().toString().toStdString();touch(rebuild||before!=sil_surface(row.value("target",std::string{})).has_value());if(key==std::string("target"))refreshTargets();});};
         auto number=[&](const char* label,const char* key,const char* unit){line->addWidget(new QLabel(text(label),frame));auto* entry=sil_number(frame,catalog_,(std::string("output.")+key).c_str(),output.value(key,Json(0)),60,[this,frame,key](const Json& value){auto& row=code_["outputs"][size_t(frame->row)];if(row.value(key,Json())==value)return;row[key]=value;touch();});entry->setObjectName(QString("sil.output.")+key);line->addWidget(sil_with_unit(frame,entry,unit));};
         choose("target",freeTargets(at),180);line->addSpacing(8);
         line->addWidget(new QLabel(text("#LOC_SIL_Pin"),frame));auto* combo=pin(frame,{},output.value("pin",Json()),[this,frame](int value){code_["outputs"][size_t(frame->row)]["pin"]=value;touch(takePin("outputs",size_t(frame->row),{},value));});combo->setObjectName("sil.output.pin");line->addWidget(combo);line->addSpacing(8);
         // A control fin or the gimbal follows its servo: the settings of the linkage are those of the Control page.
-        if(sil_surface(sil_target(output.value("target",std::string{})))){finishCard(line,"outputs",frame);return frame;}
+        if(sil_surface(output.value("target",std::string{}))){finishCard(line,"outputs",frame);return frame;}
         choose("method",{{text("#LOC_SIL_Servo"),"servo"},{text("#LOC_SIL_PinDigital"),"digital"}},104,true);if(sil_servo(output))number("#LOC_SIL_ActingAngle","angle","deg");else choose("level",{{"HIGH","HIGH"},{"LOW","LOW"}},86);
         line->addSpacing(8);number("#LOC_SIL_ActingDelay","delay_ms","ms");finishCard(line,"outputs",frame);return frame;
     }
@@ -320,14 +319,14 @@ private:
     }
     void addOutput(){
         std::set<std::string> used;for(const auto& output:code_.at("outputs"))used.insert(output.value("target",std::string{}));std::string target;
-        const auto order=code_.at("body")=="payload"?std::vector<const char*>{"ignition","payload_parachute","payload_tvc_x","payload_tvc_y","payload_fin_1","payload_fin_2","payload_fin_3","payload_fin_4","main","second","separation","tvc_x","tvc_y","fin_1","fin_2","fin_3","fin_4"}:std::vector<const char*>{"main","second","separation","ignition","payload_parachute","tvc_x","tvc_y","fin_1","fin_2","fin_3","fin_4","payload_tvc_x","payload_tvc_y","payload_fin_1","payload_fin_2","payload_fin_3","payload_fin_4"};for(const char* id:order)if(target.empty()&&!used.count(id))target=id;
+        for(const auto& choice:targets_)if(target.empty()&&!used.count(choice.second.toStdString()))target=choice.second.toStdString();
         code_["outputs"].push_back({{"target",target},{"pin",nullptr},{"method","servo"},{"angle",sil_field("output.angle").at("default")},{"level","HIGH"},{"delay_ms",0}});added_=1;touch(true);
     }
 };
 
 QString SilPage::text(const char* key)const{return translated(catalog_,key);}
-SilPage::SilPage(const Json& catalog,QWidget* parent):QWidget(parent),catalog_(catalog){
-    setObjectName("page.sil");setProperty("state_key","sil.codes");auto* layout=new QVBoxLayout(this);layout->setContentsMargins(16,14,16,8);layout->setSpacing(10);auto* title=new QLabel(text("#LOC_SIL_Title"),this);auto font=title->font();font.setFamily("Yu Gothic UI");font.setPointSize(16);font.setBold(true);title->setFont(font);layout->addWidget(title);
+SilPage::SilPage(const Json& catalog,bool payload,QWidget* parent):QWidget(parent),catalog_(catalog),payload_(payload){
+    setObjectName(payload?"sil.payload":"sil.vehicle");setProperty("state_key","sil.codes");auto* layout=new QVBoxLayout(this);layout->setContentsMargins(0,0,0,0);layout->setSpacing(0);
     tabs_=new SilTabs(this,catalog_,200,true);tabs_->setObjectName("sil.codes");layout->addWidget(tabs_,1);tabs_->created=[this](){add();};tabs_->selected=[this](const QString& id){if(!id.isEmpty())panel(id);};
     tabs_->renamed=[this](const QString& id,const QString& name){flush();(*code(id))["name"]=name.toStdString();commit({{"sil.codes",codes_.dump()}});if(auto shown=panels_.value(id))shown->setCode(*code(id),boards_,sensors_);};
     tabs_->copied=[this](const QString& id){flush();auto copy=*code(id);auto added=sil_new_id();copy["id"]=added;copy["name"]=sil_new_name(codes_,qt(copy.at("name"))).toStdString();codes_.push_back(std::move(copy));commit({{"sil.codes",codes_.dump()}});tabs_->select(qt(added));};
@@ -336,14 +335,26 @@ SilPage::SilPage(const Json& catalog,QWidget* parent):QWidget(parent),catalog_(c
     tabs_->toggled=[this](const QString& id,bool on){auto name=id.toStdString();auto found=std::find(active_.begin(),active_.end(),name);if(on&&found==active_.end())active_.push_back(name);else if(!on&&found!=active_.end())active_.erase(found);commit({{"sil.active",Json(active_).dump()}});};
 }
 Json* SilPage::code(const QString& id){return sil_item(codes_,id);}
+bool SilPage::own(const Json& code)const{return (code.value("body",std::string{})=="payload")==payload_;}
+QList<QPair<QString,QString>> SilPage::targets(const Json& state)const{
+    // What the body itself has comes first; the name of the other body is put before its parts.
+    Choices result;static const std::map<std::string,const char*> names={{"main","#LOC_SIL_MainParachute"},{"second","#LOC_Common_SecondParachute_Label"},{"separation","#LOC_Output_Custom_Event_PAYLOAD_SEPARATION"},{"ignition","#LOC_SIL_PayloadIgnition"},{"payload_parachute","#LOC_SIL_PayloadParachute"},{"tvc_x","#LOC_Control_TVC_X_Label"},{"tvc_y","#LOC_Control_TVC_Y_Label"},{"payload_tvc_x","#LOC_Control_PayloadTVC_X_Label"},{"payload_tvc_y","#LOC_Control_PayloadTVC_Y_Label"}};
+    auto add=[&](std::initializer_list<const char*> ids){for(const char* id:ids)result.push_back({text(names.at(id)),id});};
+    auto surfaces=[&](bool payload){
+        if(payload)add({"payload_tvc_x","payload_tvc_y"});else add({"tvc_x","tvc_y"});
+        const auto body=payload==payload_?QString{}:text(payload?"#LOC_Common_Payload_Label":"#LOC_Common_Vehicle_Label")+" ";
+        const auto sets=fin_sets(state,payload);for(const auto& set:*sets)for(int i=1;i<=fin_count(set);++i)result.push_back({body+qt(set.value("name",std::string{}))+" "+text(("#LOC_Control_Fin_"+std::to_string(i)+"_Short").c_str()),qt(sil_fin_target(payload,set.at("id").get<std::string>(),i))});};
+    if(payload_)add({"ignition","payload_parachute"});else{add({"main","second","separation","ignition","payload_parachute"});}
+    surfaces(payload_);if(payload_)add({"main","second","separation"});surfaces(!payload_);return result;
+}
 void SilPage::commit(Json values){for(auto it=values.begin();it!=values.end();++it)texts_[it.key()]=it.value().get<std::string>();refreshTabs();if(changed)changed(values);}
 void SilPage::edited(const Json& value){if(error_.is_object()&&error_.value("code",Json())==value.at("id"))error_=nullptr;auto* stored=code(qt(value.at("id")));if(!stored)return;*stored=value;commit({{"sil.codes",codes_.dump()}});}
 SilCodePanel* SilPage::panel(const QString& id){
-    auto& shown=panels_[id];if(shown)return shown;auto* pane=tabs_->pane(id);auto* value=code(id);if(!pane||!value)return nullptr;shown=new SilCodePanel(catalog_,*value,boards_,sensors_,pane);pane->layout()->addWidget(shown);
+    auto& shown=panels_[id];if(shown)return shown;auto* pane=tabs_->pane(id);auto* value=code(id);if(!pane||!value)return nullptr;shown=new SilCodePanel(catalog_,*value,boards_,sensors_,targets_,pane);pane->layout()->addWidget(shown);
     shown->edited=[this](const Json& next){edited(next);};shown->presets=[this](bool boards,const QString& selected){editPresets(boards,selected);};shown->libraries=[this](const QString& library,const QString& file,int line){editLibraries(library,file,line);};shown->history=[this](bool redo){if(history)history(redo);};
     for(const auto& entry:monitor_)if(entry.at("code")==id.toStdString())shown->setMonitor(entry.at("lines"));refreshProblems();return shown;
 }
-void SilPage::refreshTabs(){QList<SilTabs::Item> items;for(const auto& value:codes_)items<<SilTabs::Item{qt(value.at("id")),qt(value.value("name",std::string{})),std::find(active_.begin(),active_.end(),value.at("id").get<std::string>())!=active_.end()};tabs_->setItems(items);}
+void SilPage::refreshTabs(){QList<SilTabs::Item> items;for(const auto& value:codes_)if(own(value))items<<SilTabs::Item{qt(value.at("id")),qt(value.value("name",std::string{})),std::find(active_.begin(),active_.end(),value.at("id").get<std::string>())!=active_.end()};tabs_->setItems(items);}
 void SilPage::refreshProblems(){
     for(auto it=panels_.begin();it!=panels_.end();++it)if(it.value()){Json own=Json::array();for(const auto& problem:problems_)if(problem.at("code")==it.key().toStdString())own.push_back(problem);if(error_.is_object()&&error_.value("code",Json())==it.key().toStdString())own.push_back(error_);it.value()->setProblems(own);}
 }
@@ -351,8 +362,10 @@ void SilPage::setState(const Json& state){
     auto fresh=[&](const char* key){auto value=state.value(key,std::string{});auto found=texts_.find(key);if(found!=texts_.end()&&found->second==value)return false;texts_[key]=std::move(value);return true;};
     const bool codes=fresh("sil.codes"),active=fresh("sil.active"),boards=fresh("sil.boards"),sensors=fresh("sil.sensors");if(fresh("sil.libraries"))libraries_=sil_own_libraries(*sil_libraries(state));
     if(boards)boards_=*sil_boards(state);if(sensors)sensors_=*sil_sensors(state);if(active||codes)active_=sil_active(state);
+    if(auto next=targets(state);next!=targets_){targets_=std::move(next);for(const auto& value:panels_)if(value)value->setTargets(targets_);}
+    if(codes){const auto next=*sil_codes(state);size_t before=0,after=0;for(const auto& value:codes_)before+=own(value);for(const auto& value:next)after+=own(value);changed_here_|=before!=after;}
     if(codes||boards||sensors){
-        error_=nullptr;QString moved;int count=0;if(codes){const auto next=*sil_codes(state);for(const auto& value:next)if(auto* old=code(qt(value.at("id")));old&&*old!=value){moved=qt(value.at("id"));++count;}codes_=next;}
+        error_=nullptr;QString moved;int count=0;if(codes){const auto next=*sil_codes(state);for(const auto& value:next)if(auto* old=code(qt(value.at("id")));old&&*old!=value&&own(value)){changed_here_=true;moved=qt(value.at("id"));++count;}codes_=next;}
         if(codes||active)refreshTabs();for(auto it=panels_.begin();it!=panels_.end();)if(!it.value()||!code(it.key()))it=panels_.erase(it);else{it.value()->setCode(*code(it.key()),boards_,sensors_);++it;}
         if(count==1)tabs_->select(moved);
     }else if(active)refreshTabs();
@@ -363,12 +376,12 @@ void SilPage::runStarted(){flush();error_=nullptr;library_errors_=Json::array();
 QString SilPage::runFinished(const Json& result){
     if(auto monitor=result.value("sil_monitor",Json());monitor.is_array())monitor_=std::move(monitor);for(const auto& entry:monitor_)if(auto value=panels_.value(qt(entry.at("code"))))value->setMonitor(entry.at("lines"));
     auto error=result.value("sil_error",Json());if(!error.is_object()||!error.contains("key"))return {};auto id=qt(error.value("code",std::string{}));
-    if(code(id)){const bool compiler=error.value("category",std::string{})=="compile",row=!error.value("list",std::string{}).empty();if(compiler||row){tabs_->select(id);auto* shown=panel(id);if(compiler){const auto log=qt(error.value("compiler",std::string{}));library_errors_=sil_library_errors(sil_all_libraries(libraries_),log);shown->setCompilerText(log);}else{error_=error;refreshProblems();shown->showWiring();}if(opened)opened();}}
+    if(auto* failed=code(id);failed&&own(*failed)){const bool compiler=error.value("category",std::string{})=="compile",row=!error.value("list",std::string{}).empty();if(compiler||row){tabs_->select(id);auto* shown=panel(id);if(compiler){const auto log=qt(error.value("compiler",std::string{}));library_errors_=sil_library_errors(sil_all_libraries(libraries_),log);shown->setCompilerText(log);}else{error_=error;refreshProblems();shown->showWiring();}if(opened)opened();}}
     return translated(catalog_,error.at("key")).replace("<<1>>",qt(error.value("name",std::string{}))).replace("<<2>>",qt(error.value("value",std::string{})));
 }
 void SilPage::add(){
     flush();auto id=sil_new_id();Json code;
-    code["id"]=id;code["name"]=sil_new_name(codes_,text("#LOC_Button_New")).toStdString();code["body"]="vehicle";code["files"]=Json::array();code["files"].push_back({{"name","sketch.ino"},{"text","void setup() {\n\n}\n\nvoid loop() {\n\n}\n"}});code["board"]=boards_.empty()?Json(""):boards_.front().at("id");
+    code["id"]=id;code["name"]=sil_new_name(codes_,text("#LOC_Button_New")).toStdString();code["body"]=payload_?"payload":"vehicle";code["files"]=Json::array();code["files"].push_back({{"name","sketch.ino"},{"text","void setup() {\n\n}\n\nvoid loop() {\n\n}\n"}});code["board"]=boards_.empty()?Json(""):boards_.front().at("id");
     code["power"]={{"on_s",sil_field("power.on_s").at("default")}};code["parts"]=Json::array();code["outputs"]=Json::array();
     codes_.push_back(std::move(code));commit({{"sil.codes",codes_.dump()}});tabs_->select(qt(id));
 }

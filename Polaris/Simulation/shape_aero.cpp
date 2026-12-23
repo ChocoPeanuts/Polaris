@@ -12,6 +12,7 @@ struct Nose {
     double radius(double u) const {return front+step*nose_fraction(scaled,u);}
 };
 struct NoseIntegral {double volume,wetted;};
+double nose_profile(const BodyShape& b,double u){return Nose(b).radius(u);}
 NoseIntegral nose_integral(const BodyShape& b){
     if(b.nose_length<=0)return {0,0};
     static thread_local std::array<double,4> last{};static thread_local NoseIntegral r{0,0};const std::array<double,4> key={b.diameter,b.nose_diameter,b.nose_length,double(b.nose_shape)};if(key==last)return r;
@@ -41,6 +42,7 @@ Drag drag_areas(const BodyShape& b,double mach){
 double front_drag(double m){const double s=m*m;return .85*(m<=1?1+s/4+s*s/40:1.84-.76/s+.166/(s*s)+.035/(s*s*s));}
 double base_drag(double m){return m<=1?.12+.13*m*m:.25/m;}
 double nozzle_relief(double base,double exit_share,double mach){return base_drag(mach)*std::min(base,exit_share);}
+double nose_radius(const BodyShape& b,double u){return nose_profile(b,u);}
 void check_shape(const BodyShape& b){
     auto need=[](bool good,const char* field,int fin=-1){if(!good)throw ShapeError(field,fin);};
     need(b.length>0,"length");need(b.diameter>0,"diameter");

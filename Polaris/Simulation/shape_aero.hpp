@@ -3,7 +3,7 @@
 namespace polaris {
 // Aerodynamic coefficients of an outer shape: Barrowman slopes with a subsonic compressibility factor on the fins, and a drag
 // build-up of skin friction, pressure and base drag (Niskanen, OpenRocket technical documentation). Reference: body cross-section.
-struct FinShape {int count=4;double thickness=0,root=0,tip=0,trailing=0,span=0,offset=0,azimuth=0;};// offset: root trailing end from the tail; trailing: tip trailing end behind the root one
+struct FinShape {int count=4;double thickness=0,root=0,tip=0,trailing=0,span=0,offset=0,azimuth=0;size_t entry=0;};// offset: root trailing end from the tail; trailing: tip trailing end behind the root one; entry: its place in the list of fin sets
 struct BodyShape {
     double length=0,diameter=0;              // length: from the tail to the front end of this body
     int nose_shape=1;double nose_diameter=0,nose_length=0; // as BodyGeometry; the front end is a flat face of nose_diameter
@@ -21,6 +21,7 @@ struct FinSlope {
 // The dimensions are checked; an error names the field (length, diameter, nose_length, nose_diameter, tail_length, tail_diameter, or a fin field).
 struct ShapeError:std::invalid_argument {std::string field;int fin;ShapeError(std::string f,int i=-1):std::invalid_argument("Invalid shape: "+f),field(std::move(f)),fin(i){}};
 void check_shape(const BodyShape&);
+double nose_radius(const BodyShape&,double u); // u: 0 at the rear end of the nose, 1 at the front end
 FinSlope fin_slope(const BodyShape&,size_t index);
 struct SlopePart {double cna,cp;};           // CP from the tail
 std::vector<SlopePart> body_slopes(const BodyShape&); // nose and tail section

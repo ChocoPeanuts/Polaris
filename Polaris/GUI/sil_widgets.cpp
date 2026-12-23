@@ -137,9 +137,9 @@ void SilCard::setBad(bool bad,const QString& tip){setToolTip(tip);if(bad_==bad)r
 void SilCard::paintEvent(QPaintEvent*){QPainter painter(this);painter.setRenderHint(QPainter::Antialiasing);painter.setPen(QPen(bad_?sil_color("bad"):palette().color(QPalette::Mid),bad_?2:1));painter.setBrush(Qt::NoBrush);painter.drawRoundedRect(QRectF(rect()).adjusted(1,1,-1,-1),4,4);}
 
 SilViews::SilViews(QWidget* parent):QTabWidget(parent){setTabBar(new EvenTabBar(0));}
-SilTabs::SilTabs(QWidget* parent,const Json& catalog,int width,bool toggles):QTabWidget(parent),catalog_(catalog),toggles_(toggles){
+SilTabs::SilTabs(QWidget* parent,const Json& catalog,int width,bool toggles,const char* add_key):QTabWidget(parent),catalog_(catalog),toggles_(toggles){
     auto* bar=new EvenTabBar(width);setTabBar(bar);setMovable(true);setUsesScrollButtons(true);setCornerWidget(new TabArrow(this,bar,false),Qt::TopLeftCorner);
-    auto* corner=new QWidget(this);auto* ends=new QHBoxLayout(corner);ends->setContentsMargins(0,0,0,0);ends->setSpacing(0);ends->addWidget(new TabArrow(corner,bar,true));auto* row=buttons_=new QHBoxLayout;row->setContentsMargins(6,0,0,3);row->setSpacing(6);ends->addLayout(row);auto* add=sil_button(corner,translated(catalog_,"#LOC_Button_New"),"sil.new",[this](){if(created)created();});add->setFixedWidth(ui_pixels(this,UiMetrics::button_width));row->addWidget(add);setCornerWidget(corner);
+    auto* corner=new QWidget(this);auto* ends=new QHBoxLayout(corner);ends->setContentsMargins(0,0,0,0);ends->setSpacing(0);ends->addWidget(new TabArrow(corner,bar,true));auto* row=buttons_=new QHBoxLayout;row->setContentsMargins(6,0,0,3);row->setSpacing(6);ends->addLayout(row);auto* add=sil_button(corner,translated(catalog_,add_key),"sil.new",[this](){if(created)created();});add->setFixedWidth(ui_pixels(this,UiMetrics::button_width));row->addWidget(add);setCornerWidget(corner);
     connect(this,&QTabWidget::currentChanged,this,[this](int){if(!loading_&&selected)selected(current());});
     connect(this,&QTabWidget::tabBarDoubleClicked,this,[this](int index){rename(index);});
     connect(tabBar(),&QTabBar::tabMoved,this,[this](int,int){if(loading_||!moved)return;QStringList ids;for(int i=0;i<count();++i)ids<<widget(i)->property("item").toString();moved(ids);});
@@ -175,7 +175,8 @@ QToolButton* sil_delete_button(QWidget* parent,const Json& catalog,const std::fu
 }
 Json* sil_item(Json& items,const QString& id){for(auto& value:items)if(value.at("id")==id.toStdString())return &value;return nullptr;}
 void sil_erase(Json& items,const QString& id){for(size_t i=0;i<items.size();++i)if(items[i].at("id")==id.toStdString()){items.erase(items.begin()+i);return;}}
-void sil_reorder(Json& items,const QStringList& ids){Json ordered=Json::array();for(const auto& id:ids)ordered.push_back(*sil_item(items,id));items=std::move(ordered);}
+void sil_reorder(Json& items,const QStringList& ids){// Items that are not named keep their places.
+    Json ordered=items;int next=0;for(size_t i=0;i<items.size();++i)if(ids.contains(QString::fromStdString(items[i].at("id"))))ordered[i]=*sil_item(items,ids[next++]);items=std::move(ordered);}
 std::string sil_new_id(){return QUuid::createUuid().toString(QUuid::WithoutBraces).toStdString();}
 QString sil_new_name(const Json& items,const QString& base){auto taken=[&](const QString& name){for(const auto& item:items)if(QString::fromStdString(item.value("name",std::string{}))==name)return true;return false;};return taken(base)?numbered_copy_name(base,taken):base;}
 }

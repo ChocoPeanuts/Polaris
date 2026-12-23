@@ -1266,72 +1266,79 @@
                           "key": "control.tvc_enabled"
                         },
                         {
-                          "layout": "base_toggle_field",
-                          "key": "control.tvc_pivot",
-                          "base_key": "control.tvc_pivot_base"
-                        },
-                        {
-                          "layout": "components_row",
-                          "label_key": "#LOC_Control_TVCAngle_Label",
-                          "tooltip_key": "#LOC_Control_TVCAngle_Tooltip",
-                          "items": [
-                            {
-                              "key": "control.tvc_x",
-                              "label_key": "#LOC_Output_Custom_Insert_X",
-                              "width": 8
-                            },
-                            {
-                              "key": "control.tvc_y",
-                              "label_key": "#LOC_Output_Custom_Insert_Y",
-                              "width": 8
-                            }
-                          ]
-                        },
-                        {
                           "layout": "field_group",
-                          "title_key": "#LOC_Control_Servo_Title",
+                          "visible_by": "control.tvc_enabled",
                           "children": [
                             {
+                              "layout": "base_toggle_field",
+                              "key": "control.tvc_pivot",
+                              "base_key": "control.tvc_pivot_base"
+                            },
+                            {
                               "layout": "components_row",
-                              "label_key": "#LOC_Control_ServoNeutral_Label",
-                              "tooltip_key": "#LOC_Control_TVCServoNeutral_Tooltip",
+                              "label_key": "#LOC_Control_TVCAngle_Label",
+                              "tooltip_key": "#LOC_Control_TVCAngle_Tooltip",
                               "items": [
                                 {
-                                  "key": "control.tvc_servo_neutral_x",
+                                  "key": "control.tvc_x",
                                   "label_key": "#LOC_Output_Custom_Insert_X",
                                   "width": 8
                                 },
                                 {
-                                  "key": "control.tvc_servo_neutral_y",
+                                  "key": "control.tvc_y",
                                   "label_key": "#LOC_Output_Custom_Insert_Y",
                                   "width": 8
                                 }
-                              ]
+                              ],
+                              "sil_mark": true
                             },
                             {
-                              "layout": "components_row",
-                              "label_key": "#LOC_Control_TVCServoRatio_Label",
-                              "tooltip_key": "#LOC_Control_TVCServoRatio_Tooltip",
-                              "items": [
+                              "layout": "field_group",
+                              "title_key": "#LOC_Control_Servo_Title",
+                              "children": [
                                 {
-                                  "key": "control.tvc_servo_ratio_x",
-                                  "label_key": "#LOC_Output_Custom_Insert_X",
-                                  "width": 8
+                                  "layout": "components_row",
+                                  "label_key": "#LOC_Control_ServoNeutral_Label",
+                                  "tooltip_key": "#LOC_Control_TVCServoNeutral_Tooltip",
+                                  "items": [
+                                    {
+                                      "key": "control.tvc_servo_neutral_x",
+                                      "label_key": "#LOC_Output_Custom_Insert_X",
+                                      "width": 8
+                                    },
+                                    {
+                                      "key": "control.tvc_servo_neutral_y",
+                                      "label_key": "#LOC_Output_Custom_Insert_Y",
+                                      "width": 8
+                                    }
+                                  ]
                                 },
                                 {
-                                  "key": "control.tvc_servo_ratio_y",
-                                  "label_key": "#LOC_Output_Custom_Insert_Y",
-                                  "width": 8
+                                  "layout": "components_row",
+                                  "label_key": "#LOC_Control_TVCServoRatio_Label",
+                                  "tooltip_key": "#LOC_Control_TVCServoRatio_Tooltip",
+                                  "items": [
+                                    {
+                                      "key": "control.tvc_servo_ratio_x",
+                                      "label_key": "#LOC_Output_Custom_Insert_X",
+                                      "width": 8
+                                    },
+                                    {
+                                      "key": "control.tvc_servo_ratio_y",
+                                      "label_key": "#LOC_Output_Custom_Insert_Y",
+                                      "width": 8
+                                    }
+                                  ]
+                                },
+                                {
+                                  "layout": "field",
+                                  "key": "control.tvc_max_angle"
+                                },
+                                {
+                                  "layout": "field",
+                                  "key": "control.tvc_max_rate"
                                 }
                               ]
-                            },
-                            {
-                              "layout": "field",
-                              "key": "control.tvc_max_angle"
-                            },
-                            {
-                              "layout": "field",
-                              "key": "control.tvc_max_rate"
                             }
                           ]
                         }
@@ -1370,72 +1377,79 @@
                           "key": "payload.control.tvc_enabled"
                         },
                         {
-                          "layout": "base_toggle_field",
-                          "key": "payload.control.tvc_pivot",
-                          "base_key": "payload.control.tvc_pivot_base"
-                        },
-                        {
-                          "layout": "components_row",
-                          "label_key": "#LOC_Control_TVCAngle_Label",
-                          "tooltip_key": "#LOC_Control_TVCAngle_Tooltip",
-                          "items": [
-                            {
-                              "key": "payload.control.tvc_x",
-                              "label_key": "#LOC_Output_Custom_Insert_X",
-                              "width": 8
-                            },
-                            {
-                              "key": "payload.control.tvc_y",
-                              "label_key": "#LOC_Output_Custom_Insert_Y",
-                              "width": 8
-                            }
-                          ]
-                        },
-                        {
                           "layout": "field_group",
-                          "title_key": "#LOC_Control_Servo_Title",
+                          "visible_by": "payload.control.tvc_enabled",
                           "children": [
                             {
+                              "layout": "base_toggle_field",
+                              "key": "payload.control.tvc_pivot",
+                              "base_key": "payload.control.tvc_pivot_base"
+                            },
+                            {
                               "layout": "components_row",
-                              "label_key": "#LOC_Control_ServoNeutral_Label",
-                              "tooltip_key": "#LOC_Control_TVCServoNeutral_Tooltip",
+                              "label_key": "#LOC_Control_TVCAngle_Label",
+                              "tooltip_key": "#LOC_Control_TVCAngle_Tooltip",
                               "items": [
                                 {
-                                  "key": "payload.control.tvc_servo_neutral_x",
+                                  "key": "payload.control.tvc_x",
                                   "label_key": "#LOC_Output_Custom_Insert_X",
                                   "width": 8
                                 },
                                 {
-                                  "key": "payload.control.tvc_servo_neutral_y",
+                                  "key": "payload.control.tvc_y",
                                   "label_key": "#LOC_Output_Custom_Insert_Y",
                                   "width": 8
                                 }
-                              ]
+                              ],
+                              "sil_mark": true
                             },
                             {
-                              "layout": "components_row",
-                              "label_key": "#LOC_Control_TVCServoRatio_Label",
-                              "tooltip_key": "#LOC_Control_TVCServoRatio_Tooltip",
-                              "items": [
+                              "layout": "field_group",
+                              "title_key": "#LOC_Control_Servo_Title",
+                              "children": [
                                 {
-                                  "key": "payload.control.tvc_servo_ratio_x",
-                                  "label_key": "#LOC_Output_Custom_Insert_X",
-                                  "width": 8
+                                  "layout": "components_row",
+                                  "label_key": "#LOC_Control_ServoNeutral_Label",
+                                  "tooltip_key": "#LOC_Control_TVCServoNeutral_Tooltip",
+                                  "items": [
+                                    {
+                                      "key": "payload.control.tvc_servo_neutral_x",
+                                      "label_key": "#LOC_Output_Custom_Insert_X",
+                                      "width": 8
+                                    },
+                                    {
+                                      "key": "payload.control.tvc_servo_neutral_y",
+                                      "label_key": "#LOC_Output_Custom_Insert_Y",
+                                      "width": 8
+                                    }
+                                  ]
                                 },
                                 {
-                                  "key": "payload.control.tvc_servo_ratio_y",
-                                  "label_key": "#LOC_Output_Custom_Insert_Y",
-                                  "width": 8
+                                  "layout": "components_row",
+                                  "label_key": "#LOC_Control_TVCServoRatio_Label",
+                                  "tooltip_key": "#LOC_Control_TVCServoRatio_Tooltip",
+                                  "items": [
+                                    {
+                                      "key": "payload.control.tvc_servo_ratio_x",
+                                      "label_key": "#LOC_Output_Custom_Insert_X",
+                                      "width": 8
+                                    },
+                                    {
+                                      "key": "payload.control.tvc_servo_ratio_y",
+                                      "label_key": "#LOC_Output_Custom_Insert_Y",
+                                      "width": 8
+                                    }
+                                  ]
+                                },
+                                {
+                                  "layout": "field",
+                                  "key": "payload.control.tvc_max_angle"
+                                },
+                                {
+                                  "layout": "field",
+                                  "key": "payload.control.tvc_max_rate"
                                 }
                               ]
-                            },
-                            {
-                              "layout": "field",
-                              "key": "payload.control.tvc_max_angle"
-                            },
-                            {
-                              "layout": "field",
-                              "key": "payload.control.tvc_max_rate"
                             }
                           ]
                         }

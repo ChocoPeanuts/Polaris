@@ -5,6 +5,7 @@
 #include "Simulation/fin_sets.hpp"
 #include "Simulation/request.hpp"
 #include "GUI/sil_page.hpp"
+#include "GUI/structure_page.hpp"
 #include "GUI/custom_run_dialog.hpp"
 #include "Design/export.hpp"
 #include "Design/design.hpp"
@@ -79,6 +80,11 @@ public:
     QSize sizeHint()const override {return currentWidget()?currentWidget()->sizeHint():QSize{};}
     QSize minimumSizeHint()const override {return currentWidget()?currentWidget()->minimumSizeHint():QSize{};}
 };
+// A page of tabs that asks for room only while it is the one shown.
+class TabPage final:public QWidget {
+public:using QWidget::QWidget;bool current=false;
+    QSize sizeHint()const override{return current?QWidget::sizeHint():QSize(0,0);}QSize minimumSizeHint()const override{return current?QWidget::minimumSizeHint():QSize(0,0);}
+};
 // A section whose title, with its switch, sits on the top border; only the heading remains while the section is hidden.
 class ToggleSection:public QWidget {
 public:
@@ -103,10 +109,13 @@ public:
         connect(stack_,&QStackedWidget::currentChanged,this,[this](int index){
             selector_->setValue(QString::number(index));stack_->updateGeometry();updateGeometry();
             if(auto* owner=parentWidget();owner&&owner->layout()){owner->layout()->invalidate();owner->layout()->activate();}
+            if(shown)shown(index);
         });
         setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Fixed);
     }
     void addSection(QWidget* content){stack_->addWidget(content);}
+    int current()const{return stack_->currentIndex();}
+    std::function<void(int)> shown;
     void reveal(QWidget* target){for(int i=0;i<stack_->count();++i)if(stack_->widget(i)->isAncestorOf(target)){stack_->setCurrentIndex(i);break;}}
     QSize minimumSizeHint()const override {auto size=QGroupBox::minimumSizeHint();size.setWidth(std::max(size.width(),selector_->sizeHint().width()+ui_pixels(this,24)));return size;}
 protected:
@@ -115,6 +124,8 @@ private:
     ActiveSectionStack* stack_;
     ChoiceButtons* selector_;
 };
+// The state field that holds a key: that of the list for a key of a fin set.
+std::string stored_key(const std::string& key){return key.substr(0,key.find('/'));}
 const Json& resource(const char* file){return resource_json(file);}
 bool english_interface(const Json& settings){auto found=settings.find("ui_settings");return found!=settings.end()&&found->value("language",Json())=="en";}
 QCache<QString,QImage>& map_images(){static QCache<QString,QImage> images(50*1024*1024);return images;}
@@ -179,7 +190,7 @@ Window::Window(Storage storage,QWidget* parent):QMainWindow(parent),schema_(sett
     if(!storage_.recovered.isEmpty()){setProperty("startup_recovery_backup",storage_.recovered);QTimer::singleShot(0,this,[this]{QMessageBox::warning(this,"Polaris",translated(catalog_,"#LOC_Error_CacheRecovered").replace("<<1>>",storage_.recovered.join('\n')));});}
     storage_.data=Json();
     const auto lost=normalize_file_sources();
-    cache_timer_.setSingleShot(true);connect(&cache_timer_,&QTimer::timeout,this,[this](){save_cache(false);});setWindowTitle("Polaris");resize(ui_pixels(this,1480),ui_pixels(this,930));apply_theme(QString::fromStdString(ui_cache_.value("theme",std::string("Light"))));build();history_.reset(state_);show_file_fallback(lost);qApp->installEventFilter(this);QTimer::singleShot(0,this,[this](){preload_models();});
+    structure_timer_.setSingleShot(true);connect(&structure_timer_,&QTimer::timeout,this,[this](){refresh_structure();});cache_timer_.setSingleShot(true);connect(&cache_timer_,&QTimer::timeout,this,[this](){save_cache(false);});setWindowTitle("Polaris");resize(ui_pixels(this,1480),ui_pixels(this,930));apply_theme(QString::fromStdString(ui_cache_.value("theme",std::string("Light"))));build();history_.reset(state_);show_file_fallback(lost);qApp->installEventFilter(this);QTimer::singleShot(0,this,[this](){preload_models();});
 }
 Window::~Window(){qApp->removeEventFilter(this);stop_workers();application_debug("window.destroyed");}
 bool Window::working()const{
@@ -199,30 +210,32 @@ void Window::apply_theme(const QString& theme){
     for(auto* table:findChildren<QTableWidget*>()){auto panel=palette;panel.setColor(QPalette::Base,panel.color(QPalette::Window));table->setPalette(panel);}ui_cache_["theme"]=dark?"dark":"light";if(theme_button_)theme_button_->setText(translated(catalog_,dark?"#LOC_Theme_Light":"#LOC_Theme_Dark"));update();request_cache_save();
 }
 void Window::apply_state(const Json* previous,QWidget* added){
-    auto changed=[&](const QString& key){auto code=key.toStdString();return !previous||previous->at(code)!=state_.at(code)||(key.startsWith("out.content.")&&previous->at("out.preset")!=state_.at("out.preset"));};
+    auto changed=[&](const QString& key){auto code=stored_key(key.toStdString());return !previous||previous->at(code)!=state_.at(code)||(key.startsWith("out.content.")&&previous->at("out.preset")!=state_.at("out.preset"));};
+    refresh_fins();
     for(const auto& key:fields_.uniqueKeys())if(changed(key)){
         if(added){bool present=false;for(auto* field:fields_.values(key))present|=added->isAncestorOf(field);if(!present)continue;}
         sync_field(key);
     }
     bool conditionsChanged=!previous;
     if(previous)for(auto it=schema_.fields().begin();it!=schema_.fields().end();++it){if(it.key().rfind("out.content.",0)==0)continue;const auto& field=it.value();auto type=field.at("type").get<std::string>();if((type=="bool"||type=="path"||field.contains("choices"))&&previous->at(it.key())!=state_.at(it.key())){conditionsChanged=true;break;}}
-    if(sil_page_)sil_page_->setState(state_);
-    if(conditionsChanged)refresh_enabled();refresh_input_validity();refresh_variation_signs();update_previews();refresh_design_marks();
+    for(const char* key:{"structure.fins","payload.structure.fins","sil.codes","sil.active"})conditionsChanged|=changed(key);
+    for(auto* page:sil_pages_)if(page)page->setState(state_);
+    if(conditionsChanged)refresh_enabled();refresh_input_validity();refresh_variation_signs();update_previews();refresh_design_marks();structure_timer_.start(0);
     if(custom_comparisons_&&(changed("out.custom_outputs")||changed("out.custom_compare_outputs")))QTimer::singleShot(0,this,[this](){refresh_custom_comparisons();});
     if(custom_list_&&changed("out.custom_outputs"))QTimer::singleShot(0,this,[this](){custom_list_->refresh();});
     if(custom_jobs_&&changed("sim.custom_jobs"))QTimer::singleShot(0,this,[this](){refresh_custom_jobs();});
 }
-void Window::update_field(const QString& key,const Json& value){auto code=key.toStdString();clear_design_mark(key);if(state_.at(code)==value)return;auto before=state_;state_[code]=value;normalize_file_source(key);
+void Window::update_field(const QString& key,const Json& value){auto code=key.toStdString();clear_design_mark(key);if(!has_setting(state_,code)||setting_value(state_,code)==value)return;auto before=state_;set_setting(state_,code,value);normalize_file_source(key);
     if(code.rfind("payload.",0)==0&&code.size()>5&&code.compare(code.size()-5,5,"_base")==0){
         auto position=code.substr(0,code.size()-5);
         auto length=position=="payload.mount_position"?"structure.length":"payload.structure.length";
-        if(schema_.has_field(position))try{
+        if(setting_defined(schema_,position))try{
             double span=schema_.numeric_value(length,state_.at(length));
-            double old=schema_.numeric_value(position,before.at(position));
-            state_[position]=QString::number(span-old,'g',16).toStdString();
+            double old=setting_number(schema_,before,position);
+            set_setting(state_,position,QString::number(span-old,'g',16).toStdString());
         }catch(const std::exception&){state_=before;sync_field(key);return;}
     }
-    bool dragging=false;for(auto* widget:fields_.values(key))if(auto* slider=qobject_cast<QSlider*>(widget))dragging|=slider->isSliderDown();if(dragging)history_.begin_edit(code);else history_.commit(before,state_,code);invalidate_design(key);apply_state(&before);request_cache_save();if(code.rfind("out.animation_",0)==0||key.endsWith("Animation_blend"))preload_models();}
+    bool dragging=false;for(auto* widget:fields_.values(key))if(auto* slider=qobject_cast<QSlider*>(widget))dragging|=slider->isSliderDown();if(dragging)history_.begin_edit(stored_key(code));else history_.commit(before,state_,stored_key(code));invalidate_design(key);apply_state(&before);request_cache_save();if(code.rfind("out.animation_",0)==0||key.endsWith("Animation_blend"))preload_models();}
 // Importing a large animation model file takes up to about a second; load it in the background
 // when .blend output is selected so the first run reuses the cached mesh.
 void Window::preload_models(){
@@ -237,7 +250,7 @@ void Window::apply_values(const Json& values){
 }
 namespace {
 struct FileSource {const char *source,*path,*fallback;};
-const FileSource fileSources[]={{"engine.thrust_source","engine.thrust_file","Constant"},{"wind.model","wind.file","Power Law"},{"aero.cd_source","aero.cd_file","Constant"},{"aero.cna_source","aero.cna_file","Constant"},{"aero.cp_source","aero.cp_file","Constant"},{"control.fin_cna_source","control.fin_cna_file","Constant"},{"payload.control.fin_cna_source","payload.control.fin_cna_file","Constant"},{"out.animation_model_source","out.animation_model_file","Specifications"},{"out.animation_payload_model_source","out.animation_payload_model_file","Specifications"},{"payload.engine.thrust_source","payload.engine.thrust_file","Constant"},{"payload.aero.cd_source","payload.aero.cd_file","Constant"},{"payload.aero.cna_source","payload.aero.cna_file","Constant"},{"payload.aero.cp_source","payload.aero.cp_file","Constant"}};
+const FileSource fileSources[]={{"engine.thrust_source","engine.thrust_file","Constant"},{"wind.model","wind.file","Power Law"},{"aero.cd_source","aero.cd_file","Constant"},{"aero.cna_source","aero.cna_file","Constant"},{"aero.cp_source","aero.cp_file","Constant"},{"out.animation_model_source","out.animation_model_file","Specifications"},{"out.animation_payload_model_source","out.animation_payload_model_file","Specifications"},{"payload.engine.thrust_source","payload.engine.thrust_file","Constant"},{"payload.aero.cd_source","payload.aero.cd_file","Constant"},{"payload.aero.cna_source","payload.aero.cna_file","Constant"},{"payload.aero.cp_source","payload.aero.cp_file","Constant"}};
 // A calculation input read from a file (not the animation shapes, which only change the output appearance).
 bool calculation_file(const FileSource& link){return std::string(link.source).rfind("out.",0)!=0;}
 bool reference_available(const Json& state,const char* key){auto path=input_path(state.value(key,std::string{}));QFileInfo file(path_string(path));return !path.empty()&&file.isFile()&&file.isReadable();}
@@ -283,13 +296,18 @@ QMap<QString,QStringList> Window::input_context_errors(){
         if(lower>upper||(state_["structure.tipoff_enabled"]==true&&upper<=lower))mark({"structure.upper_lug","structure.lower_lug"},message("#LOC_Input_LugOrder"));
     });
     if(state_["aero.cp_source"]=="Constant")within("aero.const_cp","structure.length");
-    for(auto key:{"control.tvc_pivot","control.fin_position"})within(key,"structure.length");within("payload.control.fin_position","payload.structure.length");within("payload.control.tvc_pivot","payload.structure.length");
-    for(const std::string body:{"","payload."}){
-        const auto x=body+"control.fin_cp_x",diameter=body+"structure.diameter",one=body+"control.fin_const_cna",whole=body+"aero.const_cna";
-        check({x.c_str(),diameter.c_str()},[&](){if(n(diameter.c_str())/2+n(x.c_str())<0)mark({x.c_str()},message("#LOC_Input_Positive"));});
-        // The CNa of a body contains its control fins, so it cannot be smaller than theirs.
-        if(state_[body+"control.fins_enabled"]==true&&state_[body+"aero.cna_source"]=="Constant"&&state_[body+"control.fin_cna_source"]=="Constant")check({whole.c_str(),one.c_str()},[&](){if(n(one.c_str())*(state_[body+"control.fin_count"].get<std::string>().at(0)-'0')/2>n(whole.c_str()))mark({one.c_str()},message("#LOC_Input_ControlFinCNa"));});
+    within("control.tvc_pivot","structure.length");within("payload.control.tvc_pivot","payload.structure.length");
+    // Outer shape: the first dimension that does not fit is framed, for the body and for each fin set.
+    for(bool payload:{false,true})if(const auto front=body_front(schema_,state_,payload)){
+        auto trial=state_;const std::string prefix=input_error_prefix;
+        for(int guard=0;guard<64;++guard)try{body_shape(schema_,trial,payload,front->end,true);break;}catch(const std::invalid_argument& error){
+            const std::string text=error.what();if(text.rfind(prefix,0)!=0)break;const auto key=text.substr(prefix.size());
+            try{setting_number(schema_,state_,key);mark({key.c_str()},message("#LOC_Input_ShapeSize"));}catch(const std::exception&){}// An entry that is no number has its own message.
+            const auto fin=fin_key(key);if(!fin)break;Json sets=Json::array();const auto held=fin_sets(trial,payload);for(const auto& set:*held)if(set.at("id")!=fin->id)sets.push_back(set);trial[fin_list_key(payload)]=sets.dump();
+        }
     }
+    for(const std::string body:{"","payload."}){const auto key=body+"aero.const_cna";
+        if(state_[body+"aero.model"]!="Shape"&&state_[body+"aero.cna_source"]=="Constant"&&weak_fin_direction(schema_,state_,!body.empty()))mark({key.c_str()},message("#LOC_Input_WeakDirection"));}
     // Input problems are framed even while their feature is off; only the inputs a run actually uses can stop it (calculation side).
     {
         for(const char* key:{"payload.structure.length","payload.structure.diameter","payload.structure.dry_mass","payload.structure.inertia_pitch","payload.structure.inertia_yaw","payload.structure.inertia_roll"})positive(key);
@@ -305,17 +323,18 @@ QMap<QString,QStringList> Window::input_context_errors(){
             double structural=n("payload.structure.dry_mass")-(fuel?n("payload.prop.fuel_mass_before_burn"):0)-(oxidizer?n("payload.prop.oxidizer_mass_before_burn"):0);
             if(structural<=0)mark({"payload.structure.dry_mass"},message("#LOC_Input_StructuralMass"));
         });
-        less_equal("payload.fairing_nose_length","payload.fairing_length");less_equal("payload.fairing_length","structure.length");
-        const bool fairing=state_["payload.fairing_enabled"]==true;if(fairing)for(const char* key:{"payload.fairing_length","payload.fairing_nose_length"})positive(key);
-        // The vehicle inputs describe the whole vehicle: without a fairing the payload is its front, and its mass is part of the whole.
+        // The vehicle inputs describe the whole vehicle: a payload that reaches its tip is its front, a shorter one is inside.
         if(state_["payload.enabled"]==true){
             check({"payload.mount_position","payload.structure.length","structure.length"},[&](){
                 const double length=n("structure.length"),mount=state_["payload.mount_position_base"]=="Nose"?length-n("payload.mount_position"):n("payload.mount_position"),top=mount+n("payload.structure.length");
-                if(top>length*1.001||(!fairing&&top<length*.99))mark({"payload.mount_position","payload.structure.length"},message("#LOC_Input_PayloadFront"));});
-            if(fairing)check({"payload.structure.diameter","structure.diameter"},[&](){if(n("payload.structure.diameter")>n("structure.diameter"))mark({"payload.structure.diameter"},message("#LOC_Input_PayloadInsideFairing"));});
-            check({"structure.dry_mass","payload.structure.dry_mass","payload.fairing_mass","prop.fuel_mass_before_burn","prop.oxidizer_mass_before_burn"},[&](){
+                if(top>length*1.001)mark({"payload.mount_position","payload.structure.length"},message("#LOC_Input_PayloadFront"));});
+            check({"payload.structure.diameter","structure.diameter","structure.nose_diameter"},[&](){
+                const auto front=body_front(schema_,state_,false);if(!front||!front->mount)return;
+                if(!front->exposed&&n("payload.structure.diameter")>n("structure.diameter"))mark({"payload.structure.diameter"},message("#LOC_Input_PayloadInsideFairing"));
+                if(front->exposed&&n("structure.nose_diameter")<=0)mark({"structure.nose_diameter"},message("#LOC_Input_NoseFace"));});
+            check({"structure.dry_mass","payload.structure.dry_mass","prop.fuel_mass_before_burn","prop.oxidizer_mass_before_burn"},[&](){
                 const double propellant=(state_["engine.type"]!="Liquid"?n("prop.fuel_mass_before_burn"):0)+(state_["engine.type"]=="Solid"?n("prop.oxidizer_mass_before_burn"):0);
-                if(n("structure.dry_mass")<=n("payload.structure.dry_mass")+(fairing?n("payload.fairing_mass"):0)+propellant)mark({"structure.dry_mass"},message("#LOC_Input_StageMass"));});
+                if(n("structure.dry_mass")<=n("payload.structure.dry_mass")+propellant)mark({"structure.dry_mass"},message("#LOC_Input_StageMass"));});
         }
     }
     less_equal("prop.fuel_inner_diameter","prop.fuel_outer_diameter");less_equal("prop.fuel_outer_diameter","structure.diameter");less_equal("prop.fuel_length","structure.length");less_equal("engine.nozzle_exit_diameter","structure.diameter");
@@ -410,19 +429,34 @@ QStringList Window::run_input_errors(QStringList* lost){
         bool enabled=true;for(auto* widget:fields_.values(QString::fromStdString(key)))enabled&=widget->isEnabled();if(!enabled)continue;
         keys.push_back(key);
     }
+    {
+        for(bool payload:{false,true}){
+            if(payload&&state_["payload.enabled"]!=true)continue;
+            const auto sets=fin_sets(state_,payload);for(const auto& set:*sets){const auto id=set.at("id").get<std::string>();
+                for(auto it=fin_schema().fields().begin();it!=fin_schema().fields().end();++it){
+                    const auto type=it.value().at("type").get<std::string>();if((type!="float"&&type!="int")||(it.key()=="angle_width"&&!collection))continue;const auto key=fin_key(payload,id,it.key());
+                    // What effective_simulation_state leaves out is not used; the check of the whole set follows the same rule.
+                    bool invalid=context.contains(QString::fromStdString(key));if(!invalid)try{setting_number(schema_,state_,key);}catch(const std::exception&){invalid=true;}
+                    if(!invalid)continue;auto trial=state_;set_setting(trial,key,"unfinished");if(setting_value(effective_simulation_state(schema_,trial),key)!="unfinished")continue;keys.push_back(key);}}}
+    }
     auto effective=effective_simulation_state(schema_,state_);if(mode=="Grid"){effective["wind.enabled"]=true;effective["wind.model"]="Power Law";}
     if(lost)for(const auto& key:missing_files(effective)){auto code=key.toStdString();if(used(code,schema_.field(code)))*lost<<key;}
     return input_error_names(keys);
 }
+QString Window::fin_label(const std::string& key)const{
+    const auto fin=fin_key(key);QString name;const auto sets=fin_sets(state_,fin->payload);for(const auto& set:*sets)if(set.at("id")==fin->id)name=QString::fromStdString(set.value("name",std::string{}));
+    return name+" / "+translated(catalog_,fin_schema().field(fin->field).at("label_key").get<std::string>());
+}
 QStringList Window::input_error_names(const std::vector<std::string>& keys){
-    // The field name as the input pages show it: the row label before a component (推力軸の傾き / X), and the payload page before a payload field.
-    QStringList names;const auto& pages=resource_json("application_schema.json").at("pages");
+    // The field name as the input pages show it: the row label before a component (推力軸の傾き / X), the payload before one of its fields, and the fin set before one of its.
+    QStringList names;
     for(const auto& key:keys){
+        if(auto fin=fin_key(key)){const auto label=(fin->payload?translated(catalog_,"#LOC_Common_Payload_Label")+" / ":QString{})+fin_label(key);if(!names.contains(label))names<<label;continue;}
         if(!schema_.has_field(key)){names<<QString::fromStdString(key);continue;}
         QString label=translated(catalog_,schema_.field(key).at("label_key").get<std::string>()),parent;
         for(const auto& item:custom_input_fields())if(item.at("key")==key){if(item.contains("label_key"))label=translated(catalog_,item.at("label_key").get<std::string>());if(item.contains("parent_label_key"))parent=translated(catalog_,item.at("parent_label_key").get<std::string>());break;}
         if(!parent.isEmpty())label=parent+" / "+label;
-        if((key.rfind("payload.",0)==0||key.rfind("uncertainty.payload_",0)==0)&&pages.contains("payload"))label=translated(catalog_,pages.at("payload").at("title_key").get<std::string>())+" / "+label;
+        if((key.rfind("payload.",0)==0||key.rfind("uncertainty.payload_",0)==0))label=translated(catalog_,"#LOC_Common_Payload_Label")+" / "+label;
         if(!names.contains(label))names<<label;
     }
     return names;
@@ -449,8 +483,11 @@ void Window::refresh_enabled(){auto b=[&](const char* key){auto v=state_.value(k
     enable("wind.single_direction",!windFile);enable("wind.single_speed",!windFile);// The power law also drives the Grid wind profile, so its inputs stay editable with a wind file.
     enable("launch.magnetic_declination",state_["launch.magnetic_declination_mode"]=="Manual");
     for(const std::string kind:{"cd","cna","cp"}){const bool constant=state_["aero."+kind+"_source"]!="File";rules["aero.const_"+kind]=constant;if(kind=="cp")enable("aero.const_cp_base",constant);}
-    for(const std::string prefix:{"control.","payload.control."})rules[prefix+"fin_const_cna"]=state_[prefix+"fin_cna_source"]!="File";
-    for(const auto& angle:control_angles()){const std::string key=angle.key;const auto at=key.find("control.fin_");if(at==std::string::npos)continue;const std::string prefix=key.substr(0,at);const bool fitted=key.back()<=state_.value(prefix+"control.fin_count",std::string("4")).at(0);rules[key]=fitted;rules["uncertainty."+std::string(payload_angle(angle)?"payload_":"")+key.substr(at+8)+"_width"]=fitted;}
+    // A program that moves an axis or a fin sets its angle: the fixed one is not used.
+    const auto use=sil_use(state_);QSet<QString> moving;auto driven=[&](const std::string& key,bool moved){rules[key]=!moved;if(moved)moving<<QString::fromStdString(key);};
+    driven("control.tvc_x",use.targets[SilTvcX]);driven("control.tvc_y",use.targets[SilTvcY]);driven("payload.control.tvc_x",use.targets[SilPayloadTvcX]);driven("payload.control.tvc_y",use.targets[SilPayloadTvcY]);
+    for(bool payload:{false,true}){const auto sets=fin_sets(state_,payload);for(const auto& set:*sets){const auto id=set.at("id").get<std::string>();for(int i=1;i<=fin_count(set);++i)driven(fin_key(payload,id,"angle_"+std::to_string(i)),use.drives(payload,id,i));}}
+    for(auto* mark:findChildren<QLabel*>("sil.mark")){bool any=false;for(const auto& key:mark->property("keys").toStringList())any|=moving.contains(key);mark->setVisible(any);}
     enable("para.first_timer_after_ignition",state_["para.mode"]=="Timer");enable("para.second_timer_after_first_deploy",state_["para.second_mode"]=="Timer");enable("para.second_open_altitude",state_["para.second_mode"]=="Altitude");
     enable("payload.separation_timer_after_ignition",state_["payload.separation_mode"]=="Timer");
     bool crossCanopy=state_["pd.canopy_type"]=="Cross";enable("pd.gore_count",!crossCanopy);enable("pd.vent_diameter_ratio",!crossCanopy);enable("pd.cross_width_ratio",crossCanopy);
@@ -468,7 +505,8 @@ void Window::refresh_enabled(){auto b=[&](const char* key){auto v=state_.value(k
         for(const std::string kind:{"cd","cna","cp"})if(k=="payload.aero.const_"+kind||k=="payload.aero.const_"+kind+"_base")available=state_["payload.aero."+kind+"_source"]!="File";
         rules[k]=available&&rules.value(k,true);
     }
-    for(auto* group:findChildren<QGroupBox*>()){auto key=group->property("visible_by").toString();if(!key.isEmpty())group->setVisible(group->property("visible_value").isValid()?state_.value(key.toStdString(),Json())==group->property("visible_value").toInt():b(key.toStdString().c_str()));}
+    for(auto* group:findChildren<QGroupBox*>()){auto key=group->property("visible_by").toString();if(!key.isEmpty())if(const auto code=key.toStdString();has_setting(state_,code)){const auto value=setting_value(state_,code),wanted=Json(group->property("visible_value").toString().toStdString());group->setVisible(wanted==""?value==true:value==wanted);}}
+    for(auto* stack:findChildren<QStackedWidget*>("choice.stack"))if(const auto code=stack->property("history_controller").toString().toStdString();has_setting(state_,code))stack->setCurrentIndex(std::max(0,int(stack->property("values").toStringList().indexOf(QString::fromStdString(setting_value(state_,code).get<std::string>())))));
     auto enabled=[&](const std::string& key){return rules.value(key,true)&&!(key.rfind("out.content.",0)==0&&state_["out.preset"]!="Custom");};
     for(auto it=fields_.begin();it!=fields_.end();++it)it.value()->setEnabled(enabled(it.key().toStdString()));
     // Visit the widget tree once, rather than once for every registered input.
@@ -527,11 +565,11 @@ bool Window::save_cache(bool notify){cache_timer_.stop();try{
     Json window={{"selected_slot",selected_save_.toStdString()}};for(const char* key:{"sidebar_visible","quick_visible"})window[key]=ui_cache_.value(key,true);
     storage_.save(history_.cache_snapshot(state_),Json(design_applied_),{{"theme",ui_cache_.at("theme")},{"ui_settings",ui_settings()}},window,store_.slots());return true;
 }catch(const std::exception& e){qWarning()<<"Cache save failed:"<<e.what();if(notify)QMessageBox::warning(this,translated(catalog_,"#LOC_Error_SaveFailed"),QString::fromUtf8(e.what()));return false;}}
-void Window::commit_focused_edit(){if(sil_page_)sil_page_->flush();if(auto* focus=QApplication::focusWidget();focus&&isAncestorOf(focus)){auto key=focus->property("state_key").toString();focus->clearFocus();if(!key.isEmpty())history_.finish_edit(key.toStdString(),state_);}}
+void Window::commit_focused_edit(){for(auto* page:sil_pages_)if(page)page->flush();if(auto* focus=QApplication::focusWidget();focus&&isAncestorOf(focus)){auto key=focus->property("state_key").toString();focus->clearFocus();if(!key.isEmpty())history_.finish_edit(stored_key(key.toStdString()),state_);}}
 void Window::closeEvent(QCloseEvent* event){commit_focused_edit();if(!restart_prepared_&&!save_cache()){event->ignore();return;}application_debug("window.close");cache_timer_.stop();elapsed_timer_.stop();stop_workers();QMainWindow::closeEvent(event);}
 void Window::run(){QStringList lost;auto errors=run_input_errors(&lost);// A file can disappear while the window is open.
     if(!lost.isEmpty()){auto before=state_;normalize_file_sources();history_.commit(before,state_);apply_state(&before);request_cache_save();show_file_fallback(lost,true);return;}
-    if(!errors.isEmpty()){show_input_error(errors);return;}show_status_error(false);if(sil_use(state_).any)page("sil");if(sil_page_)sil_page_->runStarted();progress_job_=0;if(auto* focus=qobject_cast<QLineEdit*>(QApplication::focusWidget()))focus->clearFocus();open_result_->setEnabled(false);result_label_->clear();result_directory_.clear();active_run_mode_=QString::fromStdString(state_["sim.mode"]);cancel_=std::make_shared<std::atomic<bool>>(false);elapsed_.restart();elapsed_timer_.start();run_->setEnabled(true);run_->setText(translated(catalog_,"#LOC_Simulation_StopButton"));run_->setStyleSheet(ui_style("QPushButton {background:#c86d6d;}",this));running_=true;progress_->setValue(0);progress_phase_=0;progress_cases_completed_=0;auto generation=++run_generation_;auto state=state_;const auto* output=&output_;if(design_result_.value("success",false)){try{barrowman_simulation_values(design_result_,state_);state["__barrowman"]=design_result_;}catch(const std::exception&){}}state["__runtime"]=ui_settings();auto schema=schema_;auto cache=user_directory();auto cancel=cancel_;QPointer<Window> self(this);
+    if(!errors.isEmpty()){show_input_error(errors);return;}show_status_error(false);if(sil_use(state_).any)load_page("control");for(auto* page:sil_pages_)if(page)page->runStarted();progress_job_=0;if(auto* focus=qobject_cast<QLineEdit*>(QApplication::focusWidget()))focus->clearFocus();open_result_->setEnabled(false);result_label_->clear();result_directory_.clear();active_run_mode_=QString::fromStdString(state_["sim.mode"]);cancel_=std::make_shared<std::atomic<bool>>(false);elapsed_.restart();elapsed_timer_.start();run_->setEnabled(true);run_->setText(translated(catalog_,"#LOC_Simulation_StopButton"));run_->setStyleSheet(ui_style("QPushButton {background:#c86d6d;}",this));running_=true;progress_->setValue(0);progress_phase_=0;progress_cases_completed_=0;auto generation=++run_generation_;auto state=state_;const auto* output=&output_;if(design_result_.value("success",false)){try{barrowman_simulation_values(design_result_,state_);state["__barrowman"]=design_result_;}catch(const std::exception&){}}state["__runtime"]=ui_settings();auto schema=schema_;auto cache=user_directory();auto cancel=cancel_;QPointer<Window> self(this);
     watcher_->setFuture(QtConcurrent::run([=](){std::mutex progressMutex;QElapsedTimer progressClock;progressClock.start();qint64 lastUpdate=-100;std::string lastPhase;auto callback=[&](const Progress& value){bool repeated=value.phase=="cases"||value.phase=="compute";{std::lock_guard<std::mutex> lock(progressMutex);qint64 now=progressClock.elapsed();bool terminal=value.total&&value.completed==value.total;if(repeated&&value.phase==lastPhase&&!terminal&&now-lastUpdate<40)return;lastPhase=value.phase;lastUpdate=now;}if(self)QMetaObject::invokeMethod(self,[self,value,generation](){if(self&&self->run_generation_==generation)self->progress(value);},Qt::QueuedConnection);};return run_job(schema,state,*output,cache,cancel,callback);}));}
 void Window::progress(const Progress& info){
     if(!running_)return;
@@ -596,7 +634,11 @@ void Window::build(){
     watcher_=new QFutureWatcher<Json>(this);connect(watcher_,&QFutureWatcher<Json>::finished,this,[this](){try{finish_run(watcher_->result());}catch(const std::exception& e){finish_run({{"success",false},{"error",e.what()}});}});
     refresh_saves();ui_spacing(central);quick_width_=std::max(ui_pixels(this,550),quick->minimumSizeHint().width()+quick_body_->style()->pixelMetric(QStyle::PM_ScrollBarExtent)+ui_pixels(this,16));layout_sidebar();apply_state();select_page("structure");theme_button_->setText(translated(catalog_,ui_cache_.value("theme",std::string("light"))=="dark"?"#LOC_Theme_Light":"#LOC_Theme_Dark"));
 }
-void Window::select_page(const QString& name){++history_reveal_generation_;if(page_widgets_.contains(name)){auto* widget=page_widgets_[name];WidgetUpdateGuard updates(pages_->currentWidget()!=widget||!widget->property("page_loaded").toBool()?pages_:nullptr);if(!widget->property("page_loaded").toBool()){int index=pages_->indexOf(widget);auto* loaded=page(name);loaded->setProperty("page_loaded",true);pages_->insertWidget(index,loaded);pages_->setCurrentWidget(loaded);pages_->removeWidget(widget);page_widgets_[name]=loaded;widget->hide();widget->deleteLater();apply_state(nullptr,loaded);}pages_->setCurrentWidget(page_widgets_[name]);pages_->setFocusPolicy(Qt::ClickFocus);pages_->setFocus(Qt::OtherFocusReason);}}
+// A page is built when it is first needed; what is shown stays.
+void Window::load_page(const QString& name){
+    auto* widget=page_widgets_.value(name);if(!widget||widget->property("page_loaded").toBool())return;auto* shown=pages_->currentWidget();int index=pages_->indexOf(widget);auto* loaded=page(name);loaded->setProperty("page_loaded",true);pages_->insertWidget(index,loaded);pages_->setCurrentWidget(shown==widget?loaded:shown);pages_->removeWidget(widget);page_widgets_[name]=loaded;widget->hide();widget->deleteLater();apply_state(nullptr,loaded);
+}
+void Window::select_page(const QString& name){++history_reveal_generation_;if(page_widgets_.contains(name)){auto* widget=page_widgets_[name];WidgetUpdateGuard updates(pages_->currentWidget()!=widget||!widget->property("page_loaded").toBool()?pages_:nullptr);load_page(name);pages_->setCurrentWidget(page_widgets_[name]);pages_->setFocusPolicy(Qt::ClickFocus);pages_->setFocus(Qt::OtherFocusReason);}}
 void Window::resizeEvent(QResizeEvent* event){QMainWindow::resizeEvent(event);layout_sidebar();}
 void Window::layout_sidebar(){
     if(!body_layout_||!sidebar_host_||!sidebar_||!quick_host_||!quick_panel_||!quick_body_||!monitor_||!monitor_layout_||!monitor_results_||!monitor_separator_||!top_layout_||!navigation_||!top_actions_||sidebar_layout_active_)return;
@@ -658,16 +700,24 @@ void Window::replay_history(bool redo){
 void Window::reveal_history(const HistoryEntry& entry){
     if(entry.after.size()!=1)return; // Bulk actions preserve the current page and scroll position.
     QString key=QString::fromStdString(entry.target);
-    if(key.isEmpty()||!schema_.has_field(key.toStdString()))for(auto it=entry.after.begin();it!=entry.after.end();++it){auto candidate=QString::fromStdString(it.key());if(schema_.has_field(candidate.toStdString())){key=candidate;break;}}
-    auto pageName=schema_.has_field(key.toStdString())?QString::fromStdString(schema_.field(key.toStdString()).value("page",std::string{})):QString{};if(!page_widgets_.contains(pageName))return;select_page(pageName);auto generation=++history_reveal_generation_;
+    if(key.startsWith("sil.")||(key.isEmpty()&&QString::fromStdString(entry.after.begin().key()).startsWith("sil."))){if(auto* sil=changed_sil_page())show_sil(sil==sil_pages_[1]);return;}
+    if(const auto list=entry.after.begin().key();list==fin_list_key(false)||list==fin_list_key(true)){// One changed field of one set, otherwise the row of sets.
+        const bool payload=list==fin_list_key(true);key=QString::fromStdString(list);Json one,other;one[list]=entry.before.at(list);other[list]=entry.after.at(list);const auto a=fin_sets(one,payload),b=fin_sets(other,payload);int count=0;std::string found;
+        if(a->size()==b->size())for(size_t i=0;i<a->size();++i){if((*a)[i].at("id")!=(*b)[i].at("id")||(*a)[i].value("name",Json())!=(*b)[i].value("name",Json())){count=9;break;}
+            for(auto it=fin_schema().fields().begin();it!=fin_schema().fields().end();++it)if(fin_value((*a)[i],it.key())!=fin_value((*b)[i],it.key())){++count;found=fin_key(payload,(*a)[i].at("id").get<std::string>(),it.key());}}
+        if(count==1)key=QString::fromStdString(found);}
+    if(key.isEmpty()||!setting_defined(schema_,key.toStdString()))for(auto it=entry.after.begin();it!=entry.after.end();++it){auto candidate=QString::fromStdString(it.key());if(schema_.has_field(candidate.toStdString())){key=candidate;break;}}
+    auto pageName=setting_defined(schema_,key.toStdString())?QString::fromStdString(setting_field(schema_,key.toStdString()).value("page",std::string{})):QString{};if(key.endsWith("/angle_width"))pageName="uncertainty";if(!page_widgets_.contains(pageName))return;select_page(pageName);auto generation=++history_reveal_generation_;
     QTimer::singleShot(0,this,[this,key,pageName,generation](){
         if(generation!=history_reveal_generation_||pages_->currentWidget()!=page_widgets_.value(pageName))return;
         auto* page=page_widgets_.value(pageName);QWidget* target=nullptr;
         for(auto* field:fields_.values(key))if(page->isAncestorOf(field)){target=field;break;}
+        if(!target)target=page->findChild<QWidget*>("fins."+key);
         if(!target)return;
         for(auto* ancestor=target->parentWidget();ancestor;ancestor=ancestor->parentWidget())if(auto* sections=dynamic_cast<ComponentSections*>(ancestor))sections->reveal(target);
+            else if(auto* tabs=qobject_cast<QTabWidget*>(ancestor))for(int i=0;i<tabs->count();++i)if(tabs->widget(i)->isAncestorOf(target))tabs->setCurrentIndex(i);
         // A restored option may hide its dependent inputs. Show its controller without changing any restored value.
-        if(!target->isVisible())for(auto* parent=target->parentWidget();parent&&parent!=page;parent=parent->parentWidget()){
+        if(!target->isVisible())for(auto* parent=target->parentWidget();parent&&parent!=page&&!target->isVisible();parent=parent->parentWidget()){
         auto controller=parent->property("visible_by").toString();if(controller.isEmpty())controller=parent->property("history_controller").toString();if(!controller.isEmpty())for(auto* field:fields_.values(controller))if(field->isVisible()&&page->isAncestorOf(field)){target=field;break;}
         }
         if(!target->isVisible())return;
@@ -679,7 +729,7 @@ void Window::reveal_history(const HistoryEntry& entry){
 void Window::clear_save_selection(){saves_->clearSelection();saves_->setCurrentIndex(QModelIndex{});saves_->viewport()->update();selected_save_.clear();store_.select("");update_save_action();request_cache_save();}
 void Window::update_save_action(){if(save_action_)save_action_->setText(translated(catalog_,selected_save_.isEmpty()?"#LOC_Button_New":"#LOC_FileMgr_BtnSaveOverwrite"));if(save_export_)save_export_->setEnabled(selected_save_!=StateStore::debug_id);}
 void Window::save_slot(){if(!selected_save_.isEmpty()){if(!ui_confirm(this,catalog_,translated(catalog_,"#LOC_Dialog_Confirm_Title"),translated(catalog_,"#LOC_Dialog_OverwriteSave_Message")))return;store_.overwrite(selected_save_.toStdString(),state_);}else{bool ok;auto name=QInputDialog::getText(this,translated(catalog_,"#LOC_FileMgr_Title"),translated(catalog_,"#LOC_Common_Name_Label"),QLineEdit::Normal,translated(catalog_,"#LOC_FileMgr_DefaultSaveName"),&ok);if(!ok||name.trimmed().isEmpty())return;selected_save_=QString::fromStdString(store_.add(name.trimmed().toStdString(),state_));}refresh_saves();save_cache();}
-void Window::finish_run(const Json& result){elapsed_timer_.stop();const auto silError=sil_page_?sil_page_->runFinished(result):QString{};if(result.value("success",false))progress_->setValue(1000);run_->setEnabled(true);run_->setText(translated(catalog_,"#LOC_Simulation_StartButton"));run_->setStyleSheet({});running_=false;update_previews();show_status_error(false);status_->setText(translated(catalog_,result.value("success",false)?"#LOC_Status_Complete":result.value("aborted",false)?"#LOC_Status_Cancelled":"#LOC_Status_RunFailed"));if(result.contains("directory")){result_directory_=QString::fromStdString(result["directory"]);result_label_->setText(QFileInfo(result_directory_).fileName());result_label_->setToolTip(result_directory_);open_result_->setEnabled(QDir(result_directory_).exists());}if(result.contains("error")){const auto error=result.at("error").get<std::string>();const std::string prefix=input_error_prefix;if(error.rfind(prefix,0)==0){std::vector<std::string> keys;std::stringstream list(error.substr(prefix.size()));for(std::string key;std::getline(list,key,',');)if(!key.empty())keys.push_back(key);show_input_error(input_error_names(keys));return;}}if(result.contains("error"))show_calculation_error((silError.isEmpty()?translated(catalog_,result.at("error").get<std::string>()):silError)+(result.contains("output_file")?"\n"+translated(catalog_,"#LOC_Error_OutputFile").replace("<<1>>",QString::fromStdString(result.at("output_file").get<std::string>())):QString{}));}
+void Window::finish_run(const Json& result){elapsed_timer_.stop();QString silError;for(auto* page:sil_pages_)if(page)if(const auto text=page->runFinished(result);!text.isEmpty())silError=text;if(result.value("success",false))progress_->setValue(1000);run_->setEnabled(true);run_->setText(translated(catalog_,"#LOC_Simulation_StartButton"));run_->setStyleSheet({});running_=false;update_previews();show_status_error(false);status_->setText(translated(catalog_,result.value("success",false)?"#LOC_Status_Complete":result.value("aborted",false)?"#LOC_Status_Cancelled":"#LOC_Status_RunFailed"));if(result.contains("directory")){result_directory_=QString::fromStdString(result["directory"]);result_label_->setText(QFileInfo(result_directory_).fileName());result_label_->setToolTip(result_directory_);open_result_->setEnabled(QDir(result_directory_).exists());}if(result.contains("error")){const auto error=result.at("error").get<std::string>();const std::string prefix=input_error_prefix;if(error.rfind(prefix,0)==0){std::vector<std::string> keys;std::stringstream list(error.substr(prefix.size()));for(std::string key;std::getline(list,key,',');)if(!key.empty())keys.push_back(key);show_input_error(input_error_names(keys));return;}}if(result.contains("error"))show_calculation_error((silError.isEmpty()?translated(catalog_,result.at("error").get<std::string>()):silError)+(result.contains("output_file")?"\n"+translated(catalog_,"#LOC_Error_OutputFile").replace("<<1>>",QString::fromStdString(result.at("output_file").get<std::string>())):QString{}));}
 namespace {
 // Slider that also reports value changes made while its signals are blocked (state sync, Undo/Redo), for an attached readout.
 // The handle marks the boundary between two shares: the groove left of it (left share) is drawn in `left`, the part right of it
@@ -697,11 +747,11 @@ protected:void sliderChange(SliderChange change)override{QSlider::sliderChange(c
         for(int value=minimum();value<=maximum();++value){int x=QStyle::sliderPositionFromValue(minimum(),maximum(),value,span)+handle.width()/2;bool major=value==minimum()||value==maximum()||2*(value-minimum())==maximum()-minimum();painter.drawLine(x,bottom-(major?6:3),x,bottom);}}};
 }
 QWidget* Window::make_field(const QString& key,QWidget* parent,const Json& node,bool compact){
-    const auto code=key.toStdString();const auto& item=schema_.field(code);auto type=item.at("type").get<std::string>();auto kind=node.value("layout",item.value("ui",std::string{}));
+    const auto code=key.toStdString();const auto& item=setting_field(schema_,code);auto type=item.at("type").get<std::string>();auto kind=node.value("layout",item.value("ui",std::string{}));
     auto* box=new QWidget(parent);box->setObjectName("field."+key);auto* row=new QHBoxLayout(box);row->setContentsMargins(0,0,0,0);row->setSpacing(6);
-    auto reg=[&](QWidget* widget,const QString& name){widget->setObjectName(name);widget->setProperty("state_key",name);choice_tooltips(widget,schema_.field(name.toStdString()),catalog_);fields_.insert(name,widget);if(dynamic_cast<DateTimeInput*>(widget))for(auto* entry:widget->findChildren<QLineEdit*>())entry->setProperty("state_key",name);};
+    auto reg=[&](QWidget* widget,const QString& name){widget->setObjectName(name);widget->setProperty("state_key",name);choice_tooltips(widget,setting_field(schema_,name.toStdString()),catalog_);fields_.insert(name,widget);if(dynamic_cast<DateTimeInput*>(widget))for(auto* entry:widget->findChildren<QLineEdit*>())entry->setProperty("state_key",name);};
     bool full=type=="path"||(item.contains("entry_max_width")&&item["entry_max_width"].is_null());QWidget* control=nullptr;
-    if(kind=="slider_entry_row"){auto* slider=new QSlider(Qt::Horizontal,box);slider->setFixedWidth(ui_pixels(this,150));double resolution=node.value("integer",false)?1.:node.value("resolution",.01);slider->setProperty("resolution",resolution);slider->setRange(int(std::round(node.value("from_",0.)/resolution)),int(std::round(node.value("to",1.)/resolution)));reg(slider,key);row->addWidget(slider);connect(slider,&QSlider::sliderPressed,this,[this,key](){history_.begin_edit(key.toStdString());});connect(slider,&QSlider::sliderReleased,this,[this,key](){history_.finish_edit(key.toStdString(),state_);request_cache_save();});connect(slider,&QSlider::valueChanged,this,[this,key,resolution](int value){update_field(key,QString::number(value*resolution,'g',12).toStdString());});}
+    QSlider* slider=nullptr;if(kind=="slider_entry_row"){slider=new QSlider(Qt::Horizontal,box);slider->setFixedWidth(ui_pixels(this,150));double resolution=node.value("integer",false)?1.:node.value("resolution",.01);slider->setProperty("resolution",resolution);slider->setRange(int(std::round(node.value("from_",0.)/resolution)),int(std::round(node.value("to",1.)/resolution)));reg(slider,key);if(!node.value("entry_first",false))row->addWidget(slider);connect(slider,&QSlider::sliderPressed,this,[this,key](){history_.begin_edit(stored_key(key.toStdString()));});connect(slider,&QSlider::sliderReleased,this,[this,key](){history_.finish_edit(stored_key(key.toStdString()),state_);request_cache_save();});connect(slider,&QSlider::valueChanged,this,[this,key,resolution](int value){update_field(key,QString::number(value*resolution,'g',12).toStdString());});}
     if(kind=="error_field"||kind=="uncertainty_row"){auto* sign=new QLabel(translated(catalog_,"#LOC_UI_PlusMinus"),box);sign->setObjectName("sign."+key);row->addWidget(sign);variation_signs_.insert(key,sign);}
     if(type=="bool"){auto* toggle=new Toggle(box);toggle->setFixedSize(ui_pixels(this,52),ui_pixels(this,28));control=toggle;connect(toggle,&QToolButton::toggled,this,[this,key](bool value){update_field(key,value);});}
     else if(item.contains("choices")){
@@ -711,20 +761,20 @@ QWidget* Window::make_field(const QString& key,QWidget* parent,const Json& node,
     }else if(type=="datetime"||kind=="datetime_now"){auto* date=new DateTimeInput(box);date->setProperty("calendar_title",translated(catalog_,"#LOC_DatePicker_Title"));control=date;date->changed=[this,key](const QString& value){update_field(key,value.toStdString());};}
     else{
         QLineEdit* entry=(type=="float"||type=="int")?new NumericEntry(box,item,catalog_):new QLineEdit(box);control=entry;entry->setMinimumWidth(ui_pixels(this,24));int chars=12;if(item.contains("entry_max_width")&&item["entry_max_width"].is_number_integer())chars=item["entry_max_width"].get<int>();if(node.contains("width")&&node["width"].is_number_integer()){chars=node["width"].get<int>();entry->setProperty("numeric_characters",chars);}if(!full)entry->setFixedWidth(entry->fontMetrics().horizontalAdvance(QString(chars,'0'))+ui_pixels(this,14));entry->installEventFilter(this);if(type=="path")full_value_tooltip(entry);
-        if(key=="bw.fin_count"||key=="bw.upper_fin_count"||key=="pd.gore_count")if(auto* numeric=dynamic_cast<NumericEntry*>(entry))numeric->extra_validation=[this](double value){return std::floor(value)==value?QString{}:translated(catalog_,"#LOC_Input_Integer");};
-        connect(entry,&QLineEdit::textEdited,this,[this,key,entry](const QString& value){if(history_replaying_)return;history_.begin_edit(key.toStdString());entry->setProperty("state_edited",true);state_[key.toStdString()]=value.toStdString();if(!dynamic_cast<NumericEntry*>(entry))sync_field(key,entry);update_previews();});connect(entry,&QLineEdit::editingFinished,this,[this,key,entry,availability=type=="path"](){if(history_replaying_)return;if(!entry->property("state_edited").toBool()){history_.finish_edit(key.toStdString(),state_);return;}clear_design_mark(key);history_.begin_edit(key.toStdString());entry->setProperty("state_edited",false);if(dynamic_cast<NumericEntry*>(entry)){state_[key.toStdString()]=entry->text().toStdString();sync_field(key,entry);}normalize_file_source(key);history_.finish_edit(key.toStdString(),state_);if(!dynamic_cast<NumericEntry*>(entry))entry->setToolTip({});if(availability)refresh_enabled();refresh_input_validity();invalidate_design(key);request_cache_save();});
+        if(key=="bw.fin_count"||key=="bw.upper_fin_count"||key=="pd.gore_count"||key.endsWith("/count"))if(auto* numeric=dynamic_cast<NumericEntry*>(entry))numeric->extra_validation=[this](double value){return std::floor(value)==value?QString{}:translated(catalog_,"#LOC_Input_Integer");};
+        connect(entry,&QLineEdit::textEdited,this,[this,key,entry](const QString& value){const auto code=key.toStdString();if(history_replaying_||!has_setting(state_,code))return;history_.begin_edit(stored_key(code));entry->setProperty("state_edited",true);set_setting(state_,code,value.toStdString());if(!dynamic_cast<NumericEntry*>(entry))sync_field(key,entry);update_previews();});connect(entry,&QLineEdit::editingFinished,this,[this,key,entry,availability=type=="path"](){const auto code=key.toStdString(),stored=stored_key(code);if(history_replaying_||!has_setting(state_,code))return;if(!entry->property("state_edited").toBool()){history_.finish_edit(stored,state_);return;}clear_design_mark(key);history_.begin_edit(stored);entry->setProperty("state_edited",false);if(dynamic_cast<NumericEntry*>(entry)){set_setting(state_,code,entry->text().toStdString());sync_field(key,entry);}normalize_file_source(key);history_.finish_edit(stored,state_);if(stored!=code)refresh_fins();structure_timer_.start(0);if(!dynamic_cast<NumericEntry*>(entry))entry->setToolTip({});if(availability)refresh_enabled();refresh_input_validity();invalidate_design(key);request_cache_save();});
     }
-    reg(control,key);row->addWidget(control,full?1:0);auto unit=item.value("unit",std::string{});if(!unit.empty()&&type!="path"&&node.value("show_unit",true)&&!(kind=="uncertainty_row"&&item.contains("variation_unit_key")))row->addWidget(new QLabel(translated(catalog_,unit),box));
-    if(kind=="base_toggle_field"){auto base=node.value("base_key",code+"_base");bool component=code.rfind("payload.",0)==0&&code!="payload.mount_position";auto* choice=new ReferenceButton(box,{{translated(catalog_,component?"#LOC_Payload_RearBase":"#LOC_UI_TailBase"),"Tail"},{translated(catalog_,component?"#LOC_Payload_FrontBase":"#LOC_UI_NoseBase"),"Nose"}});reg(choice,QString::fromStdString(base));row->addSpacing(2);row->addWidget(choice);choice->changed=[this,base](const QString& value){update_field(QString::fromStdString(base),value.toStdString());};}
+    reg(control,key);row->addWidget(control,full?1:0);if(slider&&node.value("entry_first",false))row->addWidget(slider);auto unit=item.value("unit",std::string{});if(!unit.empty()&&type!="path"&&node.value("show_unit",true)&&!(kind=="uncertainty_row"&&item.contains("variation_unit_key")))row->addWidget(new QLabel(translated(catalog_,unit),box));
+    if(kind=="base_toggle_field"){auto base=node.value("base_key",code+"_base");bool component=code.rfind("payload.",0)==0&&code!="payload.mount_position";if(code.find('/')!=std::string::npos)base=code+"_base";auto* choice=new ReferenceButton(box,{{translated(catalog_,component?"#LOC_Payload_RearBase":"#LOC_UI_TailBase"),"Tail"},{translated(catalog_,component?"#LOC_Payload_FrontBase":"#LOC_UI_NoseBase"),"Nose"}});reg(choice,QString::fromStdString(base));row->addSpacing(2);row->addWidget(choice);choice->changed=[this,base](const QString& value){update_field(QString::fromStdString(base),value.toStdString());};}
     if(type=="path"){auto* browse=new QPushButton(translated(catalog_,"#LOC_Button_Browse"),box);browse->setObjectName("browse."+key);browse->setProperty("enabled_by",key);browse->setFixedWidth(browse->fontMetrics().horizontalAdvance(QString(8,'0'))+ui_pixels(this,8));row->addWidget(browse);connect(browse,&QPushButton::clicked,this,[this,key](){auto path=key=="out.directory"?QFileDialog::getExistingDirectory(this,translated(catalog_,"#LOC_Common_File"),QString::fromStdString(state_.value(key.toStdString(),std::string{}))):QFileDialog::getOpenFileName(this,translated(catalog_,"#LOC_Common_File"));if(!path.isEmpty()){if(key=="out.directory")update_field(key,path.toStdString());else apply_reference_file(key,path);}});}
     if(kind=="datetime_now"){auto* now=new QPushButton(translated(catalog_,node.value("button_text_key",std::string("#LOC_Button_Now"))),box);now->setObjectName("now."+key);row->addWidget(now);connect(now,&QPushButton::clicked,this,[this,key](){update_field(key,local_datetime());});}
     if(kind=="coord_field"){auto* map=new QPushButton(translated(catalog_,node.value("text_key",std::string("#LOC_Button_Browse"))),box);map->setObjectName("coordinate.picker");row->addSpacing(2);row->addWidget(map);connect(map,&QPushButton::clicked,this,[this,node](){coordinate_picker(QString::fromStdString(node.at("lat_key")),QString::fromStdString(node.at("lon_key")));});}
     if(kind=="uncertainty_row"&&item.contains("variation_unit_key")){auto unitKey=QString::fromStdString(item.at("variation_unit_key").get<std::string>());auto* choice=new ReferenceButton(box,{{"%","percent"},{translated(catalog_,item.at("variation_absolute_unit")),"absolute"}});choice->setInkCentered(true);reg(choice,unitKey);row->addSpacing(2);row->addWidget(choice);choice->changed=[this,unitKey](const QString& value){update_field(unitKey,value.toStdString());};}if(!full)row->addStretch();return box;
 }
 void Window::render_nodes(QVBoxLayout* layout,const Json& nodes,bool compact){
-    QGridLayout* grid=nullptr;int nextRow=0;auto form=[&](){if(!grid){grid=new QGridLayout;grid->setContentsMargins(0,0,0,0);grid->setHorizontalSpacing(8);grid->setVerticalSpacing(8);grid->setColumnStretch(1,1);layout->addLayout(grid);}return grid;};
-    auto labelFor=[&](const Json& node,const std::string& key){return translated(catalog_,schema_.has_field(key)?schema_.field(key).value("label_key",key):node.value("label_key",key));};
-    auto label=[&](const QString& text,const std::string& key,const Json& node){auto* result=new QLabel(text,layout->parentWidget());if(compact)result->setSizePolicy(QSizePolicy::Maximum,QSizePolicy::Preferred);auto tip=node.value("tooltip_key",schema_.has_field(key)?schema_.field(key).value("tooltip_key",std::string{}):std::string{});if(!tip.empty())result->setToolTip(translated(catalog_,tip));return result;};
+    QGridLayout* grid=nullptr;int nextRow=0;auto form=[&](){if(!grid){grid=new QGridLayout;grid->setContentsMargins(0,0,0,0);grid->setHorizontalSpacing(8);grid->setVerticalSpacing(8);grid->setColumnStretch(1,1);grid->setProperty("form_grid",true);layout->addLayout(grid);}return grid;};
+    auto labelFor=[&](const Json& node,const std::string& key){if(node.contains("label"))return QString::fromStdString(node.at("label"));return translated(catalog_,setting_defined(schema_,key)?setting_field(schema_,key).value("label_key",key):node.value("label_key",key));};
+    auto label=[&](const QString& text,const std::string& key,const Json& node){auto* result=new QLabel(text,layout->parentWidget());if(compact)result->setSizePolicy(QSizePolicy::Maximum,QSizePolicy::Preferred);auto tip=node.value("tooltip_key",setting_defined(schema_,key)?setting_field(schema_,key).value("tooltip_key",std::string{}):std::string{});if(!tip.empty())result->setToolTip(translated(catalog_,tip));return result;};
     for(const auto& node:nodes){auto kind=node.value("layout",std::string("setting"));auto* parent=layout->parentWidget();
         if(kind=="component_sections"){
             grid=nullptr;nextRow=0;QList<QPair<QString,QString>> choices;
@@ -739,7 +789,13 @@ void Window::render_nodes(QVBoxLayout* layout,const Json& nodes,bool compact){
             }
             layout->addWidget(sections);continue;
         }
-        if(kind=="section"){grid=nullptr;nextRow=0;auto* group=new QGroupBox(translated(catalog_,node.value("title_key",std::string{})),parent);group->setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Fixed);auto* content=new QVBoxLayout(group);content->setContentsMargins(10,18,10,10);content->setSpacing(0);layout->addWidget(group);render_nodes(content,node.value("children",Json::array()),compact);continue;}
+        if(kind=="outline"||kind=="body_sections"||kind=="fin_sets"||kind=="control_fins"||kind=="fin_widths"||kind=="shape_aero"||kind=="sil"){grid=nullptr;nextRow=0;body_node(layout,node,kind);continue;}
+        if(kind=="choice_stack_row"){// One entry per value of a choice, and the choice behind it.
+            const int row=nextRow++;auto* box=new QWidget(parent);auto* line=new QHBoxLayout(box);line->setContentsMargins(0,0,0,0);line->setSpacing(6);auto* stack=new QStackedWidget(box);stack->setFrameShape(QFrame::NoFrame);stack->setObjectName("choice.stack");const auto mode=node.at("mode_key").get<std::string>();stack->setProperty("history_controller",QString::fromStdString(mode));QStringList values;
+            for(const auto& item:node.at("items")){values<<QString::fromStdString(item.at("value"));stack->addWidget(make_field(QString::fromStdString(item.at("key")),stack,{{"show_unit",false}},compact));}stack->setProperty("values",values);stack->setSizePolicy(QSizePolicy::Fixed,QSizePolicy::Preferred);line->addWidget(stack);line->addWidget(make_field(QString::fromStdString(mode),box,Json::object(),compact));line->addStretch();
+            const auto first=node.at("items")[0].at("key").get<std::string>();auto* text=label(labelFor(node,first),first,node);input_label_tooltips(text,box);auto* g=form();g->addWidget(text,row,0);g->addWidget(box,row,1);continue;
+        }
+        if(kind=="section"){grid=nullptr;nextRow=0;auto* group=new QGroupBox(node.contains("title")?QString::fromStdString(node.at("title")):translated(catalog_,node.value("title_key",std::string{})),parent);if(node.contains("name"))group->setObjectName(QString::fromStdString(node.at("name")));group->setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Fixed);auto* content=new QVBoxLayout(group);content->setContentsMargins(10,18,10,10);content->setSpacing(0);layout->addWidget(group);render_nodes(content,node.value("children",Json::array()),compact);continue;}
         if(kind=="comparison_table"){
             // Comparison input items as a table: item | switch | input value(s). Every comparison table uses the same item-column
             // width so the switches and values line up across the sections.
@@ -778,23 +834,117 @@ void Window::render_nodes(QVBoxLayout* layout,const Json& nodes,bool compact){
             auto* toggle=make_field(QString::fromStdString(key),section->head,Json::object(),compact);input_label_tooltips(text,toggle);line->addWidget(toggle);section->place();layout->addWidget(section);
             auto* group=section->group;group->setProperty("visible_by",QString::fromStdString(key));auto* content=new QVBoxLayout(group);content->setContentsMargins(8,18,8,8);content->setSpacing(0);render_nodes(content,node.at("children"),compact);continue;
         }
-        if(kind=="field_group"){auto* group=new QGroupBox(translated(catalog_,node.value("title_key",std::string{})),parent);if(node.contains("visible_by"))group->setProperty("visible_by",QString::fromStdString(node.at("visible_by")));if(node.contains("visible_value"))group->setProperty("visible_value",node.at("visible_value").get<int>());auto* content=new QVBoxLayout(group);content->setContentsMargins(8,16,8,8);content->setSpacing(0);grid=nullptr;nextRow=0;layout->addSpacing(8);layout->addWidget(group);render_nodes(content,node.value("children",Json::array()),compact);continue;}
+        if(kind=="field_group"){auto* group=new QGroupBox(translated(catalog_,node.value("title_key",std::string{})),parent);if(node.contains("visible_by"))group->setProperty("visible_by",QString::fromStdString(node.at("visible_by")));if(node.contains("visible_value"))group->setProperty("visible_value",QString::fromStdString(node.at("visible_value")));auto* content=new QVBoxLayout(group);const bool plain=!node.contains("title_key");// Without a title: rows that come and go together.
+            if(plain){group->setProperty("plain",true);group->ensurePolished();group->setStyleSheet("QGroupBox[plain=\"true\"] {border:none;margin:0px;padding:0px;}");}content->setContentsMargins(plain?QMargins(0,layout->spacing()>0?0:8,0,0):QMargins(8,16,8,8));content->setSpacing(0);grid=nullptr;nextRow=0;if(!plain)layout->addSpacing(8);layout->addWidget(group);render_nodes(content,node.value("children",Json::array()),compact);continue;}
         if(kind=="output_content_files"){grid=nullptr;layout->addWidget(output_files(parent));continue;}
         if(kind=="custom_jobs"){grid=nullptr;layout->addWidget(custom_jobs_panel(parent));continue;}
         if(kind=="output_preview"){auto tip=translated(catalog_,"#LOC_QuickRun_ResultName_Tooltip");auto* preview=new ElidedLabel(parent,tip);preview->setProperty("muted",true);name_previews_<<preview;auto* title=new QLabel(translated(catalog_,node.value("label_key",std::string("#LOC_Output_Preview_Name_Label"))),parent);title->setToolTip(tip);form()->addWidget(title,row,0);form()->addWidget(preview,row,1);continue;}
         if(kind=="range_group"||kind=="minmax_row"||kind=="fst_minmax_row"||kind=="range_toggle_row"||kind=="components_row"){
             auto key=node.value("key_min",std::string{});if(kind=="fst_minmax_row")key="bw.fst_min";auto* box=new QWidget(parent);auto* ranges=new QHBoxLayout(box);ranges->setContentsMargins(0,0,0,0);ranges->setSpacing(6);Json items=node.value("items",Json::array());if(items.empty())for(const char* name:{"key_min","key_max"})if(node.contains(name))items.push_back({{"key",node[name]},{"label_key",std::string(name)=="key_min"?"#LOC_Common_Min":"#LOC_Common_Max"}});
             bool leadingLabel=kind=="fst_minmax_row"||kind=="components_row";if(kind=="components_row")key=items.at(0).at("key");
-            auto makeRanges=[&](const Json& values,QWidget* owner){auto* entries=new QWidget(owner);auto* line=new QHBoxLayout(entries);line->setContentsMargins(0,0,0,0);line->setSpacing(6);int entryIndex=0;for(const auto& entry:values){QLabel* text=nullptr;auto caption=translated(catalog_,entry.value("label_key",std::string{}));if((!leadingLabel||entryIndex>0)&&!caption.isEmpty()){text=label(caption,entry.at("key"),entry);line->addWidget(text);}++entryIndex;Json options={{"show_unit",false}};if(entry.contains("width"))options["width"]=entry.at("width");if(entry.contains("layout"))options["layout"]=entry.at("layout");auto* field=make_field(QString::fromStdString(entry.at("key")),entries,options,compact);field->setSizePolicy(QSizePolicy::Fixed,QSizePolicy::Preferred);if(text)input_label_tooltips(text,field);line->addWidget(field);}if(!values.empty()){auto u=node.value("unit",schema_.field(values[0].at("key").get<std::string>()).value("unit",std::string{}));if(!u.empty())line->addWidget(new QLabel(QString::fromStdString(u),entries));}return entries;};
+            auto makeRanges=[&](const Json& values,QWidget* owner){auto* entries=new QWidget(owner);auto* line=new QHBoxLayout(entries);line->setContentsMargins(0,0,0,0);line->setSpacing(6);int entryIndex=0;for(const auto& entry:values){QLabel* text=nullptr;auto caption=translated(catalog_,entry.value("label_key",std::string{}));if((!leadingLabel||entryIndex>0)&&!caption.isEmpty()){text=label(caption,entry.at("key"),entry);line->addWidget(text);}++entryIndex;Json options={{"show_unit",false}};if(entry.contains("width"))options["width"]=entry.at("width");if(entry.contains("layout"))options["layout"]=entry.at("layout");auto* field=make_field(QString::fromStdString(entry.at("key")),entries,options,compact);field->setSizePolicy(QSizePolicy::Fixed,QSizePolicy::Preferred);if(text)input_label_tooltips(text,field);line->addWidget(field);}if(!values.empty()){auto u=node.value("unit",setting_field(schema_,values[0].at("key").get<std::string>()).value("unit",std::string{}));if(!u.empty())line->addWidget(new QLabel(QString::fromStdString(u),entries));if(node.value("sil_mark",false)){QStringList keys;for(const auto& entry:values)keys<<QString::fromStdString(entry.at("key"));auto* mark=new QLabel(translated(catalog_,"#LOC_SIL_Mark"),entries);mark->setObjectName("sil.mark");mark->setProperty("keys",keys);mark->hide();line->addWidget(mark);}}return entries;};
             if(kind=="range_group")ranges->addWidget(label(translated(catalog_,node.value("label_key",std::string{})),key,node));
             if(kind=="range_toggle_row"){auto edge=node.at("edge").get<std::string>();auto* stack=new QStackedWidget(box);stack->setContentsMargins(0,0,0,0);stack->setFrameShape(QFrame::NoFrame);stack->setObjectName(QString::fromStdString("range."+edge));stack->setProperty("history_controller",QString::fromStdString("bw."+edge+"_edge_mode"));stack->addWidget(makeRanges(items,stack));auto angles=items;angles[0]["key"]="bw."+edge+"_edge_angle_min";angles[1]["key"]="bw."+edge+"_edge_angle_max";stack->addWidget(makeRanges(angles,stack));stack->setSizePolicy(QSizePolicy::Fixed,QSizePolicy::Preferred);ranges->addWidget(stack);auto* choice=new ReferenceButton(box,{{translated(catalog_,"#LOC_Barrowman_EdgeLength"),"length"},{translated(catalog_,"#LOC_Barrowman_EdgeAngle"),"angle"}});auto name=QString::fromStdString("bw."+edge+"_edge_mode");choice->setObjectName(name);choice_tooltips(choice,schema_.field(name.toStdString()),catalog_);choice->setProperty("state_key",name);fields_.insert(name,choice);ranges->addWidget(choice);choice->changed=[this,name](const QString& value){update_field(name,value.toStdString());};}else ranges->addWidget(makeRanges(items,box));ranges->addStretch();auto* g=form();if(kind=="range_group")g->addWidget(box,row,0,1,3);else{if(leadingLabel){auto* left=new QWidget(parent);auto* line=new QHBoxLayout(left);line->setContentsMargins(0,0,0,0);auto* text=label(translated(catalog_,node.value("label_key",std::string{})),key,node);if(kind=="fst_minmax_row"||kind=="components_row")input_label_tooltips(text,box);line->addWidget(text);line->addStretch();auto* first=label(translated(catalog_,items[0].value("label_key",std::string("#LOC_Common_Min"))),key,items[0]);if(auto* field=box->findChild<QWidget*>("field."+QString::fromStdString(key)))input_label_tooltips(first,field);line->addWidget(first);g->addWidget(left,row,0);}else g->addWidget(label(translated(catalog_,node.value("label_key",std::string{})),key,node),row,0);g->addWidget(box,row,1);}continue;
         }
-        auto key=node.value("key",std::string{});if(key.empty()||!schema_.has_field(key))continue;auto* g=form();auto* text=label(labelFor(node,key),key,node);auto* field=make_field(QString::fromStdString(key),parent,node,compact);input_label_tooltips(text,field);g->addWidget(field,row,1);
+        auto key=node.value("key",std::string{});if(key.empty()||!setting_defined(schema_,key))continue;auto* g=form();auto* text=label(labelFor(node,key),key,node);auto* field=make_field(QString::fromStdString(key),parent,node,compact);input_label_tooltips(text,field);g->addWidget(field,row,1);
         // A fixed sign belongs to the label column, so the entries of all rows start at the same position.
-        if(const auto& item=schema_.field(key);item.contains("display_prefix")){auto* left=new QWidget(parent);auto* line=new QHBoxLayout(left);line->setContentsMargins(0,0,0,0);line->setSpacing(6);line->addWidget(text);line->addStretch();auto* prefix=new QLabel(QString::fromStdString(item.at("display_prefix")),left);prefix->setObjectName("prefix."+QString::fromStdString(key));line->addWidget(prefix);g->addWidget(left,row,0);}
+        if(const auto& item=setting_field(schema_,key);item.contains("display_prefix")){auto* left=new QWidget(parent);auto* line=new QHBoxLayout(left);line->setContentsMargins(0,0,0,0);line->setSpacing(6);line->addWidget(text);line->addStretch();auto* prefix=new QLabel(QString::fromStdString(item.at("display_prefix")),left);prefix->setObjectName("prefix."+QString::fromStdString(key));line->addWidget(prefix);g->addWidget(left,row,0);}
         else g->addWidget(text,row,0);
     }
 }
+// The labels of all rows under `root` that belong to one section take the same width, so that their entries line up.
+void Window::align_labels(QWidget* root){
+    auto align=[](QWidget* page){
+        int width=0;QList<QGridLayout*> grids;for(auto* grid:page->findChildren<QGridLayout*>())if(grid->property("form_grid").toBool()){grids<<grid;for(int row=0;row<grid->rowCount();++row)if(auto* item=grid->itemAtPosition(row,0))width=std::max(width,item->sizeHint().width());}
+        for(auto* grid:grids)grid->setColumnMinimumWidth(0,width);};
+    for(const char* name:{"fin_widths.vehicle","fin_widths.payload"})if(auto* box=root->findChild<QWidget*>(name))align(box->parentWidget());
+    for(auto* pages:root->findChildren<QStackedWidget*>("component.pages"))for(int i=0;i<pages->count();++i)align(pages->widget(i));
+}
+namespace {
+// Gives the SIL page the height that is left in the window, and not less than it needs to work with.
+class FillHeight final:public QObject {
+public:
+    FillHeight(QScrollArea* scroll,QList<QWidget*> pages):QObject(scroll),scroll_(scroll),pages_(std::move(pages)){scroll->viewport()->installEventFilter(this);scroll->widget()->installEventFilter(this);timer_.setSingleShot(true);connect(&timer_,&QTimer::timeout,this,[this](){fit();});}
+protected:bool eventFilter(QObject*,QEvent* event)override{if(event->type()==QEvent::Resize||event->type()==QEvent::LayoutRequest||event->type()==QEvent::Show)timer_.start(0);return false;}
+private:QScrollArea* scroll_;QList<QWidget*> pages_;QTimer timer_;
+    void fit(){for(auto* page:pages_)if(page->isVisible()){const int above=page->mapTo(scroll_->widget(),QPoint()).y(),height=std::max(ui_pixels(page,560),scroll_->viewport()->height()-above-ui_pixels(page,44));if(page->height()!=height||page->minimumHeight()!=height)page->setFixedHeight(height);}}
+};
+}
+void Window::fill_height(QScrollArea* scroll){new FillHeight(scroll,{sil_pages_[0],sil_pages_[1]});}
+void Window::body_node(QVBoxLayout* layout,const Json& node,const std::string& kind){
+    auto* parent=layout->parentWidget();const bool payload=node.value("body",std::string{})=="payload";const auto body=QString::fromUtf8(payload?"payload":"vehicle");
+    if(kind=="outline"){outline_=new StructureOutline(parent,schema_,catalog_);outline_->chosen=[this](bool chosen){if(auto* bodies=findChild<QTabWidget*>("structure.bodies"))bodies->setCurrentIndex(chosen);};layout->addWidget(outline_);return;}
+    if(kind=="shape_aero"){auto* values=new ShapeCoefficients(parent,catalog_);coefficients_[payload]=values;layout->addWidget(values);return;}
+    if(kind=="sil"){
+        auto* page=new SilPage(catalog_,payload,parent);sil_pages_[payload]=page;page->changed=[this](const Json& values){if(values.size()==1)update_field(QString::fromStdString(values.begin().key()),values.begin().value());else apply_values(values);};page->history=[this](bool redo){replay_history(redo);};page->opened=[this,payload](){show_sil(payload);};layout->addWidget(page);return;}
+    if(kind=="body_sections"){
+        const auto id=QString::fromStdString(node.at("id"));auto* tabs=new SilViews(parent);tabs->setObjectName(id);
+        for(const auto& entry:node.at("bodies")){
+            auto* pane=new TabPage(tabs);auto* content=new QVBoxLayout(pane);content->setContentsMargins(10,12,10,10);content->setSpacing(4);if(entry.contains("enable_key"))render_nodes(content,Json::array({{{"layout","toggle_button_row"},{"key",entry.at("enable_key")}}}));
+            QList<QPair<QString,QString>> choices;for(const auto& section:entry.at("sections"))choices.push_back({translated(catalog_,section.at("title_key")),QString::number(choices.size())});
+            auto* sections=new ComponentSections(pane,choices);sections->setObjectName(id+"."+QString::fromStdString(entry.at("body")));
+            for(const auto& section:entry.at("sections")){auto* widget=new QWidget(sections);auto* rows=new QVBoxLayout(widget);rows->setContentsMargins(0,0,0,0);rows->setSpacing(12);render_nodes(rows,section.at("children"));rows->addStretch();sections->addSection(widget);}
+            sections->shown=[this,tabs](int){tabs->updateGeometry();show_outline();};content->addWidget(sections);content->addStretch();tabs->addTab(pane,translated(catalog_,entry.at("title_key")));}
+        auto fit=[tabs](int current){for(int i=0;i<tabs->count();++i){static_cast<TabPage*>(tabs->widget(i))->current=i==current;tabs->widget(i)->updateGeometry();}tabs->updateGeometry();};
+        connect(tabs,&QTabWidget::currentChanged,this,[this,fit](int current){fit(current);show_outline();});fit(0);tabs->setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Fixed);layout->addWidget(tabs);return;}
+    if(kind=="fin_sets"){
+        const auto list=QString::fromUtf8(fin_list_key(payload));auto* tabs=new SilTabs(parent,catalog_,170,false,"#LOC_SIL_Add");tabs->setObjectName("fins."+list);tabs->setProperty("body",body);fin_tabs_[payload]=tabs;
+        auto edit=[this,payload,list](const std::function<void(Json&)>& change){commit_focused_edit();auto sets=*fin_sets(state_,payload);change(sets);update_field(list,sets.dump());};
+        tabs->created=[this,edit,tabs](){const auto id=sil_new_id();edit([&](Json& sets){sets.push_back({{"id",id},{"name",sil_new_name(sets,translated(catalog_,"#LOC_Structure_FinName")).toStdString()}});});tabs->select(QString::fromStdString(id));};
+        tabs->renamed=[edit](const QString& id,const QString& name){edit([&](Json& sets){(*sil_item(sets,id))["name"]=name.toStdString();});};
+        tabs->copied=[edit,tabs](const QString& id){const auto added=sil_new_id();edit([&](Json& sets){Json copy=*sil_item(sets,id);copy["id"]=added;copy["name"]=sil_new_name(sets,QString::fromStdString(copy.at("name"))).toStdString();sets.push_back(std::move(copy));});tabs->select(QString::fromStdString(added));};
+        tabs->removed=[edit](const QString& id){edit([&](Json& sets){sil_erase(sets,id);});};tabs->moved=[edit](const QStringList& ids){edit([&](Json& sets){sil_reorder(sets,ids);});};
+        layout->addWidget(tabs);return;}
+    // The groups of the control fins and the widths of their angles follow the sets: refresh_fins fills them.
+    auto* box=new QWidget(parent);box->setObjectName(QString::fromStdString(kind)+"."+body);box->setProperty("fin_rows",QString::fromStdString(kind));box->setProperty("body",body);auto* rows=new QVBoxLayout(box);rows->setContentsMargins(0,0,0,0);rows->setSpacing(kind=="fin_widths"?0:12);layout->addWidget(box);
+}
+void Window::drop_fields(QWidget* owner){for(auto it=fields_.begin();it!=fields_.end();)if(owner->isAncestorOf(it.value()))it=fields_.erase(it);else ++it;}
+void Window::refresh_fins(){
+    bool built=false;
+    for(bool payload:{false,true}){
+        const auto sets=fin_sets(state_,payload);auto key=[&](const Json& set,const char* field){return fin_key(payload,set.at("id").get<std::string>(),field);};
+        if(auto* tabs=fin_tabs_[payload]){
+            QList<SilTabs::Item> items;QSet<QString> ids;for(const auto& set:*sets){const auto id=QString::fromStdString(set.at("id"));ids<<id;items<<SilTabs::Item{id,QString::fromStdString(set.value("name",std::string{}))};}
+            for(int i=0;i<tabs->count();++i)if(!ids.contains(tabs->widget(i)->property("item").toString()))drop_fields(tabs->widget(i));
+            tabs->setItems(items);
+            for(const auto& set:*sets){auto* pane=tabs->pane(QString::fromStdString(set.at("id")));if(pane->property("filled").toBool())continue;pane->setProperty("filled",true);pane->layout()->setContentsMargins(10,12,10,10);
+                Json rows=Json::array();rows.push_back({{"layout","slider_entry_row"},{"key",key(set,"count")},{"from_",2},{"to",8},{"integer",true},{"width",4},{"entry_first",true}});rows.push_back({{"layout","field"},{"key",key(set,"thickness")}});rows.push_back({{"layout","base_toggle_field"},{"key",key(set,"position")}});
+                for(const char* field:{"root","tip"})rows.push_back({{"layout","field"},{"key",key(set,field)}});
+                rows.push_back({{"layout","choice_stack_row"},{"mode_key",key(set,"trailing_mode")},{"items",{{{"value","length"},{"key",key(set,"trailing")}},{{"value","angle"},{"key",key(set,"trailing_angle")}}}}});
+                for(const char* field:{"span","azimuth"})rows.push_back({{"layout","field"},{"key",key(set,field)}});
+                auto* column=static_cast<QVBoxLayout*>(pane->layout());render_nodes(column,rows);column->addStretch();ui_spacing(pane);built=true;}
+            const int height=items.isEmpty()?tabs->tabBar()->sizeHint().height()+ui_pixels(this,10):QWIDGETSIZE_MAX;if(tabs->maximumHeight()!=height)tabs->setMaximumHeight(height);
+        }
+        for(const char* kind:{"control_fins","fin_widths"})if(auto* box=findChild<QWidget*>(QString(kind)+(payload?".payload":".vehicle"))){
+            const bool widths=box->property("fin_rows")=="fin_widths";QStringList made;for(const auto& set:*sets)made<<QString::fromStdString(set.at("id"))<<QString::fromStdString(set.value("name",std::string{}))<<(widths?QString(fin_value(set,"control")==true?"1":"0"):QString::number(fin_count(set)));if(box->property("made")==made&&!box->property("made").isNull())continue;
+            box->setProperty("made",made);drop_fields(box);auto* column=static_cast<QVBoxLayout*>(box->layout());while(auto* item=column->takeAt(0)){if(auto* old=item->widget()){old->hide();old->deleteLater();}delete item;}
+            auto* inner=new QWidget(box);auto* rows=new QVBoxLayout(inner);rows->setContentsMargins(0,0,0,0);rows->setSpacing(widths?0:12);if(widths)rows->setContentsMargins(0,8,0,8);Json nodes=Json::array();
+            for(const auto& set:*sets){const auto name=set.value("name",std::string{});
+                if(widths){if(fin_value(set,"control")==true)nodes.push_back({{"layout","uncertainty_row"},{"key",key(set,"angle_width")},{"label",name+" "+translated(catalog_,"#LOC_Control_FinWidth_Label").toStdString()}});continue;}
+                const int count=fin_count(set);Json group=Json::array();group.push_back({{"layout","toggle_button_row"},{"key",key(set,"control")}});Json used=Json::array();
+                for(int first=1;first<=count;first+=4){Json items=Json::array();for(int i=first;i<=std::min(count,first+3);++i)items.push_back({{"key",key(set,("angle_"+std::to_string(i)).c_str())},{"label_key","#LOC_Control_Fin_"+std::to_string(i)+"_Short"},{"width",8}});
+                    used.push_back({{"layout","components_row"},{"label_key",first==1?"#LOC_Control_FinWidth_Label":""},{"tooltip_key","#LOC_Control_FinAngle_Tooltip"},{"items",items},{"sil_mark",true}});}
+                Json servo=Json::array();for(const char* field:{"servo_neutral","servo_ratio","max_angle","max_rate"})servo.push_back({{"layout","field"},{"key",key(set,field)}});
+                used.push_back({{"layout","field_group"},{"title_key","#LOC_Control_Servo_Title"},{"children",servo}});group.push_back({{"layout","field_group"},{"visible_by",key(set,"control")},{"children",used}});
+                nodes.push_back({{"layout","section"},{"title",name},{"children",group}});}
+            render_nodes(rows,nodes);if(!widths&&nodes.empty()){auto* none=new QLabel(translated(catalog_,"#LOC_Control_NoFins"),inner);none->setProperty("muted",true);rows->addWidget(none);}
+            column->addWidget(inner);ui_spacing(inner);inner->show();built=true;}
+    }
+    if(!built)return;for(const auto& key:fields_.uniqueKeys())if(key.contains('/'))sync_field(key);
+    for(const char* page:{"page.structure","page.control","page.uncertainty"})if(auto* pane=findChild<QWidget*>(page))align_labels(pane);refresh_enabled();refresh_uncertainty();refresh_variation_signs();
+}
+void Window::show_outline(){
+    if(!outline_)return;auto* bodies=findChild<QTabWidget*>("structure.bodies");if(!bodies)return;const bool payload=bodies->currentIndex()==1;auto* sections=payload?dynamic_cast<ComponentSections*>(findChild<QWidget*>("structure.bodies.payload")):nullptr;outline_->choose(payload,sections&&sections->current()==5);
+}
+// The drawing and the values of the structure page follow the inputs; a body whose inputs are not complete has no values.
+void Window::refresh_structure(){
+    if(!outline_)return;std::array<std::optional<BodySummary>,2> values;for(int i:{0,1})try{values[size_t(i)]=body_summary(schema_,state_,i==1);}catch(const std::exception&){}
+    outline_->setState(state_,values);for(int i:{0,1})if(coefficients_[i])coefficients_[i]->setValues(state_.value(i?"payload.aero.model":"aero.model",std::string{})=="Shape"?values[size_t(i)]:std::nullopt);show_outline();
+}
+void Window::show_sil(bool payload){
+    select_page("control");if(auto* bodies=findChild<QTabWidget*>("control.bodies"))bodies->setCurrentIndex(payload);if(auto* sections=dynamic_cast<ComponentSections*>(findChild<QWidget*>(payload?"control.bodies.payload":"control.bodies.vehicle"));sections&&sil_pages_[payload])sections->reveal(sil_pages_[payload]);
+}
+SilPage* Window::changed_sil_page(){load_page("control");for(auto* page:sil_pages_)if(page&&page->takeChanged())return page;auto* bodies=findChild<QTabWidget*>("control.bodies");return sil_pages_[bodies&&bodies->currentIndex()==1];}
 QWidget* Window::output_files(QWidget* parent){
     return output_file_groups(parent,schema_,output_,catalog_,{"Single","Grid","Monte Carlo","Custom"},debug_mode(),
         [this](const std::string& key,Toggle* toggle){fields_.insert(QString::fromStdString(key),toggle);connect(toggle,&QToolButton::toggled,this,[this,key](bool value){update_field(QString::fromStdString(key),value);});},
@@ -806,10 +956,9 @@ QWidget* Window::output_files(QWidget* parent){
         });
 }
 QWidget* Window::page(const QString& name){
-    if(name=="sil"){if(sil_page_)return sil_page_;sil_page_=new SilPage(catalog_,this);sil_page_->hide();sil_page_->changed=[this](const Json& values){if(values.size()==1)update_field(QString::fromStdString(values.begin().key()),values.begin().value());else apply_values(values);};sil_page_->history=[this](bool redo){replay_history(redo);};sil_page_->opened=[this](){select_page("sil");};sil_page_->setState(state_);return sil_page_;}
-    auto* pane=new QWidget(this);pane->setObjectName("page."+name);auto* layout=new QVBoxLayout(pane);layout->setContentsMargins(10,0,10,8);layout->setSpacing(16);const auto& meta=output_.at("pages").at(name.toStdString());auto* header=new QWidget(pane);header->setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Fixed);auto* head=new QVBoxLayout(header);head->setContentsMargins(6,14,6,14);head->setSpacing(4);auto* title=new QLabel(translated(catalog_,meta.value("title_key",name.toStdString())),header);auto font=title->font();font.setFamily("Yu Gothic UI");font.setPointSize(16);font.setBold(true);title->setFont(font);head->addWidget(title);layout->addWidget(header);if(name!="settings")render_nodes(layout,meta.value("children",Json::array()));if(name=="barrowman"||name=="parachute_design")build_design_page(layout,name=="barrowman");if(name=="settings")build_settings_page(layout);layout->addStretch();auto* scroll=new QScrollArea(this);scroll->setFrameShape(QFrame::NoFrame);scroll->setWidgetResizable(true);scroll->setWidget(pane);scroll->setObjectName("scroll."+name);ui_spacing(pane);return scroll;
+    auto* pane=new QWidget(this);pane->setObjectName("page."+name);auto* layout=new QVBoxLayout(pane);layout->setContentsMargins(10,0,10,8);layout->setSpacing(16);const auto& meta=output_.at("pages").at(name.toStdString());auto* header=new QWidget(pane);header->setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Fixed);auto* head=new QVBoxLayout(header);head->setContentsMargins(6,14,6,14);head->setSpacing(4);auto* title=new QLabel(translated(catalog_,meta.value("title_key",name.toStdString())),header);auto font=title->font();font.setFamily("Yu Gothic UI");font.setPointSize(16);font.setBold(true);title->setFont(font);head->addWidget(title);layout->addWidget(header);if(name!="settings")render_nodes(layout,meta.value("children",Json::array()));if(name=="barrowman"||name=="parachute_design")build_design_page(layout,name=="barrowman");if(name=="settings")build_settings_page(layout);layout->addStretch();auto* scroll=new QScrollArea(this);scroll->setFrameShape(QFrame::NoFrame);scroll->setWidgetResizable(true);scroll->setWidget(pane);scroll->setObjectName("scroll."+name);ui_spacing(pane);align_labels(pane);if(name=="control")fill_height(scroll);return scroll;
 }
-void Window::sync_field(const QString& key,QWidget* except){const auto& value=state_.at(key.toStdString());auto text=value.is_string()?QString::fromStdString(value.get<std::string>()):QString::fromStdString(value.dump());for(auto* widget:fields_.values(key)){if(widget==except)continue;QSignalBlocker block(widget);if(auto* choice=dynamic_cast<ReferenceButton*>(widget))choice->setValue(text);else if(auto* date=dynamic_cast<DateTimeInput*>(widget))date->setValue(text);else if(auto* segmented=dynamic_cast<ChoiceButtons*>(widget))segmented->setValue(text);else if(auto* toggle=qobject_cast<QToolButton*>(widget))toggle->setChecked(value.is_boolean()?value.get<bool>():value==1);else if(auto* combo=qobject_cast<QComboBox*>(widget))combo->setCurrentIndex(combo->findData(text));else if(auto* slider=qobject_cast<QSlider*>(widget)){bool ok;double v=text.toDouble(&ok);if(ok&&std::isfinite(v))slider->setValue(int(std::round(std::clamp(v/slider->property("resolution").toDouble(),double(slider->minimum()),double(slider->maximum())))));}else if(auto* entry=qobject_cast<QLineEdit*>(widget)){entry->setProperty("state_edited",false);if(auto* numeric=dynamic_cast<NumericEntry*>(entry))numeric->setValue(value);else{entry->setText(text);entry->setToolTip({});}}}}
+void Window::sync_field(const QString& key,QWidget* except){if(!has_setting(state_,key.toStdString()))return;const auto value=setting_value(state_,key.toStdString());auto text=value.is_string()?QString::fromStdString(value.get<std::string>()):QString::fromStdString(value.dump());for(auto* widget:fields_.values(key)){if(widget==except)continue;QSignalBlocker block(widget);if(auto* choice=dynamic_cast<ReferenceButton*>(widget))choice->setValue(text);else if(auto* date=dynamic_cast<DateTimeInput*>(widget))date->setValue(text);else if(auto* segmented=dynamic_cast<ChoiceButtons*>(widget))segmented->setValue(text);else if(auto* toggle=qobject_cast<QToolButton*>(widget))toggle->setChecked(value.is_boolean()?value.get<bool>():value==1);else if(auto* combo=qobject_cast<QComboBox*>(widget))combo->setCurrentIndex(combo->findData(text));else if(auto* slider=qobject_cast<QSlider*>(widget)){bool ok;double v=text.toDouble(&ok);if(ok&&std::isfinite(v))slider->setValue(int(std::round(std::clamp(v/slider->property("resolution").toDouble(),double(slider->minimum()),double(slider->maximum())))));}else if(auto* entry=qobject_cast<QLineEdit*>(widget)){entry->setProperty("state_edited",false);if(auto* numeric=dynamic_cast<NumericEntry*>(entry))numeric->setValue(value);else{entry->setText(text);entry->setToolTip({});}}}}
 void Window::refresh_uncertainty(){
     for(const auto& p:uncertainty_parameters(state_)){
         auto spec=setting_field(schema_,p.width);spec["unit"]=uncertainty_width_unit(p,state_);
@@ -937,7 +1086,7 @@ void Window::design_apply(bool barrowman){try{
         Json values;try{values=rounded(targets.at(size_t(std::max(0,target->currentIndex()))).second);}catch(const std::exception& e){message->setText(QString::fromUtf8(e.what()));ok->setEnabled(false);dialog.adjustSize();return;}
         QString text=translated(catalog_,"#LOC_Dialog_ImportDesign_Message");
         for(auto it=values.begin();it!=values.end();++it){if(same(it.key(),it.value()))continue;chosen[it.key()]=it.value();
-            if(it.key()==fin_list_key(false)||it.key()==fin_list_key(true)){text+=fin_changes(catalog_,*fin_sets(state_,it.key()==fin_list_key(true)),Json::parse(it.value().get<std::string>()));continue;}
+            if(it.key()==fin_list_key(false)||it.key()==fin_list_key(true)){auto lines=fin_changes(catalog_,*fin_sets(state_,it.key()==fin_list_key(true)),Json::parse(it.value().get<std::string>()));if(it.key()==fin_list_key(true)&&values.contains(fin_list_key(false)))lines.replace("\n","\n"+translated(catalog_,"#LOC_Common_Payload_Label")+" / ");text+=lines;continue;}
             const auto& field=schema_.field(it.key());auto unit=QString::fromStdString(field.value("unit",std::string{}));
             auto show=[&](const Json& x){if(x.is_boolean())return translated(catalog_,x.get<bool>()?"#LOC_Common_On":"#LOC_Common_Off");if(field.value("base_selector",false)&&x.is_string())return translated(catalog_,x=="Nose"?"#LOC_UI_NoseBase":"#LOC_UI_TailBase");if(field.contains("choice_keys")&&x.is_string()&&field.at("choice_keys").contains(x.get<std::string>()))return translated(catalog_,field.at("choice_keys").at(x.get<std::string>()));return numeric_text(x);};
             text+="\n"+translated(catalog_,field.at("label_key"))+": "+show(state_.at(it.key()))+" → "+show(it.value())+(unit.isEmpty()||unit=="-"||!(field.at("type")=="float"||field.at("type")=="int")?QString{}:" "+unit);}

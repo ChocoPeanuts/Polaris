@@ -250,9 +250,9 @@ void shape_coefficients(Json& flight,const BodyShape& shape,double length,double
 void fin_models(Json& flight,const Json& state,const BodyShape& shape,bool payload,double cg){
     flight["fin_asymmetry"]=Json::array();flight["control_fins"]=Json::array();const auto sets=fin_sets(state,payload);
     State mach;for(int i=0;i<=18;++i)mach.push_back(i*.05);// constant above
-    for(size_t i=0;i<shape.fins.size();++i){const auto fin=fin_slope(shape,i);State set,one;for(double m:mach){set.push_back(fin.cna(m));one.push_back(set.back()*2/fin.count);}
+    for(size_t i=0;i<shape.fins.size();++i){const auto& fin_shape=shape.fins[i];const auto fin=fin_slope(shape,i);State set,one;for(double m:mach){set.push_back(fin.cna(m));one.push_back(set.back()*2/fin.count);}
         if(fin.count==2)flight["fin_asymmetry"].push_back({{"payload",payload},{"cna",table(mach,set)},{"cp",fin.cp()},{"arm",fin.cp()-cg},{"azimuth_rad",fin.azimuth}});
-        const auto& entry=(*sets)[i];if(!fin_value(entry,"control").get<bool>())continue;
+        const auto& entry=(*sets)[fin_shape.entry];if(!fin_value(entry,"control").get<bool>())continue;
         State azimuths;for(int k=0;k<fin.count;++k)azimuths.push_back(fin.azimuth+k*(2*pi/fin.count));
         flight["control_fins"].push_back({{"payload",payload},{"set",entry.at("id")},{"area",shape.area()},{"cna",table(mach,one)},{"cp",fin.cp()},{"radius",fin_cp_radius(fin.numbers)},{"azimuths_rad",azimuths}});}
 }
@@ -362,11 +362,12 @@ Json effective_simulation_state(const StateSchema& schema,const Json& state){
     gimbal("control.",SilTvcX);
     // Fin sets: an angle a program moves, the servo of a set no program moves and the angles of a set that is no control fin are not used.
     auto control_fins=[&](bool payload){
-        auto sets=*fin_sets(result,payload);bool changed=false;auto unused=[&](Json& set,const std::string& field){changed|=set.erase(field)>0;};
+        auto sets=*fin_sets(result,payload);const bool shape=value(payload?"payload.aero.model":"aero.model")=="Shape";bool changed=false;auto unused=[&](Json& set,const std::string& field){changed|=set.erase(field)>0;};
         for(auto& set:sets){const auto id=set.at("id").get<std::string>();const bool on=fin_value(set,"control").get<bool>();const int count=fin_count(set);bool driven=false;
             for(int i=1;i<=8;++i){const bool moved=on&&i<=count&&use.drives(payload,id,i);driven|=moved;if(!on||i>count||moved)unused(set,"angle_"+std::to_string(i));}
             if(!driven)for(const char* key:{"servo_neutral","servo_ratio","max_angle","max_rate"})unused(set,key);if(!on)unused(set,"angle_width");
-            unused(set,fin_value(set,"trailing_mode")=="angle"?"trailing":"trailing_angle");}
+            unused(set,fin_value(set,"trailing_mode")=="angle"?"trailing":"trailing_angle");
+            if(!shape&&!fin_used(set))for(const char* key:{"thickness","position","position_base","root","tip","trailing_mode","trailing","trailing_angle","span","azimuth"})unused(set,key);}
         if(changed)result[fin_list_key(payload)]=sets.dump();
     };
     auto aerodynamics=[&](const std::string& prefix){
@@ -503,5 +504,25 @@ Json resolve_gui_state(const StateSchema& schema,const Json& state,const Json& e
     }
     if(f.contains("jet_relief"))result["launcher"]["jet_relief"]=f.at("jet_relief");
     set_control(schema,merged,Json::object(),result);read_run_config(result,tiles);return result;
+}
+BodySummary body_summary(const StateSchema& schema,const Json& state,bool payload){
+    // Only what the mass and the aerodynamics of the body need; the other inputs keep their defaults.
+    Json input=schema.defaults(local_datetime(),"");auto body=[](const std::string& key){for(const char* prefix:{"structure.","aero.","engine.","prop."})if(key.rfind(prefix,0)==0)return true;return false;};
+    const bool stack=!payload&&state.at("payload.enabled")==true;
+    for(auto it=state.begin();it!=state.end();++it){if(!schema.has_field(it.key()))continue;const bool part=it.key().rfind("payload.",0)==0;const auto key=part?it.key().substr(8):it.key();
+        if(payload){if(part&&body(key))input[key]=it.value();}else if(body(key)||(part&&stack&&(key.rfind("control.",0)!=0&&key.rfind("para.",0)!=0)))input[it.key()]=it.value();}
+    input["wind.enabled"]=false;input["para.enabled"]=false;input["sim.mode"]="Single";input["launch.magnetic_declination_mode"]="Off";input["terrain.model"]="Absolute 0 m";input["structure.tipoff_enabled"]=false;
+    input["launch.rail_length"]=10;for(const char* lug:{"structure.upper_lug","structure.lower_lug"}){input[lug]=0;input[std::string(lug)+"_base"]=lug[10]=='u'?"Nose":"Tail";}
+    // The CG at launch does not depend on the thrust curve. A body without a motor gets a negligible one.
+    for(const std::string prefix:{"","payload."}){
+        if(!prefix.empty()&&!stack)continue;input[prefix+"engine.thrust_source"]="Constant";input[prefix+"engine.const_thrust"]=1;input[prefix+"engine.burn_time"]=1;input[prefix+"engine.altitude_correction"]=false;
+        const bool off=(payload||!prefix.empty())&&state.at("payload.engine.enabled")!=true;double used=0;if(!off)for(const char* kind:{"fuel","oxidizer"})used+=schema.numeric_value(prefix+"prop."+kind+"_mass_before_burn",input.at(prefix+"prop."+kind+"_mass_before_burn"))-schema.numeric_value(prefix+"prop."+kind+"_mass_after_burn",input.at(prefix+"prop."+kind+"_mass_after_burn"));
+        if(prefix.empty()&&!(used>0)){for(auto it=schema.fields().begin();it!=schema.fields().end();++it)if(it.key().rfind("prop.",0)==0)input[it.key()]=it.value().at("default");input["engine.type"]="Liquid";input["prop.fuel_mass_before_burn"]=1e-9;}}
+    if(payload)input["payload.enabled"]=false;
+    const auto config=read_run_config(resolve_gui_state(schema,input,{{"format","polaris.environment/1"},{"height_datum",nullptr}}));const auto& flight=*config.flight;constexpr double mach=BodySummary::mach;
+    BodySummary r;r.length=flight.length;r.cg=flight.mass->at(-1.).cg;r.cp=flight.reported_cp(mach);r.cd=flight.cd.at(mach);r.clp=-flight.clp.at(mach);r.cmq=-flight.cmq.at(mach);r.cnr=-flight.cnr.at(mach);
+    const double cna=flight.cna.at(mach),moment=cna*flight.cp.at(mach);double dx=0,mx=0;for(const auto& set:flight.asymmetry){dx+=set.xx(mach);mx+=set.xx(mach)*set.cp;}
+    for(int i:{0,1}){const double sign=i?-1:1;r.cna[i]=cna+sign*dx;r.cp_axis[i]=(moment+sign*mx)/r.cna[i];}
+    return r;
 }
 }

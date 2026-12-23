@@ -52,7 +52,7 @@ class SilViews final:public QTabWidget {public:explicit SilViews(QWidget*);};
 class SilTabs final:public QTabWidget {
 public:
     struct Item {QString id,name;bool on=false;QString error;};// error: shown in red, with this tooltip.
-    SilTabs(QWidget*,const Json& catalog,int width,bool toggles);
+    SilTabs(QWidget*,const Json& catalog,int width,bool toggles,const char* add_key="#LOC_Button_New");
     void setItems(const QList<Item>&);
     QWidget* pane(const QString& id)const{return panes_.value(id);}// An empty widget with a layout per item.
     QString current()const;void select(const QString& id);

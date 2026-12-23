@@ -14,8 +14,12 @@
 #include <QLabel>
 #include <QPointer>
 class QGridLayout;
+class QScrollArea;
 namespace polaris::desktop {
 class SilPage;
+class SilTabs;
+class StructureOutline;
+class ShapeCoefficients;
 // The diagnostic log of the developer version: dev/debug_log.txt.
 bool set_application_debug(bool enabled);
 void application_debug(const QString& stage,const QString& message={});
@@ -65,7 +69,11 @@ private:
     std::map<std::string,Json> design_applied_;void refresh_design_marks();void clear_design_mark(const QString&);
     struct DesignView {Json result=Json::object(),input=Json::object();QPushButton *run=nullptr,*apply=nullptr,*export_button=nullptr;QLabel* status=nullptr;QProgressBar* progress=nullptr;QMap<QString,QLabel*> values;std::array<QWidget*,2> previews{};QFutureWatcher<Json> *worker=nullptr,*export_worker=nullptr;std::shared_ptr<std::atomic<bool>> cancel;};
     DesignView designs_[2];CustomOutputList* custom_list_=nullptr;
-    SilPage* sil_page_=nullptr;
+    SilPage* sil_pages_[2]={};// Of the vehicle and of the payload.
+    // Structure and control pages: what follows the bodies and their fin sets.
+    StructureOutline* outline_=nullptr;ShapeCoefficients* coefficients_[2]={};SilTabs* fin_tabs_[2]={};QTimer structure_timer_;
+    void body_node(QVBoxLayout*,const Json& node,const std::string& kind);void refresh_fins();void refresh_structure();void show_outline();void show_sil(bool payload);SilPage* changed_sil_page();
+    void drop_fields(QWidget* owner);void align_labels(QWidget* root);void fill_height(QScrollArea*);QString fin_label(const std::string& key)const;
     QWidget* custom_comparisons_=nullptr;
     void refresh_custom_comparisons();
     void refresh_input_validity();
@@ -88,7 +96,7 @@ private:
     void design(bool barrowman);
     QWidget* make_field(const QString&,QWidget*,const Json& node=Json::object(),bool compact=false);
     void render_nodes(QVBoxLayout*,const Json&,bool compact=false);
-    void select_page(const QString&);void update_previews();void refresh_uncertainty();void sync_field(const QString&,QWidget* except=nullptr);
+    void load_page(const QString&);void select_page(const QString&);void update_previews();void refresh_uncertainty();void sync_field(const QString&,QWidget* except=nullptr);
     void save_slot();void clear_save_selection();void update_save_action();void finish_run(const Json&);
     void build();QWidget* page(const QString&);void apply_state(const Json* previous=nullptr,QWidget* added=nullptr);void update_field(const QString&,const Json&);void preload_models();void refresh_enabled();void refresh_saves();Json ui_settings()const;bool debug_mode()const;void run();void progress(const Progress&);void apply_theme(const QString&);bool save_cache(bool notify=true);void import_state();void load_state(const QString&);void export_state();
 };
