@@ -249,6 +249,7 @@ struct Flight {
     Curve cd,cna,cp;
     Curve clp,cmq,cnr;         // roll; pitch, from motion along Y; yaw, from motion along X
     double area,length,reference_altitude;
+    bool shaped=false;        // the coefficients come from the outer shape
     Curve jet_relief{0};       // base drag the jet takes off while the engine burns
     std::vector<FinAsymmetry> asymmetry;
     // CP of the least stable direction from the tail: the input one unless the body has a set of two fins.

@@ -44,6 +44,7 @@ std::shared_ptr<Flight> flight(const Json& j,const std::shared_ptr<HeightDatum>&
     auto damping=[&](const char* key){auto c=curve(j.at(key));for(double v:c.values)if(!(v<=0))throw std::invalid_argument("Damping derivative must be nonpositive");return c;};
     auto a=vector(j,"thrust_axis");if(std::abs(norm(a)-1)>1e-10)throw std::invalid_argument("Resolved thrust axis must be a unit vector");
     auto f=std::make_shared<Flight>(mass(j.at("mass")),wind(j.at("wind")),curve(j.at("cd")),curve(j.at("cna")),curve(j.at("cp")),number(j,"area"),number(j,"length"),damping("clp"),damping("cmq"),damping("cnr"),number(j,"reference_altitude"),a);f->height_datum=datum;
+    f->shaped=j.value("shape",false);
     if(j.contains("jet_relief"))f->jet_relief=curve(j.at("jet_relief"));
     if(j.contains("fin_asymmetry"))for(const auto& q:j.at("fin_asymmetry")){object(q,"fin asymmetry");const double twice=2*number(q,"azimuth_rad");f->asymmetry.push_back({curve(q.at("cna")),number(q,"cp"),number(q,"arm"),std::cos(twice),std::sin(twice)});}
     if(j.contains("thrust_point"))f->thrust_point=vector(j,"thrust_point");

@@ -1,4 +1,5 @@
 #include "Output/io.hpp"
+#include "Simulation/shape_aero.hpp"
 #include <fstream>
 #include <cmath>
 #include <chrono>
@@ -143,6 +144,7 @@ void range_warnings(Core& core,const RunConfig& c){
         if(!std::isfinite(mach))mach=NAN;if(!std::isfinite(top))top=NAN;
         for(const auto& [name,curve]:std::vector<std::pair<const char*,const Curve*>>{{"Cd",&flight.cd},{"CNa",&flight.cna},{"CP",&flight.cp}})
             if(curve->knots.size()>1&&std::isfinite(mach)&&mach>curve->knots.back())warnings.emplace_back(Data(body+": maximum Mach "+text(mach)+" exceeds the "+name+" table end Mach "+text(curve->knots.back())+"; the end value is held."));
+        if(flight.shaped&&std::isfinite(mach)&&mach>shape_mach_limit)warnings.emplace_back(Data(body+": maximum Mach "+text(mach)+" exceeds Mach "+text(shape_mach_limit)+", the limit of the coefficients calculated from the shape; wave drag is not included."));
         const auto& w=*flight.wind;double above=top-flight.reference_altitude;
         if(w.heights.size()>1&&std::isfinite(above)&&above>w.heights.back())warnings.emplace_back(Data(body+": maximum height "+text(above)+" m above the reference exceeds the wind table top "+text(w.heights.back())+" m; the top wind is held."));
         if(std::isfinite(top)&&top>84852)warnings.emplace_back(Data(body+": maximum altitude "+text(top)+" m exceeds the 84852 m standard-atmosphere layer table; an isothermal extension is used."));

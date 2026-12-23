@@ -244,7 +244,7 @@ void shape_coefficients(Json& flight,const BodyShape& shape,double length,double
         cd.push_back(carried&&!upper?shape_drag(shape,nullptr,m)-front_drag(m)*face+top->at(m)*carried->area/area-base_drag(m)*face:shape_drag(shape,upper,m));
         const double end=shape.end_diameter()/shape.diameter,exit=exit_diameter/shape.diameter;relief.push_back(nozzle_relief(end*end,exit*exit,m));
     }
-    flight["cd"]=table(mach,cd);flight["cna"]=table(mach,cna);flight["cp"]=table(mach,cp);flight["clp"]=table(mach,clp);flight["cmq"]=table(mach,cmq);flight["cnr"]=table(mach,cnr);if(exit_diameter>0)flight["jet_relief"]=table(mach,relief);
+    flight["cd"]=table(mach,cd);flight["cna"]=table(mach,cna);flight["cp"]=table(mach,cp);flight["clp"]=table(mach,clp);flight["cmq"]=table(mach,cmq);flight["cnr"]=table(mach,cnr);flight["shape"]=true;if(exit_diameter>0)flight["jet_relief"]=table(mach,relief);
 }
 // The fins of a body: the direction-dependent part of sets of two, and the sets that are control fins (their angles follow in set_control).
 void fin_models(Json& flight,const Json& state,const BodyShape& shape,bool payload,double cg){

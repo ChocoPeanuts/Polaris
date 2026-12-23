@@ -56,4 +56,14 @@ BodyShape body_shape(const StateSchema& schema,const Json& state,bool payload,do
         throw std::invalid_argument(input_error_prefix+(e.fin>=0?fin_key(payload,(*sets)[at].at("id").get<std::string>(),angle?"trailing_angle":e.field):prefix+e.field));}
     return b;
 }
+std::optional<BodyFront> body_front(const StateSchema& schema,const Json& state,bool payload){
+    auto m=[&](const char* key){return schema.length_metres(key,state.at(key));};
+    try{
+        if(payload){const double length=m("payload.structure.length");return BodyFront{length,length,{},false};}
+        BodyFront r{m("structure.length"),m("structure.length"),{},false};if(state.at("payload.enabled")!=true)return r;
+        try{const double top=m("payload.structure.length");double mount=m("payload.mount_position");if(state.at("payload.mount_position_base")=="Nose")mount=r.length-mount;
+            r.mount=mount;r.exposed=mount+top>=r.length*.99;if(r.exposed&&mount>0&&mount<r.length)r.end=mount;}catch(const std::exception&){}
+        return r;
+    }catch(const std::exception&){return {};}
+}
 }

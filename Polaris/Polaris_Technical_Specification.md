@@ -102,7 +102,7 @@ FST[%] = 100 * (CG_tail - CP_tail) / L
 
 機軸は内部計算・出力・3Dモデルまで＋Zへ統一する。ロール慣性はIzz、ピッチはIxx、ヨーはIyy。
 WINDの流れ方向Xと、地上カメラの東・北・上は別の座標系であり変更しない。
-入力状態契約3.16、出力契約4.1（仕様1.353でペイロードのTVC 11項目とモンテカルロの幅2項目を追加した。仕様1.345でフェアリングの4項目を追加し、機体の入力を全機の値にした。仕様1.343でTVCのサーボの6項目とTVC角の出力列2列を追加した。仕様1.341でペイロードの制御フィン18項目、モンテカルロの幅4項目、舵角の出力列4列を追加した。仕様1.340で制御のGrid用の角度範囲18項目を廃止した。仕様1.339で制御フィンのサーボの4項目と舵角の出力列を追加した。仕様1.338で制御フィンのCP位置をX・Yにした。仕様1.337で制御フィンの位置を取付位置とフィン内のCP位置へ分けた。仕様1.334でバロウマンの上部フィン8項目を追加し、`control.fin_cd`を廃止した。仕様1.333で動的時間刻みのトグルを廃止した。仕様1.332で制御の37項目とモンテカルロの幅6項目を追加した。既存ファイルでは既定値（オフ・0）となる。仕様1.321で`sil.libraries`を追加し、`sil_step`の入出力を廃止した。仕様1.317でSILの設定を主状態の4項目へ移した。仕様1.310でGridの風向キーを開始・範囲へ改名し、仕様1.312で動的時間刻みの2項目、仕様1.313でペイロードの誤差幅23項目を追加。仕様1.307でモンテカルロの標本に基づく感度出力を追加。仕様1.308でペイロードの推力軸の傾き・偏心の4項目を追加し、既存ファイルでは既定値0となる）。設定キーは仕様1.245で全面改名し、旧キーの互換読込は持たない。仕様1.315で、旧版の保存内容を読込時に変換する処理（単位の改訂、移したキー・Gridの旧風向の読み替え、カスタム出力の旧列名・旧識別子の置換、削除済み出力ファイルの設定の無視）をすべて削除した。旧版で保存・エクスポートしたファイルは変換せず、現在の項目にないキーは読み込まない。現行の入力はBODY＋Z機軸と単体ペイロード諸元を前提とする。撤去済みの機軸・旧ペイロード形式を自動変換する互換経路は持たない。入力構造・型・上下限を検証する。保存と読み込みの対象範囲は第11章および付録Aに示す。
+入力状態契約4.0、出力契約4.1（仕様1.357で形状・フィンの一覧・空力モデル・相対分離速度の3成分を追加し、制御フィンの個別項目とフェアリングを廃止した。仕様1.353でペイロードのTVC 11項目とモンテカルロの幅2項目を追加した。仕様1.345でフェアリングの4項目を追加し、機体の入力を全機の値にした。仕様1.343でTVCのサーボの6項目とTVC角の出力列2列を追加した。仕様1.341でペイロードの制御フィン18項目、モンテカルロの幅4項目、舵角の出力列4列を追加した。仕様1.340で制御のGrid用の角度範囲18項目を廃止した。仕様1.339で制御フィンのサーボの4項目と舵角の出力列を追加した。仕様1.338で制御フィンのCP位置をX・Yにした。仕様1.337で制御フィンの位置を取付位置とフィン内のCP位置へ分けた。仕様1.334でバロウマンの上部フィン8項目を追加し、`control.fin_cd`を廃止した。仕様1.333で動的時間刻みのトグルを廃止した。仕様1.332で制御の37項目とモンテカルロの幅6項目を追加した。既存ファイルでは既定値（オフ・0）となる。仕様1.321で`sil.libraries`を追加し、`sil_step`の入出力を廃止した。仕様1.317でSILの設定を主状態の4項目へ移した。仕様1.310でGridの風向キーを開始・範囲へ改名し、仕様1.312で動的時間刻みの2項目、仕様1.313でペイロードの誤差幅23項目を追加。仕様1.307でモンテカルロの標本に基づく感度出力を追加。仕様1.308でペイロードの推力軸の傾き・偏心の4項目を追加し、既存ファイルでは既定値0となる）。設定キーは仕様1.245で全面改名し、旧キーの互換読込は持たない。仕様1.315で、旧版の保存内容を読込時に変換する処理（単位の改訂、移したキー・Gridの旧風向の読み替え、カスタム出力の旧列名・旧識別子の置換、削除済み出力ファイルの設定の無視）をすべて削除した。旧版で保存・エクスポートしたファイルは変換せず、現在の項目にないキーは読み込まない。現行の入力はBODY＋Z機軸と単体ペイロード諸元を前提とする。撤去済みの機軸・旧ペイロード形式を自動変換する互換経路は持たない。入力構造・型・上下限を検証する。保存と読み込みの対象範囲は第11章および付録Aに示す。
 
 ### 3.3 高度の区別
 
@@ -191,7 +191,7 @@ T(t,h) = T_original(t) + [p_ref - p_ambient(h)] * Ae
 |Hybrid|燃料を含み、酸化剤を含めない|
 |Solid|燃料・酸化剤をともに含む|
 
-ペイロードを使う場合、機体の乾燥質量・重心・慣性はペイロードとフェアリングを含む全機の値とし、1段目の値は乾燥ペイロードとフェアリングを平行軸の定理で引いて求める（第8.3節）。ペイロードの推進剤は、ペイロード自身のエンジン方式に従って数える。燃料重心は固定、酸化剤重心は残量に応じて充填位置から口金へ移動する。通常の剛体モデルは主慣性軸を仮定する。
+ペイロードを使う場合、機体の乾燥質量・重心・慣性はペイロードを含む全機の値とし、1段目の値は乾燥ペイロードを平行軸の定理で引いて求める（第8.3節）。ペイロードの推進剤は、ペイロード自身のエンジン方式に従って数える。燃料重心は固定、酸化剤重心は残量に応じて充填位置から口金へ移動する。通常の剛体モデルは主慣性軸を仮定する。
 
 新形式はペイロード自身の乾燥質量・乾燥重心・3軸慣性と、機体に対する後端搭載位置を入力する。乾燥重心・充填時酸化剤重心・タンク口金・燃料重心・空力中心の前端/後端基準はすべてペイロード自身であり、切替には単体全長を使う。CPファイルも同じ単体基準で、搭載位置だけは機体の前端/後端が基準となる。搭載中は燃焼前の単体質量・重心・慣性を機体へ合成する。旧搭載時乾燥重心などの廃止項目は削除し、互換読込を持たない。
 
@@ -207,7 +207,7 @@ I_about_CG = sum(I_i_about_own_CG + parallel_axis_i)
 
 ### 6.1 空気力係数
 
-Cd、CNa、CPは定数またはMachテーブルで与える。区分線形補間し、範囲外は端値を保持する。CNaの単位は1/rad、CPはテールからのm、代表面積は円断面積、代表長は全長Lである。燃焼中と燃焼後で別々のCd表は持たない。
+空力モデル「入力」では、Cd、CNa、CPを定数またはMachテーブルで与える。「形状」では構造の形状から全係数の表を作る（下記）。区分線形補間し、範囲外は端値を保持する。CNaの単位は1/rad、CPはテールからのm、代表面積は円断面積、代表長は全長Lである。「入力」では燃焼中と燃焼後で別々のCd表は持たない。
 
 BODY対気速度を(u,v,w)、その大きさをV、動圧をQとする。
 
@@ -221,20 +221,39 @@ F_aero_BODY = -(rho*S_ref/2) * [CNa*V*u, CNa*V*v, Cd*w*abs(w)]
 
 軸方向wが0を横切っても連続で、V=0なら空気力は0となる。法線力は合成迎角に対してsinを用いる形で小迎角の一次モデルを連続拡張したものに相当する。非負のCd・CNaなら空気力が対気速度へ正の仕事をすることはない。全迎角で測定された空力表、失速・剥離・横向き落下の精密モデルではない。[P10]
 
-**制御フィン。** 機体の空力係数（Cd・CNa・CP・Clp・Cmq・Cnr）は、舵角0のこのフィンを含む値を入力する。計算では、舵角を付けたときと舵角0のときのフィンの力の差だけを機体の空力へ加える。舵角0ならフィンを無効にした計算と一致する。各フィンを、CPの1点に力を受ける平面とする。取付方位角φ（BODYのX軸からY軸への角度）、舵角δ（前縁がφの増える向きへ動く向きを正）、機体軸からCPまでの距離R、テールからのCP位置zfに対し、
+**形状からの係数。** 「形状」では、ノーズ・胴体・テール・フィンの寸法から次を求める（仕様1.357）。表はマッハ0～5の0.05刻み。
+
+```text
+CNa_body = 2*(A_rear - A_front)/S_ref           （ノーズ、テール。CPは体積から）
+CNa_fin(M) = CNa_fin(0) * (1+sqrt(1+k^2)) / (1+sqrt(1+(1-M^2)*k^2))   （M>0.9は0.9の値）
+CNa = sum(CNa_i),  CP = sum(CNa_i*x_i)/CNa
+Cmq, Cnr = 2*sum(CNa_i*(x_i-CG_dry)^2)/L^2
+Clp = 2*N*R_tip^4/(pi*S_ref*L^2) * CNa_fin(M)/CNa_fin(0)
+Cd = 摩擦 + 圧力 + 底面
+```
+
+kは中央線に沿ったスパンの長さの2倍を、ルートコード長とチップコード長の和で割った値で、CNa_fin(0)はバロウマン設計と同じ式。摩擦は粗さ0.06 mmの乱流平板、圧力は円錐ノーズ・テール・フィンの前縁と後縁（角のまま）・平らな前面と段差、底面は0.12+0.13M²（M>1は0.25/M）。いずれもNiskanenのOpenRocket技術文書の式で、迎角0の値。燃焼中はノズル出口の面積だけ底面の抵抗を除く。造波抵抗は含まず、マッハ0.9を超えた飛行には警告を付ける。
+
+**2枚のフィン。** 2枚の組（方位θ、組の平均のCNaをN2）は、横向きの対気速度(u,v)に対し平均との差の力を加える。
+
+```text
+dF = -(rho*S_ref/2)*V*N2 * [ -cos(2θ)*u - sin(2θ)*v,  -sin(2θ)*u + cos(2θ)*v ]
+```
+
+3枚以上の組は向きによらない。「入力」ではCNa・CPを全方向の平均の値とみなし、差だけを形状から加える。Cmq・Cnrは入力した軸ごとの値を使う。出力のCP・FSTは安定が最も低い向きの値。
+
+**制御フィン。** フィンの組ごとに設定する。機体の空力係数は、舵角0のこのフィンを含む。計算では、舵角を付けたときと舵角0のときのフィンの力の差だけを機体の空力へ加える。舵角0ならフィンを無効にした計算と一致する。各フィンを、CPの1点に力を受ける平面とする。取付方位角φ（BODYのX軸からY軸への角度）、舵角δ（前縁がφの増える向きへ動く向きを正）、機体軸からCPまでの距離R、テールからのCP位置zfに対し、
 
 ```text
 n = [-sin(phi), cos(phi), 0]
 m = n*cos(delta) - [0,0,1]*sin(delta)
 r = [R*cos(phi), R*sin(phi), zf-CG_tail]
 v = v_air_BODY + w_rel x r
-zf = z_root + y_cp
-R = D/2 + x_cp
 F_fin = -(rho*S_ref/2) * CNa_fin * |v| * (dot(v,m)*m - dot(v,n)*n)
 M_fin = r x F_fin
 ```
 
-z_rootはルート後端の位置（テールから）、x_cp・y_cpはスパン下部点（ルート後端）から外側・前方へのフィン内のCP位置、Dは機体直径である。CNa_finは1枚の値（基準面積は機体断面積）で、フィンN枚（3枚以上）の組の法線力係数の傾きはCNa_fin*N/2となる。機体とフィンのCNaがどちらも定数で、この値が機体の定数CNaを超える場合は入力値エラーとする。ペイロードの制御フィン（仕様1.341）も同じ式で、S_ref・Dはペイロード、z_rootはペイロードの後端からの位置を使う。分離前は搭載位置をzfに足して全機の空力へ加え、分離後はペイロードの空力だけに加える。出力のCP・FSTは機体の入力値（舵角0）で、Monte CarloのCd・CNa・CPの誤差はフィンを含む全体に掛かる。失速、フィン間・胴体との干渉、フィンの質量、舵面の慣性は扱わない。
+zfとRはフィンの形状から求めたCPの位置（テールからの距離、機体軸からの距離）である。CNa_finは1枚の値で、フィンN枚の組の平均のCNaの2/N倍。ペイロードのフィンはペイロードの断面積を基準とし、分離前は搭載位置をzfに足して全機の空力へ加え、分離後はペイロードの空力だけに加える。出力のCP・FSTは舵角0の値で、Monte CarloのCd・CNa・CPの誤差はフィンを含む全体に掛かる。失速、フィン間・胴体との干渉、フィンの質量、舵面の慣性は扱わない。
 
 上段のフィンの後流が下段のフィンに与える影響は含まない。後部翼のある模型の風洞試験（NASA TM X-3070、M 0.20）に対し、カナード自体の力は約±10 %以内、機体全体の縦モーメントは約65 %となった。ロールの効きは実際より大きく出る（詳細は実装仕様書1.338）。
 
@@ -343,11 +362,11 @@ Ib = diag(I0) - mc*M/mb * [abs(s-c0)^2*E - (s-c0)*(s-c0)^T]
 
 ### 8.3 ペイロード
 
-設定はペイロードページ内の構造・空力・推進・パラシュートの4区分とし、枠の見出し位置のボタンで切り替える。選択中のボタンは既存の選択色で示す。スクロールはページ全体だけとし、搭載位置・分離条件・相対分離速度は上部の「搭載・分離」に置く。タブの余分な背景面と外枠をなくし、配色は既存のままとする。非搭載時も編集と入力エラーの表示を行う。選択区分と重複する機体・係数・単体・パラシュートの囲いをなくし、ペイロードの推進トグル・点火遅延は囲いの外へ直接配置する。機体とペイロードの推力モデル、酸化剤・燃料は囲いにまとめ、機体の1段目パラシュートの囲いも設ける。酸化剤の質量・充填時重心・口金位置、燃料の質量・重心・形状を成分別にまとめる。推進剤包含規則、Cd/CNa/CPの定数・ファイル入力、減衰係数、推力履歴と圧力補正は機体と共通のモデルを使う。
+設定は「機体 → 構造」と「制御」のペイロードのタブで行う。非搭載時も編集と入力エラーの表示を行う。推進剤包含規則、Cd/CNa/CPの定数・ファイル入力、減衰係数、推力履歴と圧力補正は機体と共通のモデルを使う。
 
-搭載中は単体の燃焼前質量・重心・3軸慣性を加え、平行軸の定理で全体慣性を求める。機軸上・同方向の取り付けを対象とする。機体の質量・重心・慣性・空力係数には全機の値を入力し、分離後の1段目の値は、外れるもの（2段式ではペイロード、格納ではペイロードの質量とフェアリング）を引いて自動で求める。CNaとCPは力とモーメントの差、減衰係数は2次モーメントの差、Cdは外れる部分の抵抗を除いて平らな前面の抵抗を加える。式と制限は実装仕様書の仕様1.345節。フェアリングは均一な薄い殻とし、分離と同時に外れる。質量・重心・慣性は分離に応じて変化する。単体空力の自動加算や接続部・後流の干渉計算は行わない。分離後は各単体の空力へ切り替える。
+搭載中は単体の燃焼前質量・重心・3軸慣性を加え、平行軸の定理で全体慣性を求める。機軸上・同方向の取り付けを対象とする。機体の質量・重心・慣性・空力係数には全機の値を入力し、分離後の1段目の値は、ペイロードを引いて自動で求める。ペイロードの先端が機体の先端に達する場合（全長の1 %以内）は、CNaとCPは力とモーメントの差、減衰係数は2次モーメントの差、Cdはペイロードの抵抗を除いて平らな前面（直径はノーズ直径）の抵抗を加える。達しない場合は機体の中にあるとみなし、空力は変えない。式は実装仕様書の仕様1.345・1.357節。質量・重心・慣性は分離に応じて変化する。単体空力の自動加算や接続部・後流の干渉計算は行わない。分離後は各単体の空力へ切り替える。
 
-分離後のペイロードは機体と同じ13状態の剛体モデルで、推力・流量・重心移動・慣性変化・姿勢を計算する。通常の点火は分離後の遅延時間で指定し、0秒は分離直後。対応するSIL出力を有効にした場合は第8.4節の点火指令を使う。搭載中の燃焼は禁止し、未分離や点火前には推進剤を消費しない。分離時は各重心の位置・回転による速度差・重心移動速度を引き継ぎ、局所NEDの変化を姿勢へ反映する。相対分離速度には両機への反作用を与える。分離モードが「頂点」のとき、機体のメイン開傘が頂点より前なら、開傘後の降下で上昇が終わる時刻に分離する。
+分離後のペイロードは機体と同じ13状態の剛体モデルで、推力・流量・重心移動・慣性変化・姿勢を計算する。通常の点火は分離後の遅延時間で指定し、0秒は分離直後。対応するSIL出力を有効にした場合は第8.4節の点火指令を使う。搭載中の燃焼は禁止し、未分離や点火前には推進剤を消費しない。分離時は各重心の位置・回転による速度差・重心移動速度を引き継ぎ、局所NEDの変化を姿勢へ反映する。相対分離速度はBODYのX・Y・Z成分で与え、両機へ質量比で分ける。力積は重心どうしに働くとみなし、回転は与えない。分離モードが「頂点」のとき、機体のメイン開傘が頂点より前なら、開傘後の降下で上昇が終わる時刻に分離する。
 
 パラシュートは1段のみで、頂点・分離後タイマー・絶対高度の条件と時刻補正・膨張時間を持つ。推力付きペイロードの頂点回収は分離と燃焼終了の遅い方以降を対象とし、その時点で降下中なら直ちに開傘し、上昇中なら以後の上昇から下降へのゼロ交差を探索する。GUIのペイロード回収は重心に傘抗力を加える13状態とし、追加設定は撤去した。ペイロードの19状態回収の互換経路は削除する。機体の2段設定は維持する。接地と同時または接地後に開傘しない。
 
@@ -547,7 +566,7 @@ cases.csvへ項目別の差・着地点の東西南北成分、離床基準で�
 
 ### 11.1 入力する順序
 
-1. 機体寸法、乾燥質量・CG・慣性とエンジン方式を整合させる。ペイロードを使う場合、機体の質量・重心・慣性・空力はペイロードとフェアリングを含む全機の値とする。制御フィンの質量は、付いている機体またはペイロードの質量・重心・慣性に含めて入力する。
+1. 機体寸法、乾燥質量・CG・慣性とエンジン方式を整合させる。ペイロードを使う場合、機体の質量・重心・慣性・空力はペイロードを含む全機の値とする。フィンの質量は、付いている機体またはペイロードの質量・重心・慣性に含めて入力する。
 2. 推進剤の初期・終了質量、推力履歴、空力係数の基準を確認する。
 3. 発射位置・日時・姿勢、磁気偏角、地表面、風を指定する。
 4. 回収・分離を使う場合は時刻・高度の基準と質量包含を確認する。
@@ -590,7 +609,7 @@ cases.csvへ項目別の差・着地点の東西南北成分、離床基準で�
 
 ファイルパスはGUI・計算・保存ケース再読込で共通に解決する。前後の二重引用符とホーム相対パスを受け付け、ケースの相対参照はstate.jsonのあるディレクトリーを基準にする。
 
-「ファイル」を選べる入力（推力、風、Cd/CNa/CP、制御フィンのCNa、ペイロードの同じ項目、アニメーション形状）は、パスが空欄、またはファイルがない場合に自動で「定数」（風は「べき乗則」、アニメーション形状は「諸元」）へ切り替え、「ファイル」ボタンを無効にする（仕様1.342）。起動時と条件の読込時は切り替えた項目を下部に示し、計算開始時に切り替えた場合は計算を始めない。見つからないパスは赤枠で示す。
+「ファイル」を選べる入力（推力、風、Cd/CNa/CP、ペイロードの同じ項目、アニメーション形状）は、パスが空欄、またはファイルがない場合に自動で「定数」（風は「べき乗則」、アニメーション形状は「諸元」）へ切り替え、「ファイル」ボタンを無効にする（仕様1.342）。起動時と条件の読込時は切り替えた項目を下部に示し、計算開始時に切り替えた場合は計算を始めない。見つからないパスは赤枠で示す。
 
 列名・単位が不明なファイルを自動推測で受理する契約にはしない。詳細な受理列と同義表現は入力パーサーに従う。推力の試験圧、燃焼時間と記録時間の違い、風データの高度基準は利用者が確認する。[P11、P14]
 
@@ -614,7 +633,7 @@ Polarisの履歴ショートカットは、文字入力・検索を含めCtrl+Z�
 
 エクスポート（サイドバーの書出し）は保存範囲（V）からファイルパスを除いた範囲（E）を書き出し、state_profileにexportを記録する。ファイルパスは別のPCにはほとんど存在しないためで、エクスポートを読み込むとパスは空欄になり、ファイルを選んでいた入力は選び直すまで入力値エラーとなる。設定一覧への保存（同じPC内）と、エクスポート以前のファイルの読み込みは従来どおりパスを含む。
 
-設定の読み込み、上書き、設計結果反映は確認を伴う。バロウマンの反映先は機体・ペイロード・上部フィン・制御フィンから選び、一操作で取り消せる。一般設定の「自動入力の小数桁」は、設計結果反映と地図選択の座標・取得高度に適用する。制限なしが既定で、0～15桁を選ぶと入力値を四捨五入し、範囲外の設計値は反映前にエラーとする。手入力や保存設定の読み込みには適用しない。保存条件、起動設定、履歴、実行ケースの保存範囲は同一ではなく、スキーマのstate_scopeで区分する。[P01、P04]
+設定の読み込み、上書き、設計結果反映は確認を伴う。バロウマンの反映先は機体・ペイロード・上部フィンと構造の各フィンの組から選び、一操作で取り消せる。一般設定の「自動入力の小数桁」は、設計結果反映と地図選択の座標・取得高度に適用する。制限なしが既定で、0～15桁を選ぶと入力値を四捨五入し、範囲外の設計値は反映前にエラーとする。手入力や保存設定の読み込みには適用しない。保存条件、起動設定、履歴、実行ケースの保存範囲は同一ではなく、スキーマのstate_scopeで区分する。[P01、P04]
 
 ## 12. 標準出力とファイル契約
 
@@ -628,7 +647,7 @@ inputスイッチで復元用state.jsonと入力CSVを一括選択する。選�
 
 GridとMonte Carloのresult.txtは、Summary（件数・完了率・seed・抽選幅・比較モード）、番号付きの表（結果の統計と比較基準、着地領域、入力値との比較、抽選範囲、P95の安定性、感度、ノミナル飛行、失敗）の順に並べ、説明文は載せない。表は列を揃えた固定幅で、比較モードがオフなら基準の列と節を出さない。区間・分位点の詳細はstatistics.csvを正とする。
 
-Singleのresult.txtは実行条件、Flight Summary、診断とイベント一覧をまとめた標準テキストである。ランチクリア時刻・速度・加速度、最大動圧・対気速度・Mach、頂点、各軌道の着地などを英語で記録する。存在しない結果はN/Aとする。
+Singleのresult.txtは実行条件、Flight Summary、診断とイベント一覧をまとめた標準テキストである。ランチクリア時刻・速度・加速度、最大動圧・対気速度・Mach、頂点、各軌道の着地などを英語で記録する。空力モデルが「形状」なら、形状から求めたマッハ0.3の係数（Cd、向きごとのCP・CNa、Clp、Cmq、Cnr）を加える。存在しない結果はN/Aとする。ペイロードがない計算では`input.payload.*`（enabledを除く）もN/Aとなる。
 
 ```text
 Events
@@ -926,11 +945,11 @@ Release/RelWithDebInfoを構築した。Windows 11 25H2・Qt 6.8.3で、日本�
 
 ## 付録A. 入力・設定定義の全項目
 
-主設定545項目（うちSIL 5項目）と、SILのプログラムの中で使う配線10項目を定義する。配線の値は`sil.codes`・`sil.sensors`の中に保存し、主状態の独立した項目にはしない。
+主設定526項目（うちSIL 5項目）と、SILのプログラムの中で使う配線10項目を定義する。配線の値は`sil.codes`・`sil.sensors`の中に保存し、主状態の独立した項目にはしない。
 
 scope略号: S=startup、H=history、V=save、E=export、1=single、G=grid、M=montecarlo、C=case_mode。組合せは定義のまま示す。Vは通常の諸元保存・GUIインポート範囲、Eはエクスポートの範囲（Vからファイルパスを除く）、S/Hは起動復元・Undo/Redoであり同一ではない。ケースモード指定や保存プロファイルの解釈は第11章と実装仕様書第7節を参照する。JSONの数値に見える文字列型既定値も、ここでは値として表記する。
 
-### A.1 機体構造（13項目）
+### A.1 機体構造（19項目）
 
 |内部キー / 表示名|型 / 既定値|単位 / 範囲・選択肢|scope|
 |---|---|---|---|
@@ -947,6 +966,12 @@ scope略号: S=startup、H=history、V=save、E=export、1=single、G=grid、M=m
 |structure.upper_lug_base / 上側ランチラグ|str / Nose|- / -|S,V,E,H,1,G,M|
 |structure.lower_lug_base / 下側ランチラグ|str / Nose|- / -|S,V,E,H,1,G,M|
 |structure.inertia_yaw / ヨー慣性モーメント(Iyy)|float / 0|kg m² / 0 .. 1000000000|S,V,E,H,1,G,M|
+|structure.nose_shape / ノーズ形状|choice / ogive|- / ogive / cone / parabolic / ellipse|S,V,E,H,1,G,M|
+|structure.nose_diameter / ノーズ直径|float / 0|mm / 0 .. 100000|S,V,E,H,1,G,M|
+|structure.nose_length / ノーズ長|float / 0|mm / 0 .. 1000000|S,V,E,H,1,G,M|
+|structure.tail_diameter / テール直径|float / 0|mm / 0 .. 100000|S,V,E,H,1,G,M|
+|structure.tail_length / テール長|float / 0|mm / 0 .. 1000000|S,V,E,H,1,G,M|
+|structure.fins / フィン|str / []|- / -|S,V,E,H,1,G,M|
 
 ### A.2 推進系（25項目）
 
@@ -963,10 +988,10 @@ scope略号: S=startup、H=history、V=save、E=export、1=single、G=grid、M=m
 |engine.altitude_correction / 高度補正|bool / false|- / -|S,V,E,H,1,G,M|
 |engine.nozzle_exit_diameter / ノズル出口径|float / 0|mm / 0 .. 100000|S,V,E,H,1,G,M|
 |engine.reference_pressure / 基準大気圧|float / 101325|Pa / 0 .. 10000000|S,V,E,H,1,G,M|
-|engine.thrust_tilt_x / 推力軸の傾きX|float / 0|deg / -30 .. 30|S,V,E,H,1,G,M|
-|engine.thrust_tilt_y / 推力軸の傾きY|float / 0|deg / -30 .. 30|S,V,E,H,1,G,M|
-|engine.thrust_offset_x / 推力作用点の偏心X|float / 0|mm / -1000000 .. 1000000|S,V,E,H,1,G,M|
-|engine.thrust_offset_y / 推力作用点の偏心Y|float / 0|mm / -1000000 .. 1000000|S,V,E,H,1,G,M|
+|engine.thrust_tilt_x / 推力軸の傾き X|float / 0|deg / -30 .. 30|S,V,E,H,1,G,M|
+|engine.thrust_tilt_y / 推力軸の傾き Y|float / 0|deg / -30 .. 30|S,V,E,H,1,G,M|
+|engine.thrust_offset_x / 推力線の偏心 X|float / 0|mm / -1000000 .. 1000000|S,V,E,H,1,G,M|
+|engine.thrust_offset_y / 推力線の偏心 Y|float / 0|mm / -1000000 .. 1000000|S,V,E,H,1,G,M|
 |prop.fuel_mass_before_burn / 初期燃料質量|float / 0|kg / 0 .. 1000000|S,V,E,H,1,G,M|
 |prop.fuel_mass_after_burn / 燃焼後燃料残量|float / 0|kg / 0 .. 1000000|S,V,E,H,1,G,M|
 |prop.oxidizer_mass_before_burn / 初期酸化剤質量|float / 0|kg / 0 .. 1000000|S,V,E,H,1,G,M|
@@ -978,29 +1003,30 @@ scope略号: S=startup、H=history、V=save、E=export、1=single、G=grid、M=m
 |prop.oxidizer_tank_port_base / 酸化剤タンク口金位置|str / Tail|- / -|S,V,E,H,1,G,M|
 |prop.fuel_cg_base / 燃料重心位置|str / Tail|- / -|S,V,E,H,1,G,M|
 
-### A.3 空力（13項目）
+### A.3 空力（14項目）
 
 |内部キー / 表示名|型 / 既定値|単位 / 範囲・選択肢|scope|
 |---|---|---|---|
 |aero.cd_source / Cdモデル|choice / Constant|- / Constant / File|S,V,E,H,1,G,M|
 |aero.cd_file / Cdファイル|path / |- / -|S,V,H,1,G,M|
 |aero.const_cd / 定数Cd|float / 0|- / 0 .. 100|S,V,E,H,1,G,M|
-|aero.cp_source / Lcpモデル|choice / Constant|- / Constant / File|S,V,E,H,1,G,M|
-|aero.cp_file / Lcpファイル|path / |- / -|S,V,H,1,G,M|
+|aero.cp_source / CPモデル|choice / Constant|- / Constant / File|S,V,E,H,1,G,M|
+|aero.cp_file / CPファイル|path / |- / -|S,V,H,1,G,M|
 |aero.const_cp / 定数CP位置|float / 0|mm / -1000000 .. 1000000|S,V,E,H,1,G,M|
 |aero.cna_source / CNaモデル|choice / Constant|- / Constant / File|S,V,E,H,1,G,M|
 |aero.cna_file / CNaファイル|path / |- / -|S,V,H,1,G,M|
 |aero.const_cna / 定数CNa|float / 0|1/rad / -1000000 .. 1000000|S,V,E,H,1,G,M|
 |aero.clp / ロール減衰係数 Clp|float / 0|- / 0 .. 1000000|S,V,E,H,1,G,M|
-|aero.cmq / ピッチ減衰係数(Cmq)|float / 0|- / 0 .. 1000000|S,V,E,H,1,G,M|
-|aero.cnr / ヨー減衰係数(Cnr)|float / 0|- / 0 .. 1000000|S,V,E,H,1,G,M|
+|aero.cmq / ピッチ減衰係数 Cmq|float / 0|- / 0 .. 1000000|S,V,E,H,1,G,M|
+|aero.cnr / ヨー減衰係数 Cnr|float / 0|- / 0 .. 1000000|S,V,E,H,1,G,M|
 |aero.const_cp_base / 定数CP位置の基準|str / Nose|- / -|S,V,E,H,1,G,M|
+|aero.model / 空力モデル|choice / Input|- / Input / Shape|S,V,E,H,1,G,M|
 
 ### A.4 発射場（11項目）
 
 |内部キー / 表示名|型 / 既定値|単位 / 範囲・選択肢|scope|
 |---|---|---|---|
-|launch.datetime / 打上げ日時|datetime / -|- / -|S,V,E,H,1,G,M|
+|launch.datetime / 打上げ日時|datetime / |- / -|S,V,E,H,1,G,M|
 |launch.latitude / 緯度|float / 0|deg / -90 .. 90|S,V,E,H,1,G,M|
 |launch.longitude / 経度|float / 0|deg / -180 .. 180|S,V,E,H,1,G,M|
 |launch.altitude / 射点高度|float / 0|m / -500 .. 100000|S,V,E,H,1,G,M|
@@ -1058,7 +1084,7 @@ scope略号: S=startup、H=history、V=save、E=export、1=single、G=grid、M=m
 |para.attachment_z / 吊り点 Z|float / 0|mm / -100000 .. 100000000|S,V,E,H,1,G,M|
 |para.second_deployment_timing_offset / 第2開傘時刻偏差|float / 0|s / -1000 .. 1000|H,1,G,M|
 
-### A.7 ペイロード（61項目）
+### A.7 ペイロード（70項目）
 
 |内部キー / 表示名|型 / 既定値|単位 / 範囲・選択肢|scope|
 |---|---|---|---|
@@ -1078,15 +1104,15 @@ scope略号: S=startup、H=history、V=save、E=export、1=single、G=grid、M=m
 |payload.aero.cd_source / Cdモデル|choice / Constant|- / Constant / File|S,V,E,H,1,G,M|
 |payload.aero.cd_file / Cdファイル|path / |- / -|S,V,H,1,G,M|
 |payload.aero.const_cd / 定数Cd|float / 0|- / 0 .. 100|S,V,E,H,1,G,M|
-|payload.aero.cp_source / Lcpモデル|choice / Constant|- / Constant / File|S,V,E,H,1,G,M|
-|payload.aero.cp_file / Lcpファイル|path / |- / -|S,V,H,1,G,M|
+|payload.aero.cp_source / CPモデル|choice / Constant|- / Constant / File|S,V,E,H,1,G,M|
+|payload.aero.cp_file / CPファイル|path / |- / -|S,V,H,1,G,M|
 |payload.aero.const_cp / 定数CP位置|float / 0|mm / -1000000 .. 1000000|S,V,E,H,1,G,M|
 |payload.aero.cna_source / CNaモデル|choice / Constant|- / Constant / File|S,V,E,H,1,G,M|
 |payload.aero.cna_file / CNaファイル|path / |- / -|S,V,H,1,G,M|
 |payload.aero.const_cna / 定数CNa|float / 0|1/rad / -1000000 .. 1000000|S,V,E,H,1,G,M|
 |payload.aero.clp / ロール減衰係数 Clp|float / 0|- / 0 .. 1000000|S,V,E,H,1,G,M|
-|payload.aero.cmq / ピッチ減衰係数(Cmq)|float / 0|- / 0 .. 1000000|S,V,E,H,1,G,M|
-|payload.aero.cnr / ヨー減衰係数(Cnr)|float / 0|- / 0 .. 1000000|S,V,E,H,1,G,M|
+|payload.aero.cmq / ピッチ減衰係数 Cmq|float / 0|- / 0 .. 1000000|S,V,E,H,1,G,M|
+|payload.aero.cnr / ヨー減衰係数 Cnr|float / 0|- / 0 .. 1000000|S,V,E,H,1,G,M|
 |payload.engine.type / エンジンモード|choice / Liquid|- / Liquid / Solid / Hybrid|S,V,E,H,1,G,M|
 |payload.engine.thrust_source / 推力モデル|choice / Constant|- / Constant / File|S,V,E,H,1,G,M|
 |payload.engine.thrust_file / 推力CSVファイル|path / |- / -|S,V,H,1,G,M|
@@ -1094,10 +1120,10 @@ scope略号: S=startup、H=history、V=save、E=export、1=single、G=grid、M=m
 |payload.engine.burn_time / 燃焼時間|float / 0|s / 0 .. 1000000|S,V,E,H,1,G,M|
 |payload.engine.altitude_correction / 高度補正|bool / false|- / -|S,V,E,H,1,G,M|
 |payload.engine.nozzle_exit_diameter / ノズル出口径|float / 0|mm / 0 .. 100000|S,V,E,H,1,G,M|
-|payload.engine.thrust_tilt_x / 推力軸の傾きX|float / 0|deg / -30 .. 30|S,V,E,H,1,G,M|
-|payload.engine.thrust_tilt_y / 推力軸の傾きY|float / 0|deg / -30 .. 30|S,V,E,H,1,G,M|
-|payload.engine.thrust_offset_x / 推力作用点の偏心X|float / 0|mm / -1000000 .. 1000000|S,V,E,H,1,G,M|
-|payload.engine.thrust_offset_y / 推力作用点の偏心Y|float / 0|mm / -1000000 .. 1000000|S,V,E,H,1,G,M|
+|payload.engine.thrust_tilt_x / 推力軸の傾き X|float / 0|deg / -30 .. 30|S,V,E,H,1,G,M|
+|payload.engine.thrust_tilt_y / 推力軸の傾き Y|float / 0|deg / -30 .. 30|S,V,E,H,1,G,M|
+|payload.engine.thrust_offset_x / 推力線の偏心 X|float / 0|mm / -1000000 .. 1000000|S,V,E,H,1,G,M|
+|payload.engine.thrust_offset_y / 推力線の偏心 Y|float / 0|mm / -1000000 .. 1000000|S,V,E,H,1,G,M|
 |payload.engine.reference_pressure / 基準大気圧|float / 101325|Pa / 0 .. 10000000|S,V,E,H,1,G,M|
 |payload.prop.fuel_mass_before_burn / 初期燃料質量|float / 0|kg / 0 .. 1000000|S,V,E,H,1,G,M|
 |payload.prop.fuel_mass_after_burn / 燃焼後燃料残量|float / 0|kg / 0 .. 1000000|S,V,E,H,1,G,M|
@@ -1122,25 +1148,30 @@ scope略号: S=startup、H=history、V=save、E=export、1=single、G=grid、M=m
 |payload.mount_position_base / 搭載位置の基準|str / Tail|- / -|S,V,E,H,1,G,M|
 |payload.engine.enabled / 推進|bool / false|- / -|S,V,E,H,1,G,M|
 |payload.ignition_delay / 分離後点火遅延|float / 0|s / 0 .. 1000000|S,V,E,H,1,G,M|
-|payload.separation_speed / 相対分離速度|float / 0|m/s / 0 .. 200|S,V,E,H,1,G,M|
-|payload.fairing_enabled / フェアリング|bool / false|- / -|S,V,E,H,1,G,M|
-|payload.fairing_mass / フェアリング質量|float / 0|kg / 0 .. 1000000|S,V,E,H,1,G,M|
-|payload.fairing_length / フェアリング全長|float / 0|mm / 0 .. 1000000|S,V,E,H,1,G,M|
-|payload.fairing_nose_length / ノーズ部分の長さ|float / 0|mm / 0 .. 1000000|S,V,E,H,1,G,M|
+|payload.structure.nose_shape / ノーズ形状|choice / ogive|- / ogive / cone / parabolic / ellipse|S,V,E,H,1,G,M|
+|payload.structure.nose_diameter / ノーズ直径|float / 0|mm / 0 .. 100000|S,V,E,H,1,G,M|
+|payload.structure.nose_length / ノーズ長|float / 0|mm / 0 .. 1000000|S,V,E,H,1,G,M|
+|payload.structure.tail_diameter / テール直径|float / 0|mm / 0 .. 100000|S,V,E,H,1,G,M|
+|payload.structure.tail_length / テール長|float / 0|mm / 0 .. 1000000|S,V,E,H,1,G,M|
+|payload.structure.fins / フィン|str / []|- / -|S,V,E,H,1,G,M|
+|payload.aero.model / 空力モデル|choice / Input|- / Input / Shape|S,V,E,H,1,G,M|
+|payload.separation_velocity_x / 相対分離速度 X|float / 0|m/s / -200 .. 200|S,V,E,H,1,G,M|
+|payload.separation_velocity_y / 相対分離速度 Y|float / 0|m/s / -200 .. 200|S,V,E,H,1,G,M|
+|payload.separation_velocity_z / 相対分離速度 Z|float / 0|m/s / -200 .. 200|S,V,E,H,1,G,M|
 
 ### A.8 計算設定（7項目）
 
 |内部キー / 表示名|型 / 既定値|単位 / 範囲・選択肢|scope|
 |---|---|---|---|
-|sim.mode / モード|choice / Single|- / Single / Grid / Monte Carlo / Custom|S,H,C|
+|sim.mode / モード|choice / Single|- / Single / Grid / Monte Carlo / Custom|S,H,case_mode|
 |sim.forced_end_enabled / 強制停止|bool / true|- / -|S,H|
 |sim.end_time / 終了時間|float / 100|s / 0.0001 .. 1000000|S,H|
 |sim.max_time_step / 最大時間刻み|float / 0.01|s / 0.001 .. 1000|S,H|
-|sim.min_time_step / 最小時間刻み|float / 0.00001|s / 1e-06 .. 1000（最大時間刻み以下）|S,H|
+|sim.min_time_step / 最小時間刻み|float / 0.00001|s / 1e-06 .. 1000|S,H|
 |sim.montecarlo_runs / 試行回数|int / 100|runs / 1 .. 10000|S,H|
 |sim.custom_jobs / 実行セット|str / []|- / -|S,H|
 
-### A.9 モンテカルロ設定（95項目）
+### A.9 モンテカルロ設定（89項目）
 
 |内部キー / 表示名|型 / 既定値|単位 / 範囲・選択肢|scope|
 |---|---|---|---|
@@ -1181,39 +1212,31 @@ scope略号: S=startup、H=history、V=save、E=export、1=single、G=grid、M=m
 |uncertainty.thrust_offset_y_width / 推力線の偏心 Y|float / 0|mm / 0 .. 1000000000|S,H|
 |uncertainty.tvc_x_width / TVC角 X|float / 0|deg / 0 .. 60|S,H|
 |uncertainty.tvc_y_width / TVC角 Y|float / 0|deg / 0 .. 60|S,H|
-|uncertainty.fin_1_width / 舵角 フィン1|float / 0|deg / 0 .. 60|S,H|
-|uncertainty.fin_2_width / 舵角 フィン2|float / 0|deg / 0 .. 60|S,H|
-|uncertainty.fin_3_width / 舵角 フィン3|float / 0|deg / 0 .. 60|S,H|
-|uncertainty.fin_4_width / 舵角 フィン4|float / 0|deg / 0 .. 60|S,H|
-|uncertainty.payload_fin_1_width / 舵角 ペイロードフィン1|float / 0|deg / 0 .. 60|S,H|
-|uncertainty.payload_fin_2_width / 舵角 ペイロードフィン2|float / 0|deg / 0 .. 60|S,H|
-|uncertainty.payload_fin_3_width / 舵角 ペイロードフィン3|float / 0|deg / 0 .. 60|S,H|
-|uncertainty.payload_fin_4_width / 舵角 ペイロードフィン4|float / 0|deg / 0 .. 60|S,H|
 |uncertainty.payload_tvc_x_width / TVC角 ペイロードX|float / 0|deg / 0 .. 60|S,H|
 |uncertainty.payload_tvc_y_width / TVC角 ペイロードY|float / 0|deg / 0 .. 60|S,H|
-|uncertainty.payload_dry_mass_width_unit / ペイロードの乾燥質量の単位|choice / percent|- / percent / absolute|S,H|
-|uncertainty.payload_dry_cg_width_unit / ペイロードの乾燥重心の単位|choice / absolute|- / percent / absolute|S,H|
-|uncertainty.payload_cd_width_unit / ペイロードのCd倍率の単位|choice / percent|- / percent / absolute|S,H|
-|uncertainty.payload_cna_width_unit / ペイロードのCNa倍率の単位|choice / percent|- / percent / absolute|S,H|
-|uncertainty.payload_cp_width_unit / ペイロードのCP位置偏差の単位|choice / absolute|- / percent / absolute|S,H|
-|uncertainty.payload_thrust_width_unit / ペイロードの推力倍率の単位|choice / percent|- / percent / absolute|S,H|
-|uncertainty.payload_burn_time_width_unit / ペイロードの燃焼時間倍率の単位|choice / percent|- / percent / absolute|S,H|
-|uncertainty.payload_parachute_cds_width_unit / ペイロードのパラシュートCdSの単位|choice / percent|- / percent / absolute|S,H|
-|uncertainty.payload_parachute_inflation_width_unit / ペイロードの開傘時間の単位|choice / absolute|- / percent / absolute|S,H|
-|uncertainty.payload_dry_mass_width / ペイロードの乾燥質量|float / 0|% / 0 .. 1000000000|S,H|
-|uncertainty.payload_dry_cg_width / ペイロードの乾燥重心|float / 0|mm / 0 .. 1000000000|S,H|
-|uncertainty.payload_cd_width / ペイロードのCd|float / 0|% / 0 .. 1000000000|S,H|
-|uncertainty.payload_cna_width / ペイロードのCNa|float / 0|% / 0 .. 1000000000|S,H|
-|uncertainty.payload_cp_width / ペイロードのCP位置|float / 0|mm / 0 .. 1000000000|S,H|
-|uncertainty.payload_thrust_width / ペイロードの推力|float / 0|% / 0 .. 1000000000|S,H|
-|uncertainty.payload_burn_time_width / ペイロードの燃焼時間|float / 0|% / 0 .. 1000000000|S,H|
-|uncertainty.payload_thrust_tilt_x_width / ペイロードの推力軸の傾き X|float / 0|deg / 0 .. 60|S,H|
-|uncertainty.payload_thrust_tilt_y_width / ペイロードの推力軸の傾き Y|float / 0|deg / 0 .. 60|S,H|
-|uncertainty.payload_thrust_offset_x_width / ペイロードの推力線の偏心 X|float / 0|mm / 0 .. 1000000000|S,H|
-|uncertainty.payload_thrust_offset_y_width / ペイロードの推力線の偏心 Y|float / 0|mm / 0 .. 1000000000|S,H|
-|uncertainty.payload_parachute_cds_width / ペイロードのパラシュートCdS|float / 0|% / 0 .. 1000000000|S,H|
-|uncertainty.payload_parachute_timing_width / ペイロードの開傘時刻偏差|float / 0|s / 0 .. 1000|S,H|
-|uncertainty.payload_parachute_inflation_width / ペイロードの開傘時間|float / 0|s / 0 .. 1000000000|S,H|
+|uncertainty.payload_dry_mass_width_unit / 乾燥質量の単位|choice / percent|- / percent / absolute|S,H|
+|uncertainty.payload_dry_cg_width_unit / 乾燥重心の単位|choice / absolute|- / percent / absolute|S,H|
+|uncertainty.payload_cd_width_unit / Cd倍率の単位|choice / percent|- / percent / absolute|S,H|
+|uncertainty.payload_cna_width_unit / CNa倍率の単位|choice / percent|- / percent / absolute|S,H|
+|uncertainty.payload_cp_width_unit / CP位置偏差の単位|choice / absolute|- / percent / absolute|S,H|
+|uncertainty.payload_thrust_width_unit / 推力倍率の単位|choice / percent|- / percent / absolute|S,H|
+|uncertainty.payload_burn_time_width_unit / 燃焼時間倍率の単位|choice / percent|- / percent / absolute|S,H|
+|uncertainty.payload_parachute_cds_width_unit / パラシュートCdSの単位|choice / percent|- / percent / absolute|S,H|
+|uncertainty.payload_parachute_inflation_width_unit / 開傘時間の単位|choice / absolute|- / percent / absolute|S,H|
+|uncertainty.payload_dry_mass_width / 乾燥質量|float / 0|% / 0 .. 1000000000|S,H|
+|uncertainty.payload_dry_cg_width / 乾燥重心|float / 0|mm / 0 .. 1000000000|S,H|
+|uncertainty.payload_cd_width / Cd|float / 0|% / 0 .. 1000000000|S,H|
+|uncertainty.payload_cna_width / CNa|float / 0|% / 0 .. 1000000000|S,H|
+|uncertainty.payload_cp_width / CP位置|float / 0|mm / 0 .. 1000000000|S,H|
+|uncertainty.payload_thrust_width / 推力|float / 0|% / 0 .. 1000000000|S,H|
+|uncertainty.payload_burn_time_width / 燃焼時間|float / 0|% / 0 .. 1000000000|S,H|
+|uncertainty.payload_thrust_tilt_x_width / 推力軸の傾き X|float / 0|deg / 0 .. 60|S,H|
+|uncertainty.payload_thrust_tilt_y_width / 推力軸の傾き Y|float / 0|deg / 0 .. 60|S,H|
+|uncertainty.payload_thrust_offset_x_width / 推力線の偏心 X|float / 0|mm / 0 .. 1000000000|S,H|
+|uncertainty.payload_thrust_offset_y_width / 推力線の偏心 Y|float / 0|mm / 0 .. 1000000000|S,H|
+|uncertainty.payload_parachute_cds_width / パラシュートCdS|float / 0|% / 0 .. 1000000000|S,H|
+|uncertainty.payload_parachute_timing_width / 開傘時刻偏差|float / 0|s / 0 .. 1000|S,H|
+|uncertainty.payload_parachute_inflation_width / 開傘時間|float / 0|s / 0 .. 1000000000|S,H|
 |comparison.nominal_weight / スコアの重み|int / 20|% / 0 .. 100|S,H|
 |comparison.mode / 比較モード|choice / Nominal|- / Off / Nominal / Input|S,H|
 |comparison.hard_landing_enabled / 弾道着地点|bool / false|- / -|S,H|
@@ -1328,7 +1351,7 @@ scope略号: S=startup、H=history、V=save、E=export、1=single、G=grid、M=m
 |out.timestamp_date / タイムスタンプ（日付）|bool / true|- / -|S,H|
 |out.timestamp_time / タイムスタンプ (時間)|bool / false|- / -|S,H|
 |out.timestamp_mode / モードを含める|bool / true|- / -|S,H|
-|out.directory / ディレクトリ|path / -|- / -|S,H|
+|out.directory / ディレクトリ|path / |- / -|S,H|
 |out.content.single.sil / SIL|bool / true|- / -|S,H|
 |out.content.grid.sil / SIL|bool / true|- / -|S,H|
 |out.content.montecarlo.sil / SIL|bool / true|- / -|S,H|
@@ -1491,8 +1514,8 @@ scope略号: S=startup、H=history、V=save、E=export、1=single、G=grid、M=m
 |---|---|---|---|
 |sil.codes / プログラム一覧|str / []|- / -|S,H|
 |sil.active / 有効なプログラム|str / []|- / -|S,H,V|
-|sil.boards / マイコン一覧|str / 空|- / -|S,H|
-|sil.sensors / センサー・部品一覧|str / 空|- / -|S,H|
+|sil.boards / マイコン一覧|str / |- / -|S,H|
+|sil.sensors / センサー・部品一覧|str / |- / -|S,H|
 |sil.libraries / ライブラリ|str / []|- / -|S,H|
 
 ### A.14 SILの配線とプリセット（10項目）
@@ -1510,27 +1533,13 @@ scope略号: S=startup、H=history、V=save、E=export、1=single、G=grid、M=m
 |sensor.scale / 1あたりの値|float / 1|- / -1000000000 .. 1000000000|-|
 |sensor.noise / ノイズ|float / 0|- / 0 .. 1000000000|-|
 
-### A.15 制御（47項目）
+### A.15 制御（22項目）
 
 |内部キー / 表示名|型 / 既定値|単位 / 範囲・選択肢|scope|
 |---|---|---|---|
 |control.tvc_enabled / TVC|bool / false|- / -|S,V,E,H,1,G,M|
 |control.tvc_pivot / ジンバル中心位置|float / 0|mm / -1000000 .. 1000000|S,V,E,H,1,G,M|
-|control.tvc_pivot_base / ジンバル中心位置の基準|str / Tail|- / -|S,V,E,H,1,G,M|
-|control.fins_enabled / 制御フィン|bool / false|- / -|S,V,E,H,1,G,M|
-|control.fin_count / フィン枚数|choice / 4|- / 2 / 3 / 4|S,V,E,H,1,G,M|
-|control.fin_azimuth / フィン1の取付方位角|float / 0|deg / -360 .. 360|S,V,E,H,1,G,M|
-|control.fin_cna_source / CNaモデル|choice / Constant|- / Constant / File|S,V,E,H,1,G,M|
-|control.fin_cna_file / CNaファイル|path / |- / -|S,V,H,1,G,M|
-|control.fin_const_cna / 定数CNa（1枚）|float / 0|1/rad / 0 .. 1000000|S,V,E,H,1,G,M|
-|control.fin_position / 取付位置|float / 0|mm / -1000000 .. 1000000|S,V,E,H,1,G,M|
-|control.fin_position_base / 取付位置の基準|str / Tail|- / -|S,V,E,H,1,G,M|
-|control.fin_cp_x / フィンのCP位置 X|float / 0|mm / -1000000 .. 1000000|S,V,E,H,1,G,M|
-|control.fin_cp_y / フィンのCP位置 Y|float / 0|mm / -1000000 .. 1000000|S,V,E,H,1,G,M|
-|control.fin_servo_neutral / 中立サーボ角|float / 90|deg / 0 .. 180|S,V,E,H,1,G,M|
-|control.fin_servo_ratio / サーボ1°あたりの舵角|float / 1|deg/deg / -100 .. 100|S,V,E,H,1,G,M|
-|control.fin_max_angle / 最大舵角|float / 15|deg / 0 .. 30|S,V,E,H,1,G,M|
-|control.fin_max_rate / 最大角速度|float / 300|deg/s / 0.001 .. 1000000|S,V,E,H,1,G,M|
+|control.tvc_pivot_base / 位置の基準|str / Tail|- / -|S,V,E,H,1,G,M|
 |control.tvc_x / TVC角 X|float / 0|deg / -30 .. 30|S,V,E,H,1,G,M|
 |control.tvc_y / TVC角 Y|float / 0|deg / -30 .. 30|S,V,E,H,1,G,M|
 |control.tvc_servo_neutral_x / TVC 中立サーボ角 X|float / 90|deg / 0 .. 180|S,V,E,H,1,G,M|
@@ -1539,39 +1548,49 @@ scope略号: S=startup、H=history、V=save、E=export、1=single、G=grid、M=m
 |control.tvc_servo_ratio_y / サーボ1°あたりのTVC角 Y|float / 1|deg/deg / -100 .. 100|S,V,E,H,1,G,M|
 |control.tvc_max_angle / 最大TVC角|float / 5|deg / 0 .. 30|S,V,E,H,1,G,M|
 |control.tvc_max_rate / 最大角速度|float / 300|deg/s / 0.001 .. 1000000|S,V,E,H,1,G,M|
-|control.fin_1 / 舵角 フィン1|float / 0|deg / -30 .. 30|S,V,E,H,1,G,M|
-|control.fin_2 / 舵角 フィン2|float / 0|deg / -30 .. 30|S,V,E,H,1,G,M|
-|control.fin_3 / 舵角 フィン3|float / 0|deg / -30 .. 30|S,V,E,H,1,G,M|
-|control.fin_4 / 舵角 フィン4|float / 0|deg / -30 .. 30|S,V,E,H,1,G,M|
 |payload.control.tvc_enabled / TVC|bool / false|- / -|S,V,E,H,1,G,M|
 |payload.control.tvc_pivot / ジンバル中心位置|float / 0|mm / -1000000 .. 1000000|S,V,E,H,1,G,M|
-|payload.control.tvc_pivot_base / ジンバル中心位置の基準|str / Tail|- / -|S,V,E,H,1,G,M|
+|payload.control.tvc_pivot_base / 位置の基準|str / Tail|- / -|S,V,E,H,1,G,M|
 |payload.control.tvc_x / TVC角 ペイロードX|float / 0|deg / -30 .. 30|S,V,E,H,1,G,M|
 |payload.control.tvc_y / TVC角 ペイロードY|float / 0|deg / -30 .. 30|S,V,E,H,1,G,M|
 |payload.control.tvc_servo_neutral_x / TVC 中立サーボ角 X|float / 90|deg / 0 .. 180|S,V,E,H,1,G,M|
 |payload.control.tvc_servo_neutral_y / TVC 中立サーボ角 Y|float / 90|deg / 0 .. 180|S,V,E,H,1,G,M|
-|payload.control.tvc_servo_ratio_x / サーボ1°あたりのTVC角 ペイロードX|float / 1|deg/deg / -100 .. 100|S,V,E,H,1,G,M|
-|payload.control.tvc_servo_ratio_y / サーボ1°あたりのTVC角 ペイロードY|float / 1|deg/deg / -100 .. 100|S,V,E,H,1,G,M|
+|payload.control.tvc_servo_ratio_x / サーボ1°あたりのTVC角 X|float / 1|deg/deg / -100 .. 100|S,V,E,H,1,G,M|
+|payload.control.tvc_servo_ratio_y / サーボ1°あたりのTVC角 Y|float / 1|deg/deg / -100 .. 100|S,V,E,H,1,G,M|
 |payload.control.tvc_max_angle / 最大TVC角|float / 5|deg / 0 .. 30|S,V,E,H,1,G,M|
 |payload.control.tvc_max_rate / 最大角速度|float / 300|deg/s / 0.001 .. 1000000|S,V,E,H,1,G,M|
-|payload.control.fins_enabled / 制御フィン|bool / false|- / -|S,V,E,H,1,G,M|
-|payload.control.fin_count / フィン枚数|choice / 4|- / 2 / 3 / 4|S,V,E,H,1,G,M|
-|payload.control.fin_azimuth / フィン1の取付方位角|float / 0|deg / -360 .. 360|S,V,E,H,1,G,M|
-|payload.control.fin_cna_source / CNaモデル|choice / Constant|- / Constant / File|S,V,E,H,1,G,M|
-|payload.control.fin_cna_file / CNaファイル|path / |- / -|S,V,H,1,G,M|
-|payload.control.fin_const_cna / 定数CNa（1枚）|float / 0|1/rad / 0 .. 1000000|S,V,E,H,1,G,M|
-|payload.control.fin_position / 取付位置|float / 0|mm / -1000000 .. 1000000|S,V,E,H,1,G,M|
-|payload.control.fin_position_base / 取付位置の基準|str / Tail|- / -|S,V,E,H,1,G,M|
-|payload.control.fin_cp_x / フィンのCP位置 X|float / 0|mm / -1000000 .. 1000000|S,V,E,H,1,G,M|
-|payload.control.fin_cp_y / フィンのCP位置 Y|float / 0|mm / -1000000 .. 1000000|S,V,E,H,1,G,M|
-|payload.control.fin_servo_neutral / 中立サーボ角|float / 90|deg / 0 .. 180|S,V,E,H,1,G,M|
-|payload.control.fin_servo_ratio / サーボ1°あたりの舵角|float / 1|deg/deg / -100 .. 100|S,V,E,H,1,G,M|
-|payload.control.fin_max_angle / 最大舵角|float / 15|deg / 0 .. 30|S,V,E,H,1,G,M|
-|payload.control.fin_max_rate / 最大角速度|float / 300|deg/s / 0.001 .. 1000000|S,V,E,H,1,G,M|
-|payload.control.fin_1 / 舵角 フィン1|float / 0|deg / -30 .. 30|S,V,E,H,1,G,M|
-|payload.control.fin_2 / 舵角 フィン2|float / 0|deg / -30 .. 30|S,V,E,H,1,G,M|
-|payload.control.fin_3 / 舵角 フィン3|float / 0|deg / -30 .. 30|S,V,E,H,1,G,M|
-|payload.control.fin_4 / 舵角 フィン4|float / 0|deg / -30 .. 30|S,V,E,H,1,G,M|
+
+### A.16 フィンの1組（25項目）
+
+`structure.fins`・`payload.structure.fins`は組の配列（JSON）で、組ごとに`id`・`name`と次の項目を持つ。書かれていない項目は既定値を使う。1項目は`structure.fins/<id>/<項目>`の形のキーで参照する。
+
+|内部キー / 表示名|型 / 既定値|単位 / 範囲・選択肢|scope|
+|---|---|---|---|
+|count / フィン枚数|int / 4|- / 2 .. 8|-|
+|thickness / フィン厚さ|float / 0|mm / 0 .. 100000|-|
+|position / 取付位置|float / 0|mm / -1000000 .. 1000000|-|
+|position_base / 取付位置の基準|str / Tail|- / -|-|
+|root / ルートコード長|float / 0|mm / 0 .. 1000000|-|
+|tip / チップコード長|float / 0|mm / 0 .. 1000000|-|
+|trailing_mode / 後縁|choice / length|- / length / angle|-|
+|trailing / 後縁|float / 0|mm / -100000 .. 100000|-|
+|trailing_angle / 後縁|float / 90|deg / 0.001 .. 179.999|-|
+|span / 後縁側スパン長|float / 0|mm / 0 .. 100000|-|
+|azimuth / オフセット角度|float / 0|deg / -360 .. 360|-|
+|control / 制御フィン|bool / false|- / -|-|
+|angle_1 / 舵角 フィン1|float / 0|deg / -30 .. 30|-|
+|angle_2 / 舵角 フィン2|float / 0|deg / -30 .. 30|-|
+|angle_3 / 舵角 フィン3|float / 0|deg / -30 .. 30|-|
+|angle_4 / 舵角 フィン4|float / 0|deg / -30 .. 30|-|
+|angle_5 / 舵角 フィン5|float / 0|deg / -30 .. 30|-|
+|angle_6 / 舵角 フィン6|float / 0|deg / -30 .. 30|-|
+|angle_7 / 舵角 フィン7|float / 0|deg / -30 .. 30|-|
+|angle_8 / 舵角 フィン8|float / 0|deg / -30 .. 30|-|
+|servo_neutral / 中立サーボ角|float / 90|deg / 0 .. 180|-|
+|servo_ratio / サーボ1°あたりの舵角|float / 1|deg/deg / -100 .. 100|-|
+|max_angle / 最大舵角|float / 15|deg / 0 .. 30|-|
+|max_rate / 最大角速度|float / 300|deg/s / 0.001 .. 1000000|-|
+|angle_width / 舵角|float / 0|deg / 0 .. 60|-|
 
 ## 付録B. 出力選択とプリセット
 
@@ -1888,7 +1907,7 @@ M=Minimum、S=Standard、F=Full。印は選択定義であり、実行時の有�
 
 ## 付録C. CSV列と共通数量
 
-application_schema.jsonのcolumnsは178列（Eventsを含む）。列名・単位・並び順は以下を正本から抽出した。適用欄はメタデータ上の利用可能列で、実軌道の存在や実行時の未定義値を保証しない。
+application_schema.jsonのcolumnsは168列（Eventsを含む）。列名・単位・並び順は以下を正本から抽出した。適用欄はメタデータ上の利用可能列で、実軌道の存在や実行時の未定義値を保証しない。
 
 H=機体Hard、S13=通常回収のSoft、R19=機体詳細回収、PH/PS=ペイロードHard/Soft（親の詳細回収オフ時のメタデータ）。カスタム出力では全軌道で全列を選択でき、機能のオフや区間外で値を取得できないセルはN/Aになる。標準の飛行ログには、その計算で求めている列だけを出力する。
 
@@ -1980,16 +1999,6 @@ H=機体Hard、S13=通常回収のSoft、R19=機体詳細回収、PH/PS=ペイ�
 |alpha[deg]|orientation|H,R19|
 |beta[deg]|orientation|H,R19|
 |alpha_total[deg]|orientation|H,S13,R19,PH,PS|
-|tvc_x_angle[deg]|orientation|H,S13,R19|
-|tvc_y_angle[deg]|orientation|H,S13,R19|
-|fin_1_angle[deg]|orientation|H,S13,R19|
-|fin_2_angle[deg]|orientation|H,S13,R19|
-|fin_3_angle[deg]|orientation|H,S13,R19|
-|fin_4_angle[deg]|orientation|H,S13,R19|
-|payload_fin_1_angle[deg]|orientation|H,S13,R19,PH,PS|
-|payload_fin_2_angle[deg]|orientation|H,S13,R19,PH,PS|
-|payload_fin_3_angle[deg]|orientation|H,S13,R19,PH,PS|
-|payload_fin_4_angle[deg]|orientation|H,S13,R19,PH,PS|
 |azimuth[deg]|orientation|H,R19|
 |elevation[deg]|orientation|H,R19|
 |roll[deg]|orientation|H,R19|

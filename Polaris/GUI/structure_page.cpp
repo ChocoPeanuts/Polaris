@@ -27,16 +27,6 @@ std::optional<BodyShape> drawn_shape(const StateSchema& schema,Json state,bool p
     return {};
 }
 }
-std::optional<BodyFront> body_front(const StateSchema& schema,const Json& state,bool payload){
-    auto m=[&](const char* key){return schema.length_metres(key,state.at(key));};
-    try{
-        if(payload){const double length=m("payload.structure.length");return BodyFront{length,length,{},false};}
-        BodyFront r{m("structure.length"),m("structure.length"),{},false};if(state.at("payload.enabled")!=true)return r;
-        try{const double top=m("payload.structure.length");double mount=m("payload.mount_position");if(state.at("payload.mount_position_base")=="Nose")mount=r.length-mount;
-            r.mount=mount;r.exposed=mount+top>=r.length*.99;if(r.exposed&&mount>0&&mount<r.length)r.end=mount;}catch(const std::exception&){}
-        return r;
-    }catch(const std::exception&){return {};}
-}
 bool weak_fin_direction(const StateSchema& schema,const Json& state,bool payload)try{
     const auto front=body_front(schema,state,payload);if(!front)return false;const std::string body=payload?"payload.":"";double x=0,y=0,area=0;
     auto add=[&](bool upper,double end,bool own){const auto shape=body_shape(schema,state,upper,end,false);if(own)area=shape.area();for(size_t i=0;i<shape.fins.size();++i)if(shape.fins[i].count==2){const double slope=fin_slope(shape,i).cna(0)*shape.area()/area;x+=slope*std::cos(2*shape.fins[i].azimuth);y+=slope*std::sin(2*shape.fins[i].azimuth);}};

@@ -27,8 +27,5 @@ class ShapeCoefficients final:public QWidget {
 public:ShapeCoefficients(QWidget*,const Json& catalog);void setValues(const std::optional<app::BodySummary>&);
 private:std::vector<QLabel*> values_;
 };
-// Where the body itself ends [m from its tail]: at the payload that stands on it, otherwise at its tip. Empty while the lengths are not complete.
-struct BodyFront {double end,length;std::optional<double> mount;bool exposed=false;};
 bool weak_fin_direction(const app::StateSchema&,const Json& state,bool payload);// Two-fin sets leave a direction in which the entered constant CNa of the body is negative.
-std::optional<BodyFront> body_front(const app::StateSchema&,const Json& state,bool payload);
 }

@@ -74,6 +74,7 @@ SIL reports list, for every enabled program, command and applied times, the prog
 Artifacts are grouped under the run's `SIL/` directory:
 
     SIL/sil_result.txt
+    SIL/control_log.csv
     SIL/<program name>/serial_log.txt
     SIL/<program name>/flight_001.csv
 
@@ -427,6 +428,12 @@ overall failure. Cancellation stops subsequent jobs. Output files are generated 
 memory and written directly; existing result directories use the usual suffix scheme.
 
 ## Text reports
+
+With 空力モデル「形状」, `result.txt` adds the coefficients calculated from the shape at Mach 0.3 (Cd, and per
+direction CP, CNa, Cmq, Cnr) for the vehicle and the payload, and warns when the flight exceeds Mach 0.9.
+`cp[mm]`, `fst[%]`, CG_CP.png and FST.png use the least stable direction. TVC and fin angles are not columns of the
+logs or custom outputs; with SIL output they are written to `SIL/control_log.csv`. Without a payload every
+`input.payload.*` identifier except `input.payload.enabled` is N/A.
 
 `result.txt` groups run/environment, flight maxima/apogee/landing, launcher clear,
 recovery/payload and warnings under English headings. Labels are aligned; values

@@ -1,4 +1,6 @@
 #include "Output/animation.hpp"
+#include "Simulation/fin_sets.hpp"
+#include <optional>
 #include <QFile>
 #include <QCryptographicHash>
 #include <cstring>
@@ -250,10 +252,17 @@ ModelMesh model_file(const QString& input){
         catch(...){promise.set_exception(std::current_exception());std::lock_guard<std::mutex> lock(cache_mutex);cache.erase(key);}} // a failed load is retried next time
     return result.get();
 }
-ModelMesh animation_model(const OutputContext& ctx,bool payload,double length,double diameter){
+// The body as entered on the structure page; empty while it has no nose and no fins there. `carried`: with the payload that stands on it.
+std::optional<ModelMesh> entered_model(const OutputContext& ctx,bool payload,bool carried)try{
+    const auto& schema=settings_schema();const auto front=app::body_front(schema,ctx.state,payload);if(!front)return {};const auto shape=app::body_shape(schema,ctx.state,payload,front->end,true);
+    if(shape.fins.empty()&&!(shape.nose_length>0))return {};auto mesh=shaped_model(shape);if(!front->exposed||!carried)return mesh;
+    auto top=entered_model(ctx,true,false);if(!top)return {};const auto base=uint32_t(mesh.vertices.size());for(auto v:top->vertices){v[2]+=*front->mount;mesh.vertices.push_back(v);}
+    for(auto f:top->faces){for(auto& i:f)i+=base;mesh.faces.push_back(std::move(f));}mesh.materials.insert(mesh.materials.end(),top->materials.begin(),top->materials.end());return mesh;
+}catch(const std::invalid_argument&){return {};}
+ModelMesh animation_model(const OutputContext& ctx,bool payload,double length,double diameter,bool carried=true){
     const auto prefix=payload?std::string("out.animation_payload_model_"):std::string("out.animation_model_");
     // The model multiplier and angles adjust an imported file only; the specification model is already built at true size and attitude.
-    if(ctx.state.value(prefix+"source",std::string("Specifications"))!="File")return payload?generated_payload_model(length,diameter):generated_model(length,diameter,ctx.state.value("__barrowman",Json::object()));
+    if(ctx.state.value(prefix+"source",std::string("Specifications"))!="File"){if(auto mesh=entered_model(ctx,payload,carried))return *mesh;return payload?generated_payload_model(length,diameter):generated_model(length,diameter,ctx.state.value("__barrowman",Json::object()));}
     auto mesh=model_file(path_string(input_path(ctx.state.at(prefix+"file").get<std::string>())));
     const auto& schema=settings_schema();auto number=[&](const std::string& suffix){return schema.numeric_value(prefix+suffix,ctx.state.at(prefix+suffix));};
     transform_model(mesh,number("scale"),Vec3{number("angle_x"),number("angle_y"),number("angle_z")});
@@ -360,7 +369,7 @@ void write_blend(const OutputContext& ctx,const QString& path,const std::string&
     camera_span=scope=="soft"?std::max(camera_span,2*radius):2*radius;
     Vec3 camera_location={number("out.animation_camera_x"),number("out.animation_camera_y"),site_height(ctx)+number("out.animation_camera_z")};
     for(auto& b:doc.blocks)if(doc.type(b)=="Mesh"&&string(b.bytes,doc.offset("ID","name[258]"))=="MERocket Mesh")replace_mesh(doc,b,geometry);
-    if(payload){auto vehicle=animation_model(ctx,false,ctx.config.flight->length,number("structure.diameter")*.001);shift_to_dry_cg(vehicle,ctx.config.flight->mass->dry_cg);add_vehicle(doc,vehicle);}
+    if(payload){auto vehicle=animation_model(ctx,false,ctx.config.flight->length,number("structure.diameter")*.001,false);shift_to_dry_cg(vehicle,ctx.config.flight->mass->dry_cg);add_vehicle(doc,vehicle);}
     // Bound the final keyframes before allocating/evaluating them, including the new lens channel.
     constexpr size_t budget=512*1024*1024;size_t fixed=17+1024*1024;for(const auto& block:doc.blocks){if(size_t(block.bytes.size())+32>budget-fixed)throw std::invalid_argument("Animation exceeds 512 MiB; reduce model size");fixed+=size_t(block.bytes.size())+32;}
     auto bounds=ctx.range(scope);if(payload)bounds.first=ctx.range("hard").first;
@@ -425,6 +434,22 @@ ModelMesh generated_model(double length,double diameter,const Json& result){Mode
     auto face=[&](std::vector<uint32_t> f,int material){mesh.faces.push_back(std::move(f));mesh.materials.push_back(material);};auto ring=[&](double x,double r){uint32_t offset=uint32_t(mesh.vertices.size());for(int i=0;i<32;++i)mesh.vertices.push_back({r*std::cos(2*pi*i/32),r*std::sin(2*pi*i/32),x});return offset;};uint32_t tip=uint32_t(mesh.vertices.size());mesh.vertices.push_back({0,0,length});uint32_t previous=0;for(int step=1;step<=32;++step){double f=double(step)/32;auto current=ring(length-nose_length*f,radius*nose_fraction(body,1-f));for(uint32_t side=0;side<32;++side){auto next=(side+1)%32;if(step==1)face({tip,current+next,current+side},1);else face({previous+side,previous+next,current+next,current+side},1);}previous=current;}
     auto tube=[&](double front,double rear,double front_radius,double rear_radius,int material){auto a=ring(front,front_radius),b=ring(rear,rear_radius);for(uint32_t i=0;i<32;++i)face({a+i,a+(i+1)%32,b+(i+1)%32,b+i},material);std::vector<uint32_t> cap;for(uint32_t i=0;i<32;++i)cap.push_back(b+i);face(cap,material);};tube(length-nose_length,tail_length,radius,radius,0);if(tail_length)tube(tail_length,0,radius,tail_radius,2);
     for(int i=0;i<fin_count;++i){double a=2*pi*i/fin_count,cy=std::cos(a),sz=std::sin(a);uint32_t base=uint32_t(mesh.vertices.size()),count=uint32_t(fin.size());for(double sign:{-1.,1.})for(auto p:fin)mesh.vertices.push_back({p[1]*cy-sign*thickness/2*sz,p[1]*sz+sign*thickness/2*cy,p[0]});std::vector<uint32_t> front,back;for(uint32_t j=0;j<count;++j){front.push_back(base+j);back.push_back(base+2*count-1-j);}face(front,3);face(back,3);for(uint32_t j=0;j<count;++j)face({base+j,base+(j+1)%count,base+(j+1)%count+count,base+j+count},3);}return mesh;
+}
+ModelMesh shaped_model(const BodyShape& b){
+    ModelMesh mesh;constexpr uint32_t sides=32;const double radius=b.diameter/2;auto face=[&](std::vector<uint32_t> f,int material){std::reverse(f.begin(),f.end());mesh.faces.push_back(std::move(f));mesh.materials.push_back(material);};
+    auto ring=[&](double x,double r){const auto offset=uint32_t(mesh.vertices.size());for(uint32_t i=0;i<sides;++i)mesh.vertices.push_back({r*std::cos(2*pi*i/sides),r*std::sin(2*pi*i/sides),x});return offset;};
+    auto band=[&](uint32_t a,uint32_t c,int material){for(uint32_t i=0;i<sides;++i)face({a+i,a+(i+1)%sides,c+(i+1)%sides,c+i},material);};
+    // The faces below are listed as seen from the inside; face() turns them outward. From the front end to the tail; a pointed nose begins at one vertex, any other front end is a flat face.
+    const bool nose=b.nose_length>0;const double tip=nose?nose_radius(b,1):radius;const int material=nose?1:0;uint32_t last=0;bool pointed=tip<radius*1e-6;
+    if(pointed)mesh.vertices.push_back({0,0,b.length});else{last=ring(b.length,tip);std::vector<uint32_t> cap;for(uint32_t i=0;i<sides;++i)cap.push_back(last+sides-1-i);face(cap,material);}
+    if(nose)for(int step=1;step<=32;++step){const double f=step/32.;const auto next=ring(b.length-b.nose_length*f,nose_radius(b,1-f));if(pointed){for(uint32_t i=0;i<sides;++i)face({0,next+(i+1)%sides,next+i},material);pointed=false;}else band(last,next,material);last=next;}
+    auto rear=ring(b.tail_length,radius);band(last,rear,0);if(b.tail_length>0){const auto end=ring(0,b.tail_diameter/2);band(rear,end,2);rear=end;}
+    std::vector<uint32_t> cap;for(uint32_t i=0;i<sides;++i)cap.push_back(rear+i);face(cap,b.tail_length>0?2:0);
+    for(const auto& fin:b.fins)for(int i=0;i<fin.count;++i){
+        const double a=fin.azimuth+2*pi*i/fin.count,cy=std::cos(a),sz=std::sin(a),outer=radius+fin.span,back=fin.offset-fin.trailing;const std::array<std::array<double,2>,4> corners={{{fin.offset+fin.root,radius},{back+fin.tip,outer},{back,outer},{fin.offset,radius}}};
+        const auto base=uint32_t(mesh.vertices.size());for(double sign:{-1.,1.})for(auto p:corners)mesh.vertices.push_back({p[1]*cy-sign*fin.thickness/2*sz,p[1]*sz+sign*fin.thickness/2*cy,p[0]});
+        face({base,base+1,base+2,base+3},3);face({base+7,base+6,base+5,base+4},3);for(uint32_t j=0;j<4;++j)face({base+j+4,base+(j+1)%4+4,base+(j+1)%4,base+j},3);}
+    return mesh;
 }
 ModelMesh imported_model(const QString& path){Assimp::Importer importer;auto suffix=QFileInfo(path).suffix().toLower();if(suffix!="obj"&&suffix!="fbx"&&suffix!="gltf"&&suffix!="glb"&&suffix!="stl"&&suffix!="blend")throw std::invalid_argument("Unsupported animation model format");auto scene=importer.ReadFile(file_path(path).u8string(),aiProcess_PreTransformVertices|aiProcess_JoinIdenticalVertices|aiProcess_ValidateDataStructure);if(!scene||!scene->HasMeshes())throw std::invalid_argument(std::string("Animation model import failed: ")+importer.GetErrorString());ModelMesh mesh;{size_t vertices=0,faces=0;for(unsigned i=0;i<scene->mNumMeshes;++i){vertices+=scene->mMeshes[i]->mNumVertices;faces+=scene->mMeshes[i]->mNumFaces;}if(vertices<=10000000){mesh.vertices.reserve(vertices);mesh.faces.reserve(faces);mesh.materials.reserve(faces);}}for(unsigned i=0;i<scene->mNumMeshes;++i){auto source=scene->mMeshes[i];uint32_t base=uint32_t(mesh.vertices.size());int material=0;if(source->mMaterialIndex<scene->mNumMaterials){std::string name=scene->mMaterials[source->mMaterialIndex]->GetName().C_Str();std::replace(name.begin(),name.end(),'_',' ');material=name=="Polaris Rocket Nose"?1:name=="Polaris Rocket Fins"?3:0;}for(unsigned j=0;j<source->mNumVertices;++j){auto p=source->mVertices[j];if(!std::isfinite(p.x)||!std::isfinite(p.y)||!std::isfinite(p.z))throw std::invalid_argument("Nonfinite model position");mesh.vertices.push_back({p.x,p.y,p.z});}for(unsigned j=0;j<source->mNumFaces;++j){auto f=source->mFaces[j];if(f.mNumIndices<3)continue;std::vector<uint32_t> face(f.mNumIndices);for(unsigned k=0;k<f.mNumIndices;++k){if(f.mIndices[k]>=source->mNumVertices)throw std::invalid_argument("Invalid model face");face[k]=base+f.mIndices[k];}mesh.faces.push_back(std::move(face));mesh.materials.push_back(material);}}if(mesh.faces.empty()||mesh.vertices.size()>10000000)throw std::invalid_argument("Animation model has no usable bounded mesh");return mesh;}
 void preload_animation_models(const Json& state){

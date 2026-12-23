@@ -2,6 +2,7 @@
 #include "Output/writer.hpp"
 #include "Output/animation.hpp"
 #include "GUI/state.hpp"
+#include "Simulation/request.hpp"
 #include <QPainter>
 #include <QFontMetricsF>
 #include <QImageWriter>
@@ -153,6 +154,12 @@ QString result_text(const OutputContext& ctx){
     bool geoid=bool(c.flight->height_datum);text+=report_row("Geoid Conversion",geoid?"Enabled":"Disabled");text+=report_row("Altitude Reference",geoid?"WGS84 ellipsoid height":"Input height");
     auto engine=c.flight->mass->engine;text+=report_row("Altitude Thrust Correction",engine->altitude_correction?"Enabled":"Disabled");if(engine->altitude_correction){text+=report_row("Nozzle Exit Diameter",report_number(2*std::sqrt(engine->exit_area/pi),"mm",3,1000));text+=report_row("Reference Ambient Pressure",report_number(engine->reference_pressure,"Pa"));}
     text+='\n'+section("Propulsion / Mass");for(const auto& item:propulsion_items(ctx))text+=item.row();
+    for(bool payload:{false,true}){const std::string prefix=payload?"payload.":"";if((payload&&!c.payload_flight)||ctx.state.value(prefix+"aero.model",std::string{})!="Shape")continue;
+        text+='\n'+section(payload?"Payload Aerodynamics (from shape, Mach 0.3)":"Aerodynamics (from shape, Mach 0.3)");
+        try{const auto b=app::body_summary(settings_schema(),ctx.state,payload);
+            text+=report_row("Cd",report_number(b.cd,"-",4));for(int i:{0,1})text+=report_row(QString("CP from Tail, Direction ")+"XY"[i],report_number(b.cp_axis[size_t(i)],"mm",1,1000));for(int i:{0,1})text+=report_row(QString("CNa, Direction ")+"XY"[i],report_number(b.cna[size_t(i)],"1/rad"));
+            for(auto [label,value]:{std::pair{"Clp",b.clp},{"Cmq",b.cmq},{"Cnr",b.cnr}})text+=report_row(label,report_number(value,"-",4));}
+        catch(const std::exception&){text+="N/A\n";}}
     text+='\n'+section("Flight Summary");text+=flight_summary_text(summary);text+='\n';for(const auto& item:flight_items(ctx))text+=item.row();
     text+='\n'+section("Recovery / Payload");text+=report_row("Vehicle Parachute Mode",QString::fromStdString(c.parachute_deployment_mode));text+=report_row("1st Parachute Opening X+",report_number(ctx.core.deployment,"s"));if(c.second_parachute_enabled)text+=report_row("2nd Parachute Opening X+",report_number(ctx.core.second_deployment,"s"));if(c.payload_flight){text+=report_row("Payload Separation X+",report_number(ctx.core.separation,"s"));text+=report_row("Payload Parachute Mode",QString::fromStdString(c.payload_parachute_mode));for(const auto& event:ctx.core.events)if(event.code=="PAYLOAD_PARACHUTE_DEPLOY")text+=report_row("Payload Parachute Opening X+",report_number(event.time,"s"));}
     for(const auto& item:recovery_items(ctx))text+=item.row();
