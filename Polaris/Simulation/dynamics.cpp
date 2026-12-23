@@ -108,9 +108,17 @@ PointKinematics moving_body_point(const Vec3& position,const Vec3& velocity,cons
     return {add(position,mul(c,r)),add(velocity,mul(c,relative_v)),add(a,mul(c,relative_a))};
 }
 Flight::Flight(std::shared_ptr<MassModel> m,std::shared_ptr<Wind> w,Curve drag_curve,Curve normal_curve,Curve cp_curve,
-               double a,double l,double roll,double pitch,double yaw,double reference,Vec3 axis)
+               double a,double l,Curve roll,Curve pitch,Curve yaw,double reference,Vec3 axis)
     :mass(std::move(m)),wind(std::move(w)),cd(std::move(drag_curve)),cna(std::move(normal_curve)),cp(std::move(cp_curve)),
-     area(a),length(l),clp(roll),cmq(pitch),cnr(yaw),reference_altitude(reference),thrust_axis(axis) {}
+     clp(std::move(roll)),cmq(std::move(pitch)),cnr(std::move(yaw)),area(a),length(l),reference_altitude(reference),thrust_axis(axis) {}
+DirectionalCp directional_cp(double cna,double cp,const std::vector<FinAsymmetry>& sets,double mach) {
+    // Along the direction at angle p the slope is cna-k.e and its first moment cna*cp-m.e, e the unit vector at 2p.
+    double k[2]{},m[2]{};for(const auto& set:sets){const double c=set.cna.at(mach);k[0]+=c*set.cosine;k[1]+=c*set.sine;m[0]+=c*set.cp*set.cosine;m[1]+=c*set.cp*set.sine;}
+    const double strength=std::hypot(k[0],k[1]),least=cna-strength;if(!(least>1e-9*std::abs(cna)))return {least,cp};
+    // The largest ratio x of the two: (M-xK)^2=|m-xk|^2.
+    const double moment=cna*cp,a=(cna-strength)*(cna+strength),b=moment*cna-m[0]*k[0]-m[1]*k[1],c=(moment-std::hypot(m[0],m[1]))*(moment+std::hypot(m[0],m[1]));
+    return {least,(b+std::sqrt(std::max(0.,b*b-a*c)))/a};
+}
 AirData air_data(const Kinematics& k,const Mat3& c,const std::shared_ptr<Wind>& wind,double reference,const std::shared_ptr<HeightDatum>& datum,bool angles) {
     auto heights=datum_heights(k.llh,datum);auto atm=atmosphere(heights[0]);auto wind_value=wind->at(std::max(0.,heights[1]-reference));
     auto an=sub(k.velocity_ned,wind_value),ab=mul(c,an);
@@ -130,17 +138,25 @@ FlightDiagnostics Flight::diagnostics(const State13& y,double t,int side,bool an
     d.sample=mass->engine->at(t,side);d.mass=mass->from_sample(d.sample);
     const auto line=thrust_line(t);
     d.thrust=scale(line.axis,mass->engine->effective_thrust(d.sample,d.air.pressure));
-    double drag_coefficient=std::max(0.,cd.at(mach)),normal_coefficient=cna.at(mach);
+    double drag_coefficient=std::max(0.,cd.at(mach)-(mass->engine->burning(t,side)?jet_relief.at(mach):0.)),normal_coefficient=cna.at(mach);
     d.aero=aerodynamic_force(d.air.density,area,drag_coefficient,normal_coefficient,air_b);
     const auto body_aero=d.aero;Vec3 fin_moment{};
     for(const auto& set:fins) {auto load=set->load(t,d.air.density,mach,air_b,d.omega_ned,d.mass.cg);d.aero=add(d.aero,load.force);fin_moment=add(fin_moment,load.moment);}
     d.force_eci=ned_to_eci(mul(transpose(d.c_nb),add(d.thrust,d.aero)),d.kin);
     d.gravity=gravity(d.kin.position_eci);d.acceleration=add(d.gravity,scale(d.force_eci,1/d.mass.mass));
-    d.cp=cp.at(mach);double arm=d.cp-d.mass.cg;
+    const double mean_cp=cp.at(mach);double arm=mean_cp-d.mass.cg;
     d.aero_moment={-arm*body_aero[1],arm*body_aero[0],0};
     // The reported CP is the input one: the whole body with the control fins at zero deflection.
     if(!fins.empty())d.aero_moment=add(d.aero_moment,fin_moment);
-    d.aero_damping=aero_damping(q,speed,area,length,clp,cmq,cnr,d.omega_ned);
+    d.aero_damping=aero_damping(q,speed,area,length,clp.at(mach),cmq.at(mach),cnr.at(mach),d.omega_ned);
+    // The direction-dependent part of sets of two fins: the force, its moment, and the damping that couples pitch and yaw.
+    for(const auto& set:asymmetry) {
+        const double factor=-.5*d.air.density*area*speed,xx=set.xx(mach),xy=set.xy(mach),coupling=factor*xy*set.arm*set.arm;
+        const Vec3 force={factor*(xx*air_b[0]+xy*air_b[1]),factor*(xy*air_b[0]-xx*air_b[1]),0};const double lever=set.cp-d.mass.cg;
+        d.aero=add(d.aero,force);d.aero_moment=add(d.aero_moment,Vec3{-lever*force[1],lever*force[0],0});
+        d.aero_damping=add(d.aero_damping,Vec3{-coupling*d.omega_ned[1],-coupling*d.omega_ned[0],0});
+    }
+    d.cp=asymmetry.empty()?mean_cp:directional_cp(normal_coefficient,mean_cp,asymmetry,mach).cp;
     d.jet_damping=mass->jet_moment(omega,length,d.sample,d.mass);
     d.total_moment=add(add(d.aero_moment,d.aero_damping),d.jet_damping);
     if(line.axis[0]!=0||line.axis[1]!=0||line.point[0]!=0||line.point[1]!=0) {d.thrust_moment=cross(sub(line.point,Vec3{0,0,d.mass.cg}),d.thrust);d.total_moment=add(d.total_moment,d.thrust_moment);}
@@ -170,7 +186,7 @@ LauncherDiagnostics Launcher::diagnostics(const State2& y,double t,int side,bool
     auto heights=datum_heights(cg_llh,height_datum);
     auto air=sub(scale(axis,y[1]+cg[1]),wind->at(std::max(0.,heights[1]-reference_altitude)));
     double ar=dot(axis,air);auto atm=atmosphere(heights[0]);
-    double aero=-.5*atm[2]*std::max(0.,cd.at(norm(air)/atm[3]))*area*ar*std::abs(ar);
+    double aero=-.5*atm[2]*std::max(0.,cd.at(norm(air)/atm[3])-(mass->engine->burning(t,side)?jet_relief.at(norm(air)/atm[3]):0.))*area*ar*std::abs(ar);
     for(const auto& set:fins)aero+=set->axial(t,atm[2],norm(air)/atm[3],norm(air),ar);
     double thrust=mass->engine->effective_thrust(eng,atm[1]);
     auto gn=mul(ce,mul(cie,gravity(mul(transpose(cie),pcge))));

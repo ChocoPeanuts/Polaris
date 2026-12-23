@@ -9,13 +9,17 @@ Json effective_simulation_state(const StateSchema&,const Json& state);
 // Environment is explicit: supplying null height_datum intentionally disables
 // datum conversion for controlled tests. No network/cache fallback is used.
 Json resolve_gui_state(const StateSchema&,const Json& state,const Json& environment,const std::filesystem::path& state_file={},const TileLoader& tiles={},const std::function<bool()>& cancel={});
-// Control surface angles (spec 1.332): the fixed input (with _min/_max/_step for Grid and an uncertainty width for Monte Carlo) and the name of its sampled value.
+// Gimbal angles: the fixed input and the name of its sampled value.
 struct ControlAngle{const char *key,*sample;};
 const std::vector<ControlAngle>& control_angles();
-bool payload_angle(const ControlAngle&);// A fin of the payload.
-bool control_angle_fitted(const ControlAngle&,const Json& state);// The gimbal or fin exists.
+bool payload_angle(const ControlAngle&);
+bool control_angle_fitted(const ControlAngle&,const Json& state);// The gimbal exists.
 bool control_angle_active(const ControlAngle&,const Json& state);// It exists and keeps the angle of the settings: a SIL program does not move it.
 const ControlAngle* control_angle(const std::string& key); // null for any other key
+// The deflection of one fin of a control fin set: the keys of its angle and of the Monte Carlo width of its set (fin_sets.hpp), and the name of the sample.
+struct FinAngle{bool payload;std::string set,name;int index;std::string key,width,sample;};
+std::vector<FinAngle> fin_angles(const Json& state);
+bool fin_angle_active(const FinAngle&,const Json& state);// No SIL program moves it.
 // Sets the thrust axis, the thrust line and the fin angles of a resolved run; a sample replaces the value of the state.
 void set_control(const StateSchema&,const Json& state,const Json& samples,Json& model);
 // With a payload the vehicle inputs describe the whole vehicle (spec 1.345). Rebuilds the first stage of a resolved run from them: its

@@ -97,9 +97,6 @@ const std::vector<QuantityDefinition>& quantity_registry(){
         vector("specific_force_body","Non-gravitational acceleration","m/s^2","BODY",Forces,"rigid");
         scalar("alpha_total","Angle between body nose axis and airflow","rad",Atmospheric,"rigid","zero airspeed or translation-only");
         scalar("aero_drag","Aerodynamic force opposite to the airflow","N",Forces,"rigid");
-        for(auto id:{"tvc_x_angle","tvc_y_angle"})scalar(id,"Gimbal angle of the thrust line","rad",Orientation,"rigid","no gimbal");
-        for(auto id:{"fin_1_angle","fin_2_angle","fin_3_angle","fin_4_angle"})scalar(id,"Control fin deflection","rad",Orientation,"rigid","no such control fin");
-        for(auto id:{"payload_fin_1_angle","payload_fin_2_angle","payload_fin_3_angle","payload_fin_4_angle"})scalar(id,"Payload control fin deflection","rad",Orientation,"rigid","no such control fin");
         return r;
     }();return registry;
 }
@@ -170,9 +167,7 @@ EvaluationSample flight_fields(const Flight& model,const State13& y,double t,int
     if(full)s.value[Acceleration]=norm(d.acceleration);
     if(mask&Coordinates)coordinates(s,d.kin);
     if(mask&Atmospheric){atmosphere_fields(s,d.kin,d.air.velocity_ned,{d.air.temperature,d.air.pressure,d.air.density,d.air.sound});s.put(POLARIS_QUANTITY("air_velocity_body"),d.air.velocity_body);s.put(POLARIS_QUANTITY("beta"),d.air.beta);if(d.air.speed>0)s.put(POLARIS_QUANTITY("alpha_total"),std::acos(std::clamp(d.air.velocity_body[2]/d.air.speed,-1.,1.)));}
-    if(mask&Orientation){s.put(POLARIS_QUANTITY("quaternion"),Quat{y[9],y[10],y[11],y[12]});s.put(POLARIS_QUANTITY("angular_velocity_body"),Vec3{y[6],y[7],y[8]});s.put(POLARIS_QUANTITY("angular_velocity_ned"),full?d.omega_ned:sub(Vec3{y[6],y[7],y[8]},mul(d.c_nb,ned_rotation(d.kin.llh,d.kin.velocity_ned))));auto euler=body_to_euler(d.c_nb);if(euler[0]<0)euler[0]+=360;s.put(POLARIS_QUANTITY("attitude"),euler);
-        if(model.gimbal){s.put(POLARIS_QUANTITY("tvc_x_angle"),model.gimbal->angle(0,t));s.put(POLARIS_QUANTITY("tvc_y_angle"),model.gimbal->angle(1,t));}
-        for(const auto& set:model.fins){static const QuantityDefinition* fin[]={&definition("fin_1_angle"),&definition("fin_2_angle"),&definition("fin_3_angle"),&definition("fin_4_angle"),&definition("payload_fin_1_angle"),&definition("payload_fin_2_angle"),&definition("payload_fin_3_angle"),&definition("payload_fin_4_angle")};for(size_t i=0;i<std::min<size_t>(4,set->fins.size());++i)s.put(*fin[i+(set->payload?4:0)],set->angle(i,t));}}
+    if(mask&Orientation){s.put(POLARIS_QUANTITY("quaternion"),Quat{y[9],y[10],y[11],y[12]});s.put(POLARIS_QUANTITY("angular_velocity_body"),Vec3{y[6],y[7],y[8]});s.put(POLARIS_QUANTITY("angular_velocity_ned"),full?d.omega_ned:sub(Vec3{y[6],y[7],y[8]},mul(d.c_nb,ned_rotation(d.kin.llh,d.kin.velocity_ned))));auto euler=body_to_euler(d.c_nb);if(euler[0]<0)euler[0]+=360;s.put(POLARIS_QUANTITY("attitude"),euler);}
     if(mask&MassEngine){if(!full){d.sample=model.mass->engine->at(t,side);d.mass=model.mass->from_sample(d.sample);}mass_fields(s,d.mass,d.sample);
         double thrust=model.mass->engine->effective_thrust(d.sample,d.air.pressure);s.put(POLARIS_QUANTITY("thrust"),thrust);s.put(POLARIS_QUANTITY("original_thrust"),d.sample.thrust);s.put(POLARIS_QUANTITY("isp"),specific_impulse(thrust,d.sample));}
     if(mask&Forces){force_fields(s,d.kin,d.acceleration,d.gravity);s.put(POLARIS_QUANTITY("acceleration_body"),mul(d.c_nb,mul(d.kin.c_en,mul(d.kin.c_ie,d.acceleration))));

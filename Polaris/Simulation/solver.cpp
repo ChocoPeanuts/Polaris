@@ -114,8 +114,10 @@ State separate(const State& y,double t,const RunConfig& cfg,Core& out,State& pay
         if(y.size()==19&&cfg.recovery.enabled){auto ap=recovery_mass_properties(*cfg.flight,cfg.recovery,t,-1),bp=recovery_mass_properties(*cfg.detached_flight,cfg.recovery,t,1);acg=ap.cg;bcg=bp.cg;arate=ap.cg_rate;brate=bp.cg_rate;}
         auto rb=mul(c,sub(bcg,acg)),rp=mul(c,sub(Vec3{0,0,cfg.flight->mass->payload_cg},acg));auto vb=add(cross(omega,rb),mul(c,sub(brate,arate))),vp=sub(cross(omega,rp),mul(c,arate));
         for(size_t i=0;i<3;++i) {body[i]+=rb[i];body[i+3]+=vb[i];payload[i]=y[i]+rp[i];payload[i+3]=y[i+3]+vp[i];}
-        if(cfg.payload_flight&&cfg.payload_separation_speed_m_s>0){
-            auto relative=mul(c,Vec3{0,0,cfg.payload_separation_speed_m_s});
+        // Equal and opposite impulses through the two CGs: neither body gains rotation.
+        const double separation_speed=norm(cfg.payload_separation_velocity_m_s);
+        if(cfg.payload_flight&&separation_speed>0){
+            auto relative=mul(c,cfg.payload_separation_velocity_m_s);
             double mp=cfg.payload_flight->mass->at(-1.).mass,total=b.mass+mp;
             for(size_t i=0;i<3;++i){body[i+3]-=mp/total*relative[i];payload[i+3]+=b.mass/total*relative[i];}
         }
@@ -129,8 +131,8 @@ State separate(const State& y,double t,const RunConfig& cfg,Core& out,State& pay
                 std::copy(qlocal.begin(),qlocal.end(),state->begin()+9);
             }
             double mp=cfg.payload_flight->mass->at(-1.).mass;details.erase("separation_impulse_m_s");
-            details["relative_separation_speed_m_s"]=cfg.payload_separation_speed_m_s;details["state_dimension"]=13;
-            details["separation_impulse_n_s"]=b.mass*mp/(b.mass+mp)*cfg.payload_separation_speed_m_s;
+            details["relative_separation_speed_m_s"]=separation_speed;details["state_dimension"]=13;
+            details["separation_impulse_n_s"]=b.mass*mp/(b.mass+mp)*separation_speed;
             details["body_velocity_shift_m_s"]=norm(sub(vector(body,3),vector(y,3)));details["payload_velocity_shift_m_s"]=norm(sub(vector(payload,3),vector(y,3)));
         }
     }

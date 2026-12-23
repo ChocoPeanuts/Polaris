@@ -1,4 +1,5 @@
 #include "Simulation/sil.hpp"
+#include "Simulation/fin_sets.hpp"
 #include "Simulation/sil_codes.hpp"
 #include "Simulation/sil_source.hpp"
 #include "Native/data/sil/board/protocol.hpp"
@@ -235,7 +236,7 @@ class Device {
     QProcess process_;QSharedMemory motion_;QByteArray buffered_;Handle asked_,answered_,running_;uint32_t seen_=0;bool started_=false,finished_=false,payload_=false;
     static constexpr double step_=.001;static constexpr uint32_t batch_=256;double power_on_=0;uint64_t tick_=0;size_t rejected_=0;
     Reading pad_,last_;
-    struct Output {int target;double delay;};std::vector<Output> outputs_;std::vector<int> surfaces_;double servo_[polaris_sil::surface_count];uint32_t channels_=0;std::map<int,QStringDecoder> decoders_;
+    struct Output {int target;double delay;};std::vector<Output> outputs_;std::vector<SilSurface> surfaces_;double servo_[polaris_sil::surface_count];uint32_t channels_=0;std::map<int,QStringDecoder> decoders_;
     Reading reading(const RunConfig::SensorQuery& query,double time){
         if(time<0)return pad_;time=std::min(time,horizon);auto* shared=flight_->entry(time);if(shared&&shared->query==flight_->query&&shared->payload==payload_&&shared->time==time)return last_=shared->reading;auto row=query(time);if(row.status!=Valid)throw NumericalError("SIL sensor query failed at "+std::to_string(time)+": "+row.error);
         auto r=last_;auto llh=vec(row.sample,"position_llh");auto n=POLARIS_QUANTITY("quaternion").offset;Quat q={row.sample.at(n),row.sample.at(n+1),row.sample.at(n+2),row.sample.at(n+3)};
@@ -290,7 +291,7 @@ class Device {
     uint32_t accept(double start){
         auto output=response();auto log=text(output);for(qsizetype at=0;at+qsizetype(sizeof(polaris_sil::LogEntry))<=log.size();){polaris_sil::LogEntry entry;std::memcpy(&entry,log.constData()+at,sizeof(entry));at+=sizeof(entry);if(at+qsizetype(entry.size)>log.size())throw NumericalError("Invalid SIL program response");auto decoder=decoders_.try_emplace(entry.port,QStringDecoder::Utf8).first;QString decoded=decoder->second(QByteArrayView(log.constData()+at,entry.size));at+=entry.size;retain(entry.port,decoded.toStdString());}
         tick_+=output.consumed;uint32_t raised=output.channels&~channels_;channels_=output.channels;double time=start+double(output.consumed?output.consumed-1:0)*step_;for(size_t row=0;row<outputs_.size();++row)if(raised>>row&1)signal(row,time);
-        for(size_t i=0;i<surfaces_.size();++i)if(!std::isnan(output.servo[i])&&!(servo_[i]==output.servo[i])){servo_[i]=output.servo[i];if(time>flight_->separation-same_time&&payload_!=sil_payload_fin(surfaces_[i]))continue;moved=true;if(move)move(surfaces_[i],time,servo_[i]);}return output.consumed;
+        for(size_t i=0;i<surfaces_.size();++i)if(!std::isnan(output.servo[i])&&!(servo_[i]==output.servo[i])){servo_[i]=output.servo[i];if(time>flight_->separation-same_time&&payload_!=surfaces_[i].payload)continue;moved=true;if(move)move(surfaces_[i],time,servo_[i]);}return output.consumed;
     }
     template<class T>static char* store(char* at,const T& value){std::memcpy(at,&value,sizeof(T));return at+sizeof(T);}
     static char* store(char* at,const Reading& r){polaris_sil::Motion m;std::copy_n(r.accel.begin(),3,m.acceleration);std::copy_n(r.gyro.begin(),3,m.angular_velocity);m.pressure_pa=r.pressure;m.temperature_c=r.temperature;std::copy_n(r.llh.begin(),3,m.llh);std::copy_n(r.velocity.begin(),3,m.velocity_ned);return store(at,m);}
@@ -298,22 +299,22 @@ public:
     // Serial text in order; kept for the monitor and the result files, or until the flight ends without an error.
     struct Line {int port;std::string text;};std::deque<Line> lines;size_t line_bytes=0;bool truncated=false;
     QString artifacts,artifact_error;QStringList files;const bool keep;
-    std::function<void(int fin,double time,double servo_deg)> move;// Set while the program runs along with the integration.
+    std::function<void(const SilSurface&,double time,double servo_deg)> move;// Set while the program runs along with the integration.
     bool moved=false;double last_tick=-INFINITY;
     double horizon=INFINITY;// End of the motion the solver has calculated; a tick there may round past it.
     double commands[SilEventCount]={INFINITY,INFINITY,INFINITY,INFINITY,INFINITY},applied[SilEventCount]={INFINITY,INFINITY,INFINITY,INFINITY,INFINITY};
     Device(std::shared_ptr<const Program> program,std::shared_ptr<Flight> flight,Stop stop,std::string label,bool keep_log,QString artifact_root):program_(std::move(program)),flight_(std::move(flight)),stop_(std::move(stop)),label_(std::move(label)),artifacts(std::move(artifact_root)),keep(keep_log){
         const auto& code=program_->code;payload_=code.at("body")=="payload";const auto& power=code.at("power");power_on_=-power.value("on_s",0.);
         for(const auto& row:code.at("outputs"))outputs_.push_back({sil_target(row.at("target").get<std::string>()),row.value("delay_ms",0.)*.001});
-        std::fill_n(servo_,polaris_sil::surface_count,NAN);for(const auto& output:outputs_)if(sil_surface(output.target))surfaces_.push_back(output.target-SilFin1);
+        std::fill_n(servo_,polaris_sil::surface_count,NAN);for(const auto& row:code.at("outputs"))if(auto surface=sil_surface(row.at("target").get<std::string>());surface&&surfaces_.size()<size_t(polaris_sil::surface_count))surfaces_.push_back(*surface);
     }
     ~Device(){if(process_.state()!=QProcess::NotRunning){process_.kill();process_.waitForFinished(1000);}}
     bool payload()const{return payload_;}const Program& program()const{return *program_;}const std::string& label()const{return label_;}
     bool drives(int target)const{for(const auto& output:outputs_)if(output.target==target)return true;return false;}
     bool moves()const{return !surfaces_.empty();}
-    bool moves_payload()const{return std::any_of(surfaces_.begin(),surfaces_.end(),sil_payload_fin);}
+    bool moves_payload()const{return std::any_of(surfaces_.begin(),surfaces_.end(),[](const SilSurface& surface){return surface.payload;});}
     // The present servo angles again, for fins that start to follow the program here.
-    void repeat(double time){if(move)for(size_t i=0;i<surfaces_.size();++i)if(!std::isnan(servo_[i])&&payload_==sil_payload_fin(surfaces_[i]))move(surfaces_[i],time,servo_[i]);}
+    void repeat(double time){if(move)for(size_t i=0;i<surfaces_.size();++i)if(!std::isnan(servo_[i])&&payload_==surfaces_[i].payload)move(surfaces_[i],time,servo_[i]);}
     bool may_command(int target)const{return drives(target)&&!std::isfinite(commands[target]);}
     double next()const{return power_on_+double(tick_)*step_;}
     void start(const RunConfig::SensorQuery& query){
@@ -412,8 +413,9 @@ class Group final:public RunConfig::Controller {
     RunConfig::SensorQuery view(const Device& device,const RunConfig::SensorQuery& query)const{if(payload_||!device.payload()||!payload_view)return query;return [this,&query](double t){auto row=query(t);return row.status==Valid?payload_view(std::move(row),t):row;};}
     bool following_=false;
 public:
-    // The servos of one set: angle of surface i = (servo angle - neutral[i]) * ratio[i], within +-limit [deg].
-    struct Surfaces {std::shared_ptr<SurfaceMotion> motion;std::array<double,4> neutral{},ratio{};double limit=0,rate=0;} surfaces[4];// The fins of the vehicle, those of the payload, the gimbal of the vehicle, that of the payload.
+    // The servos of one fin set or gimbal (set empty): angle of surface i = (servo angle - neutral[i]) * ratio[i], within +-limit [deg].
+    struct Surfaces {bool payload;std::string set;std::vector<std::string> names;std::vector<bool> driven;State neutral,ratio;double limit,rate;std::shared_ptr<SurfaceMotion> motion;};
+    std::vector<Surfaces> surfaces;
     Group(bool payload,std::shared_ptr<Flight> flight,std::vector<std::shared_ptr<Device>> devices,std::vector<std::shared_ptr<Device>> wired):payload_(payload),flight_(std::move(flight)),devices_(std::move(devices)),wired_(std::move(wired)){}
     void start(const RunConfig::SensorQuery& query,double liftoff,double)override{++flight_->query;if(!payload_)flight_->liftoff=liftoff;else for(const auto* list:{&devices_,&wired_})for(const auto& device:*list)device->separated();for(const auto& device:devices_)device->start(view(*device,query));}
     double advance(const RunConfig::SensorQuery& query,double until,int output)override{
@@ -427,12 +429,12 @@ public:
         }
         double command=first(wanted);return command<=until+same_time?command:INFINITY;
     }
-    bool moves_surfaces()const override{return std::any_of(devices_.begin(),devices_.end(),[&](const auto& device){return payload_?(surfaces[1].motion||surfaces[3].motion)&&device->moves_payload():device->moves();});}
+    bool moves_surfaces()const override{return std::any_of(devices_.begin(),devices_.end(),[&](const auto& device){return payload_?device->moves_payload():device->moves();});}
     double follow(const RunConfig::SensorQuery& query,double until,unsigned mask)override{
         auto wanted=mask?targets(-int(mask)):std::vector<int>{};++flight_->query;double tick=INFINITY;
         auto given=[&]{return std::count_if(wanted.begin(),wanted.end(),[&](int t){return std::isfinite(first({t}));});};const auto before=given();
-        for(const auto& device:devices_)if(device->moves())device->move=[&](int fin,double time,double servo){
-            const auto& set=surfaces[sil_surface_set(fin)];const size_t i=size_t(sil_surface_index(fin));if(!set.motion)return;set.motion->command(i,time,std::clamp((servo-set.neutral[i])*set.ratio[i],-set.limit,set.limit)*(pi/180));};
+        for(const auto& device:devices_)if(device->moves())device->move=[&](const SilSurface& surface,double time,double servo){
+            const size_t i=size_t(surface.index);for(const auto& set:surfaces)if(set.payload==surface.payload&&set.set==surface.set)set.motion->command(i,time,std::clamp((servo-set.neutral[i])*set.ratio[i],-set.limit,set.limit)*(pi/180));};
         struct Release {std::vector<std::shared_ptr<Device>>& devices;~Release(){for(const auto& device:devices)device->move={};}} release{devices_};
         if(payload_&&!following_){following_=true;for(const auto& device:devices_)device->repeat(flight_->separation);}
         for(;;){
@@ -452,8 +454,8 @@ public:
 };
 }
 struct SilProgram::Impl {
-    std::unique_ptr<QTemporaryDir> directory;Stop stop;bool capture_output=true;std::vector<std::shared_ptr<const Program>> programs;SilUse use;long long epoch=0;uint64_t seed=0;Group::Surfaces servo[4];
-    mutable std::mutex mutex;std::vector<std::shared_ptr<Device>> devices;
+    std::unique_ptr<QTemporaryDir> directory;Stop stop;bool capture_output=true;std::vector<std::shared_ptr<const Program>> programs;SilUse use;long long epoch=0;uint64_t seed=0;std::vector<Group::Surfaces> servo;
+    mutable std::mutex mutex;std::vector<std::shared_ptr<Device>> devices;std::map<std::string,std::vector<Group::Surfaces>> motions;// motions: of the flights whose files are written
 };
 SilProgram::SilProgram(const Json& state,std::shared_ptr<std::atomic<bool>> stop,bool capture_output):impl_(std::make_shared<Impl>()){
     auto& impl=*impl_;impl.stop=std::move(stop);impl.capture_output=capture_output;impl.use=sil_use(state);auto codes=sil_codes(state);auto boards=sil_boards(state),sensors=sil_sensors(state),libraries=sil_libraries(state);
@@ -473,9 +475,13 @@ SilProgram::SilProgram(const Json& state,std::shared_ptr<std::atomic<bool>> stop
     impl.programs.assign(programs.begin(),programs.end());
     auto time=QDateTime::fromString(QString::fromStdString(state.value("launch.datetime",std::string{})),"yyyy/MM/dd HH:mm");impl.epoch=time.isValid()?time.toSecsSinceEpoch():0;
     if(state.value("uncertainty.fixed_seed_enabled",false))impl.seed=uint64_t(settings_schema().numeric_value("uncertainty.seed",state.at("uncertainty.seed")));
-    for(int set:{0,1}){const std::string prefix=set?"payload.control.":"control.";const bool* used=impl.use.targets+(set?SilPayloadFin1:SilFin1);if(std::none_of(used,used+4,[](bool on){return on;}))continue;
-        auto control=[&](const char* key){return settings_schema().numeric_value(prefix+key,state.at(prefix+key));};impl.servo[set]={nullptr,{},{},control("fin_max_angle"),control("fin_max_rate")*(pi/180)};impl.servo[set].neutral.fill(control("fin_servo_neutral"));impl.servo[set].ratio.fill(control("fin_servo_ratio"));}
-    for(int set:{2,3})if(const int first=set==2?SilTvcX:SilPayloadTvcX;impl.use.targets[first]||impl.use.targets[first+1]){auto control=[&](const char* key){const std::string name=std::string(set==2?"control.tvc_":"payload.control.tvc_")+key;return settings_schema().numeric_value(name,state.at(name));};impl.servo[set]={nullptr,{control("servo_neutral_x"),control("servo_neutral_y")},{control("servo_ratio_x"),control("servo_ratio_y")},control("max_angle"),control("max_rate")*(pi/180)};}
+    for(bool payload:{false,true}){
+        const std::string prefix=payload?"payload.control.tvc_":"control.tvc_",label=payload?"payload_":"";auto control=[&](const char* key){return settings_schema().numeric_value(prefix+key,state.at(prefix+key));};
+        const bool* used=impl.use.targets+(payload?SilPayloadTvcX:SilTvcX);if(used[0]||used[1])impl.servo.push_back({payload,"",{label+"tvc_x",label+"tvc_y"},{used[0],used[1]},{control("servo_neutral_x"),control("servo_neutral_y")},{control("servo_ratio_x"),control("servo_ratio_y")},control("max_angle"),control("max_rate")*(pi/180),{}});
+        const auto sets=fin_sets(state,payload);for(const auto& set:*sets){const auto id=set.at("id").get<std::string>();const int count=fin_count(set);std::vector<bool> driven;std::vector<std::string> names;
+            for(int i=1;i<=count;++i){driven.push_back(impl.use.drives(payload,id,i));names.push_back(label+set.value("name",id)+"_"+std::to_string(i));}if(std::none_of(driven.begin(),driven.end(),[](bool on){return on;}))continue;
+            impl.servo.push_back({payload,id,names,driven,State(size_t(count),fin_number(set,"servo_neutral")),State(size_t(count),fin_number(set,"servo_ratio")),fin_number(set,"max_angle"),fin_number(set,"max_rate")*(pi/180),{}});}
+    }
     static std::once_flag cleaned;std::call_once(cleaned,remove_unused);impl.directory=std::make_unique<QTemporaryDir>(preparation_root()+"/session-XXXXXX");if(!impl.directory->isValid())throw std::runtime_error("Cannot reserve the SIL workspace");
 }
 void SilProgram::configure(RunConfig& config,const std::string& label,bool monitor){
@@ -487,21 +493,28 @@ void SilProgram::configure(RunConfig& config,const std::string& label,bool monit
         if(device->payload()){payload.push_back(device);if(to_vehicle)vehicle.push_back(device);}else{vehicle.push_back(device);if(to_payload)payload_wired.push_back(device);}}
     if(all.size()>1)flight->motion.resize(512);const auto& target=impl.use.targets;
     // One motion for every model that carries a set of fins or the gimbal: the vehicle on the rail, in flight and without the payload, and the payload.
-    Group::Surfaces servo[4]={impl.servo[0],impl.servo[1],impl.servo[2],impl.servo[3]};
-    for(auto& set:servo)if(set.rate>0){const int at=int(&set-servo);set.motion=std::make_shared<SurfaceMotion>();set.motion->rate=set.rate;const int count=at>=2?2:4;set.motion->commands.resize(size_t(count));for(int i=0;i<count;++i)set.motion->driven.push_back(target[sil_set_target(at,i)]);}
-    auto drive=[&](std::vector<std::shared_ptr<const ControlFins>>& sets){for(auto& set:sets)if(const auto& motion=servo[set->payload].motion){auto moved=std::make_shared<ControlFins>(*set);moved->motion=motion;set=std::move(moved);}};
-    if(servo[0].motion||servo[1].motion){drive(config.flight->fins);drive(config.detached_flight->fins);drive(config.launcher->fins);if(config.payload_flight)drive(config.payload_flight->fins);if(config.tipoff_launcher&&config.tipoff_launcher->flight!=config.flight)config.tipoff_launcher->flight->fins=config.flight->fins;}
-    if(servo[2].motion&&config.flight->gimbal){auto moved=std::make_shared<Gimbal>(*config.flight->gimbal);moved->motion=servo[2].motion;config.flight->gimbal=config.detached_flight->gimbal=config.launcher->gimbal=moved;if(config.tipoff_launcher)config.tipoff_launcher->flight->gimbal=moved;}
-    if(servo[3].motion&&config.payload_flight&&config.payload_flight->gimbal){auto moved=std::make_shared<Gimbal>(*config.payload_flight->gimbal);moved->motion=servo[3].motion;config.payload_flight->gimbal=moved;}
-    auto group=[&](bool of_payload,std::vector<std::shared_ptr<Device>> devices,std::vector<std::shared_ptr<Device>> wired){auto result=std::make_shared<Group>(of_payload,flight,std::move(devices),std::move(wired));std::copy_n(servo,4,result->surfaces);return result;};
+    auto servo=impl.servo;for(auto& set:servo){set.motion=std::make_shared<SurfaceMotion>();set.motion->rate=set.rate;set.motion->commands.resize(set.driven.size());set.motion->driven=set.driven;}
+    auto motion=[&](bool of_payload,const std::string& id)->std::shared_ptr<SurfaceMotion>{for(const auto& set:servo)if(set.payload==of_payload&&set.set==id)return set.motion;return {};};
+    auto drive=[&](std::vector<std::shared_ptr<const ControlFins>>& sets){for(auto& set:sets)if(auto found=motion(set->payload,set->set)){auto moved=std::make_shared<ControlFins>(*set);moved->motion=std::move(found);set=std::move(moved);}};
+    if(!servo.empty()){drive(config.flight->fins);drive(config.detached_flight->fins);drive(config.launcher->fins);if(config.payload_flight)drive(config.payload_flight->fins);if(config.tipoff_launcher&&config.tipoff_launcher->flight!=config.flight)config.tipoff_launcher->flight->fins=config.flight->fins;}
+    if(auto found=motion(false,"");found&&config.flight->gimbal){auto moved=std::make_shared<Gimbal>(*config.flight->gimbal);moved->motion=found;config.flight->gimbal=config.detached_flight->gimbal=config.launcher->gimbal=moved;if(config.tipoff_launcher)config.tipoff_launcher->flight->gimbal=moved;}
+    if(auto found=motion(true,"");found&&config.payload_flight&&config.payload_flight->gimbal){auto moved=std::make_shared<Gimbal>(*config.payload_flight->gimbal);moved->motion=found;config.payload_flight->gimbal=moved;}
+    auto group=[&](bool of_payload,std::vector<std::shared_ptr<Device>> devices,std::vector<std::shared_ptr<Device>> wired){auto result=std::make_shared<Group>(of_payload,flight,std::move(devices),std::move(wired));result->surfaces=servo;return result;};
     if(!vehicle.empty())config.controller=group(false,std::move(vehicle),{});
     if(config.parachute_deployment_mode!="off"){if(target[SilMain])config.parachute_deployment_mode="sil";if(config.second_parachute_enabled&&target[SilSecond])config.second_parachute_mode="sil";}
     if(config.payload_flight){if(!payload.empty()||!payload_wired.empty())config.payload_controller=group(true,std::move(payload),std::move(payload_wired));if(target[SilSeparation])config.payload_separation_mode="sil";config.payload_ignition_sil=target[SilIgnition];if(config.payload_parachute_enabled&&target[SilPayloadParachute])config.payload_parachute_mode="sil";}
-    std::lock_guard<std::mutex> lock(impl.mutex);impl.devices.insert(impl.devices.end(),all.begin(),all.end());
+    std::lock_guard<std::mutex> lock(impl.mutex);impl.devices.insert(impl.devices.end(),all.begin(),all.end());if(impl.capture_output&&!servo.empty())impl.motions[label]=servo;
 }
 QStringList SilProgram::writeArtifacts(const QString& directory,const std::string& target,const std::string& label)const{
     std::vector<std::shared_ptr<Device>> devices;{std::lock_guard<std::mutex> lock(impl_->mutex);for(const auto& device:impl_->devices)if(device->label()==label)devices.push_back(device);}
-    QStringList files;for(const auto& device:devices){auto prefix=QString::fromStdString(target+"/"+device->program().folder);for(const auto& name:device->write_files(QFileInfo(output_path(directory,prefix+"/.entry")).absolutePath()))files<<prefix+"/"+name;}return files;
+    QStringList files;for(const auto& device:devices){auto prefix=QString::fromStdString(target+"/"+device->program().folder);for(const auto& name:device->write_files(QFileInfo(output_path(directory,prefix+"/.entry")).absolutePath()))files<<prefix+"/"+name;}
+    // The angles the programs gave, every 0.01 s of the time they ran.
+    std::vector<Group::Surfaces> motions;{std::lock_guard<std::mutex> lock(impl_->mutex);if(auto found=impl_->motions.find(label);found!=impl_->motions.end())motions=found->second;}
+    double end=-INFINITY;for(const auto& device:devices)if(device->moves())end=std::max(end,device->last_tick);
+    if(!motions.empty()&&end>=0){std::string text="time[s]";for(const auto& set:motions)for(size_t i=0;i<set.driven.size();++i)if(set.driven[i])text+=","+set.names[i]+"[deg]";text+="\n";char number[32];
+        for(size_t row=0;row<=size_t(end*100+1e-6);++row){const double time=double(row)*.01;std::snprintf(number,sizeof number,"%.2f",time);text+=number;for(const auto& set:motions)for(size_t i=0;i<set.driven.size();++i)if(set.driven[i]){std::snprintf(number,sizeof number,",%.6g",set.motion->at(i,time)*(180/pi));text+=number;}text+="\n";}
+        auto name=QString::fromStdString(target+"/control_log.csv");write_bytes(file_path(output_path(directory,name)),text);files<<name;}
+    return files;
 }
 Json SilProgram::report()const{
     std::lock_guard<std::mutex> lock(impl_->mutex);std::map<std::string,Json> flights;for(const auto& device:impl_->devices){auto& flight=flights[device->label()];if(flight.is_null())flight={{"label",device->label()},{"programs",Json::array()}};flight["programs"].push_back(device->report());}

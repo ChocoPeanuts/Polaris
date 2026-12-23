@@ -1,4 +1,5 @@
 #include "Simulation/sil_codes.hpp"
+#include "Simulation/fin_sets.hpp"
 #include "GUI/state.hpp"
 #include "Simulation/sil_source.hpp"
 #include <set>
@@ -22,8 +23,14 @@ std::shared_ptr<const Json> presets(const Json& state,const char* key,const char
     return std::shared_ptr<const Json>(std::shared_ptr<const Json>(),&resource_json("sil/presets.json").at(kind));
 }
 }
-const std::vector<std::string>& sil_target_ids(){static const std::vector<std::string> ids={"main","second","separation","ignition","payload_parachute","fin_1","fin_2","fin_3","fin_4","payload_fin_1","payload_fin_2","payload_fin_3","payload_fin_4","tvc_x","tvc_y","payload_tvc_x","payload_tvc_y"};return ids;}
-int sil_target(const std::string& id){const auto& ids=sil_target_ids();auto found=std::find(ids.begin(),ids.end(),id);return found==ids.end()?-1:int(found-ids.begin());}
+const std::vector<std::string>& sil_target_ids(){static const std::vector<std::string> ids={"main","second","separation","ignition","payload_parachute","tvc_x","tvc_y","payload_tvc_x","payload_tvc_y"};return ids;}
+std::string sil_fin_target(bool payload,const std::string& set,int number){return std::string(payload?"payload_fin/":"fin/")+set+"/"+std::to_string(number);}
+std::optional<SilSurface> sil_surface(const std::string& id){
+    static const std::map<std::string,SilSurface> gimbals={{"tvc_x",{false,"",0}},{"tvc_y",{false,"",1}},{"payload_tvc_x",{true,"",0}},{"payload_tvc_y",{true,"",1}}};
+    if(auto found=gimbals.find(id);found!=gimbals.end())return found->second;const bool payload=id.rfind("payload_fin/",0)==0;if(!payload&&id.rfind("fin/",0)!=0)return {};
+    const size_t start=payload?12:4,end=id.rfind('/');if(end<=start||end+2!=id.size()||id.back()<'1'||id.back()>'8')return {};return SilSurface{payload,id.substr(start,end-start),id.back()-'1'};
+}
+int sil_target(const std::string& id){if(auto surface=sil_surface(id);surface&&!surface->set.empty())return SilFin;const auto& ids=sil_target_ids();auto found=std::find(ids.begin(),ids.end(),id);return found==ids.end()?-1:int(found-ids.begin());}
 bool sil_servo(const Json& output){return sil_surface(sil_target(output.value("target",std::string{})))||output.value("method",std::string("servo"))=="servo";}
 std::shared_ptr<const Json> sil_codes(const Json& state){return parsed(state,"sil.codes");}
 std::shared_ptr<const Json> sil_boards(const Json& state){return presets(state,"sil.boards","boards");}
@@ -66,7 +73,7 @@ std::vector<std::string> sil_active(const Json& state){
     for(const auto& code:*codes)if(std::find(active->begin(),active->end(),code.at("id"))!=active->end())result.push_back(code.at("id").get<std::string>());return result;
 }
 SilUse sil_use(const Json& state){
-    SilUse use;auto codes=sil_codes(state);for(const auto& id:sil_active(state)){use.any=true;for(const auto& row:sil_find(*codes,id)->at("outputs")){int target=sil_target(row.value("target",std::string{}));if(target>=0)use.targets[target]=true;}}return use;
+    SilUse use;auto codes=sil_codes(state);for(const auto& id:sil_active(state)){use.any=true;for(const auto& row:sil_find(*codes,id)->at("outputs")){int target=sil_target(row.value("target",std::string{}));if(target==SilFin)use.fins.insert(row.at("target").get<std::string>());else if(target>=0)use.targets[target]=true;}}return use;
 }
 std::string sil_without_sources(const Json& state){auto codes=*sil_codes(state);for(auto& code:codes)for(auto& file:code["files"])file["text"]="";return codes.dump();}
 double sil_unit_scale(const std::string& unit){
@@ -113,14 +120,15 @@ bool sil_board_has(const Json& board,int number){for(const char* side:{"left","r
 Json sil_problems(const Json& state){
     Json result=Json::array();auto codes=sil_codes(state);auto boards=sil_boards(state),sensors=sil_sensors(state);auto on=[&](const char* key){return state.value(key,false);};
     const bool payload=on("payload.enabled"),parts_on[]={on("para.enabled"),on("para.enabled")&&on("para.second_enabled"),payload,payload&&on("payload.engine.enabled"),payload&&on("payload.para.enabled")};
-    auto count=[&](const std::string& prefix){return on((prefix+"fins_enabled").c_str())?state.value(prefix+"fin_count",std::string("4")).at(0)-'0':0;};const int fins=count("control."),payload_fins=payload?count("payload.control."):0;
+    auto fitted=[&](const SilSurface& surface){if(surface.payload&&!payload)return false;if(surface.set.empty())return surface.payload?on("payload.engine.enabled")&&on("payload.control.tvc_enabled"):on("control.tvc_enabled");
+        const auto sets=fin_sets(state,surface.payload);for(const auto& set:*sets)if(set.at("id")==surface.set)return fin_value(set,"control").get<bool>()&&surface.index<fin_count(set);return false;};
     for(const auto& id:sil_active(state)){
         const auto& code=*sil_find(*codes,id);auto add=[&](const char* key,const char* list="",size_t index=0,const std::string& value={}){result.push_back({{"code",id},{"name",code.value("name",std::string{})},{"key",key},{"list",list},{"index",index},{"value",value}});};
         bool source=false;for(const auto& file:code.at("files"))source|=!file.at("name").get<std::string>().empty();if(!source)add("#LOC_SIL_Error_Source");
         if(code.at("body")=="payload"&&!payload)add("#LOC_SIL_Error_PayloadDisabled");
-        const auto& outputs=code.at("outputs");std::set<int> targets;auto number=[](const Json& object,const char* key){return object.value(key,Json()).is_number();};// Unfinished input is kept as text.
+        const auto& outputs=code.at("outputs");std::set<std::string> targets;auto number=[](const Json& object,const char* key){return object.value(key,Json()).is_number();};// Unfinished input is kept as text.
         if(!number(code.at("power"),"on_s"))add("#LOC_SIL_Error_Value");
-        for(size_t i=0;i<outputs.size();++i){int target=sil_target(outputs[i].value("target",std::string{}));if(target<0){add("#LOC_SIL_Error_Output","outputs",i);continue;}if(sil_surface(target)?target>=SilPayloadTvcX?!(on("payload.enabled")&&on("payload.engine.enabled")&&on("payload.control.tvc_enabled")):target>=SilTvcX?!on("control.tvc_enabled"):target>=SilPayloadFin1?target-SilPayloadFin1>=payload_fins:target-SilFin1>=fins:!parts_on[target])add("#LOC_SIL_Error_TargetDisabled","outputs",i);if(!targets.insert(target).second)add("#LOC_SIL_Error_TargetTwice","outputs",i);
+        for(size_t i=0;i<outputs.size();++i){int target=sil_target(outputs[i].value("target",std::string{}));if(target<0){add("#LOC_SIL_Error_Output","outputs",i);continue;}const auto name=outputs[i].at("target").get<std::string>();const auto surface=sil_surface(name);if(surface?!fitted(*surface):!parts_on[target])add("#LOC_SIL_Error_TargetDisabled","outputs",i);if(!targets.insert(name).second)add("#LOC_SIL_Error_TargetTwice","outputs",i);
             if(!sil_surface(target)&&(!number(outputs[i],"delay_ms")||(sil_servo(outputs[i])&&!number(outputs[i],"angle"))))add("#LOC_SIL_Error_Value","outputs",i);}
         auto board=sil_find(*boards,code.value("board",std::string{}));if(!board){add("#LOC_SIL_Error_Board");continue;}
         for(size_t i=0;i<outputs.size();++i)if(!outputs[i].value("pin",Json()).is_number_integer()||!sil_board_has(*board,outputs[i].at("pin").get<int>()))add("#LOC_SIL_Error_Pin","outputs",i);

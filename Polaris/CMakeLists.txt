@@ -30,14 +30,14 @@ endfunction()
 
 add_library(polaris_core STATIC Simulation/coordinate.cpp Simulation/dynamics.cpp
   Simulation/physics.cpp Simulation/integration.cpp Simulation/solver.cpp
-  Simulation/logs.cpp Simulation/evaluation.cpp Design/barrowman.cpp)
+  Simulation/logs.cpp Simulation/evaluation.cpp Simulation/shape_aero.cpp Design/barrowman.cpp)
 set_target_properties(polaris_core PROPERTIES POSITION_INDEPENDENT_CODE ON)
 target_include_directories(polaris_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 polaris_compile(polaris_core)
 
 if(POLARIS_BUILD_NATIVE_TOOLS OR POLARIS_BUILD_DESKTOP)
   # Native/data/settings_schema.json is the canonical state definition.
-  add_library(polaris_application STATIC Output/io.cpp Output/version.cpp Simulation/run_config.cpp GUI/state.cpp Simulation/request.cpp Simulation/sil_codes.cpp Simulation/sil_source.cpp Simulation/geomagnetic.cpp Simulation/monte_carlo.cpp Design/design.cpp)
+  add_library(polaris_application STATIC Output/io.cpp Output/version.cpp Simulation/run_config.cpp GUI/state.cpp Simulation/request.cpp Simulation/fin_sets.cpp Simulation/sil_codes.cpp Simulation/sil_source.cpp Simulation/geomagnetic.cpp Simulation/monte_carlo.cpp Design/design.cpp)
   set_source_files_properties(Output/version.cpp PROPERTIES COMPILE_DEFINITIONS
     "POLARIS_VERSION=\"${polaris_version}\";POLARIS_RESOURCE_DIR=\"${polaris_resources_path}\";POLARIS_CMAKE_COMMAND=\"${polaris_cmake_path}\"")
   target_link_libraries(polaris_application PUBLIC polaris_core)

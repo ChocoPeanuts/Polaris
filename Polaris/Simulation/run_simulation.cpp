@@ -1,5 +1,6 @@
 #include "Simulation/run_simulation.hpp"
 #include "Output/writer.hpp"
+#include "Simulation/fin_sets.hpp"
 #include "Simulation/monte_carlo.hpp"
 #include "Simulation/custom_run.hpp"
 #include "Simulation/sil.hpp"
@@ -120,11 +121,6 @@ TextOutputs input_files(const StateSchema& schema,Json state,const Json& resolve
         else if(state.value("payload.engine.enabled",false))state["payload.engine.thrust_file"]="Payload_thrust.csv";
         sources["Payload_thrust.csv"]=source_thrust(resolved,"payload_flight");
     }
-    for(const auto& set:resolved.at("flight").at("control_fins")){
-        const bool of_payload=set.at("payload");const std::string prefix=of_payload?"payload.control.":"control.",name=of_payload?"Payload_Fin_CNa.csv":"Fin_CNa.csv";if(state.at(prefix+"fin_cna_source")!="File")continue;
-        const auto& curve=set.at("cna");state[prefix+"fin_cna_file"]=name;QString text="Mach[-],CNa[1/rad]\n";
-        for(size_t i=0;i<curve.at("knots").size();++i)text+=number_text(curve.at("knots")[i].get<double>())+","+number_text(curve.at("values")[i].get<double>())+"\n";sources[QString::fromStdString(name)]=std::move(text);
-    }
     auto payload=schema.payload(state,application_version,state.value("__profile",std::string("single")),state.value("__mode",std::string{}),state.value("__case_id",Json(nullptr)),state.value("__case_values",Json::object()));payload["deployment_modes"]=parachute_deployment_modes(state);sources["state.json"]=QString::fromStdString(payload.dump(2));
 
     TextOutputs result;for(auto& [name,text]:sources)result.emplace("input/"+name,std::move(text));return result;
@@ -191,7 +187,7 @@ Json run_collection(const StateSchema& schema,Json state,const Json& output_sour
         auto model=env.resolve(schema,base);env.config(model);double declination=model.at("solver").at("azimuth_deg").get<double>()-schema.numeric_value("launch.azimuth",base.at("launch.azimuth"));std::vector<Task> tasks;uint64_t seed=0;bool identical=mode=="Monte Carlo";
         // Input-value comparison: the first 20% of the cases (at least 20) are the plain uniform draw; CMA-ES proposes the rest inside
         // nominal +/- width, with two overlapping generations so that the workers do not wait for each other. A seed is reproducible.
-        std::unique_ptr<SamplingDomain> domain;std::unique_ptr<CmaSearch> search;size_t total=0,uniformCount=0;bool searching=false;if(identical)for(const auto& p:uncertainty_parameters())if(uncertainty_active(p,state))identical&=schema.numeric_value(p.width,state.at(p.width))==0.;
+        std::unique_ptr<SamplingDomain> domain;std::unique_ptr<CmaSearch> search;size_t total=0,uniformCount=0;bool searching=false;if(identical)for(const auto& p:uncertainty_parameters(state))if(uncertainty_active(p,state))identical&=setting_number(schema,state,p.width)==0.;
         if(mode=="Grid"){
             // Grid always sweeps the wind grid; the wind switch applies to Single and Monte Carlo only.
             auto directions=direction_axis(schema,state),speeds=speed_axis(schema,state);if(directions.size()*speeds.size()>1000)throw std::invalid_argument("Grid exceeds 1000 cases");
@@ -233,7 +229,7 @@ Json run_collection(const StateSchema& schema,Json state,const Json& output_sour
             try{
                 if(files->sil)record["sil_session"]=first.id.toStdString();if(!sil_error.is_null())record["sil_error"]=sil_error;if(!flightError.empty())throw NumericalError(flightError);
                 record["simulation_success"]=true;record["summary"]=to_json(core->summary);record["events"]=Json::object();for(const auto& e:core->events){if(e.code=="PARACHUTE_2_DEPLOY")record["events"]["second_parachute_deploy_time_s"]=e.time;else if(e.code=="LIFTOFF"&&!record["events"].contains("liftoff_time_s"))record["events"]["liftoff_time_s"]=e.time;}record["status"]="SUCCESS";record["success"]=true;
-                if(!case_files.empty()){auto input=mode=="Monte Carlo"?base:task.state;if(mode=="Monte Carlo")for(const auto& parameter:uncertainty_parameters())if(parameter.target[0]&&uncertainty_active(parameter,base))input[parameter.target]=record.at("samples").at(parameter.name);input["out.custom_outputs"]="[]";input["__profile"]=mode=="Grid"?"grid_case":"monte_carlo_case";input["__case_id"]=task.id.toStdString();input["__mode"]=mode=="Grid"?"grid":"monte_carlo";input["__case_values"]=record.at("samples");input["__output_title"]=task.id.toStdString();OutputContext stable{*core,config,input,output};auto text_files=case_files;text_files.removeAll("input");if(text_files.removeAll("case_result.txt"))text_files<<"result.txt";write_outputs(stable,QString{},text_files,{},&staged[index]);if(case_files.contains("input")){auto sources=input_files(schema,input,resolved,*core,config,output,&sharedInputs);share_input_text(sources);staged[index].merge(sources);}}
+                if(!case_files.empty()){auto input=mode=="Monte Carlo"?base:task.state;if(mode=="Monte Carlo")for(const auto& parameter:uncertainty_parameters(base))if(!parameter.target.empty()&&uncertainty_active(parameter,base))set_setting(input,parameter.target,record.at("samples").at(parameter.name));input["out.custom_outputs"]="[]";input["__profile"]=mode=="Grid"?"grid_case":"monte_carlo_case";input["__case_id"]=task.id.toStdString();input["__mode"]=mode=="Grid"?"grid":"monte_carlo";input["__case_values"]=record.at("samples");input["__output_title"]=task.id.toStdString();OutputContext stable{*core,config,input,output};auto text_files=case_files;text_files.removeAll("input");if(text_files.removeAll("case_result.txt"))text_files<<"result.txt";write_outputs(stable,QString{},text_files,{},&staged[index]);if(case_files.contains("input")){auto sources=input_files(schema,input,resolved,*core,config,output,&sharedInputs);share_input_text(sources);staged[index].merge(sources);}}
             }catch(const Cancelled&){throw;}catch(const std::exception& error){record["success"]=false;record["status"]="FAILED";record["failure_category"]=record.value("simulation_success",false)?"output":"simulation";record["error"]=error.what();}
             outcomes[index]=std::move(record);if(files->developer())files->log("CASE",outcomes[index].dump());size_t done=++finished;report({"cases",done,total,double(done)/total});
             }

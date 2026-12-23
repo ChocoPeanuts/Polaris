@@ -69,7 +69,7 @@ Json StateSchema::extract(const Json& data,const std::filesystem::path& source,S
         auto p=lowered(data.at("state_contract").value("profile",std::string{}));if(simulation(p))profile=p;
     }
     auto result=filter(data.at("state"),profile,data.value("case_values",Json::object()));
-    if(!source.empty()&&simulation(profile))for(const char* key:{"engine.thrust_file","wind.file","aero.cd_file","aero.cna_file","aero.cp_file","control.fin_cna_file","payload.control.fin_cna_file","payload.engine.thrust_file","payload.aero.cd_file","payload.aero.cna_file","payload.aero.cp_file"}){
+    if(!source.empty()&&simulation(profile))for(const char* key:{"engine.thrust_file","wind.file","aero.cd_file","aero.cna_file","aero.cp_file","payload.engine.thrust_file","payload.aero.cd_file","payload.aero.cna_file","payload.aero.cp_file"}){
         if(!result.contains(key)||!result.at(key).is_string())continue;auto text=result.at(key).get<std::string>();if(text.empty())continue;
         auto file=input_path(text,std::filesystem::absolute(source).parent_path());if(!file.empty())result[key]=std::filesystem::weakly_canonical(file).u8string();
     }

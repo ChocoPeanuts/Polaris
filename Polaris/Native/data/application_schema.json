@@ -1,9 +1,5 @@
 {
   "pages": {
-    "sil": {
-      "title_key": "#LOC_SIL_Title",
-      "children": []
-    },
     "wind": {
       "title_key": "#LOC_Common_Wind_Label",
       "children": [
@@ -229,338 +225,1019 @@
       "title_key": "#LOC_Structure_Page_Title",
       "children": [
         {
-          "layout": "field",
-          "key": "structure.length",
-          "row": 0,
-          "label_key": "#LOC_Common_Length_Label"
+          "layout": "outline"
         },
         {
-          "layout": "field",
-          "key": "structure.diameter",
-          "row": 1,
-          "label_key": "#LOC_Structure_Diameter_Label"
-        },
-        {
-          "layout": "field",
-          "key": "structure.dry_mass",
-          "row": 2,
-          "label_key": "#LOC_Common_DryMass_Label"
-        },
-        {
-          "layout": "base_toggle_field",
-          "key": "structure.dry_cg",
-          "base_key": "structure.dry_cg_base",
-          "row": 3,
-          "label_key": "#LOC_Common_DryCG_Label"
-        },
-        {
-          "layout": "field",
-          "key": "structure.inertia_roll",
-          "row": 4,
-          "label_key": "#LOC_Structure_Izz_Roll_Label"
-        },
-        {
-          "layout": "field",
-          "key": "structure.inertia_pitch",
-          "row": 5,
-          "label_key": "#LOC_Structure_Ixx_Pitch_Label"
-        },
-        {
-          "layout": "field",
-          "key": "structure.inertia_yaw",
-          "row": 6,
-          "label_key": "#LOC_Structure_Iyy_Yaw_Label"
-        },
-        {
-          "layout": "toggle_button_row",
-          "key": "structure.tipoff_enabled",
-          "row": 7,
-          "label_key": "#LOC_Structure_Tip_Off_Calculation_Exist_Label"
-        },
-        {
-          "layout": "base_toggle_field",
-          "key": "structure.upper_lug",
-          "base_key": "structure.upper_lug_base",
-          "row": 8,
-          "label_key": "#LOC_Structure_Upper_Launch_Lug_Label"
-        },
-        {
-          "layout": "base_toggle_field",
-          "key": "structure.lower_lug",
-          "base_key": "structure.lower_lug_base",
-          "row": 9,
-          "label_key": "#LOC_Structure_Lower_Launch_Lug_Label"
-        }
-      ]
-    },
-    "aero": {
-      "title_key": "#LOC_Aero_Page_Title",
-      "children": [
-        {
-          "layout": "segmented_row",
-          "key": "aero.cd_source",
-          "choices": [
-            "Constant",
-            "File"
-          ],
-          "row": 0,
-          "label_key": "#LOC_Aero_Cd_Source_Label"
-        },
-        {
-          "layout": "browse_field",
-          "key": "aero.cd_file",
-          "row": 1,
-          "file": true,
-          "label_key": "#LOC_Aero_Cd_File_Label"
-        },
-        {
-          "layout": "field",
-          "key": "aero.const_cd",
-          "row": 2,
-          "label_key": "#LOC_Aero_Constant_Cd_Label"
-        },
-        {
-          "layout": "segmented_row",
-          "key": "aero.cp_source",
-          "choices": [
-            "Constant",
-            "File"
-          ],
-          "row": 3,
-          "label_key": "#LOC_Aero_CP_Source_Label"
-        },
-        {
-          "layout": "browse_field",
-          "key": "aero.cp_file",
-          "row": 4,
-          "file": true,
-          "label_key": "#LOC_Aero_CP_File_Label"
-        },
-        {
-          "layout": "base_toggle_field",
-          "key": "aero.const_cp",
-          "base_key": "aero.const_cp_base",
-          "row": 5,
-          "label_key": "#LOC_Aero_Constant_CP_Label"
-        },
-        {
-          "layout": "segmented_row",
-          "key": "aero.cna_source",
-          "choices": [
-            "Constant",
-            "File"
-          ],
-          "row": 6,
-          "label_key": "#LOC_Aero_CNa_Source_Label"
-        },
-        {
-          "layout": "browse_field",
-          "key": "aero.cna_file",
-          "row": 7,
-          "file": true,
-          "label_key": "#LOC_Aero_CNa_File_Label"
-        },
-        {
-          "layout": "field",
-          "key": "aero.const_cna",
-          "row": 8,
-          "label_key": "#LOC_Aero_Constant_CNa_Label"
-        },
-        {
-          "layout": "field",
-          "key": "aero.clp",
-          "row": 9,
-          "label_key": "#LOC_Aero_Clp_Label"
-        },
-        {
-          "layout": "field",
-          "key": "aero.cmq",
-          "row": 10,
-          "label_key": "#LOC_Aero_Cmq_Label"
-        },
-        {
-          "layout": "field",
-          "key": "aero.cnr",
-          "row": 11,
-          "label_key": "#LOC_Aero_Cnr_Label"
-        }
-      ]
-    },
-    "propulsion": {
-      "title_key": "#LOC_Common_Propulsion_Label",
-      "children": [
-        {
-          "layout": "section",
-          "title_key": "#LOC_Common_ThrustModel_Label",
-          "children": [
+          "layout": "body_sections",
+          "id": "structure.bodies",
+          "bodies": [
             {
-              "layout": "segmented_row",
-              "key": "engine.type",
-              "choices": [
-                "Liquid",
-                "Solid",
-                "Hybrid"
-              ],
-              "row": 0,
-              "label_key": "#LOC_Propulsion_Engine_Mode_Label"
-            },
-            {
-              "layout": "segmented_row",
-              "key": "engine.thrust_source",
-              "choices": [
-                "Constant",
-                "File"
-              ],
-              "row": 1,
-              "label_key": "#LOC_Common_ThrustModel_Label"
-            },
-            {
-              "layout": "browse_field",
-              "key": "engine.thrust_file",
-              "row": 2,
-              "file": true,
-              "label_key": "#LOC_Propulsion_Thrust_File_Label"
-            },
-            {
-              "layout": "toggle_button_row",
-              "key": "engine.altitude_correction",
-              "row": 3,
-              "label_key": "#LOC_Propulsion_Altitude_Correction_Label"
-            },
-            {
-              "layout": "field",
-              "key": "engine.reference_pressure",
-              "row": 4,
-              "label_key": "#LOC_Propulsion_Reference_Pressure_Label"
-            },
-            {
-              "layout": "field",
-              "key": "engine.const_thrust",
-              "row": 5,
-              "label_key": "#LOC_Propulsion_Constant_Thrust_Label"
-            },
-            {
-              "layout": "field",
-              "key": "engine.burn_time",
-              "row": 6,
-              "label_key": "#LOC_Common_BurnTime_Label"
-            },
-            {
-              "layout": "field",
-              "key": "engine.nozzle_exit_diameter",
-              "row": 7,
-              "label_key": "#LOC_Propulsion_Nozzle_Exit_Dia_Label"
-            },
-            {
-              "layout": "components_row",
-              "label_key": "#LOC_Propulsion_Thrust_Tilt_Label",
-              "tooltip_key": "#LOC_Propulsion_Thrust_Tilt_Tooltip",
-              "row": 8,
-              "items": [
+              "title_key": "#LOC_Common_Vehicle_Label",
+              "body": "vehicle",
+              "sections": [
                 {
-                  "key": "engine.thrust_tilt_x",
-                  "label_key": "#LOC_Output_Custom_Insert_X",
-                  "width": 8
+                  "title_key": "#LOC_Structure_MassLug_Label",
+                  "children": [
+                    {
+                      "layout": "field",
+                      "key": "structure.dry_mass",
+                      "label_key": "#LOC_Common_DryMass_Label"
+                    },
+                    {
+                      "layout": "base_toggle_field",
+                      "key": "structure.dry_cg",
+                      "base_key": "structure.dry_cg_base",
+                      "label_key": "#LOC_Common_DryCG_Label"
+                    },
+                    {
+                      "layout": "field",
+                      "key": "structure.inertia_roll",
+                      "label_key": "#LOC_Structure_Izz_Roll_Label"
+                    },
+                    {
+                      "layout": "field",
+                      "key": "structure.inertia_pitch",
+                      "label_key": "#LOC_Structure_Ixx_Pitch_Label"
+                    },
+                    {
+                      "layout": "field",
+                      "key": "structure.inertia_yaw",
+                      "label_key": "#LOC_Structure_Iyy_Yaw_Label"
+                    },
+                    {
+                      "layout": "toggle_button_row",
+                      "key": "structure.tipoff_enabled",
+                      "label_key": "#LOC_Structure_Tip_Off_Calculation_Exist_Label"
+                    },
+                    {
+                      "layout": "base_toggle_field",
+                      "key": "structure.upper_lug",
+                      "base_key": "structure.upper_lug_base",
+                      "label_key": "#LOC_Structure_Upper_Launch_Lug_Label"
+                    },
+                    {
+                      "layout": "base_toggle_field",
+                      "key": "structure.lower_lug",
+                      "base_key": "structure.lower_lug_base",
+                      "label_key": "#LOC_Structure_Lower_Launch_Lug_Label"
+                    }
+                  ]
                 },
                 {
-                  "key": "engine.thrust_tilt_y",
-                  "label_key": "#LOC_Output_Custom_Insert_Y",
-                  "width": 8
+                  "title_key": "#LOC_Structure_Shape_Label",
+                  "children": [
+                    {
+                      "layout": "field",
+                      "key": "structure.length",
+                      "label_key": "#LOC_Common_Length_Label"
+                    },
+                    {
+                      "layout": "field",
+                      "key": "structure.diameter",
+                      "label_key": "#LOC_Structure_Diameter_Label"
+                    },
+                    {
+                      "layout": "section",
+                      "title_key": "#LOC_Barrowman_Section_NoseTail_Title",
+                      "children": [
+                        {
+                          "layout": "segmented_row",
+                          "key": "structure.nose_shape",
+                          "choices": [
+                            "ogive",
+                            "cone",
+                            "parabolic",
+                            "ellipse"
+                          ]
+                        },
+                        {
+                          "layout": "field",
+                          "key": "structure.nose_diameter"
+                        },
+                        {
+                          "layout": "field",
+                          "key": "structure.nose_length"
+                        },
+                        {
+                          "layout": "field",
+                          "key": "structure.tail_diameter"
+                        },
+                        {
+                          "layout": "field",
+                          "key": "structure.tail_length"
+                        }
+                      ]
+                    },
+                    {
+                      "layout": "section",
+                      "title_key": "#LOC_Structure_Fins_Title",
+                      "children": [
+                        {
+                          "layout": "fin_sets",
+                          "body": "vehicle"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "title_key": "#LOC_Aero_Page_Title",
+                  "children": [
+                    {
+                      "layout": "segmented_row",
+                      "key": "aero.model",
+                      "choices": [
+                        "Input",
+                        "Shape"
+                      ]
+                    },
+                    {
+                      "layout": "field_group",
+                      "visible_by": "aero.model",
+                      "visible_value": "Input",
+                      "children": [
+                        {
+                          "layout": "segmented_row",
+                          "key": "aero.cd_source",
+                          "choices": [
+                            "Constant",
+                            "File"
+                          ],
+                          "label_key": "#LOC_Aero_Cd_Source_Label"
+                        },
+                        {
+                          "layout": "browse_field",
+                          "key": "aero.cd_file",
+                          "file": true,
+                          "label_key": "#LOC_Aero_Cd_File_Label"
+                        },
+                        {
+                          "layout": "field",
+                          "key": "aero.const_cd",
+                          "label_key": "#LOC_Aero_Constant_Cd_Label"
+                        },
+                        {
+                          "layout": "segmented_row",
+                          "key": "aero.cp_source",
+                          "choices": [
+                            "Constant",
+                            "File"
+                          ],
+                          "label_key": "#LOC_Aero_CP_Source_Label"
+                        },
+                        {
+                          "layout": "browse_field",
+                          "key": "aero.cp_file",
+                          "file": true,
+                          "label_key": "#LOC_Aero_CP_File_Label"
+                        },
+                        {
+                          "layout": "base_toggle_field",
+                          "key": "aero.const_cp",
+                          "base_key": "aero.const_cp_base",
+                          "label_key": "#LOC_Aero_Constant_CP_Label"
+                        },
+                        {
+                          "layout": "segmented_row",
+                          "key": "aero.cna_source",
+                          "choices": [
+                            "Constant",
+                            "File"
+                          ],
+                          "label_key": "#LOC_Aero_CNa_Source_Label"
+                        },
+                        {
+                          "layout": "browse_field",
+                          "key": "aero.cna_file",
+                          "file": true,
+                          "label_key": "#LOC_Aero_CNa_File_Label"
+                        },
+                        {
+                          "layout": "field",
+                          "key": "aero.const_cna",
+                          "label_key": "#LOC_Aero_Constant_CNa_Label"
+                        },
+                        {
+                          "layout": "field",
+                          "key": "aero.clp",
+                          "label_key": "#LOC_Aero_Clp_Label"
+                        },
+                        {
+                          "layout": "field",
+                          "key": "aero.cmq",
+                          "label_key": "#LOC_Aero_Cmq_Label"
+                        },
+                        {
+                          "layout": "field",
+                          "key": "aero.cnr",
+                          "label_key": "#LOC_Aero_Cnr_Label"
+                        }
+                      ]
+                    },
+                    {
+                      "layout": "field_group",
+                      "visible_by": "aero.model",
+                      "visible_value": "Shape",
+                      "children": [
+                        {
+                          "layout": "shape_aero",
+                          "body": "vehicle"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "title_key": "#LOC_Common_Propulsion_Label",
+                  "children": [
+                    {
+                      "layout": "section",
+                      "title_key": "#LOC_Common_ThrustModel_Label",
+                      "children": [
+                        {
+                          "layout": "segmented_row",
+                          "key": "engine.type",
+                          "choices": [
+                            "Liquid",
+                            "Solid",
+                            "Hybrid"
+                          ],
+                          "row": 0,
+                          "label_key": "#LOC_Propulsion_Engine_Mode_Label"
+                        },
+                        {
+                          "layout": "segmented_row",
+                          "key": "engine.thrust_source",
+                          "choices": [
+                            "Constant",
+                            "File"
+                          ],
+                          "row": 1,
+                          "label_key": "#LOC_Common_ThrustModel_Label"
+                        },
+                        {
+                          "layout": "browse_field",
+                          "key": "engine.thrust_file",
+                          "row": 2,
+                          "file": true,
+                          "label_key": "#LOC_Propulsion_Thrust_File_Label"
+                        },
+                        {
+                          "layout": "toggle_button_row",
+                          "key": "engine.altitude_correction",
+                          "row": 3,
+                          "label_key": "#LOC_Propulsion_Altitude_Correction_Label"
+                        },
+                        {
+                          "layout": "field",
+                          "key": "engine.reference_pressure",
+                          "row": 4,
+                          "label_key": "#LOC_Propulsion_Reference_Pressure_Label"
+                        },
+                        {
+                          "layout": "field",
+                          "key": "engine.const_thrust",
+                          "row": 5,
+                          "label_key": "#LOC_Propulsion_Constant_Thrust_Label"
+                        },
+                        {
+                          "layout": "field",
+                          "key": "engine.burn_time",
+                          "row": 6,
+                          "label_key": "#LOC_Common_BurnTime_Label"
+                        },
+                        {
+                          "layout": "field",
+                          "key": "engine.nozzle_exit_diameter",
+                          "row": 7,
+                          "label_key": "#LOC_Propulsion_Nozzle_Exit_Dia_Label"
+                        },
+                        {
+                          "layout": "components_row",
+                          "label_key": "#LOC_Propulsion_Thrust_Tilt_Label",
+                          "tooltip_key": "#LOC_Propulsion_Thrust_Tilt_Tooltip",
+                          "row": 8,
+                          "items": [
+                            {
+                              "key": "engine.thrust_tilt_x",
+                              "label_key": "#LOC_Output_Custom_Insert_X",
+                              "width": 8
+                            },
+                            {
+                              "key": "engine.thrust_tilt_y",
+                              "label_key": "#LOC_Output_Custom_Insert_Y",
+                              "width": 8
+                            }
+                          ]
+                        },
+                        {
+                          "layout": "components_row",
+                          "label_key": "#LOC_Propulsion_Thrust_Offset_Label",
+                          "tooltip_key": "#LOC_Propulsion_Thrust_Offset_Tooltip",
+                          "row": 9,
+                          "items": [
+                            {
+                              "key": "engine.thrust_offset_x",
+                              "label_key": "#LOC_Output_Custom_Insert_X",
+                              "width": 8
+                            },
+                            {
+                              "key": "engine.thrust_offset_y",
+                              "label_key": "#LOC_Output_Custom_Insert_Y",
+                              "width": 8
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "layout": "section",
+                      "title_key": "#LOC_Propulsion_Section_Oxidizer_Title",
+                      "children": [
+                        {
+                          "layout": "field",
+                          "key": "prop.oxidizer_mass_before_burn",
+                          "row": 0,
+                          "label_key": "#LOC_Propulsion_Initial_Oxidizer_Mass_Label"
+                        },
+                        {
+                          "layout": "field",
+                          "key": "prop.oxidizer_mass_after_burn",
+                          "row": 1,
+                          "label_key": "#LOC_Propulsion_Final_Oxidizer_Mass_Label"
+                        },
+                        {
+                          "layout": "base_toggle_field",
+                          "key": "prop.oxidizer_cg_filled",
+                          "base_key": "prop.oxidizer_cg_filled_base",
+                          "row": 2,
+                          "label_key": "#LOC_Structure_Oxidizer_CG_Filled_Label"
+                        },
+                        {
+                          "layout": "base_toggle_field",
+                          "key": "prop.oxidizer_tank_port",
+                          "base_key": "prop.oxidizer_tank_port_base",
+                          "row": 3,
+                          "label_key": "#LOC_Structure_Oxidizer_Tank_Port_Label"
+                        }
+                      ]
+                    },
+                    {
+                      "layout": "section",
+                      "title_key": "#LOC_Propulsion_Section_Fuel_Title",
+                      "children": [
+                        {
+                          "layout": "field",
+                          "key": "prop.fuel_mass_before_burn",
+                          "row": 0,
+                          "label_key": "#LOC_Propulsion_Initial_Fuel_Mass_Label"
+                        },
+                        {
+                          "layout": "field",
+                          "key": "prop.fuel_mass_after_burn",
+                          "row": 1,
+                          "label_key": "#LOC_Propulsion_Final_Fuel_Mass_Label"
+                        },
+                        {
+                          "layout": "base_toggle_field",
+                          "key": "prop.fuel_cg",
+                          "base_key": "prop.fuel_cg_base",
+                          "row": 2,
+                          "label_key": "#LOC_Structure_Fuel_CG_Label"
+                        },
+                        {
+                          "layout": "field",
+                          "key": "prop.fuel_outer_diameter",
+                          "row": 3,
+                          "label_key": "#LOC_Propulsion_Fuel_OD_Label"
+                        },
+                        {
+                          "layout": "field",
+                          "key": "prop.fuel_inner_diameter",
+                          "row": 4,
+                          "label_key": "#LOC_Propulsion_Fuel_ID_Label"
+                        },
+                        {
+                          "layout": "field",
+                          "key": "prop.fuel_length",
+                          "row": 5,
+                          "label_key": "#LOC_Propulsion_Fuel_Length_Label"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "title_key": "#LOC_Common_Parachute_Label",
+                  "children": [
+                    {
+                      "layout": "section",
+                      "title_key": "#LOC_Parachute_Section_MainParachute_Title",
+                      "children": [
+                        {
+                          "layout": "toggle_button_row",
+                          "key": "para.enabled",
+                          "row": 0
+                        },
+                        {
+                          "layout": "segmented_row",
+                          "key": "para.mode",
+                          "choices": [
+                            "Timer",
+                            "Apogee"
+                          ],
+                          "row": 1
+                        },
+                        {
+                          "layout": "field",
+                          "key": "para.first_cds",
+                          "row": 2
+                        },
+                        {
+                          "layout": "field",
+                          "key": "para.first_timer_after_ignition",
+                          "row": 3
+                        },
+                        {
+                          "layout": "field",
+                          "key": "para.first_inflation_time",
+                          "row": 4
+                        },
+                        {
+                          "layout": "toggle_section",
+                          "key": "para.detailed_enabled",
+                          "children": [
+                            {
+                              "layout": "field",
+                              "key": "para.canopy_mass",
+                              "row": 0
+                            },
+                            {
+                              "layout": "field",
+                              "key": "para.canopy_diameter",
+                              "row": 1
+                            },
+                            {
+                              "layout": "field",
+                              "key": "para.line_length",
+                              "row": 2
+                            },
+                            {
+                              "layout": "field",
+                              "key": "para.line_stiffness",
+                              "row": 3
+                            },
+                            {
+                              "layout": "field",
+                              "key": "para.line_damping",
+                              "row": 4
+                            },
+                            {
+                              "layout": "components_row",
+                              "label_key": "#LOC_Recovery_Attachment_Label",
+                              "tooltip_key": "#LOC_Recovery_Attachment_Tooltip",
+                              "row": 5,
+                              "items": [
+                                {
+                                  "key": "para.attachment_x",
+                                  "label_key": "#LOC_Output_Custom_Insert_X",
+                                  "width": 8
+                                },
+                                {
+                                  "key": "para.attachment_y",
+                                  "label_key": "#LOC_Output_Custom_Insert_Y",
+                                  "width": 8
+                                },
+                                {
+                                  "key": "para.attachment_z",
+                                  "label_key": "#LOC_Output_Custom_Insert_Z",
+                                  "width": 8
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "layout": "section",
+                      "title_key": "#LOC_Common_SecondParachute_Label",
+                      "children": [
+                        {
+                          "layout": "toggle_button_row",
+                          "key": "para.second_enabled",
+                          "row": 0
+                        },
+                        {
+                          "layout": "segmented_row",
+                          "key": "para.second_mode",
+                          "choices": [
+                            "Timer",
+                            "Altitude"
+                          ],
+                          "row": 1
+                        },
+                        {
+                          "layout": "field",
+                          "key": "para.second_cds",
+                          "row": 2
+                        },
+                        {
+                          "layout": "field",
+                          "key": "para.second_timer_after_first_deploy",
+                          "row": 3
+                        },
+                        {
+                          "layout": "field",
+                          "key": "para.second_open_altitude",
+                          "row": 4
+                        },
+                        {
+                          "layout": "field",
+                          "key": "para.second_inflation_time",
+                          "row": 5
+                        }
+                      ]
+                    }
+                  ]
                 }
               ]
             },
             {
-              "layout": "components_row",
-              "label_key": "#LOC_Propulsion_Thrust_Offset_Label",
-              "tooltip_key": "#LOC_Propulsion_Thrust_Offset_Tooltip",
-              "row": 9,
-              "items": [
+              "title_key": "#LOC_Common_Payload_Label",
+              "body": "payload",
+              "enable_key": "payload.enabled",
+              "sections": [
                 {
-                  "key": "engine.thrust_offset_x",
-                  "label_key": "#LOC_Output_Custom_Insert_X",
-                  "width": 8
+                  "title_key": "#LOC_Structure_Mass_Label",
+                  "children": [
+                    {
+                      "layout": "field",
+                      "key": "payload.structure.dry_mass",
+                      "label_key": "#LOC_Common_DryMass_Label"
+                    },
+                    {
+                      "layout": "base_toggle_field",
+                      "key": "payload.structure.dry_cg",
+                      "base_key": "payload.structure.dry_cg_base",
+                      "label_key": "#LOC_Common_DryCG_Label"
+                    },
+                    {
+                      "layout": "field",
+                      "key": "payload.structure.inertia_roll",
+                      "label_key": "#LOC_Structure_Izz_Roll_Label"
+                    },
+                    {
+                      "layout": "field",
+                      "key": "payload.structure.inertia_pitch",
+                      "label_key": "#LOC_Structure_Ixx_Pitch_Label"
+                    },
+                    {
+                      "layout": "field",
+                      "key": "payload.structure.inertia_yaw",
+                      "label_key": "#LOC_Structure_Iyy_Yaw_Label"
+                    }
+                  ]
                 },
                 {
-                  "key": "engine.thrust_offset_y",
-                  "label_key": "#LOC_Output_Custom_Insert_Y",
-                  "width": 8
+                  "title_key": "#LOC_Structure_Shape_Label",
+                  "children": [
+                    {
+                      "layout": "field",
+                      "key": "payload.structure.length",
+                      "label_key": "#LOC_Common_Length_Label"
+                    },
+                    {
+                      "layout": "field",
+                      "key": "payload.structure.diameter",
+                      "label_key": "#LOC_Structure_Diameter_Label"
+                    },
+                    {
+                      "layout": "section",
+                      "title_key": "#LOC_Barrowman_Section_NoseTail_Title",
+                      "children": [
+                        {
+                          "layout": "segmented_row",
+                          "key": "payload.structure.nose_shape",
+                          "choices": [
+                            "ogive",
+                            "cone",
+                            "parabolic",
+                            "ellipse"
+                          ]
+                        },
+                        {
+                          "layout": "field",
+                          "key": "payload.structure.nose_diameter"
+                        },
+                        {
+                          "layout": "field",
+                          "key": "payload.structure.nose_length"
+                        },
+                        {
+                          "layout": "field",
+                          "key": "payload.structure.tail_diameter"
+                        },
+                        {
+                          "layout": "field",
+                          "key": "payload.structure.tail_length"
+                        }
+                      ]
+                    },
+                    {
+                      "layout": "section",
+                      "title_key": "#LOC_Structure_Fins_Title",
+                      "children": [
+                        {
+                          "layout": "fin_sets",
+                          "body": "payload"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "title_key": "#LOC_Aero_Page_Title",
+                  "children": [
+                    {
+                      "layout": "segmented_row",
+                      "key": "payload.aero.model",
+                      "choices": [
+                        "Input",
+                        "Shape"
+                      ]
+                    },
+                    {
+                      "layout": "field_group",
+                      "visible_by": "payload.aero.model",
+                      "visible_value": "Input",
+                      "children": [
+                        {
+                          "layout": "segmented_row",
+                          "key": "payload.aero.cd_source",
+                          "choices": [
+                            "Constant",
+                            "File"
+                          ],
+                          "label_key": "#LOC_Aero_Cd_Source_Label"
+                        },
+                        {
+                          "layout": "browse_field",
+                          "key": "payload.aero.cd_file",
+                          "file": true,
+                          "label_key": "#LOC_Aero_Cd_File_Label"
+                        },
+                        {
+                          "layout": "field",
+                          "key": "payload.aero.const_cd",
+                          "label_key": "#LOC_Aero_Constant_Cd_Label"
+                        },
+                        {
+                          "layout": "segmented_row",
+                          "key": "payload.aero.cp_source",
+                          "choices": [
+                            "Constant",
+                            "File"
+                          ],
+                          "label_key": "#LOC_Aero_CP_Source_Label"
+                        },
+                        {
+                          "layout": "browse_field",
+                          "key": "payload.aero.cp_file",
+                          "file": true,
+                          "label_key": "#LOC_Aero_CP_File_Label"
+                        },
+                        {
+                          "layout": "base_toggle_field",
+                          "key": "payload.aero.const_cp",
+                          "base_key": "payload.aero.const_cp_base",
+                          "label_key": "#LOC_Aero_Constant_CP_Label"
+                        },
+                        {
+                          "layout": "segmented_row",
+                          "key": "payload.aero.cna_source",
+                          "choices": [
+                            "Constant",
+                            "File"
+                          ],
+                          "label_key": "#LOC_Aero_CNa_Source_Label"
+                        },
+                        {
+                          "layout": "browse_field",
+                          "key": "payload.aero.cna_file",
+                          "file": true,
+                          "label_key": "#LOC_Aero_CNa_File_Label"
+                        },
+                        {
+                          "layout": "field",
+                          "key": "payload.aero.const_cna",
+                          "label_key": "#LOC_Aero_Constant_CNa_Label"
+                        },
+                        {
+                          "layout": "field",
+                          "key": "payload.aero.clp",
+                          "label_key": "#LOC_Aero_Clp_Label"
+                        },
+                        {
+                          "layout": "field",
+                          "key": "payload.aero.cmq",
+                          "label_key": "#LOC_Aero_Cmq_Label"
+                        },
+                        {
+                          "layout": "field",
+                          "key": "payload.aero.cnr",
+                          "label_key": "#LOC_Aero_Cnr_Label"
+                        }
+                      ]
+                    },
+                    {
+                      "layout": "field_group",
+                      "visible_by": "payload.aero.model",
+                      "visible_value": "Shape",
+                      "children": [
+                        {
+                          "layout": "shape_aero",
+                          "body": "payload"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "title_key": "#LOC_Common_Propulsion_Label",
+                  "children": [
+                    {
+                      "layout": "field",
+                      "key": "payload.engine.enabled",
+                      "row": 0
+                    },
+                    {
+                      "layout": "field",
+                      "key": "payload.ignition_delay",
+                      "row": 1
+                    },
+                    {
+                      "layout": "section",
+                      "title_key": "#LOC_Common_ThrustModel_Label",
+                      "children": [
+                        {
+                          "layout": "segmented_row",
+                          "key": "payload.engine.type",
+                          "choices": [
+                            "Liquid",
+                            "Solid",
+                            "Hybrid"
+                          ],
+                          "row": 0,
+                          "label_key": "#LOC_Propulsion_Engine_Mode_Label"
+                        },
+                        {
+                          "layout": "segmented_row",
+                          "key": "payload.engine.thrust_source",
+                          "choices": [
+                            "Constant",
+                            "File"
+                          ],
+                          "row": 1,
+                          "label_key": "#LOC_Common_ThrustModel_Label"
+                        },
+                        {
+                          "layout": "browse_field",
+                          "key": "payload.engine.thrust_file",
+                          "row": 2,
+                          "file": true,
+                          "label_key": "#LOC_Propulsion_Thrust_File_Label"
+                        },
+                        {
+                          "layout": "toggle_button_row",
+                          "key": "payload.engine.altitude_correction",
+                          "row": 3,
+                          "label_key": "#LOC_Propulsion_Altitude_Correction_Label"
+                        },
+                        {
+                          "layout": "field",
+                          "key": "payload.engine.reference_pressure",
+                          "row": 4,
+                          "label_key": "#LOC_Propulsion_Reference_Pressure_Label"
+                        },
+                        {
+                          "layout": "field",
+                          "key": "payload.engine.const_thrust",
+                          "row": 5,
+                          "label_key": "#LOC_Propulsion_Constant_Thrust_Label"
+                        },
+                        {
+                          "layout": "field",
+                          "key": "payload.engine.burn_time",
+                          "row": 6,
+                          "label_key": "#LOC_Common_BurnTime_Label"
+                        },
+                        {
+                          "layout": "field",
+                          "key": "payload.engine.nozzle_exit_diameter",
+                          "row": 7,
+                          "label_key": "#LOC_Propulsion_Nozzle_Exit_Dia_Label"
+                        },
+                        {
+                          "layout": "components_row",
+                          "label_key": "#LOC_Propulsion_Thrust_Tilt_Label",
+                          "tooltip_key": "#LOC_Propulsion_Thrust_Tilt_Tooltip",
+                          "row": 8,
+                          "items": [
+                            {
+                              "key": "payload.engine.thrust_tilt_x",
+                              "label_key": "#LOC_Output_Custom_Insert_X",
+                              "width": 8
+                            },
+                            {
+                              "key": "payload.engine.thrust_tilt_y",
+                              "label_key": "#LOC_Output_Custom_Insert_Y",
+                              "width": 8
+                            }
+                          ]
+                        },
+                        {
+                          "layout": "components_row",
+                          "label_key": "#LOC_Propulsion_Thrust_Offset_Label",
+                          "tooltip_key": "#LOC_Propulsion_Thrust_Offset_Tooltip",
+                          "row": 9,
+                          "items": [
+                            {
+                              "key": "payload.engine.thrust_offset_x",
+                              "label_key": "#LOC_Output_Custom_Insert_X",
+                              "width": 8
+                            },
+                            {
+                              "key": "payload.engine.thrust_offset_y",
+                              "label_key": "#LOC_Output_Custom_Insert_Y",
+                              "width": 8
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "layout": "section",
+                      "title_key": "#LOC_Propulsion_Section_Oxidizer_Title",
+                      "children": [
+                        {
+                          "layout": "field",
+                          "key": "payload.prop.oxidizer_mass_before_burn",
+                          "row": 0,
+                          "label_key": "#LOC_Propulsion_Initial_Oxidizer_Mass_Label"
+                        },
+                        {
+                          "layout": "field",
+                          "key": "payload.prop.oxidizer_mass_after_burn",
+                          "row": 1,
+                          "label_key": "#LOC_Propulsion_Final_Oxidizer_Mass_Label"
+                        },
+                        {
+                          "layout": "base_toggle_field",
+                          "key": "payload.prop.oxidizer_cg_filled",
+                          "base_key": "payload.prop.oxidizer_cg_filled_base",
+                          "row": 2,
+                          "label_key": "#LOC_Structure_Oxidizer_CG_Filled_Label"
+                        },
+                        {
+                          "layout": "base_toggle_field",
+                          "key": "payload.prop.oxidizer_tank_port",
+                          "base_key": "payload.prop.oxidizer_tank_port_base",
+                          "row": 3,
+                          "label_key": "#LOC_Structure_Oxidizer_Tank_Port_Label"
+                        }
+                      ]
+                    },
+                    {
+                      "layout": "section",
+                      "title_key": "#LOC_Propulsion_Section_Fuel_Title",
+                      "children": [
+                        {
+                          "layout": "field",
+                          "key": "payload.prop.fuel_mass_before_burn",
+                          "row": 0,
+                          "label_key": "#LOC_Propulsion_Initial_Fuel_Mass_Label"
+                        },
+                        {
+                          "layout": "field",
+                          "key": "payload.prop.fuel_mass_after_burn",
+                          "row": 1,
+                          "label_key": "#LOC_Propulsion_Final_Fuel_Mass_Label"
+                        },
+                        {
+                          "layout": "base_toggle_field",
+                          "key": "payload.prop.fuel_cg",
+                          "base_key": "payload.prop.fuel_cg_base",
+                          "row": 2,
+                          "label_key": "#LOC_Structure_Fuel_CG_Label"
+                        },
+                        {
+                          "layout": "field",
+                          "key": "payload.prop.fuel_outer_diameter",
+                          "row": 3,
+                          "label_key": "#LOC_Propulsion_Fuel_OD_Label"
+                        },
+                        {
+                          "layout": "field",
+                          "key": "payload.prop.fuel_inner_diameter",
+                          "row": 4,
+                          "label_key": "#LOC_Propulsion_Fuel_ID_Label"
+                        },
+                        {
+                          "layout": "field",
+                          "key": "payload.prop.fuel_length",
+                          "row": 5,
+                          "label_key": "#LOC_Propulsion_Fuel_Length_Label"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "title_key": "#LOC_Common_Parachute_Label",
+                  "children": [
+                    {
+                      "layout": "toggle_button_row",
+                      "key": "payload.para.enabled",
+                      "row": 0
+                    },
+                    {
+                      "layout": "segmented_row",
+                      "key": "payload.para.mode",
+                      "choices": [
+                        "Timer",
+                        "Apogee",
+                        "Altitude"
+                      ],
+                      "row": 1
+                    },
+                    {
+                      "layout": "field",
+                      "key": "payload.para.open_altitude",
+                      "row": 2
+                    },
+                    {
+                      "layout": "field",
+                      "key": "payload.para.cds",
+                      "row": 3
+                    },
+                    {
+                      "layout": "field",
+                      "key": "payload.para.timer_after_separation",
+                      "row": 4
+                    },
+                    {
+                      "layout": "field",
+                      "key": "payload.para.inflation_time",
+                      "row": 5
+                    }
+                  ]
+                },
+                {
+                  "title_key": "#LOC_Payload_MountSeparation_Title",
+                  "children": [
+                    {
+                      "layout": "segmented_row",
+                      "key": "payload.separation_mode",
+                      "choices": [
+                        "Apogee",
+                        "Timer"
+                      ]
+                    },
+                    {
+                      "layout": "field",
+                      "key": "payload.separation_timer_after_ignition"
+                    },
+                    {
+                      "layout": "base_toggle_field",
+                      "key": "payload.mount_position",
+                      "base_key": "payload.mount_position_base"
+                    },
+                    {
+                      "layout": "components_row",
+                      "label_key": "#LOC_Payload_SeparationVelocity_Label",
+                      "tooltip_key": "#LOC_Payload_SeparationVelocity_Tooltip",
+                      "items": [
+                        {
+                          "key": "payload.separation_velocity_x",
+                          "label_key": "#LOC_Output_Custom_Insert_X",
+                          "width": 8
+                        },
+                        {
+                          "key": "payload.separation_velocity_y",
+                          "label_key": "#LOC_Output_Custom_Insert_Y",
+                          "width": 8
+                        },
+                        {
+                          "key": "payload.separation_velocity_z",
+                          "label_key": "#LOC_Output_Custom_Insert_Z",
+                          "width": 8
+                        }
+                      ]
+                    }
+                  ]
                 }
               ]
-            }
-          ]
-        },
-        {
-          "layout": "section",
-          "title_key": "#LOC_Propulsion_Section_Oxidizer_Title",
-          "children": [
-            {
-              "layout": "field",
-              "key": "prop.oxidizer_mass_before_burn",
-              "row": 0,
-              "label_key": "#LOC_Propulsion_Initial_Oxidizer_Mass_Label"
-            },
-            {
-              "layout": "field",
-              "key": "prop.oxidizer_mass_after_burn",
-              "row": 1,
-              "label_key": "#LOC_Propulsion_Final_Oxidizer_Mass_Label"
-            },
-            {
-              "layout": "base_toggle_field",
-              "key": "prop.oxidizer_cg_filled",
-              "base_key": "prop.oxidizer_cg_filled_base",
-              "row": 2,
-              "label_key": "#LOC_Structure_Oxidizer_CG_Filled_Label"
-            },
-            {
-              "layout": "base_toggle_field",
-              "key": "prop.oxidizer_tank_port",
-              "base_key": "prop.oxidizer_tank_port_base",
-              "row": 3,
-              "label_key": "#LOC_Structure_Oxidizer_Tank_Port_Label"
-            }
-          ]
-        },
-        {
-          "layout": "section",
-          "title_key": "#LOC_Propulsion_Section_Fuel_Title",
-          "children": [
-            {
-              "layout": "field",
-              "key": "prop.fuel_mass_before_burn",
-              "row": 0,
-              "label_key": "#LOC_Propulsion_Initial_Fuel_Mass_Label"
-            },
-            {
-              "layout": "field",
-              "key": "prop.fuel_mass_after_burn",
-              "row": 1,
-              "label_key": "#LOC_Propulsion_Final_Fuel_Mass_Label"
-            },
-            {
-              "layout": "base_toggle_field",
-              "key": "prop.fuel_cg",
-              "base_key": "prop.fuel_cg_base",
-              "row": 2,
-              "label_key": "#LOC_Structure_Fuel_CG_Label"
-            },
-            {
-              "layout": "field",
-              "key": "prop.fuel_outer_diameter",
-              "row": 3,
-              "label_key": "#LOC_Propulsion_Fuel_OD_Label"
-            },
-            {
-              "layout": "field",
-              "key": "prop.fuel_inner_diameter",
-              "row": 4,
-              "label_key": "#LOC_Propulsion_Fuel_ID_Label"
-            },
-            {
-              "layout": "field",
-              "key": "prop.fuel_length",
-              "row": 5,
-              "label_key": "#LOC_Propulsion_Fuel_Length_Label"
             }
           ]
         }
@@ -570,947 +1247,214 @@
       "title_key": "#LOC_Control_Page_Title",
       "children": [
         {
-          "layout": "section",
-          "title_key": "#LOC_Control_TVC_Title",
-          "children": [
+          "layout": "body_sections",
+          "id": "control.bodies",
+          "bodies": [
             {
-              "layout": "toggle_button_row",
-              "key": "control.tvc_enabled"
-            },
-            {
-              "layout": "base_toggle_field",
-              "key": "control.tvc_pivot",
-              "base_key": "control.tvc_pivot_base"
-            },
-            {
-              "layout": "components_row",
-              "label_key": "#LOC_Control_TVCAngle_Label",
-              "tooltip_key": "#LOC_Control_TVCAngle_Tooltip",
-              "items": [
+              "title_key": "#LOC_Common_Vehicle_Label",
+              "body": "vehicle",
+              "sections": [
                 {
-                  "key": "control.tvc_x",
-                  "label_key": "#LOC_Output_Custom_Insert_X",
-                  "width": 8
-                },
-                {
-                  "key": "control.tvc_y",
-                  "label_key": "#LOC_Output_Custom_Insert_Y",
-                  "width": 8
-                }
-              ]
-            },
-            {
-              "layout": "field_group",
-              "title_key": "#LOC_Control_Servo_Title",
-              "children": [
-                {
-                  "layout": "components_row",
-                  "label_key": "#LOC_Control_ServoNeutral_Label",
-                  "tooltip_key": "#LOC_Control_TVCServoNeutral_Tooltip",
-                  "items": [
-                    {
-                      "key": "control.tvc_servo_neutral_x",
-                      "label_key": "#LOC_Output_Custom_Insert_X",
-                      "width": 8
-                    },
-                    {
-                      "key": "control.tvc_servo_neutral_y",
-                      "label_key": "#LOC_Output_Custom_Insert_Y",
-                      "width": 8
-                    }
-                  ]
-                },
-                {
-                  "layout": "components_row",
-                  "label_key": "#LOC_Control_TVCServoRatio_Label",
-                  "tooltip_key": "#LOC_Control_TVCServoRatio_Tooltip",
-                  "items": [
-                    {
-                      "key": "control.tvc_servo_ratio_x",
-                      "label_key": "#LOC_Output_Custom_Insert_X",
-                      "width": 8
-                    },
-                    {
-                      "key": "control.tvc_servo_ratio_y",
-                      "label_key": "#LOC_Output_Custom_Insert_Y",
-                      "width": 8
-                    }
-                  ]
-                },
-                {
-                  "layout": "field",
-                  "key": "control.tvc_max_angle"
-                },
-                {
-                  "layout": "field",
-                  "key": "control.tvc_max_rate"
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "layout": "section",
-          "title_key": "#LOC_Control_Fins_Title",
-          "children": [
-            {
-              "layout": "toggle_button_row",
-              "key": "control.fins_enabled"
-            },
-            {
-              "layout": "segmented_row",
-              "key": "control.fin_count"
-            },
-            {
-              "layout": "field",
-              "key": "control.fin_azimuth"
-            },
-            {
-              "layout": "base_toggle_field",
-              "key": "control.fin_position",
-              "base_key": "control.fin_position_base"
-            },
-            {
-              "layout": "segmented_row",
-              "key": "control.fin_cna_source",
-              "choices": [
-                "Constant",
-                "File"
-              ]
-            },
-            {
-              "layout": "browse_field",
-              "key": "control.fin_cna_file",
-              "file": true
-            },
-            {
-              "layout": "field",
-              "key": "control.fin_const_cna"
-            },
-            {
-              "layout": "components_row",
-              "label_key": "#LOC_Control_FinCP_Label",
-              "tooltip_key": "#LOC_Control_FinCP_Tooltip",
-              "items": [
-                {
-                  "key": "control.fin_cp_x",
-                  "label_key": "#LOC_Output_Custom_Insert_X",
-                  "width": 8
-                },
-                {
-                  "key": "control.fin_cp_y",
-                  "label_key": "#LOC_Output_Custom_Insert_Y",
-                  "width": 8
-                }
-              ]
-            },
-            {
-              "layout": "components_row",
-              "label_key": "#LOC_Control_FinAngle_Label",
-              "tooltip_key": "#LOC_Control_FinAngle_Tooltip",
-              "items": [
-                {
-                  "key": "control.fin_1",
-                  "label_key": "#LOC_Control_Fin_1_Short",
-                  "width": 8
-                },
-                {
-                  "key": "control.fin_2",
-                  "label_key": "#LOC_Control_Fin_2_Short",
-                  "width": 8
-                },
-                {
-                  "key": "control.fin_3",
-                  "label_key": "#LOC_Control_Fin_3_Short",
-                  "width": 8
-                },
-                {
-                  "key": "control.fin_4",
-                  "label_key": "#LOC_Control_Fin_4_Short",
-                  "width": 8
-                }
-              ]
-            },
-            {
-              "layout": "field_group",
-              "title_key": "#LOC_Control_Servo_Title",
-              "children": [
-                {
-                  "layout": "field",
-                  "key": "control.fin_servo_neutral"
-                },
-                {
-                  "layout": "field",
-                  "key": "control.fin_servo_ratio"
-                },
-                {
-                  "layout": "field",
-                  "key": "control.fin_max_angle"
-                },
-                {
-                  "layout": "field",
-                  "key": "control.fin_max_rate"
-                }
-              ]
-            }
-          ]
-        }
-      ]
-    },
-    "parachute": {
-      "title": "",
-      "title_key": "#LOC_Common_Parachute_Label",
-      "children": [
-        {
-          "layout": "section",
-          "title_key": "#LOC_Parachute_Section_MainParachute_Title",
-          "children": [
-            {
-              "layout": "toggle_button_row",
-              "key": "para.enabled",
-              "row": 0
-            },
-            {
-              "layout": "segmented_row",
-              "key": "para.mode",
-              "choices": [
-                "Timer",
-                "Apogee"
-              ],
-              "row": 1
-            },
-            {
-              "layout": "field",
-              "key": "para.first_cds",
-              "row": 2
-            },
-            {
-              "layout": "field",
-              "key": "para.first_timer_after_ignition",
-              "row": 3
-            },
-            {
-              "layout": "field",
-              "key": "para.first_inflation_time",
-              "row": 4
-            },
-            {
-              "layout": "toggle_section",
-              "key": "para.detailed_enabled",
-              "children": [
-                {
-                  "layout": "field",
-                  "key": "para.canopy_mass",
-                  "row": 0
-                },
-                {
-                  "layout": "field",
-                  "key": "para.canopy_diameter",
-                  "row": 1
-                },
-                {
-                  "layout": "field",
-                  "key": "para.line_length",
-                  "row": 2
-                },
-                {
-                  "layout": "field",
-                  "key": "para.line_stiffness",
-                  "row": 3
-                },
-                {
-                  "layout": "field",
-                  "key": "para.line_damping",
-                  "row": 4
-                },
-                {
-                  "layout": "components_row",
-                  "label_key": "#LOC_Recovery_Attachment_Label",
-                  "tooltip_key": "#LOC_Recovery_Attachment_Tooltip",
-                  "row": 5,
-                  "items": [
-                    {
-                      "key": "para.attachment_x",
-                      "label_key": "#LOC_Output_Custom_Insert_X",
-                      "width": 8
-                    },
-                    {
-                      "key": "para.attachment_y",
-                      "label_key": "#LOC_Output_Custom_Insert_Y",
-                      "width": 8
-                    },
-                    {
-                      "key": "para.attachment_z",
-                      "label_key": "#LOC_Output_Custom_Insert_Z",
-                      "width": 8
-                    }
-                  ]
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "layout": "section",
-          "title_key": "#LOC_Common_SecondParachute_Label",
-          "children": [
-            {
-              "layout": "toggle_button_row",
-              "key": "para.second_enabled",
-              "row": 0
-            },
-            {
-              "layout": "segmented_row",
-              "key": "para.second_mode",
-              "choices": [
-                "Timer",
-                "Altitude"
-              ],
-              "row": 1
-            },
-            {
-              "layout": "field",
-              "key": "para.second_cds",
-              "row": 2
-            },
-            {
-              "layout": "field",
-              "key": "para.second_timer_after_first_deploy",
-              "row": 3
-            },
-            {
-              "layout": "field",
-              "key": "para.second_open_altitude",
-              "row": 4
-            },
-            {
-              "layout": "field",
-              "key": "para.second_inflation_time",
-              "row": 5
-            }
-          ]
-        }
-      ]
-    },
-    "payload": {
-      "title": "",
-      "title_key": "#LOC_Common_Payload_Label",
-      "children": [
-        {
-          "layout": "section",
-          "children": [
-            {
-              "layout": "toggle_button_row",
-              "key": "payload.enabled"
-            },
-            {
-              "layout": "segmented_row",
-              "key": "payload.separation_mode",
-              "choices": [
-                "Apogee",
-                "Timer"
-              ]
-            },
-            {
-              "layout": "field",
-              "key": "payload.separation_timer_after_ignition"
-            },
-            {
-              "layout": "base_toggle_field",
-              "key": "payload.mount_position",
-              "base_key": "payload.mount_position_base"
-            },
-            {
-              "layout": "field",
-              "key": "payload.separation_speed"
-            },
-            {
-              "layout": "toggle_section",
-              "key": "payload.fairing_enabled",
-              "children": [
-                {
-                  "layout": "field",
-                  "key": "payload.fairing_mass",
-                  "row": 0
-                },
-                {
-                  "layout": "field",
-                  "key": "payload.fairing_length",
-                  "row": 1
-                },
-                {
-                  "layout": "field",
-                  "key": "payload.fairing_nose_length",
-                  "row": 2
-                }
-              ]
-            }
-          ],
-          "title_key": "#LOC_Payload_MountSeparation_Title"
-        },
-        {
-          "layout": "component_sections",
-          "id": "payload.components",
-          "sections": [
-            {
-              "title_key": "#LOC_Payload_StructureTab_Label",
-              "children": [
-                {
-                  "layout": "field",
-                  "key": "payload.structure.length",
-                  "row": 0,
-                  "label_key": "#LOC_Common_Length_Label"
-                },
-                {
-                  "layout": "field",
-                  "key": "payload.structure.diameter",
-                  "row": 1,
-                  "label_key": "#LOC_Structure_Diameter_Label"
-                },
-                {
-                  "layout": "field",
-                  "key": "payload.structure.dry_mass",
-                  "row": 2,
-                  "label_key": "#LOC_Common_DryMass_Label"
-                },
-                {
-                  "layout": "base_toggle_field",
-                  "key": "payload.structure.dry_cg",
-                  "base_key": "payload.structure.dry_cg_base",
-                  "row": 3,
-                  "label_key": "#LOC_Common_DryCG_Label"
-                },
-                {
-                  "layout": "field",
-                  "key": "payload.structure.inertia_roll",
-                  "row": 4,
-                  "label_key": "#LOC_Structure_Izz_Roll_Label"
-                },
-                {
-                  "layout": "field",
-                  "key": "payload.structure.inertia_pitch",
-                  "row": 5,
-                  "label_key": "#LOC_Structure_Ixx_Pitch_Label"
-                },
-                {
-                  "layout": "field",
-                  "key": "payload.structure.inertia_yaw",
-                  "row": 6,
-                  "label_key": "#LOC_Structure_Iyy_Yaw_Label"
-                }
-              ]
-            },
-            {
-              "title_key": "#LOC_Aero_Page_Title",
-              "children": [
-                {
-                  "layout": "segmented_row",
-                  "key": "payload.aero.cd_source",
-                  "choices": [
-                    "Constant",
-                    "File"
-                  ],
-                  "row": 0,
-                  "label_key": "#LOC_Aero_Cd_Source_Label"
-                },
-                {
-                  "layout": "browse_field",
-                  "key": "payload.aero.cd_file",
-                  "row": 1,
-                  "file": true,
-                  "label_key": "#LOC_Aero_Cd_File_Label"
-                },
-                {
-                  "layout": "field",
-                  "key": "payload.aero.const_cd",
-                  "row": 2,
-                  "label_key": "#LOC_Aero_Constant_Cd_Label"
-                },
-                {
-                  "layout": "segmented_row",
-                  "key": "payload.aero.cp_source",
-                  "choices": [
-                    "Constant",
-                    "File"
-                  ],
-                  "row": 3,
-                  "label_key": "#LOC_Aero_CP_Source_Label"
-                },
-                {
-                  "layout": "browse_field",
-                  "key": "payload.aero.cp_file",
-                  "row": 4,
-                  "file": true,
-                  "label_key": "#LOC_Aero_CP_File_Label"
-                },
-                {
-                  "layout": "base_toggle_field",
-                  "key": "payload.aero.const_cp",
-                  "base_key": "payload.aero.const_cp_base",
-                  "row": 5,
-                  "label_key": "#LOC_Aero_Constant_CP_Label"
-                },
-                {
-                  "layout": "segmented_row",
-                  "key": "payload.aero.cna_source",
-                  "choices": [
-                    "Constant",
-                    "File"
-                  ],
-                  "row": 6,
-                  "label_key": "#LOC_Aero_CNa_Source_Label"
-                },
-                {
-                  "layout": "browse_field",
-                  "key": "payload.aero.cna_file",
-                  "row": 7,
-                  "file": true,
-                  "label_key": "#LOC_Aero_CNa_File_Label"
-                },
-                {
-                  "layout": "field",
-                  "key": "payload.aero.const_cna",
-                  "row": 8,
-                  "label_key": "#LOC_Aero_Constant_CNa_Label"
-                },
-                {
-                  "layout": "field",
-                  "key": "payload.aero.clp",
-                  "row": 9,
-                  "label_key": "#LOC_Aero_Clp_Label"
-                },
-                {
-                  "layout": "field",
-                  "key": "payload.aero.cmq",
-                  "row": 10,
-                  "label_key": "#LOC_Aero_Cmq_Label"
-                },
-                {
-                  "layout": "field",
-                  "key": "payload.aero.cnr",
-                  "row": 11,
-                  "label_key": "#LOC_Aero_Cnr_Label"
-                }
-              ]
-            },
-            {
-              "title_key": "#LOC_Common_Propulsion_Label",
-              "children": [
-                {
-                  "layout": "field",
-                  "key": "payload.engine.enabled",
-                  "row": 0
-                },
-                {
-                  "layout": "field",
-                  "key": "payload.ignition_delay",
-                  "row": 1
-                },
-                {
-                  "layout": "section",
-                  "title_key": "#LOC_Common_ThrustModel_Label",
+                  "title_key": "#LOC_Control_TVCFins_Label",
                   "children": [
                     {
-                      "layout": "segmented_row",
-                      "key": "payload.engine.type",
-                      "choices": [
-                        "Liquid",
-                        "Solid",
-                        "Hybrid"
-                      ],
-                      "row": 0,
-                      "label_key": "#LOC_Propulsion_Engine_Mode_Label"
-                    },
-                    {
-                      "layout": "segmented_row",
-                      "key": "payload.engine.thrust_source",
-                      "choices": [
-                        "Constant",
-                        "File"
-                      ],
-                      "row": 1,
-                      "label_key": "#LOC_Common_ThrustModel_Label"
-                    },
-                    {
-                      "layout": "browse_field",
-                      "key": "payload.engine.thrust_file",
-                      "row": 2,
-                      "file": true,
-                      "label_key": "#LOC_Propulsion_Thrust_File_Label"
-                    },
-                    {
-                      "layout": "toggle_button_row",
-                      "key": "payload.engine.altitude_correction",
-                      "row": 3,
-                      "label_key": "#LOC_Propulsion_Altitude_Correction_Label"
-                    },
-                    {
-                      "layout": "field",
-                      "key": "payload.engine.reference_pressure",
-                      "row": 4,
-                      "label_key": "#LOC_Propulsion_Reference_Pressure_Label"
-                    },
-                    {
-                      "layout": "field",
-                      "key": "payload.engine.const_thrust",
-                      "row": 5,
-                      "label_key": "#LOC_Propulsion_Constant_Thrust_Label"
-                    },
-                    {
-                      "layout": "field",
-                      "key": "payload.engine.burn_time",
-                      "row": 6,
-                      "label_key": "#LOC_Common_BurnTime_Label"
-                    },
-                    {
-                      "layout": "field",
-                      "key": "payload.engine.nozzle_exit_diameter",
-                      "row": 7,
-                      "label_key": "#LOC_Propulsion_Nozzle_Exit_Dia_Label"
-                    },
-                    {
-                      "layout": "components_row",
-                      "label_key": "#LOC_Propulsion_Thrust_Tilt_Label",
-                      "tooltip_key": "#LOC_Propulsion_Thrust_Tilt_Tooltip",
-                      "row": 8,
-                      "items": [
-                        {
-                          "key": "payload.engine.thrust_tilt_x",
-                          "label_key": "#LOC_Output_Custom_Insert_X",
-                          "width": 8
-                        },
-                        {
-                          "key": "payload.engine.thrust_tilt_y",
-                          "label_key": "#LOC_Output_Custom_Insert_Y",
-                          "width": 8
-                        }
-                      ]
-                    },
-                    {
-                      "layout": "components_row",
-                      "label_key": "#LOC_Propulsion_Thrust_Offset_Label",
-                      "tooltip_key": "#LOC_Propulsion_Thrust_Offset_Tooltip",
-                      "row": 9,
-                      "items": [
-                        {
-                          "key": "payload.engine.thrust_offset_x",
-                          "label_key": "#LOC_Output_Custom_Insert_X",
-                          "width": 8
-                        },
-                        {
-                          "key": "payload.engine.thrust_offset_y",
-                          "label_key": "#LOC_Output_Custom_Insert_Y",
-                          "width": 8
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "layout": "section",
-                  "title_key": "#LOC_Propulsion_Section_Oxidizer_Title",
-                  "children": [
-                    {
-                      "layout": "field",
-                      "key": "payload.prop.oxidizer_mass_before_burn",
-                      "row": 0,
-                      "label_key": "#LOC_Propulsion_Initial_Oxidizer_Mass_Label"
-                    },
-                    {
-                      "layout": "field",
-                      "key": "payload.prop.oxidizer_mass_after_burn",
-                      "row": 1,
-                      "label_key": "#LOC_Propulsion_Final_Oxidizer_Mass_Label"
-                    },
-                    {
-                      "layout": "base_toggle_field",
-                      "key": "payload.prop.oxidizer_cg_filled",
-                      "base_key": "payload.prop.oxidizer_cg_filled_base",
-                      "row": 2,
-                      "label_key": "#LOC_Structure_Oxidizer_CG_Filled_Label"
-                    },
-                    {
-                      "layout": "base_toggle_field",
-                      "key": "payload.prop.oxidizer_tank_port",
-                      "base_key": "payload.prop.oxidizer_tank_port_base",
-                      "row": 3,
-                      "label_key": "#LOC_Structure_Oxidizer_Tank_Port_Label"
-                    }
-                  ]
-                },
-                {
-                  "layout": "section",
-                  "title_key": "#LOC_Propulsion_Section_Fuel_Title",
-                  "children": [
-                    {
-                      "layout": "field",
-                      "key": "payload.prop.fuel_mass_before_burn",
-                      "row": 0,
-                      "label_key": "#LOC_Propulsion_Initial_Fuel_Mass_Label"
-                    },
-                    {
-                      "layout": "field",
-                      "key": "payload.prop.fuel_mass_after_burn",
-                      "row": 1,
-                      "label_key": "#LOC_Propulsion_Final_Fuel_Mass_Label"
-                    },
-                    {
-                      "layout": "base_toggle_field",
-                      "key": "payload.prop.fuel_cg",
-                      "base_key": "payload.prop.fuel_cg_base",
-                      "row": 2,
-                      "label_key": "#LOC_Structure_Fuel_CG_Label"
-                    },
-                    {
-                      "layout": "field",
-                      "key": "payload.prop.fuel_outer_diameter",
-                      "row": 3,
-                      "label_key": "#LOC_Propulsion_Fuel_OD_Label"
-                    },
-                    {
-                      "layout": "field",
-                      "key": "payload.prop.fuel_inner_diameter",
-                      "row": 4,
-                      "label_key": "#LOC_Propulsion_Fuel_ID_Label"
-                    },
-                    {
-                      "layout": "field",
-                      "key": "payload.prop.fuel_length",
-                      "row": 5,
-                      "label_key": "#LOC_Propulsion_Fuel_Length_Label"
-                    }
-                  ]
-                }
-              ]
-            },
-            {
-              "title_key": "#LOC_Control_Page_Title",
-              "children": [
-                {
-                  "layout": "section",
-                  "title_key": "#LOC_Control_TVC_Title",
-                  "children": [
-                    {
-                      "layout": "toggle_button_row",
-                      "key": "payload.control.tvc_enabled"
-                    },
-                    {
-                      "layout": "base_toggle_field",
-                      "key": "payload.control.tvc_pivot",
-                      "base_key": "payload.control.tvc_pivot_base"
-                    },
-                    {
-                      "layout": "components_row",
-                      "label_key": "#LOC_Control_TVCAngle_Label",
-                      "tooltip_key": "#LOC_Control_TVCAngle_Tooltip",
-                      "items": [
-                        {
-                          "key": "payload.control.tvc_x",
-                          "label_key": "#LOC_Output_Custom_Insert_X",
-                          "width": 8
-                        },
-                        {
-                          "key": "payload.control.tvc_y",
-                          "label_key": "#LOC_Output_Custom_Insert_Y",
-                          "width": 8
-                        }
-                      ]
-                    },
-                    {
-                      "layout": "field_group",
-                      "title_key": "#LOC_Control_Servo_Title",
+                      "layout": "section",
+                      "title_key": "#LOC_Control_TVC_Title",
                       "children": [
                         {
+                          "layout": "toggle_button_row",
+                          "key": "control.tvc_enabled"
+                        },
+                        {
+                          "layout": "base_toggle_field",
+                          "key": "control.tvc_pivot",
+                          "base_key": "control.tvc_pivot_base"
+                        },
+                        {
                           "layout": "components_row",
-                          "label_key": "#LOC_Control_ServoNeutral_Label",
-                          "tooltip_key": "#LOC_Control_TVCServoNeutral_Tooltip",
+                          "label_key": "#LOC_Control_TVCAngle_Label",
+                          "tooltip_key": "#LOC_Control_TVCAngle_Tooltip",
                           "items": [
                             {
-                              "key": "payload.control.tvc_servo_neutral_x",
+                              "key": "control.tvc_x",
                               "label_key": "#LOC_Output_Custom_Insert_X",
                               "width": 8
                             },
                             {
-                              "key": "payload.control.tvc_servo_neutral_y",
+                              "key": "control.tvc_y",
                               "label_key": "#LOC_Output_Custom_Insert_Y",
                               "width": 8
                             }
                           ]
                         },
                         {
-                          "layout": "components_row",
-                          "label_key": "#LOC_Control_TVCServoRatio_Label",
-                          "tooltip_key": "#LOC_Control_TVCServoRatio_Tooltip",
-                          "items": [
+                          "layout": "field_group",
+                          "title_key": "#LOC_Control_Servo_Title",
+                          "children": [
                             {
-                              "key": "payload.control.tvc_servo_ratio_x",
-                              "label_key": "#LOC_Output_Custom_Insert_X",
-                              "width": 8
+                              "layout": "components_row",
+                              "label_key": "#LOC_Control_ServoNeutral_Label",
+                              "tooltip_key": "#LOC_Control_TVCServoNeutral_Tooltip",
+                              "items": [
+                                {
+                                  "key": "control.tvc_servo_neutral_x",
+                                  "label_key": "#LOC_Output_Custom_Insert_X",
+                                  "width": 8
+                                },
+                                {
+                                  "key": "control.tvc_servo_neutral_y",
+                                  "label_key": "#LOC_Output_Custom_Insert_Y",
+                                  "width": 8
+                                }
+                              ]
                             },
                             {
-                              "key": "payload.control.tvc_servo_ratio_y",
-                              "label_key": "#LOC_Output_Custom_Insert_Y",
-                              "width": 8
+                              "layout": "components_row",
+                              "label_key": "#LOC_Control_TVCServoRatio_Label",
+                              "tooltip_key": "#LOC_Control_TVCServoRatio_Tooltip",
+                              "items": [
+                                {
+                                  "key": "control.tvc_servo_ratio_x",
+                                  "label_key": "#LOC_Output_Custom_Insert_X",
+                                  "width": 8
+                                },
+                                {
+                                  "key": "control.tvc_servo_ratio_y",
+                                  "label_key": "#LOC_Output_Custom_Insert_Y",
+                                  "width": 8
+                                }
+                              ]
+                            },
+                            {
+                              "layout": "field",
+                              "key": "control.tvc_max_angle"
+                            },
+                            {
+                              "layout": "field",
+                              "key": "control.tvc_max_rate"
                             }
                           ]
-                        },
-                        {
-                          "layout": "field",
-                          "key": "payload.control.tvc_max_angle"
-                        },
-                        {
-                          "layout": "field",
-                          "key": "payload.control.tvc_max_rate"
                         }
                       ]
+                    },
+                    {
+                      "layout": "control_fins",
+                      "body": "vehicle"
                     }
                   ]
                 },
                 {
-                  "layout": "section",
-                  "title_key": "#LOC_Control_Fins_Title",
+                  "title_key": "#LOC_SIL_Title",
                   "children": [
                     {
-                      "layout": "toggle_button_row",
-                      "key": "payload.control.fins_enabled"
-                    },
-                    {
-                      "layout": "segmented_row",
-                      "key": "payload.control.fin_count"
-                    },
-                    {
-                      "layout": "field",
-                      "key": "payload.control.fin_azimuth"
-                    },
-                    {
-                      "layout": "base_toggle_field",
-                      "key": "payload.control.fin_position",
-                      "base_key": "payload.control.fin_position_base"
-                    },
-                    {
-                      "layout": "segmented_row",
-                      "key": "payload.control.fin_cna_source",
-                      "choices": [
-                        "Constant",
-                        "File"
-                      ]
-                    },
-                    {
-                      "layout": "browse_field",
-                      "key": "payload.control.fin_cna_file",
-                      "file": true
-                    },
-                    {
-                      "layout": "field",
-                      "key": "payload.control.fin_const_cna"
-                    },
-                    {
-                      "layout": "components_row",
-                      "label_key": "#LOC_Control_FinCP_Label",
-                      "tooltip_key": "#LOC_Control_FinCP_Tooltip",
-                      "items": [
-                        {
-                          "key": "payload.control.fin_cp_x",
-                          "label_key": "#LOC_Output_Custom_Insert_X",
-                          "width": 8
-                        },
-                        {
-                          "key": "payload.control.fin_cp_y",
-                          "label_key": "#LOC_Output_Custom_Insert_Y",
-                          "width": 8
-                        }
-                      ]
-                    },
-                    {
-                      "layout": "components_row",
-                      "label_key": "#LOC_Control_FinAngle_Label",
-                      "tooltip_key": "#LOC_Control_FinAngle_Tooltip",
-                      "items": [
-                        {
-                          "key": "payload.control.fin_1",
-                          "label_key": "#LOC_Control_Fin_1_Short",
-                          "width": 8
-                        },
-                        {
-                          "key": "payload.control.fin_2",
-                          "label_key": "#LOC_Control_Fin_2_Short",
-                          "width": 8
-                        },
-                        {
-                          "key": "payload.control.fin_3",
-                          "label_key": "#LOC_Control_Fin_3_Short",
-                          "width": 8
-                        },
-                        {
-                          "key": "payload.control.fin_4",
-                          "label_key": "#LOC_Control_Fin_4_Short",
-                          "width": 8
-                        }
-                      ]
-                    },
-                    {
-                      "layout": "field_group",
-                      "title_key": "#LOC_Control_Servo_Title",
-                      "children": [
-                        {
-                          "layout": "field",
-                          "key": "payload.control.fin_servo_neutral"
-                        },
-                        {
-                          "layout": "field",
-                          "key": "payload.control.fin_servo_ratio"
-                        },
-                        {
-                          "layout": "field",
-                          "key": "payload.control.fin_max_angle"
-                        },
-                        {
-                          "layout": "field",
-                          "key": "payload.control.fin_max_rate"
-                        }
-                      ]
+                      "layout": "sil",
+                      "body": "vehicle"
                     }
                   ]
                 }
               ]
             },
             {
-              "title_key": "#LOC_Common_Parachute_Label",
-              "children": [
+              "title_key": "#LOC_Common_Payload_Label",
+              "body": "payload",
+              "sections": [
                 {
-                  "layout": "toggle_button_row",
-                  "key": "payload.para.enabled",
-                  "row": 0
+                  "title_key": "#LOC_Control_TVCFins_Label",
+                  "children": [
+                    {
+                      "layout": "section",
+                      "title_key": "#LOC_Control_TVC_Title",
+                      "children": [
+                        {
+                          "layout": "toggle_button_row",
+                          "key": "payload.control.tvc_enabled"
+                        },
+                        {
+                          "layout": "base_toggle_field",
+                          "key": "payload.control.tvc_pivot",
+                          "base_key": "payload.control.tvc_pivot_base"
+                        },
+                        {
+                          "layout": "components_row",
+                          "label_key": "#LOC_Control_TVCAngle_Label",
+                          "tooltip_key": "#LOC_Control_TVCAngle_Tooltip",
+                          "items": [
+                            {
+                              "key": "payload.control.tvc_x",
+                              "label_key": "#LOC_Output_Custom_Insert_X",
+                              "width": 8
+                            },
+                            {
+                              "key": "payload.control.tvc_y",
+                              "label_key": "#LOC_Output_Custom_Insert_Y",
+                              "width": 8
+                            }
+                          ]
+                        },
+                        {
+                          "layout": "field_group",
+                          "title_key": "#LOC_Control_Servo_Title",
+                          "children": [
+                            {
+                              "layout": "components_row",
+                              "label_key": "#LOC_Control_ServoNeutral_Label",
+                              "tooltip_key": "#LOC_Control_TVCServoNeutral_Tooltip",
+                              "items": [
+                                {
+                                  "key": "payload.control.tvc_servo_neutral_x",
+                                  "label_key": "#LOC_Output_Custom_Insert_X",
+                                  "width": 8
+                                },
+                                {
+                                  "key": "payload.control.tvc_servo_neutral_y",
+                                  "label_key": "#LOC_Output_Custom_Insert_Y",
+                                  "width": 8
+                                }
+                              ]
+                            },
+                            {
+                              "layout": "components_row",
+                              "label_key": "#LOC_Control_TVCServoRatio_Label",
+                              "tooltip_key": "#LOC_Control_TVCServoRatio_Tooltip",
+                              "items": [
+                                {
+                                  "key": "payload.control.tvc_servo_ratio_x",
+                                  "label_key": "#LOC_Output_Custom_Insert_X",
+                                  "width": 8
+                                },
+                                {
+                                  "key": "payload.control.tvc_servo_ratio_y",
+                                  "label_key": "#LOC_Output_Custom_Insert_Y",
+                                  "width": 8
+                                }
+                              ]
+                            },
+                            {
+                              "layout": "field",
+                              "key": "payload.control.tvc_max_angle"
+                            },
+                            {
+                              "layout": "field",
+                              "key": "payload.control.tvc_max_rate"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "layout": "control_fins",
+                      "body": "payload"
+                    }
+                  ]
                 },
                 {
-                  "layout": "segmented_row",
-                  "key": "payload.para.mode",
-                  "choices": [
-                    "Timer",
-                    "Apogee",
-                    "Altitude"
-                  ],
-                  "row": 1
-                },
-                {
-                  "layout": "field",
-                  "key": "payload.para.open_altitude",
-                  "row": 2
-                },
-                {
-                  "layout": "field",
-                  "key": "payload.para.cds",
-                  "row": 3
-                },
-                {
-                  "layout": "field",
-                  "key": "payload.para.timer_after_separation",
-                  "row": 4
-                },
-                {
-                  "layout": "field",
-                  "key": "payload.para.inflation_time",
-                  "row": 5
+                  "title_key": "#LOC_SIL_Title",
+                  "children": [
+                    {
+                      "layout": "sil",
+                      "body": "payload"
+                    }
+                  ]
                 }
               ]
             }
@@ -2006,35 +1950,8 @@
                   ]
                 },
                 {
-                  "layout": "components_row",
-                  "label_key": "#LOC_Control_FinAngle_Label",
-                  "tooltip_key": "#LOC_Control_Uncertainty_Tooltip",
-                  "items": [
-                    {
-                      "key": "uncertainty.fin_1_width",
-                      "label_key": "#LOC_Control_Fin_1_Short",
-                      "layout": "uncertainty_row",
-                      "width": 8
-                    },
-                    {
-                      "key": "uncertainty.fin_2_width",
-                      "label_key": "#LOC_Control_Fin_2_Short",
-                      "layout": "uncertainty_row",
-                      "width": 8
-                    },
-                    {
-                      "key": "uncertainty.fin_3_width",
-                      "label_key": "#LOC_Control_Fin_3_Short",
-                      "layout": "uncertainty_row",
-                      "width": 8
-                    },
-                    {
-                      "key": "uncertainty.fin_4_width",
-                      "label_key": "#LOC_Control_Fin_4_Short",
-                      "layout": "uncertainty_row",
-                      "width": 8
-                    }
-                  ]
+                  "layout": "fin_widths",
+                  "body": "vehicle"
                 }
               ]
             },
@@ -2186,35 +2103,8 @@
                   ]
                 },
                 {
-                  "layout": "components_row",
-                  "label_key": "#LOC_Control_FinAngle_Label",
-                  "tooltip_key": "#LOC_Control_PayloadUncertainty_Tooltip",
-                  "items": [
-                    {
-                      "key": "uncertainty.payload_fin_1_width",
-                      "label_key": "#LOC_Control_Fin_1_Short",
-                      "layout": "uncertainty_row",
-                      "width": 8
-                    },
-                    {
-                      "key": "uncertainty.payload_fin_2_width",
-                      "label_key": "#LOC_Control_Fin_2_Short",
-                      "layout": "uncertainty_row",
-                      "width": 8
-                    },
-                    {
-                      "key": "uncertainty.payload_fin_3_width",
-                      "label_key": "#LOC_Control_Fin_3_Short",
-                      "layout": "uncertainty_row",
-                      "width": 8
-                    },
-                    {
-                      "key": "uncertainty.payload_fin_4_width",
-                      "label_key": "#LOC_Control_Fin_4_Short",
-                      "layout": "uncertainty_row",
-                      "width": 8
-                    }
-                  ]
+                  "layout": "fin_widths",
+                  "body": "payload"
                 },
                 {
                   "layout": "uncertainty_row",
@@ -7749,41 +7639,6 @@
       "column": null,
       "scope": null
     },
-    "input.payload.separation_speed": {
-      "identifier": "input.payload.separation_speed",
-      "kind": "number",
-      "label_key": "#LOC_Payload_SeparationSpeed_Label",
-      "column": null,
-      "scope": null
-    },
-    "input.payload.fairing_enabled": {
-      "identifier": "input.payload.fairing_enabled",
-      "kind": "boolean",
-      "label_key": "#LOC_Payload_Fairing_Label",
-      "column": null,
-      "scope": null
-    },
-    "input.payload.fairing_mass": {
-      "identifier": "input.payload.fairing_mass",
-      "kind": "number",
-      "label_key": "#LOC_Payload_FairingMass_Label",
-      "column": null,
-      "scope": null
-    },
-    "input.payload.fairing_length": {
-      "identifier": "input.payload.fairing_length",
-      "kind": "number",
-      "label_key": "#LOC_Payload_FairingLength_Label",
-      "column": null,
-      "scope": null
-    },
-    "input.payload.fairing_nose_length": {
-      "identifier": "input.payload.fairing_nose_length",
-      "kind": "number",
-      "label_key": "#LOC_Payload_FairingNoseLength_Label",
-      "column": null,
-      "scope": null
-    },
     "hard.specific_force_body_x": {
       "identifier": "hard.specific_force_body_x",
       "kind": "series",
@@ -7952,145 +7807,110 @@
       "column": "aero_drag[N]",
       "scope": "payload_soft"
     },
-    "hard.tvc_x_angle": {
-      "identifier": "hard.tvc_x_angle",
-      "kind": "series",
-      "label_key": "#LOC_Control_TVC_X_Label",
-      "column": "tvc_x_angle[deg]",
-      "scope": "hard"
+    "input.structure.nose_shape": {
+      "identifier": "input.structure.nose_shape",
+      "kind": "text",
+      "label_key": "#LOC_Barrowman_Nose_Shape_Label",
+      "column": null,
+      "scope": null
     },
-    "hard.tvc_y_angle": {
-      "identifier": "hard.tvc_y_angle",
-      "kind": "series",
-      "label_key": "#LOC_Control_TVC_Y_Label",
-      "column": "tvc_y_angle[deg]",
-      "scope": "hard"
+    "input.structure.nose_diameter": {
+      "identifier": "input.structure.nose_diameter",
+      "kind": "number",
+      "label_key": "#LOC_Structure_NoseDiameter_Label",
+      "column": null,
+      "scope": null
     },
-    "hard.fin_1_angle": {
-      "identifier": "hard.fin_1_angle",
-      "kind": "series",
-      "label_key": "#LOC_Control_Fin_1_Label",
-      "column": "fin_1_angle[deg]",
-      "scope": "hard"
+    "input.structure.nose_length": {
+      "identifier": "input.structure.nose_length",
+      "kind": "number",
+      "label_key": "#LOC_Barrowman_Nose_Length_Label",
+      "column": null,
+      "scope": null
     },
-    "soft.tvc_x_angle": {
-      "identifier": "soft.tvc_x_angle",
-      "kind": "series",
-      "label_key": "#LOC_Control_TVC_X_Label",
-      "column": "tvc_x_angle[deg]",
-      "scope": "soft"
+    "input.structure.tail_diameter": {
+      "identifier": "input.structure.tail_diameter",
+      "kind": "number",
+      "label_key": "#LOC_Barrowman_Tail_Diameter_Label",
+      "column": null,
+      "scope": null
     },
-    "soft.tvc_y_angle": {
-      "identifier": "soft.tvc_y_angle",
-      "kind": "series",
-      "label_key": "#LOC_Control_TVC_Y_Label",
-      "column": "tvc_y_angle[deg]",
-      "scope": "soft"
+    "input.structure.tail_length": {
+      "identifier": "input.structure.tail_length",
+      "kind": "number",
+      "label_key": "#LOC_Barrowman_Tail_Length_Label",
+      "column": null,
+      "scope": null
     },
-    "soft.fin_1_angle": {
-      "identifier": "soft.fin_1_angle",
-      "kind": "series",
-      "label_key": "#LOC_Control_Fin_1_Label",
-      "column": "fin_1_angle[deg]",
-      "scope": "soft"
+    "input.aero.model": {
+      "identifier": "input.aero.model",
+      "kind": "text",
+      "label_key": "#LOC_Aero_Model_Label",
+      "column": null,
+      "scope": null
     },
-    "hard.fin_2_angle": {
-      "identifier": "hard.fin_2_angle",
-      "kind": "series",
-      "label_key": "#LOC_Control_Fin_2_Label",
-      "column": "fin_2_angle[deg]",
-      "scope": "hard"
+    "input.payload.structure.nose_shape": {
+      "identifier": "input.payload.structure.nose_shape",
+      "kind": "text",
+      "label_key": "#LOC_Barrowman_Nose_Shape_Label",
+      "column": null,
+      "scope": null
     },
-    "soft.fin_2_angle": {
-      "identifier": "soft.fin_2_angle",
-      "kind": "series",
-      "label_key": "#LOC_Control_Fin_2_Label",
-      "column": "fin_2_angle[deg]",
-      "scope": "soft"
+    "input.payload.structure.nose_diameter": {
+      "identifier": "input.payload.structure.nose_diameter",
+      "kind": "number",
+      "label_key": "#LOC_Structure_NoseDiameter_Label",
+      "column": null,
+      "scope": null
     },
-    "hard.fin_3_angle": {
-      "identifier": "hard.fin_3_angle",
-      "kind": "series",
-      "label_key": "#LOC_Control_Fin_3_Label",
-      "column": "fin_3_angle[deg]",
-      "scope": "hard"
+    "input.payload.structure.nose_length": {
+      "identifier": "input.payload.structure.nose_length",
+      "kind": "number",
+      "label_key": "#LOC_Barrowman_Nose_Length_Label",
+      "column": null,
+      "scope": null
     },
-    "soft.fin_3_angle": {
-      "identifier": "soft.fin_3_angle",
-      "kind": "series",
-      "label_key": "#LOC_Control_Fin_3_Label",
-      "column": "fin_3_angle[deg]",
-      "scope": "soft"
+    "input.payload.structure.tail_diameter": {
+      "identifier": "input.payload.structure.tail_diameter",
+      "kind": "number",
+      "label_key": "#LOC_Barrowman_Tail_Diameter_Label",
+      "column": null,
+      "scope": null
     },
-    "hard.fin_4_angle": {
-      "identifier": "hard.fin_4_angle",
-      "kind": "series",
-      "label_key": "#LOC_Control_Fin_4_Label",
-      "column": "fin_4_angle[deg]",
-      "scope": "hard"
+    "input.payload.structure.tail_length": {
+      "identifier": "input.payload.structure.tail_length",
+      "kind": "number",
+      "label_key": "#LOC_Barrowman_Tail_Length_Label",
+      "column": null,
+      "scope": null
     },
-    "soft.fin_4_angle": {
-      "identifier": "soft.fin_4_angle",
-      "kind": "series",
-      "label_key": "#LOC_Control_Fin_4_Label",
-      "column": "fin_4_angle[deg]",
-      "scope": "soft"
+    "input.payload.aero.model": {
+      "identifier": "input.payload.aero.model",
+      "kind": "text",
+      "label_key": "#LOC_Aero_Model_Label",
+      "column": null,
+      "scope": null
     },
-    "hard.payload_fin_1_angle": {
-      "identifier": "hard.payload_fin_1_angle",
-      "kind": "series",
-      "label_key": "#LOC_Control_PayloadFin_1_Label",
-      "column": "payload_fin_1_angle[deg]",
-      "scope": "hard"
+    "input.payload.separation_velocity_x": {
+      "identifier": "input.payload.separation_velocity_x",
+      "kind": "number",
+      "label_key": "#LOC_Payload_SeparationVelocity_X_Label",
+      "column": null,
+      "scope": null
     },
-    "soft.payload_fin_1_angle": {
-      "identifier": "soft.payload_fin_1_angle",
-      "kind": "series",
-      "label_key": "#LOC_Control_PayloadFin_1_Label",
-      "column": "payload_fin_1_angle[deg]",
-      "scope": "soft"
+    "input.payload.separation_velocity_y": {
+      "identifier": "input.payload.separation_velocity_y",
+      "kind": "number",
+      "label_key": "#LOC_Payload_SeparationVelocity_Y_Label",
+      "column": null,
+      "scope": null
     },
-    "hard.payload_fin_2_angle": {
-      "identifier": "hard.payload_fin_2_angle",
-      "kind": "series",
-      "label_key": "#LOC_Control_PayloadFin_2_Label",
-      "column": "payload_fin_2_angle[deg]",
-      "scope": "hard"
-    },
-    "soft.payload_fin_2_angle": {
-      "identifier": "soft.payload_fin_2_angle",
-      "kind": "series",
-      "label_key": "#LOC_Control_PayloadFin_2_Label",
-      "column": "payload_fin_2_angle[deg]",
-      "scope": "soft"
-    },
-    "hard.payload_fin_3_angle": {
-      "identifier": "hard.payload_fin_3_angle",
-      "kind": "series",
-      "label_key": "#LOC_Control_PayloadFin_3_Label",
-      "column": "payload_fin_3_angle[deg]",
-      "scope": "hard"
-    },
-    "soft.payload_fin_3_angle": {
-      "identifier": "soft.payload_fin_3_angle",
-      "kind": "series",
-      "label_key": "#LOC_Control_PayloadFin_3_Label",
-      "column": "payload_fin_3_angle[deg]",
-      "scope": "soft"
-    },
-    "hard.payload_fin_4_angle": {
-      "identifier": "hard.payload_fin_4_angle",
-      "kind": "series",
-      "label_key": "#LOC_Control_PayloadFin_4_Label",
-      "column": "payload_fin_4_angle[deg]",
-      "scope": "hard"
-    },
-    "soft.payload_fin_4_angle": {
-      "identifier": "soft.payload_fin_4_angle",
-      "kind": "series",
-      "label_key": "#LOC_Control_PayloadFin_4_Label",
-      "column": "payload_fin_4_angle[deg]",
-      "scope": "soft"
+    "input.payload.separation_velocity_z": {
+      "identifier": "input.payload.separation_velocity_z",
+      "kind": "number",
+      "label_key": "#LOC_Payload_SeparationVelocity_Z_Label",
+      "column": null,
+      "scope": null
     }
   },
   "columns": [
@@ -8180,16 +8000,6 @@
     "alpha[deg]",
     "beta[deg]",
     "alpha_total[deg]",
-    "tvc_x_angle[deg]",
-    "tvc_y_angle[deg]",
-    "fin_1_angle[deg]",
-    "fin_2_angle[deg]",
-    "fin_3_angle[deg]",
-    "fin_4_angle[deg]",
-    "payload_fin_1_angle[deg]",
-    "payload_fin_2_angle[deg]",
-    "payload_fin_3_angle[deg]",
-    "payload_fin_4_angle[deg]",
     "azimuth[deg]",
     "elevation[deg]",
     "roll[deg]",
@@ -8350,17 +8160,7 @@
     "height_above_launch_log": "height_above_launch",
     "specific_force_body_log": "specific_force_body",
     "alpha_total_log": "alpha_total",
-    "aero_drag_log": "aero_drag",
-    "tvc_x_angle_log": "tvc_x_angle",
-    "tvc_y_angle_log": "tvc_y_angle",
-    "fin_1_angle_log": "fin_1_angle",
-    "fin_2_angle_log": "fin_2_angle",
-    "fin_3_angle_log": "fin_3_angle",
-    "fin_4_angle_log": "fin_4_angle",
-    "payload_fin_1_angle_log": "payload_fin_1_angle",
-    "payload_fin_2_angle_log": "payload_fin_2_angle",
-    "payload_fin_3_angle_log": "payload_fin_3_angle",
-    "payload_fin_4_angle_log": "payload_fin_4_angle"
+    "aero_drag_log": "aero_drag"
   },
   "log_columns": [
     [
@@ -8895,66 +8695,6 @@
       [
         "aero_drag"
       ]
-    ],
-    [
-      "tvc_x_angle_log",
-      [
-        "tvc_x_angle"
-      ]
-    ],
-    [
-      "tvc_y_angle_log",
-      [
-        "tvc_y_angle"
-      ]
-    ],
-    [
-      "fin_1_angle_log",
-      [
-        "fin_1_angle"
-      ]
-    ],
-    [
-      "fin_2_angle_log",
-      [
-        "fin_2_angle"
-      ]
-    ],
-    [
-      "fin_3_angle_log",
-      [
-        "fin_3_angle"
-      ]
-    ],
-    [
-      "fin_4_angle_log",
-      [
-        "fin_4_angle"
-      ]
-    ],
-    [
-      "payload_fin_1_angle_log",
-      [
-        "payload_fin_1_angle"
-      ]
-    ],
-    [
-      "payload_fin_2_angle_log",
-      [
-        "payload_fin_2_angle"
-      ]
-    ],
-    [
-      "payload_fin_3_angle_log",
-      [
-        "payload_fin_3_angle"
-      ]
-    ],
-    [
-      "payload_fin_4_angle_log",
-      [
-        "payload_fin_4_angle"
-      ]
     ]
   ],
   "column_groups": {
@@ -9125,17 +8865,7 @@
     "specific_force_body_z[m/s^2]": "motion",
     "specific_force_body_total[m/s^2]": "motion",
     "alpha_total[deg]": "orientation",
-    "aero_drag[N]": "forces",
-    "tvc_x_angle[deg]": "orientation",
-    "tvc_y_angle[deg]": "orientation",
-    "fin_1_angle[deg]": "orientation",
-    "fin_2_angle[deg]": "orientation",
-    "fin_3_angle[deg]": "orientation",
-    "fin_4_angle[deg]": "orientation",
-    "payload_fin_1_angle[deg]": "orientation",
-    "payload_fin_2_angle[deg]": "orientation",
-    "payload_fin_3_angle[deg]": "orientation",
-    "payload_fin_4_angle[deg]": "orientation"
+    "aero_drag[N]": "forces"
   },
   "scope_columns": {
     "hard": [
@@ -9258,17 +8988,7 @@
       "specific_force_body_z[m/s^2]",
       "specific_force_body_total[m/s^2]",
       "alpha_total[deg]",
-      "aero_drag[N]",
-      "tvc_x_angle[deg]",
-      "tvc_y_angle[deg]",
-      "fin_1_angle[deg]",
-      "fin_2_angle[deg]",
-      "fin_3_angle[deg]",
-      "fin_4_angle[deg]",
-      "payload_fin_1_angle[deg]",
-      "payload_fin_2_angle[deg]",
-      "payload_fin_3_angle[deg]",
-      "payload_fin_4_angle[deg]"
+      "aero_drag[N]"
     ],
     "soft": [
       "Events",
@@ -9339,17 +9059,7 @@
       "specific_force_body_total[m/s^2]",
       "alpha_total[deg]",
       "aero_drag[N]",
-      "canopy_drag[N]",
-      "tvc_x_angle[deg]",
-      "tvc_y_angle[deg]",
-      "fin_1_angle[deg]",
-      "fin_2_angle[deg]",
-      "fin_3_angle[deg]",
-      "fin_4_angle[deg]",
-      "payload_fin_1_angle[deg]",
-      "payload_fin_2_angle[deg]",
-      "payload_fin_3_angle[deg]",
-      "payload_fin_4_angle[deg]"
+      "canopy_drag[N]"
     ],
     "payload_hard": [
       "Events",
@@ -10656,6 +10366,171 @@
           "variants": [
             {
               "identifier": "input.structure.lower_lug",
+              "frame": "",
+              "component": ""
+            }
+          ]
+        },
+        {
+          "name": "input.structure.nose_shape",
+          "label": "#LOC_Barrowman_Nose_Shape_Label",
+          "variants": [
+            {
+              "identifier": "input.structure.nose_shape",
+              "frame": "",
+              "component": ""
+            }
+          ]
+        },
+        {
+          "name": "input.structure.nose_diameter",
+          "label": "#LOC_Structure_NoseDiameter_Label",
+          "variants": [
+            {
+              "identifier": "input.structure.nose_diameter",
+              "frame": "",
+              "component": ""
+            }
+          ]
+        },
+        {
+          "name": "input.structure.nose_length",
+          "label": "#LOC_Barrowman_Nose_Length_Label",
+          "variants": [
+            {
+              "identifier": "input.structure.nose_length",
+              "frame": "",
+              "component": ""
+            }
+          ]
+        },
+        {
+          "name": "input.structure.tail_diameter",
+          "label": "#LOC_Barrowman_Tail_Diameter_Label",
+          "variants": [
+            {
+              "identifier": "input.structure.tail_diameter",
+              "frame": "",
+              "component": ""
+            }
+          ]
+        },
+        {
+          "name": "input.structure.tail_length",
+          "label": "#LOC_Barrowman_Tail_Length_Label",
+          "variants": [
+            {
+              "identifier": "input.structure.tail_length",
+              "frame": "",
+              "component": ""
+            }
+          ]
+        },
+        {
+          "name": "input.aero.model",
+          "label": "#LOC_Aero_Model_Label",
+          "variants": [
+            {
+              "identifier": "input.aero.model",
+              "frame": "",
+              "component": ""
+            }
+          ]
+        },
+        {
+          "name": "input.payload.structure.nose_shape",
+          "label": "#LOC_Barrowman_Nose_Shape_Label",
+          "variants": [
+            {
+              "identifier": "input.payload.structure.nose_shape",
+              "frame": "",
+              "component": ""
+            }
+          ]
+        },
+        {
+          "name": "input.payload.structure.nose_diameter",
+          "label": "#LOC_Structure_NoseDiameter_Label",
+          "variants": [
+            {
+              "identifier": "input.payload.structure.nose_diameter",
+              "frame": "",
+              "component": ""
+            }
+          ]
+        },
+        {
+          "name": "input.payload.structure.nose_length",
+          "label": "#LOC_Barrowman_Nose_Length_Label",
+          "variants": [
+            {
+              "identifier": "input.payload.structure.nose_length",
+              "frame": "",
+              "component": ""
+            }
+          ]
+        },
+        {
+          "name": "input.payload.structure.tail_diameter",
+          "label": "#LOC_Barrowman_Tail_Diameter_Label",
+          "variants": [
+            {
+              "identifier": "input.payload.structure.tail_diameter",
+              "frame": "",
+              "component": ""
+            }
+          ]
+        },
+        {
+          "name": "input.payload.structure.tail_length",
+          "label": "#LOC_Barrowman_Tail_Length_Label",
+          "variants": [
+            {
+              "identifier": "input.payload.structure.tail_length",
+              "frame": "",
+              "component": ""
+            }
+          ]
+        },
+        {
+          "name": "input.payload.aero.model",
+          "label": "#LOC_Aero_Model_Label",
+          "variants": [
+            {
+              "identifier": "input.payload.aero.model",
+              "frame": "",
+              "component": ""
+            }
+          ]
+        },
+        {
+          "name": "input.payload.separation_velocity_x",
+          "label": "#LOC_Payload_SeparationVelocity_X_Label",
+          "variants": [
+            {
+              "identifier": "input.payload.separation_velocity_x",
+              "frame": "",
+              "component": ""
+            }
+          ]
+        },
+        {
+          "name": "input.payload.separation_velocity_y",
+          "label": "#LOC_Payload_SeparationVelocity_Y_Label",
+          "variants": [
+            {
+              "identifier": "input.payload.separation_velocity_y",
+              "frame": "",
+              "component": ""
+            }
+          ]
+        },
+        {
+          "name": "input.payload.separation_velocity_z",
+          "label": "#LOC_Payload_SeparationVelocity_Z_Label",
+          "variants": [
+            {
+              "identifier": "input.payload.separation_velocity_z",
               "frame": "",
               "component": ""
             }
@@ -12299,17 +12174,6 @@
               "component": ""
             }
           ]
-        },
-        {
-          "name": "input.payload.separation_speed",
-          "label": "#LOC_Payload_SeparationSpeed_Label",
-          "variants": [
-            {
-              "identifier": "input.payload.separation_speed",
-              "frame": "",
-              "component": ""
-            }
-          ]
         }
       ],
       "hard": [
@@ -13238,116 +13102,6 @@
           "variants": [
             {
               "identifier": "hard.aero_drag",
-              "frame": "",
-              "component": ""
-            }
-          ]
-        },
-        {
-          "name": "tvc_x_angle",
-          "label": "#LOC_Control_TVC_X_Label",
-          "variants": [
-            {
-              "identifier": "hard.tvc_x_angle",
-              "frame": "",
-              "component": ""
-            }
-          ]
-        },
-        {
-          "name": "tvc_y_angle",
-          "label": "#LOC_Control_TVC_Y_Label",
-          "variants": [
-            {
-              "identifier": "hard.tvc_y_angle",
-              "frame": "",
-              "component": ""
-            }
-          ]
-        },
-        {
-          "name": "fin_1_angle",
-          "label": "#LOC_Control_Fin_1_Label",
-          "variants": [
-            {
-              "identifier": "hard.fin_1_angle",
-              "frame": "",
-              "component": ""
-            }
-          ]
-        },
-        {
-          "name": "fin_2_angle",
-          "label": "#LOC_Control_Fin_2_Label",
-          "variants": [
-            {
-              "identifier": "hard.fin_2_angle",
-              "frame": "",
-              "component": ""
-            }
-          ]
-        },
-        {
-          "name": "fin_3_angle",
-          "label": "#LOC_Control_Fin_3_Label",
-          "variants": [
-            {
-              "identifier": "hard.fin_3_angle",
-              "frame": "",
-              "component": ""
-            }
-          ]
-        },
-        {
-          "name": "fin_4_angle",
-          "label": "#LOC_Control_Fin_4_Label",
-          "variants": [
-            {
-              "identifier": "hard.fin_4_angle",
-              "frame": "",
-              "component": ""
-            }
-          ]
-        },
-        {
-          "name": "payload_fin_1_angle",
-          "label": "#LOC_Control_PayloadFin_1_Label",
-          "variants": [
-            {
-              "identifier": "hard.payload_fin_1_angle",
-              "frame": "",
-              "component": ""
-            }
-          ]
-        },
-        {
-          "name": "payload_fin_2_angle",
-          "label": "#LOC_Control_PayloadFin_2_Label",
-          "variants": [
-            {
-              "identifier": "hard.payload_fin_2_angle",
-              "frame": "",
-              "component": ""
-            }
-          ]
-        },
-        {
-          "name": "payload_fin_3_angle",
-          "label": "#LOC_Control_PayloadFin_3_Label",
-          "variants": [
-            {
-              "identifier": "hard.payload_fin_3_angle",
-              "frame": "",
-              "component": ""
-            }
-          ]
-        },
-        {
-          "name": "payload_fin_4_angle",
-          "label": "#LOC_Control_PayloadFin_4_Label",
-          "variants": [
-            {
-              "identifier": "hard.payload_fin_4_angle",
               "frame": "",
               "component": ""
             }
@@ -14284,116 +14038,6 @@
               "component": ""
             }
           ]
-        },
-        {
-          "name": "tvc_x_angle",
-          "label": "#LOC_Control_TVC_X_Label",
-          "variants": [
-            {
-              "identifier": "soft.tvc_x_angle",
-              "frame": "",
-              "component": ""
-            }
-          ]
-        },
-        {
-          "name": "tvc_y_angle",
-          "label": "#LOC_Control_TVC_Y_Label",
-          "variants": [
-            {
-              "identifier": "soft.tvc_y_angle",
-              "frame": "",
-              "component": ""
-            }
-          ]
-        },
-        {
-          "name": "fin_1_angle",
-          "label": "#LOC_Control_Fin_1_Label",
-          "variants": [
-            {
-              "identifier": "soft.fin_1_angle",
-              "frame": "",
-              "component": ""
-            }
-          ]
-        },
-        {
-          "name": "fin_2_angle",
-          "label": "#LOC_Control_Fin_2_Label",
-          "variants": [
-            {
-              "identifier": "soft.fin_2_angle",
-              "frame": "",
-              "component": ""
-            }
-          ]
-        },
-        {
-          "name": "fin_3_angle",
-          "label": "#LOC_Control_Fin_3_Label",
-          "variants": [
-            {
-              "identifier": "soft.fin_3_angle",
-              "frame": "",
-              "component": ""
-            }
-          ]
-        },
-        {
-          "name": "fin_4_angle",
-          "label": "#LOC_Control_Fin_4_Label",
-          "variants": [
-            {
-              "identifier": "soft.fin_4_angle",
-              "frame": "",
-              "component": ""
-            }
-          ]
-        },
-        {
-          "name": "payload_fin_1_angle",
-          "label": "#LOC_Control_PayloadFin_1_Label",
-          "variants": [
-            {
-              "identifier": "soft.payload_fin_1_angle",
-              "frame": "",
-              "component": ""
-            }
-          ]
-        },
-        {
-          "name": "payload_fin_2_angle",
-          "label": "#LOC_Control_PayloadFin_2_Label",
-          "variants": [
-            {
-              "identifier": "soft.payload_fin_2_angle",
-              "frame": "",
-              "component": ""
-            }
-          ]
-        },
-        {
-          "name": "payload_fin_3_angle",
-          "label": "#LOC_Control_PayloadFin_3_Label",
-          "variants": [
-            {
-              "identifier": "soft.payload_fin_3_angle",
-              "frame": "",
-              "component": ""
-            }
-          ]
-        },
-        {
-          "name": "payload_fin_4_angle",
-          "label": "#LOC_Control_PayloadFin_4_Label",
-          "variants": [
-            {
-              "identifier": "soft.payload_fin_4_angle",
-              "frame": "",
-              "component": ""
-            }
-          ]
         }
       ],
       "payload_hard": [
@@ -15248,17 +14892,7 @@
     "specific_force_body_z[m/s^2]",
     "specific_force_body_total[m/s^2]",
     "alpha_total[deg]",
-    "aero_drag[N]",
-    "tvc_x_angle[deg]",
-    "tvc_y_angle[deg]",
-    "fin_1_angle[deg]",
-    "fin_2_angle[deg]",
-    "fin_3_angle[deg]",
-    "fin_4_angle[deg]",
-    "payload_fin_1_angle[deg]",
-    "payload_fin_2_angle[deg]",
-    "payload_fin_3_angle[deg]",
-    "payload_fin_4_angle[deg]"
+    "aero_drag[N]"
   ],
   "recovery_templates": {
     "soft.line_tension": {
@@ -16867,116 +16501,6 @@
           "component": ""
         }
       ]
-    },
-    {
-      "name": "tvc_x_angle",
-      "label": "#LOC_Control_TVC_X_Label",
-      "variants": [
-        {
-          "identifier": "soft.tvc_x_angle",
-          "frame": "",
-          "component": ""
-        }
-      ]
-    },
-    {
-      "name": "tvc_y_angle",
-      "label": "#LOC_Control_TVC_Y_Label",
-      "variants": [
-        {
-          "identifier": "soft.tvc_y_angle",
-          "frame": "",
-          "component": ""
-        }
-      ]
-    },
-    {
-      "name": "fin_1_angle",
-      "label": "#LOC_Control_Fin_1_Label",
-      "variants": [
-        {
-          "identifier": "soft.fin_1_angle",
-          "frame": "",
-          "component": ""
-        }
-      ]
-    },
-    {
-      "name": "fin_2_angle",
-      "label": "#LOC_Control_Fin_2_Label",
-      "variants": [
-        {
-          "identifier": "soft.fin_2_angle",
-          "frame": "",
-          "component": ""
-        }
-      ]
-    },
-    {
-      "name": "fin_3_angle",
-      "label": "#LOC_Control_Fin_3_Label",
-      "variants": [
-        {
-          "identifier": "soft.fin_3_angle",
-          "frame": "",
-          "component": ""
-        }
-      ]
-    },
-    {
-      "name": "fin_4_angle",
-      "label": "#LOC_Control_Fin_4_Label",
-      "variants": [
-        {
-          "identifier": "soft.fin_4_angle",
-          "frame": "",
-          "component": ""
-        }
-      ]
-    },
-    {
-      "name": "payload_fin_1_angle",
-      "label": "#LOC_Control_PayloadFin_1_Label",
-      "variants": [
-        {
-          "identifier": "soft.payload_fin_1_angle",
-          "frame": "",
-          "component": ""
-        }
-      ]
-    },
-    {
-      "name": "payload_fin_2_angle",
-      "label": "#LOC_Control_PayloadFin_2_Label",
-      "variants": [
-        {
-          "identifier": "soft.payload_fin_2_angle",
-          "frame": "",
-          "component": ""
-        }
-      ]
-    },
-    {
-      "name": "payload_fin_3_angle",
-      "label": "#LOC_Control_PayloadFin_3_Label",
-      "variants": [
-        {
-          "identifier": "soft.payload_fin_3_angle",
-          "frame": "",
-          "component": ""
-        }
-      ]
-    },
-    {
-      "name": "payload_fin_4_angle",
-      "label": "#LOC_Control_PayloadFin_4_Label",
-      "variants": [
-        {
-          "identifier": "soft.payload_fin_4_angle",
-          "frame": "",
-          "component": ""
-        }
-      ]
     }
   ],
   "recovery_files": [
@@ -16994,11 +16518,7 @@
       "title_key": "#LOC_Topbar_Vehicle",
       "pages": [
         "structure",
-        "aero",
-        "propulsion",
-        "control",
-        "parachute",
-        "payload"
+        "control"
       ],
       "custom_overrides": true,
       "category_key": "#LOC_Common_Vehicle_Label"
@@ -17024,8 +16544,7 @@
       "title_key": "#LOC_Topbar_Auxiliary",
       "pages": [
         "barrowman",
-        "parachute_design",
-        "sil"
+        "parachute_design"
       ]
     }
   ]

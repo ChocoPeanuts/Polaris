@@ -4,8 +4,8 @@
 #include <limits>
 #include <random>
 namespace polaris::app {
-struct Parameter{const char* width;const char* target;const char* name;bool relative;double fixed;const char* absolute_unit=nullptr;const char* alternate=nullptr;};
-const std::vector<Parameter>& uncertainty_parameters();
+struct Parameter{std::string width,target,name;bool relative;double fixed;const char* absolute_unit=nullptr;const char* alternate=nullptr;};
+std::vector<Parameter> uncertainty_parameters(const Json& state);// With one entry per fin of the control fin sets; keys as in fin_sets.hpp.
 bool uncertainty_active(const Parameter&,const Json& state);
 std::string uncertainty_unit_key(const Parameter&);
 bool uncertainty_relative(const Parameter&,const Json& state);
@@ -25,10 +25,10 @@ public:
     // The case's inputs as coordinates (0.5 for a collapsed interval); empty when the draw has no ranges.
     std::vector<double> coordinates(const Json& ranges,const Json& deviations)const;
 private:
-    struct SamplingParameter {const Parameter* parameter;bool active;double nominal,original,half,width;std::string key,unit;};
+    struct SamplingParameter {Parameter parameter;bool active;double nominal,original,half,width;std::string key,unit;};
     std::vector<SamplingParameter> parameters_;
     const StateSchema& schema_;Json state_,effective_;double length_,fuel_,oxidizer_,included_,center_=0,available_=-1,wind_min_=std::numeric_limits<double>::infinity(),wind_max_=0,cd_min_=0,cna_min_=0,cd_share_=0,cna_share_=0,thrust_max_=0,burn_time_=0;std::vector<std::pair<double,double>> lower_,upper_;State cp_;std::shared_ptr<const SamplingDomain> payload_;
-    // Parts that are not first-stage structure [kg, mm from the tail, kg m2]: the dry payload (first when there is one), the fairing, the included propellant.
+    // Parts that are not first-stage structure [kg, mm from the tail, kg m2]: the dry payload (first when there is one), the included propellant.
     struct Part{double mass,cg,pitch,roll;};std::vector<Part> parts_;double mount_=0;bool front_=false;// front_: the payload is the front of the vehicle
     bool stage_fits(double mass,double cg,double payload_mass,double payload_cg)const;
     double n(const std::string&)const;double tail(const std::string&)const;

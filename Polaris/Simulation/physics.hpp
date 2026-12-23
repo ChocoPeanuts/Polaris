@@ -120,6 +120,7 @@ struct Engine {
     EngineSample at(double,int side=0) const;
     std::array<double,2> rate_derivatives(double,int side=0) const;
     double effective_thrust(const EngineSample&,double) const;
+    bool burning(double t,int side=0) const {return enabled&&(t>burn_start||(t==burn_start&&side>=0))&&(t<burn_end||(t==burn_end&&side<=0));}
 };
 struct GeoidGrid {
     double north,west,latitude_step,longitude_step;
@@ -200,6 +201,7 @@ struct ControlFins {
     std::vector<Fin> fins;
     double area=0;             // reference cross-section of the body that carries them [m^2]
     bool payload=false;        // carried by the payload: part of the stack until the separation, then of the payload
+    std::string set;           // the fin set, for the SIL programs that move it
     std::shared_ptr<SurfaceMotion> motion; // null: every fin keeps its angle
     Fin fin(size_t index,double time) const;
     double angle(size_t index,double time) const; // [rad]
@@ -207,6 +209,17 @@ struct ControlFins {
     Load load(double time,double density,double mach,const Vec3& air,const Vec3& omega,double cg) const;
     double axial(double time,double density,double mach,double speed,double forward) const; // force along the body axis on the rail
 };
+// The lift of a set of two fins depends on the direction of the motion (spec 1.357). The body coefficients hold the mean over the
+// directions and the damping of each axis; this adds the difference from the mean. Sets of three or more fins have none.
+struct FinAsymmetry {
+    Curve cna;                 // slope of the set, mean over the directions, on the reference area of the body
+    double cp,arm;             // CP from the tail and from the CG the damping coefficients refer to [m]
+    double cosine,sine;        // of twice the azimuth of its first fin
+    double xx(double mach) const {return -cna.at(mach)*cosine;} // yy is its negative
+    double xy(double mach) const {return -cna.at(mach)*sine;}
+};
+struct DirectionalCp {double least_cna,cp;}; // over every direction of the lateral motion; cp: the foremost one
+DirectionalCp directional_cp(double cna,double cp,const std::vector<FinAsymmetry>&,double mach);
 // The line the thrust acts along: unit direction and its point on the tail plane (or any point of the line), BODY, tail origin.
 struct ThrustLine {Vec3 axis,point;};
 // The gimbal of the engine: turns the thrust line, misalignment included, about the pivot on the body axis.
@@ -234,7 +247,12 @@ struct Flight {
     std::shared_ptr<MassModel> mass;
     std::shared_ptr<Wind> wind;
     Curve cd,cna,cp;
-    double area,length,clp,cmq,cnr,reference_altitude;
+    Curve clp,cmq,cnr;         // roll; pitch, from motion along Y; yaw, from motion along X
+    double area,length,reference_altitude;
+    Curve jet_relief{0};       // base drag the jet takes off while the engine burns
+    std::vector<FinAsymmetry> asymmetry;
+    // CP of the least stable direction from the tail: the input one unless the body has a set of two fins.
+    double reported_cp(double mach) const {const double value=cp.at(mach);return asymmetry.empty()?value:directional_cp(cna.at(mach),value,asymmetry,mach).cp;}
     Vec3 thrust_axis;
     // Where the thrust line crosses the tail plane (BODY, tail origin). With the aligned default the thrust has no
     // moment about the CG and the moment is not evaluated.
@@ -243,7 +261,7 @@ struct Flight {
     std::shared_ptr<const Gimbal> gimbal; // null without TVC; thrust_axis and thrust_point hold its fixed angles
     ThrustLine thrust_line(double time) const {return gimbal&&gimbal->motion?gimbal->line(time):ThrustLine{thrust_axis,thrust_point};}
     Flight(std::shared_ptr<MassModel>,std::shared_ptr<Wind>,Curve,Curve,Curve,double,double,
-           double,double,double,double,Vec3);
+           Curve,Curve,Curve,double,Vec3);
     FlightDiagnostics diagnostics(const State13&,double,int side=0) const;
     // The RHS path (angles=false) skips the report-only incidence angles; every other field is identical.
     FlightDiagnostics diagnostics(const State13&,double,int side,bool angles) const;
@@ -261,7 +279,7 @@ struct Launcher {
     std::shared_ptr<Wind> wind;
     Vec3 origin,axis;
     double rail,upper_lug,lower_lug,area,reference_altitude;double thrust_axial=1; /* thrust fraction along the rail */std::vector<std::shared_ptr<const ControlFins>> fins;std::shared_ptr<const Gimbal> gimbal;
-    Curve cd;
+    Curve cd,jet_relief{0};
     SiteFrame site;Vec3 axis_ecef{}; // frame of origin and the rail axis in ECEF, set at construction (origin and axis stay fixed)
     Launcher(std::shared_ptr<MassModel>,std::shared_ptr<Wind>,Vec3,Vec3,double,double,double,
              double,Curve,double);

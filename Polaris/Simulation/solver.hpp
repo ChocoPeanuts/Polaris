@@ -48,7 +48,8 @@ struct RunConfig {
     std::shared_ptr<Tipoff> tipoff_launcher;
     std::shared_ptr<Flight> payload_flight;
     bool payload_ignition_sil=false;
-    double payload_ignition_delay_s=0,payload_separation_speed_m_s=0;
+    double payload_ignition_delay_s=0;
+    Vec3 payload_separation_velocity_m_s{}; // of the payload relative to the first stage, BODY axes
     double payload_parachute_timing_offset_s=0;
     std::shared_ptr<Surface> surface;
     double azimuth_deg=0,elevation_deg=90,roll_deg=0;

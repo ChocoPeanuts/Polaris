@@ -1,4 +1,5 @@
 #include "Output/writer.hpp"
+#include "Simulation/fin_sets.hpp"
 #include "Simulation/monte_carlo.hpp"
 #include <algorithm>
 #include <locale>
@@ -87,13 +88,14 @@ const std::map<std::string,QString>& sampled_input_axes(){
         {"payload_thrust_percent_of_nominal","Payload thrust scale [% of nominal]"},{"payload_thrust_offset_n","Payload thrust offset [N]"},{"payload_burn_time_percent_of_nominal","Payload burn time scale [% of nominal]"},{"payload_burn_time_offset_s","Payload burn duration offset [s]"},
         {"payload_thrust_tilt_x_deg","Payload thrust tilt X [deg]"},{"payload_thrust_tilt_y_deg","Payload thrust tilt Y [deg]"},{"payload_thrust_offset_x_mm","Payload thrust offset X [mm]"},{"payload_thrust_offset_y_mm","Payload thrust offset Y [mm]"},
         {"payload_parachute_cds_m2","Payload parachute CdS [m²]"},{"payload_parachute_timing_offset_s","Payload parachute timing offset [s]"},{"payload_parachute_inflation_time_s","Payload parachute inflation time [s]"},
-        {"tvc_x_deg","TVC X [deg]"},{"tvc_y_deg","TVC Y [deg]"},{"fin_1_deg","Fin 1 [deg]"},{"fin_2_deg","Fin 2 [deg]"},{"fin_3_deg","Fin 3 [deg]"},{"fin_4_deg","Fin 4 [deg]"},
-        {"payload_fin_1_deg","Payload fin 1 [deg]"},{"payload_fin_2_deg","Payload fin 2 [deg]"},{"payload_fin_3_deg","Payload fin 3 [deg]"},{"payload_fin_4_deg","Payload fin 4 [deg]"},
+        {"tvc_x_deg","TVC X [deg]"},{"tvc_y_deg","TVC Y [deg]"},
         {"payload_tvc_x_deg","Payload TVC X [deg]"},{"payload_tvc_y_deg","Payload TVC Y [deg]"}};
     return labels;
 }
 // Label of a sampled value as recorded in cases.csv (the azimuth is the absolute sampled azimuth there).
-QString sample_axis_label(const std::string& key){if(key=="launch_azimuth_deg")return "Launch azimuth [deg]";if(key=="dry_cg_mm")return "Dry CG [mm]";auto found=sampled_input_axes().find(key);return found==sampled_input_axes().end()?report_label(key):found->second;}
+QString sample_axis_label(const std::string& key){if(key=="launch_azimuth_deg")return "Launch azimuth [deg]";if(key=="dry_cg_mm")return "Dry CG [mm]";int set=0,fin=0,end=0;const bool payload=key.rfind("payload_",0)==0;
+    if(std::sscanf(key.c_str()+(payload?8:0),"fin_%d_%d_deg%n",&set,&fin,&end)==2&&end)return QString(payload?"Payload fin set %1, fin %2 [deg]":"Fin set %1, fin %2 [deg]").arg(set).arg(fin);
+    auto found=sampled_input_axes().find(key);return found==sampled_input_axes().end()?report_label(key):found->second;}
 QString sensitivity_short_label(const std::string& key){auto label=sample_axis_label(key);int unit=label.lastIndexOf(" [");return unit>0?label.left(unit):label;}
 // Comparison mode (comparison.mode): Off writes the dispersion outputs; Nominal and Input write the same comparison outputs, comparing every
 // case with the nominal flight or with the input values. There are no tolerances: cases are ranked by a score (see compare_cases) and the
@@ -175,7 +177,7 @@ std::vector<CaseComparison> compare_cases(ComparisonSettings& c,const std::vecto
     return result;
 }
 std::vector<CaseComparison> compare_cases(ComparisonSettings& c,const Json& records,const std::vector<std::string>& sampled){std::vector<const Json*> rows;rows.reserve(records.size());for(const auto& r:records)rows.push_back(&r);return compare_cases(c,rows,sampled);}
-std::vector<std::string> sampled_keys(const StateSchema& schema,const Json& state){std::vector<std::string> keys;for(const auto& parameter:uncertainty_parameters())if(uncertainty_active(parameter,state)&&schema.numeric_value(parameter.width,state.at(parameter.width))>0)keys.push_back(uncertainty_sample_key(parameter,state));return keys;}
+std::vector<std::string> sampled_keys(const StateSchema& schema,const Json& state){std::vector<std::string> keys;for(const auto& parameter:uncertainty_parameters(state))if(uncertainty_active(parameter,state)&&setting_number(schema,state,parameter.width)>0)keys.push_back(uncertainty_sample_key(parameter,state));return keys;}
 // ---- result.txt (collection) -------------------------------------------------------------------------------------------
 // Plain-text table: two spaces between columns, numeric columns right-aligned, a dashed rule under the header.
 QString text_table(const QStringList& headers,const std::vector<QStringList>& rows){
@@ -265,8 +267,8 @@ QString report_closest(const StateSchema& schema,const Json& state,const Compari
 }
 QString report_sampling(const StateSchema& schema,const Json& state,const Json& records){
     std::vector<QStringList> rows;
-    for(const auto& parameter:uncertainty_parameters()){
-        if(!uncertainty_active(parameter,state))continue;double width=schema.numeric_value(parameter.width,state.at(parameter.width));if(width<=0)continue;auto key=uncertainty_sample_key(parameter,state);
+    for(const auto& parameter:uncertainty_parameters(state)){
+        if(!uncertainty_active(parameter,state))continue;double width=setting_number(schema,state,parameter.width);if(width<=0)continue;auto key=uncertainty_sample_key(parameter,state);
         double requestedLow=INFINITY,requestedHigh=-INFINITY,usedLow=INFINITY,usedHigh=-INFINITY,observedLow=INFINITY,observedHigh=-INFINITY;size_t bounded=0,count=0;
         for(const auto& row:records){const auto ranges=row.find("sampling_ranges");if(ranges!=row.end()&&ranges->contains(key)){const auto& r=ranges->at(key);requestedLow=std::min(requestedLow,r.at("requested_min").get<double>());requestedHigh=std::max(requestedHigh,r.at("requested_max").get<double>());usedLow=std::min(usedLow,r.at("effective_min").get<double>());usedHigh=std::max(usedHigh,r.at("effective_max").get<double>());bounded+=r.value("bounded",false);++count;}if(row.contains("samples")&&row.at("samples").contains(key)){double x=row.at("samples").at(key);observedLow=std::min(observedLow,x);observedHigh=std::max(observedHigh,x);}}
         auto range=[](double a,double b){return std::isfinite(a)?fixed(a)+" .. "+fixed(b):QString("N/A");};
@@ -294,7 +296,7 @@ QString collection_report(const StateSchema& schema,const Json& state,const Json
     text+=field("Version",QString::fromStdString(version_label()));
     text+=field("Cases",QString("%1 requested | %2 valid | %3 failed | %4 output-only failed").arg(records.size()).arg(successful).arg(records.size()-successful).arg(outputFailed));
     if(monte){text+=field("Completion",(records.empty()?QString("N/A"):fixed(100.*successful/records.size(),1)+" %")+" (Wilson 95%: "+fixed(low,1)+" .. "+fixed(high,1)+" %)")+field("Seed",QString::number(seed));
-        QStringList widths;for(const auto& parameter:uncertainty_parameters())if(uncertainty_active(parameter,state)){double width=schema.numeric_value(parameter.width,state.at(parameter.width));if(width>0){auto key=uncertainty_sample_key(parameter,state);widths<<sensitivity_short_label(key)+(uncertainty_one_sided(key)?" + ":" +/- ")+QString::number(width,'g',6)+" "+str(uncertainty_width_unit(parameter,state));}}
+        QStringList widths;for(const auto& parameter:uncertainty_parameters(state))if(uncertainty_active(parameter,state)){double width=setting_number(schema,state,parameter.width);if(width>0){auto key=uncertainty_sample_key(parameter,state);widths<<sensitivity_short_label(key)+(uncertainty_one_sided(key)?" + ":" +/- ")+QString::number(width,'g',6)+" "+str(uncertainty_width_unit(parameter,state));}}
         text+=field("Sampled",widths.isEmpty()?QString("none"):widths.join(", "));
         text+=field("Comparison",c.enabled()?QString("%6 | %1 item%2 | times from %3 | score weights fit %4 % / nominal %5 %").arg(c.items.size()).arg(c.items.size()==1?"":"s").arg(c.liftoff?"liftoff":"ignition").arg(fixed(100*(1-c.nominal_weight),0),fixed(100*c.nominal_weight,0),c.nominal()?"nominal result":"input values"):QString("off"));
         size_t uniform=0,runs=0;for(const auto& r:records){size_t run=r.value("search_run",size_t(0));uniform+=run==0;runs=std::max(runs,run);}
@@ -392,7 +394,7 @@ std::vector<SensitivityRow> collection_sensitivity(const StateSchema& schema,con
     return result;
 }
 Json sensitivity_table(const StateSchema& schema,const Json& state,const std::vector<SensitivityRow>& rows){
-    std::map<std::string,std::pair<double,std::string>> widths;for(const auto& parameter:uncertainty_parameters())if(uncertainty_active(parameter,state))widths[uncertainty_sample_key(parameter,state)]={schema.numeric_value(parameter.width,state.at(parameter.width)),uncertainty_width_unit(parameter,state)};
+    std::map<std::string,std::pair<double,std::string>> widths;for(const auto& parameter:uncertainty_parameters(state))if(uncertainty_active(parameter,state))widths[uncertainty_sample_key(parameter,state)]={setting_number(schema,state,parameter.width),uncertainty_width_unit(parameter,state)};
     auto num=[](double v){return std::isfinite(v)?Json(v):Json(nullptr);};Json out=Json::array();
     for(const auto& row:rows){auto w=widths.find(row.input);out.push_back({{"summary_key",row.response},{"quantity",row.response_label.toStdString()},{"unit",row.unit.toStdString()},{"input",row.input},{"input_label",sample_axis_label(row.input).toStdString()},{"input_width",w==widths.end()?Json(nullptr):Json(w->second.first)},{"input_width_unit",w==widths.end()?Json(nullptr):Json(w->second.second)},{"cases",row.cases},{"bins",row.bins?Json(row.bins):Json(nullptr)},{"first_order_index",num(row.index)},{"first_order_ci95_low",num(row.low)},{"first_order_ci95_high",num(row.high)},{"first_order_rank",row.rank?Json(row.rank):Json(nullptr)},{"srrc",num(row.srrc)},{"rank_regression_r2",num(row.r2)}});}
     return out;
@@ -593,10 +595,10 @@ MonteCarloScatter scatter_data(const StateSchema& schema,const Json& state,const
     }
     // The fitted trend describes the sampled association; it is drawn only without a comparison.
     const bool trend=state.value("comparison.mode",std::string("Nominal"))=="Off";const auto& labels=sampled_input_axes();
-    for(const auto& parameter:uncertainty_parameters()){
-        if(!uncertainty_active(parameter,state)||schema.numeric_value(parameter.width,state.at(parameter.width))<=0)continue;
+    for(const auto& parameter:uncertainty_parameters(state)){
+        if(!uncertainty_active(parameter,state)||setting_number(schema,state,parameter.width)<=0)continue;
         MonteCarloScatterPanel panel;panel.parameter=uncertainty_sample_key(parameter,state);
-        panel.x_label=panel.parameter=="dry_cg_mm"?QString("Dry CG from ")+(position_reference(state.at("structure.dry_cg_base"),"structure.dry_cg")=="Nose"?"nose":"tail")+" [mm]":labels.at(panel.parameter);
+        panel.x_label=panel.parameter=="dry_cg_mm"?QString("Dry CG from ")+(position_reference(state.at("structure.dry_cg_base"),"structure.dry_cg")=="Nose"?"nose":"tail")+" [mm]":labels.count(panel.parameter)?labels.at(panel.parameter):sample_axis_label(panel.parameter);
         double azimuth=panel.parameter=="launch_azimuth_deg"?schema.numeric_value("launch.azimuth",state.at("launch.azimuth")):0;
         for(const auto& row:rows){auto sample=row.samples?row.samples->find(panel.parameter):Json::const_iterator{};
             if(!row.samples||sample==row.samples->end()||!finite(*sample)){++panel.missing_inputs;continue;}

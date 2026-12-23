@@ -1,4 +1,5 @@
 #include "Simulation/custom_run.hpp"
+#include "Simulation/fin_sets.hpp"
 #include "Simulation/sil_codes.hpp"
 #include "Output/writer.hpp"
 #include "Simulation/monte_carlo.hpp"
@@ -89,11 +90,13 @@ const Json& custom_input_fields(){
     static const Json fields=[](){
         Json result=Json::array();auto& metadata=resource_json("application_schema.json");
         for(const auto& group:custom_input_groups())for(const auto& page:group.at("pages")){
+            Json body;// The title of the payload while its inputs are read.
             std::function<void(const Json&,const std::string&)> visit=[&](const Json& nodes,const std::string& section){
                 for(const auto& node:nodes){
+                    if(node.contains("bodies")){for(const auto& of:node.at("bodies")){body=of.at("body")=="payload"?of.at("title_key"):Json();if(of.contains("enable_key"))visit(Json::array({Json{{"key",of.at("enable_key")}}}),{});visit(of.at("sections"),{});}body=Json();continue;}
                     auto title=node.value("title_key",section);
-                    if(node.contains("key")){auto item=node;item["page"]=page;item["section_key"]=section;result.push_back(std::move(item));}
-                    if(node.contains("items"))for(const auto& entry:node.at("items")){auto item=entry;item["page"]=page;item["section_key"]=section;if(node.contains("label_key"))item["parent_label_key"]=node.at("label_key");result.push_back(std::move(item));}
+                    if(node.contains("key")){auto item=node;item["page"]=page;item["section_key"]=section;if(!body.is_null())item["body_key"]=body;result.push_back(std::move(item));}
+                    if(node.contains("items"))for(const auto& entry:node.at("items")){auto item=entry;item["page"]=page;item["section_key"]=section;if(!body.is_null())item["body_key"]=body;if(node.contains("label_key"))item["parent_label_key"]=node.at("label_key");result.push_back(std::move(item));}
                     if(node.contains("children"))visit(node.at("children"),title);
                 }
             };
@@ -119,7 +122,14 @@ const std::unordered_map<std::string,std::string>& custom_input_index(){
     return index;
 }
 }
-std::string custom_reference_key(const std::string& key){const auto& index=custom_input_index();auto found=index.find(key);return found==index.end()?std::string{}:found->second;}
+Json custom_fin_fields(const Json& state){
+    Json result=Json::array();
+    for(bool payload:{false,true}){const auto sets=fin_sets(state,payload);for(const auto& set:*sets)for(auto it=fin_schema().fields().begin();it!=fin_schema().fields().end();++it){
+        const auto& field=it.key();if(field=="position_base")continue;Json item={{"key",fin_key(payload,set.at("id").get<std::string>(),field)},{"page",it.value().at("page")},{"set_name",set.value("name",std::string{})}};
+        if(payload)item["body_key"]="#LOC_Common_Payload_Label";result.push_back(std::move(item));}}
+    return result;
+}
+std::string custom_reference_key(const std::string& key){if(auto fin=fin_key(key))return fin->field=="position"?key+"_base":std::string{};const auto& index=custom_input_index();auto found=index.find(key);return found==index.end()?std::string{}:found->second;}
 bool custom_output_setting_allowed(const StateSchema& schema,const std::string& key){
     return schema.has_field(key)&&(key=="out.custom_outputs"||key.rfind("out.content.common.",0)==0||key.rfind("out.content.single.",0)==0||key.rfind("out.content.grid.",0)==0||key.rfind("out.content.montecarlo.",0)==0);
 }
@@ -133,8 +143,8 @@ Json normalize_custom_job(const StateSchema& schema,Json job){
     for(auto item:job.at("overrides")){
         auto key=item.at("key").get<std::string>();if(!existing.insert(key).second||!custom_override_allowed(schema,key))throw std::invalid_argument("#LOC_CustomRun_InvalidOverride");
         auto requested=item.value("operation",std::string("set"));if(requested!="set"&&requested!="offset")throw std::invalid_argument("#LOC_CustomRun_InvalidOverride");
-        if(schema.has_field(key)&&item.contains("value")){
-            auto type=schema.field(key).at("type").get<std::string>();
+        if(setting_defined(schema,key)&&item.contains("value")){
+            auto type=setting_field(schema,key).at("type").get<std::string>();
             if(type=="int"||type=="float"){
                 auto value=text(item.at("value")).trimmed();auto operation=item.value("operation",std::string{});
                 if(custom_override_set_only(key)){if(operation=="offset")throw std::invalid_argument("#LOC_CustomRun_InvalidOverride");if(value.startsWith('='))value.remove(0,1);if(value.startsWith('+')||value.startsWith('-'))value.prepend('=');}
@@ -152,14 +162,15 @@ QStringList selected_single_comparisons(const Json& state,const Json& metadata){
     QStringList files;const auto& map=metadata.at("output").at("single_comparison_files");for(const auto& file:selected_files(state,metadata,"Custom"))if(map.contains(file.toStdString()))files<<text(map.at(file.toStdString()));
     files.removeDuplicates();return files;
 }
-bool custom_override_set_only(const std::string& key){return key=="sim.montecarlo_runs"||key.rfind("uncertainty.",0)==0;}
+namespace {bool fin_width(const std::string& key){auto fin=fin_key(key);return fin&&fin->field=="angle_width";}}
+bool custom_override_set_only(const std::string& key){return fin_width(key)||key=="sim.montecarlo_runs"||key.rfind("uncertainty.",0)==0;}
 bool custom_override_applicable(const std::string& key,const std::string& mode){
     if(key.rfind("wind.grid_",0)==0)return mode=="Grid";
-    if(key=="sim.montecarlo_runs"||key.rfind("uncertainty.",0)==0)return mode=="Monte Carlo";
+    if(fin_width(key)||key=="sim.montecarlo_runs"||key.rfind("uncertainty.",0)==0)return mode=="Monte Carlo";
     if(key=="wind.enabled"||key=="wind.model"||key=="wind.file"||key.rfind("wind.single_",0)==0)return mode!="Grid";
     return true;
 }
-bool custom_override_allowed(const StateSchema& schema,const std::string& key){return schema.has_field(key)&&custom_input_index().count(key)!=0;}
+bool custom_override_allowed(const StateSchema& schema,const std::string& key){if(auto fin=fin_key(key))return setting_defined(schema,key)&&fin->field!="position_base";return schema.has_field(key)&&custom_input_index().count(key)!=0;}
 Json custom_jobs(const Json& state){auto jobs=Json::parse(state.value("sim.custom_jobs",std::string("[]")));if(!jobs.is_array()||jobs.size()>100)throw std::invalid_argument("#LOC_CustomRun_InvalidJobs");return jobs;}
 Json custom_effective_state(const StateSchema& schema,const Json& baseline,const Json& job){
     auto mode=job.at("mode").get<std::string>();if(mode!="Single"&&mode!="Grid"&&mode!="Monte Carlo")throw std::invalid_argument("#LOC_CustomRun_InvalidMode");
@@ -167,28 +178,28 @@ Json custom_effective_state(const StateSchema& schema,const Json& baseline,const
     if(!job.at("overrides").is_array())throw std::invalid_argument("#LOC_CustomRun_InvalidJobs");
     auto normalized=normalize_custom_job(schema,job);
     auto overrides=normalized.at("overrides");
-    auto numeric=[&](const Json& item){auto key=item.at("key").get<std::string>();if(!schema.has_field(key))return false;auto type=schema.field(key).at("type");return type=="float"||type=="int";};
+    auto numeric=[&](const Json& item){auto key=item.at("key").get<std::string>();if(!setting_defined(schema,key))return false;auto type=setting_field(schema,key).at("type");return type=="float"||type=="int";};
     std::stable_sort(overrides.begin(),overrides.end(),[&](const Json& a,const Json& b){return !numeric(a)&&numeric(b);});
     for(const auto& item:overrides){
         auto key=item.at("key").get<std::string>();if(!custom_override_allowed(schema,key)||!keys.insert(key).second)throw std::invalid_argument("#LOC_CustomRun_InvalidOverride");
-        if(!custom_override_applicable(key,mode))throw std::invalid_argument("#LOC_CustomRun_ModeOverride");
-        const auto& field=schema.field(key);auto type=field.at("type").get<std::string>();
-        auto reference=custom_reference_key(key);if(item.contains("reference")){if(reference.empty())throw std::invalid_argument("#LOC_CustomRun_InvalidOverride");out[reference]=position_reference(item.at("reference"),reference);}
+        if(!has_setting(out,key))throw std::invalid_argument("#LOC_CustomRun_InvalidOverride");if(!custom_override_applicable(key,mode))throw std::invalid_argument("#LOC_CustomRun_ModeOverride");
+        const auto& field=setting_field(schema,key);auto type=field.at("type").get<std::string>();
+        auto reference=custom_reference_key(key);if(item.contains("reference")){if(reference.empty())throw std::invalid_argument("#LOC_CustomRun_InvalidOverride");set_setting(out,reference,position_reference(item.at("reference"),reference));}
         if(!item.contains("value")&&!item.contains("reference"))throw std::invalid_argument("#LOC_CustomRun_InvalidOverride");
-        auto value=item.value("value",out.at(key));
+        auto value=item.value("value",setting_value(out,key));
         if(type=="float"||type=="int"){
             if(!value.is_string()&&!value.is_number())throw std::invalid_argument("#LOC_CustomRun_InvalidOverride");
             try {
                 auto raw=text(value).trimmed();bool offset=item.contains("value")&&(raw.startsWith('+')||raw.startsWith('-'));if(raw.startsWith('=')){offset=false;raw.remove(0,1);}
-                if(offset){std::istringstream stream(raw.toStdString());stream.imbue(std::locale::classic());double delta;stream>>delta;if(!stream||!(stream>>std::ws).eof()||!std::isfinite(delta))throw std::invalid_argument("#LOC_CustomRun_InvalidOverride");value=schema.numeric_value(key,out.at(key))+delta;}
+                if(offset){std::istringstream stream(raw.toStdString());stream.imbue(std::locale::classic());double delta;stream>>delta;if(!stream||!(stream>>std::ws).eof()||!std::isfinite(delta))throw std::invalid_argument("#LOC_CustomRun_InvalidOverride");value=setting_number(schema,out,key)+delta;}
                 else value=raw.toStdString();
-            }catch(const std::exception&){auto trial=out;trial[key]="unfinished";if(effective_simulation_state(schema,trial).at(key)==trial.at(key))throw;value=item.value("value",out.at(key));}
+            }catch(const std::exception&){auto trial=out;set_setting(trial,key,"unfinished");if(setting_value(effective_simulation_state(schema,trial),key)=="unfinished")throw;value=item.value("value",setting_value(out,key));}
         }
         if(type=="bool"){if(!value.is_boolean())throw std::invalid_argument("#LOC_CustomRun_InvalidOverride");}
         else if(type!="float"&&type!="int"){if(!value.is_string())throw std::invalid_argument("#LOC_CustomRun_InvalidOverride");if(field.contains("choices")&&std::find(field.at("choices").begin(),field.at("choices").end(),value)==field.at("choices").end())throw std::invalid_argument("#LOC_CustomRun_InvalidOverride");}
-        out[key]=value;
+        set_setting(out,key,value);
     }
-    auto effective=effective_simulation_state(schema,out);for(const auto& key:keys){auto type=schema.field(key).at("type");if((type=="float"||type=="int")&&out.at(key)==effective.at(key))out[key]=schema.numeric_value(key,out.at(key));}
+    auto effective=effective_simulation_state(schema,out);for(const auto& key:keys){auto type=setting_field(schema,key).at("type");if((type=="float"||type=="int")&&setting_value(out,key)==setting_value(effective,key))set_setting(out,key,setting_number(schema,out,key));}
     auto slug=resource_json("application_schema.json").at("output").at("mode_slugs").at(mode).get<std::string>();out["out.content."+slug+".sil"]=sil_output_selected(baseline,resource_json("application_schema.json"));
     out["__sil_export"]=sil_output_selected(baseline,resource_json("application_schema.json"));
     if(normalized.value("override_output",false)){
@@ -246,7 +257,7 @@ Json run_custom(const StateSchema& schema,Json baseline,const Json& metadata,con
             stopped(cancel);auto& input=inputs[i];auto name=text(active[i].at("name"));if(files->developer())input["__output_directory"]=(directory+"/"+name).toStdString();files->log("JOB_START",name.toStdString());
             auto progress=[&,i,name](const Progress& value){auto p=value;if(p.phase=="output"){p.detail=name+(p.detail.isEmpty()?QString{}:" / "+p.detail);p.fraction=double(i)/inputs.size();}else{p.job_index=i;p.job_count=inputs.size();p.job_name=name;}if(files->developer())files->progress(name.toStdString()+" / "+p.phase,"fraction="+std::to_string(p.fraction)+" completed="+std::to_string(p.completed)+" total="+std::to_string(p.total));report(p);};
             auto captured=[&,i,name](const OutputContext& ctx,const QStringList&){if(!comparisons.empty())capture_plots(ctx,comparisons,name,i,jobPlots[i]);if(!customComparisons.empty())capture_custom_plots(ctx,customComparisons,name,i,jobPlots[i]);};
-            auto result=run_job(schema,input,metadata,cache,cancel,progress,captured,&pending[i]);result["sil_enabled"]=sil_use(input).any;if(!result.contains("sil_error")&&std::any_of(outcomes.begin(),outcomes.end(),[](const Json& job){return job.contains("sil_monitor");}))result.erase("sil_monitor");result["name"]=active[i].at("name");result["id"]=active[i].at("id");result["mode"]=active[i].at("mode");result["overrides"]=active[i].at("overrides");for(auto& item:result["overrides"]){auto key=item.at("key").get<std::string>();item["applied_value"]=input.at(key);auto reference=custom_reference_key(key);if(!reference.empty())item["applied_reference"]=input.at(reference);}outcomes.push_back(std::move(result));
+            auto result=run_job(schema,input,metadata,cache,cancel,progress,captured,&pending[i]);result["sil_enabled"]=sil_use(input).any;if(!result.contains("sil_error")&&std::any_of(outcomes.begin(),outcomes.end(),[](const Json& job){return job.contains("sil_monitor");}))result.erase("sil_monitor");result["name"]=active[i].at("name");result["id"]=active[i].at("id");result["mode"]=active[i].at("mode");result["overrides"]=active[i].at("overrides");for(auto& item:result["overrides"]){auto key=item.at("key").get<std::string>();item["applied_value"]=setting_value(input,key);item["key"]=setting_name(input,key);auto reference=custom_reference_key(key);if(!reference.empty())item["applied_reference"]=setting_value(input,reference);}outcomes.push_back(std::move(result));
             if(outcomes.back().value("aborted",false))throw Cancelled();
             if(outcomes.back().value("failure_category",std::string{})=="sil_compile"){stage="sil_compile";silError=outcomes.back().value("sil_error",Json());throw std::runtime_error(outcomes.back().value("error",std::string("SIL build failed")));}
         }
@@ -262,11 +273,11 @@ Json run_custom(const StateSchema& schema,Json baseline,const Json& metadata,con
         for(const auto& branch:branches){auto csv=QString::fromStdString(branch+"_landing_point.csv"),kml=QString::fromStdString(branch+"_landing_range.kml");if(!selected.contains(csv)&&!selected.contains(kml))continue;Json rows=Json::array();bool complete=true,haveGrid=false;
             for(size_t i=0;i<inputs.size();++i){if(active[i].at("mode")!="Grid"||!landing_branch_enabled(inputs[i],branch))continue;haveGrid=true;const auto& result=outcomes[i];if(!result.value("success",false)){complete=false;continue;}
                 for(const auto& record:result.at("cases")){auto s=record.value("summary",Json::object());auto lat=s.value(branch+"_landing_latitude_deg",Json(nullptr)),lng=s.value(branch+"_landing_longitude_deg",Json(nullptr)),time=s.value(branch+"_landing_time_s",Json(nullptr));if(!record.value("success",false)||!finite(lat)||!finite(lng)||!finite(time)){complete=false;continue;}
-                    Json conditions=Json::object();for(const auto& key:columns){auto v=inputs[i].at(key);const auto& f=schema.field(key);if(f.at("type")=="float"||f.at("type")=="int")try{v=schema.numeric_value(key,v);}catch(const std::exception&){if(effective_simulation_state(schema,inputs[i]).at(key)==v)throw;}conditions[column_name(key)]=v;}conditions["vel"]=record.at("samples").at("wind_speed_m_s");conditions["der"]=record.at("samples").at("wind_direction_deg");rows.push_back({{"job",active[i].at("name")},{"case_id",record.at("case_id")},{"vel",conditions.at("vel")},{"der",conditions.at("der")},{"conditions",conditions},{"lat",lat},{"lng",lng}});
+                    Json conditions=Json::object();for(const auto& key:columns){if(!has_setting(inputs[i],key)){conditions[column_name(setting_name(baseline,key))]=nullptr;continue;}auto v=setting_value(inputs[i],key);const auto& f=setting_field(schema,key);if(f.at("type")=="float"||f.at("type")=="int")try{v=setting_number(schema,inputs[i],key);}catch(const std::exception&){if(setting_value(effective_simulation_state(schema,inputs[i]),key)==v)throw;}conditions[column_name(setting_name(baseline,key))]=v;}conditions["vel"]=record.at("samples").at("wind_speed_m_s");conditions["der"]=record.at("samples").at("wind_direction_deg");rows.push_back({{"job",active[i].at("name")},{"case_id",record.at("case_id")},{"vel",conditions.at("vel")},{"der",conditions.at("der")},{"conditions",conditions},{"lat",lat},{"lng",lng}});
                 }
             }
             stopped(cancel);if(!haveGrid){warnings<<"Not applicable: "+csv+" / "+kml;continue;}if(!complete||rows.empty()){errors<<"Incomplete Grid landing results: "+QString::fromStdString(branch);continue;}
-            if(selected.contains(csv)){QStringList header;for(const auto& key:columns)header<<QString::fromStdString(column_name(key));header<<"wind_speed[m/s]"<<"wind_direction[deg]"<<"latitude[deg]"<<"longitude[deg]";QString contents=header.join(',')+'\n';for(const auto& row:rows){QStringList values;const auto& conditions=row.at("conditions");for(const auto& key:columns)values<<cell(conditions.at(column_name(key)));values<<cell(conditions.at("vel"))<<cell(conditions.at("der"))<<cell(row.at("lat"))<<cell(row.at("lng"));contents+=values.join(',')+'\n';}save(directory+"/"+csv,contents.toUtf8());generated<<csv;}
+            if(selected.contains(csv)){QStringList header;for(const auto& key:columns)header<<QString::fromStdString(column_name(setting_name(baseline,key)));header<<"wind_speed[m/s]"<<"wind_direction[deg]"<<"latitude[deg]"<<"longitude[deg]";QString contents=header.join(',')+'\n';for(const auto& row:rows){QStringList values;const auto& conditions=row.at("conditions");for(const auto& key:columns)values<<cell(conditions.at(column_name(setting_name(baseline,key))));values<<cell(conditions.at("vel"))<<cell(conditions.at("der"))<<cell(row.at("lat"))<<cell(row.at("lng"));contents+=values.join(',')+'\n';}save(directory+"/"+csv,contents.toUtf8());generated<<csv;}
             if(selected.contains(kml)){save(directory+"/"+kml,range_kml(rows).toUtf8());generated<<kml;}
         }
         if(selected.contains("montecarlo_comparison.csv")||selected.contains("MonteCarloLandingComparison.png")){

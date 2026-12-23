@@ -41,14 +41,16 @@ std::shared_ptr<MassModel> mass(const Json& j){
 }
 std::shared_ptr<Flight> flight(const Json& j,const std::shared_ptr<HeightDatum>& datum){
     object(j,"flight");positive(number(j,"area"),"area");positive(number(j,"length"),"length");
-    for(const char* key:{"clp","cmq","cnr"})if(number(j,key)>0)throw std::invalid_argument("Damping derivative must be nonpositive");
+    auto damping=[&](const char* key){auto c=curve(j.at(key));for(double v:c.values)if(!(v<=0))throw std::invalid_argument("Damping derivative must be nonpositive");return c;};
     auto a=vector(j,"thrust_axis");if(std::abs(norm(a)-1)>1e-10)throw std::invalid_argument("Resolved thrust axis must be a unit vector");
-    auto f=std::make_shared<Flight>(mass(j.at("mass")),wind(j.at("wind")),curve(j.at("cd")),curve(j.at("cna")),curve(j.at("cp")),number(j,"area"),number(j,"length"),number(j,"clp"),number(j,"cmq"),number(j,"cnr"),number(j,"reference_altitude"),a);f->height_datum=datum;
+    auto f=std::make_shared<Flight>(mass(j.at("mass")),wind(j.at("wind")),curve(j.at("cd")),curve(j.at("cna")),curve(j.at("cp")),number(j,"area"),number(j,"length"),damping("clp"),damping("cmq"),damping("cnr"),number(j,"reference_altitude"),a);f->height_datum=datum;
+    if(j.contains("jet_relief"))f->jet_relief=curve(j.at("jet_relief"));
+    if(j.contains("fin_asymmetry"))for(const auto& q:j.at("fin_asymmetry")){object(q,"fin asymmetry");const double twice=2*number(q,"azimuth_rad");f->asymmetry.push_back({curve(q.at("cna")),number(q,"cp"),number(q,"arm"),std::cos(twice),std::sin(twice)});}
     if(j.contains("thrust_point"))f->thrust_point=vector(j,"thrust_point");
     if(j.contains("gimbal")){const auto& q=j.at("gimbal");object(q,"gimbal");auto angles=q.at("angles_deg").get<State>();if(angles.size()!=2||!std::isfinite(angles[0])||!std::isfinite(angles[1]))throw std::invalid_argument("Invalid gimbal");
         f->gimbal=std::make_shared<Gimbal>(Gimbal{number(q,"pivot"),{vector(q,"axis"),vector(q,"point")},{angles[0]*(pi/180),angles[1]*(pi/180)}});const auto line=f->gimbal->line(0);f->thrust_axis=line.axis;f->thrust_point=line.point;}
     if(j.contains("control_fins"))for(const auto& q:j.at("control_fins")){object(q,"control fins");auto azimuths=q.at("azimuths_rad").get<State>(),angles=q.at("angles_deg").get<State>();if(azimuths.empty()||azimuths.size()!=angles.size())throw std::invalid_argument("Invalid control fins");
-        auto fins=std::make_shared<ControlFins>(ControlFins{curve(q.at("cna")),number(q,"cp"),number(q,"radius"),{},number(q,"area"),boolean(q,"payload")});positive(fins->radius,"control fin CP radius",true);positive(fins->area,"control fin area");
+        auto fins=std::make_shared<ControlFins>(ControlFins{curve(q.at("cna")),number(q,"cp"),number(q,"radius"),{},number(q,"area"),boolean(q,"payload"),q.at("set").get<std::string>(),{}});positive(fins->radius,"control fin CP radius",true);positive(fins->area,"control fin area");
         for(size_t i=0;i<angles.size();++i){double angle=angles[i]*(pi/180);if(!std::isfinite(angle)||!std::isfinite(azimuths[i]))throw std::invalid_argument("Invalid control fins");fins->fins.push_back({std::cos(azimuths[i]),std::sin(azimuths[i]),std::sin(angle),std::cos(angle)});}f->fins.push_back(std::move(fins));}
     return f;
 }
@@ -91,7 +93,7 @@ RunConfig read_run_config(const Json& j,const TileLoader& tiles){
     double az=c.azimuth_deg*pi/180,el=c.elevation_deg*pi/180;Vec3 expected_axis={std::cos(az)*std::cos(el),std::sin(az)*std::cos(el),-std::sin(el)};
     if(norm(sub(axis,expected_axis))>1e-10)throw std::invalid_argument("Rail axis does not match solver angles");
     positive(number(l,"rail"),"rail");positive(number(l,"area"),"area");auto origin=vector(l,"origin");if(origin[0]<-90||origin[0]>90||origin[1]<-180||origin[1]>180)throw std::invalid_argument("Invalid origin coordinate");
-    c.launcher=std::make_shared<Launcher>(mass(l.at("mass")),wind(l.at("wind")),origin,axis,number(l,"rail"),number(l,"upper_lug"),number(l,"lower_lug"),number(l,"area"),curve(l.at("cd")),number(l,"reference_altitude"));c.launcher->height_datum=datum;c.launcher->thrust_axial=c.flight->thrust_axis[2];c.launcher->fins=c.flight->fins;c.launcher->gimbal=c.flight->gimbal;
+    c.launcher=std::make_shared<Launcher>(mass(l.at("mass")),wind(l.at("wind")),origin,axis,number(l,"rail"),number(l,"upper_lug"),number(l,"lower_lug"),number(l,"area"),curve(l.at("cd")),number(l,"reference_altitude"));c.launcher->height_datum=datum;c.launcher->thrust_axial=c.flight->thrust_axis[2];c.launcher->fins=c.flight->fins;c.launcher->gimbal=c.flight->gimbal;if(l.contains("jet_relief"))c.launcher->jet_relief=curve(l.at("jet_relief"));
     // The lower lug rests at the launch point and must not lie ahead of the upper lug (positions beyond the body are
     // rejected when the request converts them to the tail reference).
     if(c.launcher->lower_lug>c.launcher->upper_lug||(c.tipoff_enabled&&c.launcher->upper_lug<=c.launcher->lower_lug))throw std::invalid_argument("#LOC_Input_LugOrder");
@@ -103,7 +105,7 @@ RunConfig read_run_config(const Json& j,const TileLoader& tiles){
         c.payload_flight=flight(j.at("payload_flight"),datum);
         c.payload_ignition_delay_s=number(j,"payload_ignition_delay_s");positive(c.payload_ignition_delay_s,"payload ignition delay",true);
         if(j.contains("payload_parachute_timing_offset_s"))c.payload_parachute_timing_offset_s=number(j,"payload_parachute_timing_offset_s");
-        c.payload_separation_speed_m_s=number(j,"payload_separation_speed_m_s");positive(c.payload_separation_speed_m_s,"payload separation speed",true);
+        c.payload_separation_velocity_m_s=vector(j,"payload_separation_velocity_m_s");
     }
     if(c.payload_parachute_enabled&&!c.payload_flight)throw std::invalid_argument("Payload recovery requires a payload");
     return c;

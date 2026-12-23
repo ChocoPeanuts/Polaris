@@ -211,10 +211,6 @@ Json active_output_metadata(const Json& metadata,const Json& state){auto result=
     merge("hard","payload_hard");merge("hard","soft");merge("soft","payload_soft");
     if(state.value("para.enabled",false)&&state.value("para.detailed_enabled",false)){logs["soft"]=metadata.at("recovery_scope_columns");merge("hard","soft");}
     if(!state.value("payload.engine.enabled",false))for(const char* scope:{"payload_hard","payload_soft"}){auto kept=Json::array();for(const auto& column:logs.at(scope)){auto name=column.get<std::string>();bool engine=name.rfind("mdot_",0)==0||name.rfind("moment_jet_damping_",0)==0;for(const char* entry:{"mass_fuel[kg]","mass_oxidizer[kg]","mass_propellant[kg]","cg_propellant[mm]","thrust[N]","Isp[s]"})engine|=name==entry;if(!engine)kept.push_back(column);}logs[scope]=std::move(kept);}
-    // The gimbal angles and the deflection of the control fins each body has; the payload fins are part of the vehicle until the separation, the payload gimbal acts only after it.
-    auto count=[&](const std::string& prefix){return state.value(prefix+"fins_enabled",false)?state.value(prefix+"fin_count",std::string("4")).at(0)-'0':0;};const int fins=count("control."),payload_fins=state.value("payload.enabled",false)?count("payload.control."):0;
-    const bool tvc=state.value("control.tvc_enabled",false),payload_tvc=state.value("payload.enabled",false)&&state.value("payload.engine.enabled",false)&&state.value("payload.control.tvc_enabled",false);
-    for(auto& entry:logs.items()){auto kept=Json::array();for(const auto& column:entry.value()){const auto& name=column.get_ref<const std::string&>();if(name.rfind("tvc_",0)==0&&!(entry.key().rfind("payload_",0)==0?payload_tvc:tvc))continue;if(name.rfind("fin_",0)==0&&(entry.key().rfind("payload_",0)==0||name[4]-'0'>fins))continue;if(name.rfind("payload_fin_",0)==0&&name[12]-'0'>payload_fins)continue;kept.push_back(column);}entry.value()=std::move(kept);}
     result["scope_log_columns"]=std::move(logs);
     {
         auto extend=[&](const std::string& from,const std::string& to){

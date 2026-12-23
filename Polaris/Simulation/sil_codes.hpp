@@ -3,19 +3,19 @@
 #include <array>
 #include <map>
 #include <memory>
+#include <optional>
 #include <set>
 namespace polaris::app {
 // SIL programs and their wiring (state fields sil.codes, sil.active, sil.boards, sil.sensors and sil.libraries).
-// Events an output row can drive, then the surfaces it can move: the control fins and the axes of the gimbal.
-enum SilTarget {SilMain,SilSecond,SilSeparation,SilIgnition,SilPayloadParachute,SilFin1,SilFin2,SilFin3,SilFin4,SilPayloadFin1,SilPayloadFin2,SilPayloadFin3,SilPayloadFin4,SilTvcX,SilTvcY,SilPayloadTvcX,SilPayloadTvcY,SilTargetCount,SilEventCount=SilFin1};
-inline bool sil_surface(int target){return target>=SilFin1&&target<SilTargetCount;}// A servo that moves a control fin or the gimbal, not an event.
-inline bool sil_payload_fin(int surface){return (surface>=SilPayloadFin1-SilFin1&&surface<SilTvcX-SilFin1)||surface>=SilPayloadTvcX-SilFin1;}// A surface of the payload (its fins or its gimbal), counted from SilFin1.
-// The set of servos a surface belongs to (vehicle fins, payload fins, vehicle gimbal, payload gimbal) and its place in the set.
-inline int sil_surface_set(int surface){return surface<8?surface/4:surface<10?2:3;}
-inline int sil_surface_index(int surface){return surface<8?surface%4:surface<10?surface-8:surface-10;}
-inline int sil_set_target(int set,int index){return set<2?SilFin1+set*4+index:(set==2?SilTvcX:SilPayloadTvcX)+index;}
-const std::vector<std::string>& sil_target_ids();
-int sil_target(const std::string& id);// -1: unknown
+// Events an output row can drive, then the surfaces it can move: the axes of the gimbals and any control fin. A fin is written
+// "fin/<id of the set>/<number>" or "payload_fin/<id of the set>/<number>", so that it stays the same when the set is renamed.
+enum SilTarget {SilMain,SilSecond,SilSeparation,SilIgnition,SilPayloadParachute,SilTvcX,SilTvcY,SilPayloadTvcX,SilPayloadTvcY,SilTargetCount,SilFin=SilTargetCount,SilEventCount=SilTvcX};
+inline bool sil_surface(int target){return target>=SilEventCount;}// A servo that moves a control fin or the gimbal, not an event.
+struct SilSurface {bool payload=false;std::string set;int index=0;};// set: empty for the gimbal; index: from 0
+std::optional<SilSurface> sil_surface(const std::string& id);// null for events and unknown targets
+std::string sil_fin_target(bool payload,const std::string& set,int number);
+const std::vector<std::string>& sil_target_ids();// Without the fins.
+int sil_target(const std::string& id);// SilFin for every fin, -1: unknown
 bool sil_servo(const Json& output);// How an output row of a sketch is watched: servo angle or pin level.
 std::shared_ptr<const Json> sil_codes(const Json& state);// Array of programs.
 std::shared_ptr<const Json> sil_boards(const Json& state);
@@ -34,7 +34,7 @@ std::map<std::string,SilConflict> sil_library_conflicts(const Json& libraries,co
 const Json* sil_find(const Json& items,const std::string& id);
 std::vector<std::string> sil_active(const Json& state);// Ids of the enabled programs, in program order.
 // Which events the enabled programs drive. `any` selects SIL for the calculation.
-struct SilUse {bool any=false,targets[SilTargetCount]={};};
+struct SilUse {bool any=false,targets[SilTargetCount]={};std::set<std::string> fins;bool drives(bool payload,const std::string& set,int number)const{return !fins.empty()&&fins.count(sil_fin_target(payload,set,number));}};
 SilUse sil_use(const Json& state);
 // Programs without their source text: enough for settings, reports and per-case state copies.
 std::string sil_without_sources(const Json& state);

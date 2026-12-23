@@ -2,6 +2,7 @@
 #include "GUI/update.hpp"
 #include "Simulation/monte_carlo.hpp"
 #include "Simulation/custom_run.hpp"
+#include "Simulation/fin_sets.hpp"
 #include "Simulation/request.hpp"
 #include "GUI/sil_page.hpp"
 #include "GUI/custom_run_dialog.hpp"
@@ -434,7 +435,7 @@ void Window::show_input_error(const QStringList& names){show_status_error(true);
 void Window::show_calculation_error(const QString& message){show_status_error(true);status_->setText(translated(catalog_,"#LOC_Status_CalculationError").replace("<<1>>",message));}
 void Window::show_status_error(bool error){status_->setStyleSheet(error?QString("#simulation_status{color:#d05050;}"):QString{});}
 void Window::refresh_variation_signs(){
-    for(const auto& parameter:uncertainty_parameters()){auto key=QString::fromUtf8(parameter.width);if(!variation_signs_.contains(key))continue;auto text=translated(catalog_,uncertainty_one_sided(uncertainty_sample_key(parameter,state_))?"#LOC_UI_Plus":"#LOC_UI_PlusMinus");for(const auto& sign:variation_signs_.values(key))if(sign)sign->setText(text);}
+    for(const auto& parameter:uncertainty_parameters(state_)){auto key=QString::fromStdString(parameter.width);if(!variation_signs_.contains(key))continue;auto text=translated(catalog_,uncertainty_one_sided(uncertainty_sample_key(parameter,state_))?"#LOC_UI_Plus":"#LOC_UI_PlusMinus");for(const auto& sign:variation_signs_.values(key))if(sign)sign->setText(text);}
 }
 void Window::refresh_enabled(){auto b=[&](const char* key){auto v=state_.value(key,Json(false));return v.is_boolean()?v.get<bool>():v==1;};auto mode=state_.value("sim.mode",std::string("Single"));
     auto rules=Json::object();auto enable=[&](const char* key,bool value){rules[key]=value;};
@@ -810,9 +811,9 @@ QWidget* Window::page(const QString& name){
 }
 void Window::sync_field(const QString& key,QWidget* except){const auto& value=state_.at(key.toStdString());auto text=value.is_string()?QString::fromStdString(value.get<std::string>()):QString::fromStdString(value.dump());for(auto* widget:fields_.values(key)){if(widget==except)continue;QSignalBlocker block(widget);if(auto* choice=dynamic_cast<ReferenceButton*>(widget))choice->setValue(text);else if(auto* date=dynamic_cast<DateTimeInput*>(widget))date->setValue(text);else if(auto* segmented=dynamic_cast<ChoiceButtons*>(widget))segmented->setValue(text);else if(auto* toggle=qobject_cast<QToolButton*>(widget))toggle->setChecked(value.is_boolean()?value.get<bool>():value==1);else if(auto* combo=qobject_cast<QComboBox*>(widget))combo->setCurrentIndex(combo->findData(text));else if(auto* slider=qobject_cast<QSlider*>(widget)){bool ok;double v=text.toDouble(&ok);if(ok&&std::isfinite(v))slider->setValue(int(std::round(std::clamp(v/slider->property("resolution").toDouble(),double(slider->minimum()),double(slider->maximum())))));}else if(auto* entry=qobject_cast<QLineEdit*>(widget)){entry->setProperty("state_edited",false);if(auto* numeric=dynamic_cast<NumericEntry*>(entry))numeric->setValue(value);else{entry->setText(text);entry->setToolTip({});}}}}
 void Window::refresh_uncertainty(){
-    for(const auto& p:uncertainty_parameters()){
-        auto spec=schema_.field(p.width);spec["unit"]=uncertainty_width_unit(p,state_);
-        for(auto* widget:fields_.values(QString::fromUtf8(p.width)))if(auto* entry=dynamic_cast<NumericEntry*>(widget))entry->setSpecification(spec);
+    for(const auto& p:uncertainty_parameters(state_)){
+        auto spec=setting_field(schema_,p.width);spec["unit"]=uncertainty_width_unit(p,state_);
+        for(auto* widget:fields_.values(QString::fromStdString(p.width)))if(auto* entry=dynamic_cast<NumericEntry*>(widget))entry->setSpecification(spec);
     }
 }
 
@@ -897,13 +898,26 @@ void Window::refresh_design(bool barrowman){
     put("mass",conf,"mass_kg","kg");put("cg",conf,"cg_tail_m","mm",1000);put("fst",conf,"fst_percent","%");put("cp",aero,"cp_tail_m","mm",1000);put("cna",aero,"cna_total","1/rad");put("cmq",aero,"cmq");put("clp",aero,"clp");put("flutter",aero,"flutter_velocity_m_s","m/s");put("fin_mass",fin,"mass_one_kg","kg");put("fin_mass_total",fin,"mass_kg","kg");put("fin_area_one",fin,"area_one_m2","m²");put("fin_cna",fin,"cna","1/rad");put("fin_count",v.result.at("geometry"),"fin_count",translated(catalog_,"#LOC_Common_CountUnit"));double count=v.result["geometry"]["fin_count"];if(count>0){v.values["fin_cna_one"]->setText(fmt(fin.value("cna",Json{}),"1/rad",2/count));v.values["fin_area_total"]->setText(fmt(fin.value("area_one_m2",Json{}),"m²",count));}
     for(auto pair:std::array<std::pair<const char*,const char*>,7>{{{"drag_coefficient","cd_mean"},{"friction_drag","cd_friction"},{"induced_drag","cd_induced_mean"},{"drag_force","drag_force_mean_n"},{"drag_coefficient_max","cd_max"},{"drag_force_max","drag_force_max_n"},{"drag_mach","mach"}}})put(pair.first,pair.first==std::string("drag_mach")?v.result.value("drag_conditions",Json::object()):drag,pair.second,std::string(pair.first).find("force")!=std::string::npos?"N":"");
 }
+// The lines of the list of changes for the fins of a body.
+static QString fin_changes(const Json& catalog,const Json& before,const Json& after){
+    QString text;auto name=[](const Json& set){return "\n"+QString::fromStdString(set.at("name"));};auto find=[](const Json& sets,const Json& id){return std::find_if(sets.begin(),sets.end(),[&](const Json& set){return set.at("id")==id;});};
+    for(const auto& set:before)if(find(after,set.at("id"))==after.end())text+=name(set)+": "+translated(catalog,"#LOC_Button_Delete");
+    for(const auto& set:after){auto old=find(before,set.at("id"));
+        for(const char* key:{"count","thickness","position","root","tip","trailing_mode","trailing","trailing_angle","span","azimuth"}){
+            const auto value=fin_value(set,key),given=old==before.end()?Json():fin_value(*old,key);if(value==given||(std::string(key)=="trailing_angle"&&fin_value(set,"trailing_mode")!="angle")||(std::string(key)=="trailing"&&fin_value(set,"trailing_mode")=="angle"))continue;
+            const auto& field=fin_schema().field(key);auto unit=QString::fromStdString(field.value("unit",std::string{}));auto show=[&](const Json& x){return field.contains("choice_keys")?translated(catalog,field.at("choice_keys").at(x.get<std::string>())):numeric_text(x);};
+            text+=name(set)+" "+translated(catalog,field.at("label_key"))+": "+(given.is_null()?QString{}:show(given)+" → ")+show(value)+(unit.isEmpty()||unit=="-"?QString{}:" "+unit);}}
+    return text;
+}
 void Window::design_apply(bool barrowman){try{
     // Choose the target, then list only the values that change, as text (current -> design).
     auto& v=designs_[barrowman?0:1];std::vector<std::pair<QString,Json>> targets;
-    if(barrowman){auto vehicle=barrowman_simulation_values(v.result,state_);Json payload=Json::object();for(auto it=vehicle.begin();it!=vehicle.end();++it)payload["payload."+it.key()]=it.value();
+    if(barrowman){const auto name=translated(catalog_,"#LOC_Structure_Fins_Title").toStdString(),upper=translated(catalog_,"#LOC_Barrowman_UpperFin_Title").toStdString();
+        auto vehicle=barrowman_simulation_values(v.result,state_);Json payload=Json::object();for(auto it=vehicle.begin();it!=vehicle.end();++it)payload["payload."+it.key()]=it.value();
+        vehicle.update(barrowman_shape_values(v.result,state_,false,name,upper));payload.update(barrowman_shape_values(v.result,state_,true,name,upper));
         targets={{translated(catalog_,"#LOC_Common_Vehicle_Label"),vehicle},{translated(catalog_,"#LOC_Common_Payload_Label"),payload},{translated(catalog_,"#LOC_Barrowman_UpperFin_Title"),barrowman_upper_fin_values(v.result,state_)}};
-        if(auto control=barrowman_control_fin_values(v.result,state_);!control.empty())targets.push_back({translated(catalog_,"#LOC_Control_Fins_Title"),control});
-        if(auto control=barrowman_payload_control_fin_values(v.result,state_);!control.empty())targets.push_back({translated(catalog_,"#LOC_Design_PayloadControlFins"),control});}
+        for(bool of_payload:{false,true}){const auto sets=fin_sets(state_,of_payload);for(const auto& set:*sets)
+            targets.push_back({(of_payload?translated(catalog_,"#LOC_Common_Payload_Label")+" / ":QString{})+QString::fromStdString(set.at("name")),barrowman_fin_set_values(v.result,state_,of_payload,set.at("id"))});}}
     else{const auto& cds=v.result.at("simulator_cds_m2");Json main={{"para.first_cds",cds}};
         // With the detailed main-parachute model on, the design also gives its canopy (inflated) diameter and effective line length.
         if(state_.value("para.detailed_enabled",Json(false))==true){main["para.canopy_diameter"]=v.result.at("projected_diameter_m").get<double>()*1000;main["para.line_length"]=v.result.at("line_length_m").get<double>()*1000;}
@@ -922,7 +936,9 @@ void Window::design_apply(bool barrowman){try{
     Json chosen;auto refresh=[&](){chosen=Json::object();
         Json values;try{values=rounded(targets.at(size_t(std::max(0,target->currentIndex()))).second);}catch(const std::exception& e){message->setText(QString::fromUtf8(e.what()));ok->setEnabled(false);dialog.adjustSize();return;}
         QString text=translated(catalog_,"#LOC_Dialog_ImportDesign_Message");
-        for(auto it=values.begin();it!=values.end();++it){if(same(it.key(),it.value()))continue;chosen[it.key()]=it.value();const auto& field=schema_.field(it.key());auto unit=QString::fromStdString(field.value("unit",std::string{}));
+        for(auto it=values.begin();it!=values.end();++it){if(same(it.key(),it.value()))continue;chosen[it.key()]=it.value();
+            if(it.key()==fin_list_key(false)||it.key()==fin_list_key(true)){text+=fin_changes(catalog_,*fin_sets(state_,it.key()==fin_list_key(true)),Json::parse(it.value().get<std::string>()));continue;}
+            const auto& field=schema_.field(it.key());auto unit=QString::fromStdString(field.value("unit",std::string{}));
             auto show=[&](const Json& x){if(x.is_boolean())return translated(catalog_,x.get<bool>()?"#LOC_Common_On":"#LOC_Common_Off");if(field.value("base_selector",false)&&x.is_string())return translated(catalog_,x=="Nose"?"#LOC_UI_NoseBase":"#LOC_UI_TailBase");if(field.contains("choice_keys")&&x.is_string()&&field.at("choice_keys").contains(x.get<std::string>()))return translated(catalog_,field.at("choice_keys").at(x.get<std::string>()));return numeric_text(x);};
             text+="\n"+translated(catalog_,field.at("label_key"))+": "+show(state_.at(it.key()))+" → "+show(it.value())+(unit.isEmpty()||unit=="-"||!(field.at("type")=="float"||field.at("type")=="int")?QString{}:" "+unit);}
         if(chosen.empty())text=translated(catalog_,"#LOC_Design_NoChanges");message->setText(text);ok->setEnabled(!chosen.empty());dialog.adjustSize();};

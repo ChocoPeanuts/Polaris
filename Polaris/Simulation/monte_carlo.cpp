@@ -1,5 +1,7 @@
 #include "Simulation/monte_carlo.hpp"
+#include "Simulation/fin_sets.hpp"
 #include "Simulation/request.hpp"
+#include "Simulation/sil_codes.hpp"
 #include "Output/io.hpp"
 #include <random>
 #include <cmath>
@@ -7,7 +9,8 @@
 #include <map>
 #include <string_view>
 namespace polaris::app {
-const std::vector<Parameter>& uncertainty_parameters(){static const std::vector<Parameter> p={
+namespace {
+const std::vector<Parameter>& fixed_parameters(){static const std::vector<Parameter> p={
     {"uncertainty.dry_mass_width","structure.dry_mass","dry_mass_kg",true,NAN,"kg"},
     {"uncertainty.cd_width","","cd_percent_of_nominal",true,100,"-","cd_offset"},
     {"uncertainty.cna_width","","cna_percent_of_nominal",true,100,"1/rad","cna_offset"},
@@ -46,29 +49,24 @@ const std::vector<Parameter>& uncertainty_parameters(){static const std::vector<
     {"uncertainty.payload_parachute_cds_width","payload.para.cds","payload_parachute_cds_m2",true,NAN,"m^2"},
     {"uncertainty.payload_parachute_timing_width","payload.para.deployment_timing_offset","payload_parachute_timing_offset_s",false,NAN},
     {"uncertainty.payload_parachute_inflation_width","payload.para.inflation_time","payload_parachute_inflation_time_s",false,NAN,"s"},
-    // Control surface angles (spec 1.332), in the order of control_angles().
+    // Gimbal angles, in the order of control_angles().
     {"uncertainty.tvc_x_width","control.tvc_x","tvc_x_deg",false,NAN},
     {"uncertainty.tvc_y_width","control.tvc_y","tvc_y_deg",false,NAN},
-    {"uncertainty.fin_1_width","control.fin_1","fin_1_deg",false,NAN},
-    {"uncertainty.fin_2_width","control.fin_2","fin_2_deg",false,NAN},
-    {"uncertainty.fin_3_width","control.fin_3","fin_3_deg",false,NAN},
-    {"uncertainty.fin_4_width","control.fin_4","fin_4_deg",false,NAN},
-    {"uncertainty.payload_fin_1_width","payload.control.fin_1","payload_fin_1_deg",false,NAN},
-    {"uncertainty.payload_fin_2_width","payload.control.fin_2","payload_fin_2_deg",false,NAN},
-    {"uncertainty.payload_fin_3_width","payload.control.fin_3","payload_fin_3_deg",false,NAN},
-    {"uncertainty.payload_fin_4_width","payload.control.fin_4","payload_fin_4_deg",false,NAN},
     {"uncertainty.payload_tvc_x_width","payload.control.tvc_x","payload_tvc_x_deg",false,NAN},
     {"uncertainty.payload_tvc_y_width","payload.control.tvc_y","payload_tvc_y_deg",false,NAN}};return p;}
+}
+std::vector<Parameter> uncertainty_parameters(const Json& state){auto result=fixed_parameters();for(const auto& fin:fin_angles(state))result.push_back({fin.width,fin.key,fin.sample,false,NAN});return result;}
 bool uncertainty_active(const Parameter& parameter,const Json& state){auto name=std::string_view(parameter.name);
     if(auto* angle=control_angle(parameter.target))return control_angle_active(*angle,state);
+    if(auto fin=fin_key(parameter.target))return !sil_use(state).drives(fin->payload,fin->id,fin->field.back()-'0');
     // Payload inputs need the payload; propulsion inputs its engine, parachute inputs its parachute (the timing offset not under SIL).
     if(name.find("payload_")==0){if(!state.value("payload.enabled",false))return false;auto rest=name.substr(8);
         if((rest.find("thrust")==0||rest.find("burn_time")==0)&&!state.value("payload.engine.enabled",false))return false;
         if(rest.find("parachute")==0&&(!state.value("payload.para.enabled",false)||(rest.find("timing_offset")!=std::string_view::npos&&parachute_deployment_modes(state).at("payload")=="SIL")))return false;
         return true;}if(name.find("wind_")==0&&!state.value("wind.enabled",false))return false;bool first=name.find("first_parachute")==0,second=name.find("second_parachute")==0;if(!first&&!second)return true;if(!state.value("para.enabled",false)||(second&&!state.value("para.second_enabled",false)))return false;return name.find("timing_offset")==std::string_view::npos||parachute_deployment_modes(state).at(second?"second":"main")!="SIL";}
-std::string uncertainty_unit_key(const Parameter& p){return std::string(p.width)+"_unit";}
+std::string uncertainty_unit_key(const Parameter& p){return p.width+"_unit";}
 bool uncertainty_relative(const Parameter& p,const Json& state){if(!p.absolute_unit)return p.relative;auto unit=state.value(uncertainty_unit_key(p),std::string(p.relative?"percent":"absolute"));if(unit!="percent"&&unit!="absolute")throw std::invalid_argument("#LOC_Uncertainty_Unit_Invalid");return unit=="percent";}
-std::string uncertainty_sample_key(const Parameter& p,const Json& state){return p.alternate&&uncertainty_relative(p,state)!=p.relative?p.alternate:p.name;}
+std::string uncertainty_sample_key(const Parameter& p,const Json& state){return p.alternate&&uncertainty_relative(p,state)!=p.relative?std::string(p.alternate):p.name;}
 bool uncertainty_one_sided(const std::string& key){return key=="wind_speed_offset_m_s";}
 std::string uncertainty_width_unit(const Parameter& p,const Json& state){return uncertainty_relative(p,state)?"%":p.absolute_unit?p.absolute_unit:std::string(p.name).find("timing")!=std::string::npos?"s":"deg";}
 namespace {
@@ -82,16 +80,15 @@ uint64_t mix(uint64_t value){value+=0x9e3779b97f4a7c15ULL;value=(value^(value>>3
 }
 double SamplingDomain::n(const std::string& key)const{return schema_.numeric_value(key,effective_.at(key));}
 double SamplingDomain::tail(const std::string& key)const{double value=n(key);return position_reference(state_.value(key+"_base",Json("Tail")),key)=="Nose"?length_-value:value;}
-double SamplingDomain::nominal(const Parameter& p)const{return std::isfinite(p.fixed)?p.fixed:n(p.target);}
+double SamplingDomain::nominal(const Parameter& p)const{return std::isfinite(p.fixed)?p.fixed:setting_number(schema_,effective_,p.target);}
 SamplingDomain::SamplingDomain(const StateSchema& schema,const Json& state,const Json& resolved):schema_(schema),state_(state),effective_(effective_simulation_state(schema,state)){
     length_=n("structure.length");auto mode=state_.at("engine.type").get<std::string>();fuel_=mode=="Liquid"?0:n("prop.fuel_mass_before_burn");oxidizer_=mode=="Solid"?n("prop.oxidizer_mass_before_burn"):0;included_=fuel_+oxidizer_;
-    // The dry payload and the fairing are part of the dry whole vehicle like the included propellant: what is left is the first-stage structure.
-    auto& parts=parts_;if(resolved.contains("stage")){front_=resolved.at("stage").at("fairing").is_null();mount_=resolved.at("stage").at("mount").get<double>()*1000;const auto& stage=resolved.at("stage");const auto &p=resolved.at("payload_flight").at("mass"),&i=p.at("dry_inertia"),&a=resolved.at("flight").at("mass"),&d=resolved.at("detached_flight").at("mass");
+    // The dry payload is part of the dry whole vehicle like the included propellant: what is left is the first-stage structure.
+    auto& parts=parts_;if(resolved.contains("stage")){front_=resolved.at("stage").at("exposed").get<bool>();mount_=resolved.at("stage").at("mount").get<double>()*1000;const auto& stage=resolved.at("stage");const auto &p=resolved.at("payload_flight").at("mass"),&i=p.at("dry_inertia");
         parts.push_back({p.at("dry_mass"),(stage.at("mount").get<double>()+p.at("dry_cg").get<double>())*1000,std::max(i[0].get<double>(),i[1].get<double>()),i[2]});
-        if(double m=a.at("dry_mass").get<double>()-d.at("dry_mass").get<double>();m>0){double x=(a.at("dry_mass").get<double>()*a.at("dry_cg").get<double>()-d.at("dry_mass").get<double>()*d.at("dry_cg").get<double>())/m;parts.push_back({m,x*1000,0,0});}
     }
     for(const auto& part:parts)included_+=part.mass;
-    double cg=n("structure.dry_cg"),width=n("uncertainty.dry_cg_width");for(const auto& p:uncertainty_parameters())if(std::string_view(p.name)=="dry_cg_mm"&&uncertainty_relative(p,state_))width=std::abs(cg)*width/100;auto range=intersect({cg-width,cg+width},0,length_);if(position_reference(state_.value("structure.dry_cg_base",Json("Tail")),"structure.dry_cg")=="Nose")range={length_-range.second,length_-range.first};lower_={{range.first,0}};upper_={{range.second,0}};
+    double cg=n("structure.dry_cg"),width=n("uncertainty.dry_cg_width");for(const auto& p:fixed_parameters())if(p.name=="dry_cg_mm"&&uncertainty_relative(p,state_))width=std::abs(cg)*width/100;auto range=intersect({cg-width,cg+width},0,length_);if(position_reference(state_.value("structure.dry_cg_base",Json("Tail")),"structure.dry_cg")=="Nose")range={length_-range.second,length_-range.first};lower_={{range.first,0}};upper_={{range.second,0}};
     if(included_>0){double fuelcg=tail("prop.fuel_cg"),oxcg=tail("prop.oxidizer_cg_filled"),moment=fuel_*fuelcg+oxidizer_*oxcg;for(const auto& part:parts)moment+=part.mass*part.cg;center_=moment/included_;lower_.push_back({0,moment});upper_.push_back({length_,moment-included_*length_});
         double od=n("prop.fuel_outer_diameter")*.001,id=n("prop.fuel_inner_diameter")*.001,L=n("prop.fuel_length")*.001,roll=(od*od+id*id)/8,pitch=(od*od+id*id)/16+L*L/12,variance=(fuel_*(fuelcg-center_)*(fuelcg-center_)+oxidizer_*(oxcg-center_)*(oxcg-center_))*1e-6;
         double included_pitch=fuel_*pitch,included_roll=fuel_*roll;for(const auto& part:parts){variance+=part.mass*(part.cg-center_)*(part.cg-center_)*1e-6;included_pitch+=part.pitch;included_roll+=part.roll;}
@@ -100,13 +97,13 @@ SamplingDomain::SamplingDomain(const StateSchema& schema,const Json& state,const
     auto cp=resolved.at("flight").at("cp");if(cp.is_number())cp_.push_back(cp.get<double>()*1000);else for(const auto& value:cp.at("values"))cp_.push_back(value.get<double>()*1000);
     auto minimum=[](const Json& q){if(q.is_number())return q.get<double>();double low=INFINITY;for(const auto& x:q.at("values"))low=std::min(low,x.get<double>());return low;};cd_min_=minimum(resolved.at("flight").at("cd"));cna_min_=minimum(resolved.at("flight").at("cna"));
     // Largest share of the whole-vehicle coefficient that leaves with the payload: a sampled whole may not fall below it.
-    if(resolved.contains("stage"))for(auto [key,share]:{std::pair{"cd",&cd_share_},std::pair{"cna",&cna_share_}}){const Curve whole=read_curve(resolved.at("flight").at(key));const auto& rest=resolved.at("detached_flight").at(key);
+    if(front_)for(auto [key,share]:{std::pair{"cd",&cd_share_},std::pair{"cna",&cna_share_}}){if(resolved.at("stage").at("shape").get<bool>()&&share==&cna_share_)continue;const Curve whole=read_curve(resolved.at("flight").at(key));const auto& rest=resolved.at("detached_flight").at(key);
         for(size_t i=0;i<rest.at("knots").size();++i)if(double w=whole.at(rest.at("knots")[i].get<double>());w>0)*share=std::max(*share,1-rest.at("values")[i].get<double>()/w);}
     const auto& engine=resolved.at("launcher").at("mass").at("engine");const auto& weights=engine.contains("mass_flow_weight")&&engine.value("mass_flow_source",std::string("thrust"))!="mdot"?engine.at("mass_flow_weight"):engine.at("thrust");double thrustPeak=-INFINITY,weightPeak=-INFINITY;for(const auto& f:engine.at("thrust"))thrustPeak=std::max(thrustPeak,f.get<double>());for(const auto& f:weights)weightPeak=std::max(weightPeak,f.get<double>());thrust_max_=std::min(thrustPeak,weightPeak);burn_time_=engine.at("times").back().get<double>();
     const auto& w=resolved.at("flight").at("wind");if(!w.is_null())for(size_t i=0;i<w.at("north").size();++i){double speed=std::hypot(w["north"][i].get<double>(),w["east"][i].get<double>());wind_min_=std::min(wind_min_,speed);wind_max_=std::max(wind_max_,speed);}if(!std::isfinite(wind_min_))wind_min_=0;
     // The payload is bounded by the vehicle rules applied to a payload view: payload.X read as X, its widths as the vehicle widths,
     // payload_flight as the flight. The view has no payload and no main parachute (no canopy mass in the payload's dry mass).
-    bool payload_widths=false;for(const auto& p:uncertainty_parameters())if(std::string_view(p.name).find("payload_")==0&&uncertainty_active(p,state_)&&schema_.numeric_value(p.width,state_.at(p.width))>0)payload_widths=true;
+    bool payload_widths=false;for(const auto& p:uncertainty_parameters(state_))if(p.name.find("payload_")==0&&uncertainty_active(p,state_)&&setting_number(schema_,state_,p.width)>0)payload_widths=true;
     if(payload_widths&&resolved.contains("payload_flight")&&!resolved.at("payload_flight").is_null()){
         Json view=state_;
         for(auto it=state_.begin();it!=state_.end();++it){const auto& key=it.key();
@@ -118,11 +115,11 @@ SamplingDomain::SamplingDomain(const StateSchema& schema,const Json& state,const
     }
     // A domain owns an immutable state. Parse its settings once per batch,
     // retaining the parameter order and one random draw per parameter/case.
-    for(const auto& p:uncertainty_parameters()){
+    for(const auto& p:uncertainty_parameters(state_)){
         bool active=uncertainty_active(p,state_),relative=active?uncertainty_relative(p,state_):p.relative;
         double original=nominal(p),value=p.alternate&&relative!=p.relative?(relative?100.:0.):original;
-        double sample_width=active?schema_.numeric_value(p.width,state_.at(p.width)):0;
-        parameters_.push_back({&p,active,value,original,relative?std::abs(value)*sample_width/100:sample_width,sample_width,active?uncertainty_sample_key(p,state_):std::string(p.name),sample_width>0?uncertainty_width_unit(p,state_):std::string{}});
+        double sample_width=active?setting_number(schema_,state_,p.width):0;
+        parameters_.push_back({p,active,value,original,relative?std::abs(value)*sample_width/100:sample_width,sample_width,active?uncertainty_sample_key(p,state_):std::string(p.name),sample_width>0?uncertainty_width_unit(p,state_):std::string{}});
     }
 }
 bool SamplingDomain::stage_fits(double mass,double cg,double payload_mass,double payload_cg)const{
@@ -166,7 +163,8 @@ std::pair<double,double> SamplingDomain::bounds(const std::string& name,std::pai
     if(name=="thrust_percent_of_nominal"||name=="burn_time_percent_of_nominal"||name=="first_parachute_cds_m2")p=intersect(p,std::nextafter(0.,INFINITY),INFINITY);
     if(name=="launch_elevation_deg")return intersect(p,0,90);
     // Thrust-axis inputs are absolute values sampled within the field's own limits.
-    if(name.rfind("thrust_tilt_",0)==0||(name.rfind("thrust_offset_",0)==0&&name!="thrust_offset_n")||name.rfind("tvc_",0)==0||name.rfind("fin_",0)==0)for(const auto& parameter:uncertainty_parameters())if(name==parameter.name){const auto& f=schema_.field(parameter.target);return intersect(p,f.at("min").get<double>(),f.at("max").get<double>());}
+    if(name.rfind("thrust_tilt_",0)==0||(name.rfind("thrust_offset_",0)==0&&name!="thrust_offset_n")||name.rfind("tvc_",0)==0)for(const auto& parameter:fixed_parameters())if(name==parameter.name){const auto& f=schema_.field(parameter.target);return intersect(p,f.at("min").get<double>(),f.at("max").get<double>());}
+    if(name.rfind("fin_",0)==0){const auto& f=fin_schema().field("angle_1");return intersect(p,f.at("min").get<double>(),f.at("max").get<double>());}
     if(name=="lcp_offset_mm")return intersect(p,-*std::min_element(cp_.begin(),cp_.end()),length_-*std::max_element(cp_.begin(),cp_.end()));
     if(name=="dry_cg_mm"){
         double mass=sampled.value("dry_mass_kg",n("structure.dry_mass")),q=1/mass,lo=-INFINITY,hi=INFINITY;for(auto [a,b]:lower_)lo=std::max(lo,a+b*q);for(auto [a,b]:upper_)hi=std::min(hi,a+b*q);
@@ -176,10 +174,10 @@ std::pair<double,double> SamplingDomain::bounds(const std::string& name,std::pai
     return p;
 }
 Draw SamplingDomain::draw(uint64_t seed,size_t index,bool include_state,const std::vector<double>* coordinates)const{size_t coordinate=0;std::mt19937_64 rng(mix(seed)^mix(index));Draw draw{include_state?state_:Json::object(),Json::object(),Json::object(),Json::object()};draw.samples.get_ref<Json::object_t&>().reserve(parameters_.size()*2);for(const auto& p:parameters_){
-        const auto& parameter=*p.parameter;const auto& key=p.key;double nominal=p.nominal,width=p.width,half=p.half,value=nominal;
-        double uniform=std::generate_canonical<double,53>(rng);if(!p.active&&control_angle(parameter.target))continue;// no columns for surfaces that are not there
+        const auto& parameter=p.parameter;const auto& key=p.key;double nominal=p.nominal,width=p.width,half=p.half,value=nominal;
+        double uniform=std::generate_canonical<double,53>(rng);if(!p.active&&(control_angle(parameter.target)||fin_key(parameter.target)))continue;// no columns for surfaces that are not there
         if(width>0){auto requested=std::pair<double,double>{uncertainty_one_sided(key)?nominal:nominal-half,nominal+half};auto bounds=this->bounds(key,requested,draw.samples);if(coordinates)uniform=coordinates->at(coordinate);++coordinate;value=bounds.first+(bounds.second-bounds.first)*uniform;draw.ranges[key]={{"requested_min",requested.first},{"requested_max",requested.second},{"effective_min",bounds.first},{"effective_max",bounds.second},{"bounded",bounds!=requested},{"input_width",width},{"input_width_unit",p.unit}};draw.deviations[key]=half?(value-nominal)/half:0;}
-        if(std::string(parameter.name)=="launch_azimuth_deg"){value=std::fmod(value,360.);if(value<0)value+=360.;}if(key!=parameter.name)draw.samples[parameter.name]=p.original;draw.samples[key]=value;if(include_state&&p.active&&parameter.target[0])draw.state[parameter.target]=value;
+        if(parameter.name=="launch_azimuth_deg"){value=std::fmod(value,360.);if(value<0)value+=360.;}if(key!=parameter.name)draw.samples[parameter.name]=p.original;draw.samples[key]=value;if(include_state&&p.active&&!parameter.target.empty())set_setting(draw.state,parameter.target,value);
     }if(include_state){draw.state["sim.mode"]="Single";}return draw;}
 size_t SamplingDomain::dimension()const{size_t count=0;for(const auto& p:parameters_)count+=p.width>0;return count;}
 std::vector<double> SamplingDomain::coordinates(const Json& ranges,const Json& deviations)const{std::vector<double> result;for(const auto& p:parameters_){if(!(p.width>0))continue;auto range=ranges.find(p.key),deviation=deviations.find(p.key);if(range==ranges.end()||deviation==deviations.end())return {};
@@ -190,7 +188,7 @@ double CmaSearch::uniform(){return std::generate_canonical<double,53>(rng_);}
 // Box-Muller: the standard library's normal_distribution is not the same on every platform.
 double CmaSearch::normal(){double u=1-uniform(),v=uniform();return std::sqrt(-2*std::log(u))*std::cos(2*pi*v);}
 void CmaSearch::restart(Vector start){mean_=std::move(start);sigma_=.3;pc_.assign(n_,0.);ps_.assign(n_,0.);d_.assign(n_,1.);c_.assign(n_,Vector(n_,0.));for(size_t i=0;i<n_;++i)c_[i][i]=1;b_=c_;generation_=stagnation_=0;best_=INFINITY;}
-// Cyclic Jacobi eigendecomposition C = B diag(D^2) B^T (n <= 35: every vehicle and payload input sampled).
+// Cyclic Jacobi eigendecomposition C = B diag(D^2) B^T (n: some tens at most, every vehicle and payload input sampled).
 void CmaSearch::decompose(){auto a=c_;b_.assign(n_,Vector(n_,0.));for(size_t i=0;i<n_;++i)b_[i][i]=1;
     for(int sweep=0;sweep<60;++sweep){double off=0,diagonal=0;for(size_t i=0;i<n_;++i){diagonal+=a[i][i]*a[i][i];for(size_t j=i+1;j<n_;++j)off+=a[i][j]*a[i][j];}if(off<=1e-28*diagonal)break;
         for(size_t p=0;p<n_;++p)for(size_t q=p+1;q<n_;++q){if(a[p][q]==0)continue;double theta=(a[q][q]-a[p][p])/(2*a[p][q]),t=(theta>=0?1.:-1.)/(std::abs(theta)+std::sqrt(theta*theta+1)),c=1/std::sqrt(t*t+1),s=t*c;
@@ -258,7 +256,12 @@ Json apply_samples(const StateSchema& schema,const Json& state,const Json& sourc
     // The thrust axis, the thrust line and the fin angles are rebuilt from the sampled inputs; the launcher takes its axial share from the flight axis.
     set_control(schema,state,sample,model);
     auto curve=[](Json& q,double factor,double offset){if(q.is_number())q=q.get<double>()*factor+offset;else for(auto& v:q["values"])v=v.get<double>()*factor+offset;};
-    for(const char* branch:{"flight","detached_flight"}){if(model.contains("stage")&&branch!=std::string("flight"))continue;curve(model[branch]["cd"],value("cd_percent_of_nominal",100)/100,value("cd_offset",0));curve(model[branch]["cna"],value("cna_percent_of_nominal",100)/100,value("cna_offset",0));curve(model[branch]["cp"],value("lcp_percent_of_nominal",100)/100,value("lcp_offset_mm",0)*.001);}model["launcher"]["cd"]=model["flight"]["cd"];
+    // What belongs to these coefficients follows them: the base drag the nozzle relieves, and the sets of two fins.
+    auto related=[&](Json& flight,const std::string& prefix){
+        const double drag=value((prefix+"cd_percent_of_nominal").c_str(),100)/100,given=read_curve(flight.at("cna")).at(0),lift=value((prefix+"cna_percent_of_nominal").c_str(),100)/100+(given>0?value((prefix+"cna_offset").c_str(),0)/given:0);
+        if(flight.contains("jet_relief"))curve(flight["jet_relief"],drag,0);
+        if(flight.contains("fin_asymmetry"))for(auto& set:flight["fin_asymmetry"]){curve(set["cna"],lift,0);set["cp"]=set["cp"].get<double>()*value((prefix+"lcp_percent_of_nominal").c_str(),100)/100+value((prefix+"lcp_offset_mm").c_str(),0)*.001;}};
+    for(const char* branch:{"flight","detached_flight"}){if(model.contains("stage")&&branch!=std::string("flight"))continue;related(model[branch],"");curve(model[branch]["cd"],value("cd_percent_of_nominal",100)/100,value("cd_offset",0));curve(model[branch]["cna"],value("cna_percent_of_nominal",100)/100,value("cna_offset",0));curve(model[branch]["cp"],value("lcp_percent_of_nominal",100)/100,value("lcp_offset_mm",0)*.001);}model["launcher"]["cd"]=model["flight"]["cd"];if(model["flight"].contains("jet_relief"))model["launcher"]["jet_relief"]=model["flight"]["jet_relief"];
     double wind=value("wind_speed_percent_of_nominal",100)/100,windOffset=value("wind_speed_offset_m_s",0),angle=value("wind_direction_offset_deg",0)*(pi/180),co=std::cos(angle),si=std::sin(angle);
     for(const char* branch:{"launcher","flight","detached_flight","payload","payload_flight"})if(model.contains(branch)&&!model[branch].is_null()){auto& field=model[branch]["wind"];if(field.is_null())continue;auto& north=field["north"];auto& east=field["east"];for(size_t i=0;i<north.size();++i){double n=north[i],e=east[i];if(windOffset==0){north[i]=(n*co-e*si)*wind;east[i]=(n*si+e*co)*wind;}else{double speed=std::hypot(n,e),target=speed*wind+windOffset;if(target<0||target>150)throw std::invalid_argument("Offset wind speed outside 0..150 m/s");if(speed>0){n/=speed;e/=speed;}else{double direction=(field.contains("calm_direction_deg")&&field.at("calm_direction_deg")[i].is_number()?field.at("calm_direction_deg")[i].get<double>():schema.numeric_value("wind.single_direction",state.at("wind.single_direction"))+source.at("solver").at("azimuth_deg").get<double>()-schema.numeric_value("launch.azimuth",state.at("launch.azimuth")))*(pi/180);n=-std::cos(direction);e=-std::sin(direction);}north[i]=(n*co-e*si)*target;east[i]=(n*si+e*co)*target;}}}
     auto& solver=model["solver"];double az=value("launch_azimuth_deg",schema.numeric_value("launch.azimuth",state.at("launch.azimuth")))+solver["azimuth_deg"].get<double>()-schema.numeric_value("launch.azimuth",state.at("launch.azimuth"));az=std::fmod(az,360.);if(az<0)az+=360;double elevation=value("launch_elevation_deg",solver["elevation_deg"]);solver["azimuth_deg"]=az;solver["elevation_deg"]=elevation;
@@ -276,7 +279,7 @@ Json apply_samples(const StateSchema& schema,const Json& state,const Json& sourc
         auto pinput=[&](const char* name,const char* key){return value(name,num(key));};
         double ptx=std::tan(pinput("payload_thrust_tilt_x_deg","payload.engine.thrust_tilt_x")*(pi/180)),pty=std::tan(pinput("payload_thrust_tilt_y_deg","payload.engine.thrust_tilt_y")*(pi/180)),ptilt=std::sqrt(1+ptx*ptx+pty*pty);
         if(state.value("payload.engine.enabled",false)){pf["thrust_axis"]=State{ptx/ptilt,pty/ptilt,1/ptilt};pf["thrust_point"]=State{pinput("payload_thrust_offset_x_mm","payload.engine.thrust_offset_x")*.001,pinput("payload_thrust_offset_y_mm","payload.engine.thrust_offset_y")*.001,0};if(pf.contains("gimbal")){pf["gimbal"]["axis"]=pf["thrust_axis"];pf["gimbal"]["point"]=pf["thrust_point"];}}
-        curve(pf["cd"],value("payload_cd_percent_of_nominal",100)/100,value("payload_cd_offset",0));curve(pf["cna"],value("payload_cna_percent_of_nominal",100)/100,value("payload_cna_offset",0));curve(pf["cp"],value("payload_lcp_percent_of_nominal",100)/100,value("payload_lcp_offset_mm",0)*.001);
+        related(pf,"payload_");curve(pf["cd"],value("payload_cd_percent_of_nominal",100)/100,value("payload_cd_offset",0));curve(pf["cna"],value("payload_cna_percent_of_nominal",100)/100,value("payload_cna_offset",0));curve(pf["cp"],value("payload_lcp_percent_of_nominal",100)/100,value("payload_lcp_offset_mm",0)*.001);
         solver["payload_parachute_cds_m2"]=value("payload_parachute_cds_m2",solver["payload_parachute_cds_m2"]);solver["payload_parachute_inflation_time_s"]=value("payload_parachute_inflation_time_s",solver["payload_parachute_inflation_time_s"]);
         model["payload_parachute_timing_offset_s"]=value("payload_parachute_timing_offset_s",model.value("payload_parachute_timing_offset_s",0.));
         derive_first_stage(model);
