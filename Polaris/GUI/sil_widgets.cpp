@@ -111,9 +111,11 @@ void SilBoardView::arrange(){
         }
         // Names that would overlap become flags: each starts at its own pins and the ones nearer the open side stand higher.
         for(int i=0;i<names.size();){
-            int k=i;while(k+1<names.size()&&names[k].left+names[k].width+gap>names[k+1].left)++k;
+            int k=i;auto more=[&](){while(k+1<names.size()&&names[k].left+names[k].width+gap>names[k+1].left)++k;};more();
             if(k>i){
-                const double stem=8*scale_;const bool mirror=names[k].centre-stem+names[k].width>width()-1;
+                const double stem=8*scale_;bool mirror=false;
+                for(int end=-1;end!=k;){// A flag may reach the next name, which then joins them.
+                    end=k;mirror=names[k].centre-stem+names[k].width>width()-1;if(!mirror){names[k].left=names[k].centre-stem;more();}}
                 for(int z=i;z<=k;++z)names[z].left=mirror?names[z].centre+stem-names[z].width:names[z].centre-stem;
                 if(mirror){for(int z=i;z<=k;++z)for(int j=0;j<z;++j)if(names[j].left+names[j].width+gap>names[z].left)names[z].level=std::max(names[z].level,names[j].level+1);}
                 else for(int z=k;z>=i;--z)for(int j=z+1;j<=k;++j)if(names[z].left+names[z].width+gap>names[j].left)names[z].level=std::max(names[z].level,names[j].level+1);
@@ -200,4 +202,27 @@ void sil_reorder(Json& items,const QStringList& ids){// Items that are not named
     Json ordered=items;int next=0;for(size_t i=0;i<items.size();++i)if(ids.contains(QString::fromStdString(items[i].at("id"))))ordered[i]=*sil_item(items,ids[next++]);items=std::move(ordered);}
 std::string sil_new_id(){return QUuid::createUuid().toString(QUuid::WithoutBraces).toStdString();}
 QString sil_new_name(const Json& items,const QString& base){auto taken=[&](const QString& name){for(const auto& item:items)if(QString::fromStdString(item.value("name",std::string{}))==name)return true;return false;};return taken(base)?numbered_copy_name(base,taken):base;}
+FlowLayout::~FlowLayout(){for(auto& each:items_)delete each.item;}
+void FlowLayout::addItem(QLayoutItem* item){items_.push_back({item,std::exchange(gap_,false)});}
+QLayoutItem* FlowLayout::itemAt(int i)const{return i>=0&&i<count()?items_[size_t(i)].item:nullptr;}
+QLayoutItem* FlowLayout::takeAt(int i){if(i<0||i>=count())return nullptr;auto* item=items_[size_t(i)].item;items_.erase(items_.begin()+i);return item;}
+std::vector<FlowLayout::Group> FlowLayout::groups()const{
+    std::vector<Group> result;bool open=false;
+    for(size_t i=0;i<items_.size();++i){
+        const auto size=items_[i].item->sizeHint();if(open){auto& group=result.back();group.last=i;group.width+=spacing()+size.width();group.height=std::max(group.height,size.height());}else result.push_back({i,i,size.width(),size.height(),spacing()*(items_[i].gap?2:1)});
+        open=qobject_cast<QLabel*>(items_[i].item->widget());}
+    return result;
+}
+int FlowLayout::place(const QRect& area,bool move)const{
+    const auto all=groups();int y=area.y();
+    for(size_t first=0;first<all.size();){
+        size_t end=first+1;int width=all[first].width,height=all[first].height;while(end<all.size()&&width+all[end].before+all[end].width<=area.width()){width+=all[end].before+all[end].width;height=std::max(height,all[end].height);++end;}
+        if(move){int x=area.x();for(size_t i=first;i<end;++i){if(i>first)x+=all[i].before;for(size_t k=all[i].first;k<=all[i].last;++k){auto* item=items_[k].item;const auto size=item->sizeHint();item->setGeometry({QPoint(x,y+(height-size.height())/2),size});x+=size.width()+(k<all[i].last?spacing():0);}}}
+        y+=height;first=end;if(first<all.size())y+=spacing()/2;}
+    return y-area.y();
+}
+int FlowLayout::heightForWidth(int width)const{return place({0,0,width,0},false);}
+QSize FlowLayout::sizeHint()const{QSize size;for(const auto& group:groups())size=QSize(size.width()+(size.width()?group.before:0)+group.width,std::max(size.height(),group.height));return size;}
+QSize FlowLayout::minimumSize()const{QSize size;for(const auto& group:groups())size=size.expandedTo({group.width,group.height});return size;}
+void FlowLayout::setGeometry(const QRect& area){QLayout::setGeometry(area);place(area,true);}
 }

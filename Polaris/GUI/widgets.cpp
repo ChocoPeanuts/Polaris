@@ -81,6 +81,13 @@ QWidget* output_file_groups(QWidget* parent,const app::StateSchema& schema,const
         }
     }return pane;
 }
+void settle_layouts(QWidget* changed){
+    for(auto* widget:changed->findChildren<QWidget*>())widget->ensurePolished();ui_controls(changed);// New inputs have their final font and height only now.
+    auto pending=[](){QCoreApplication::sendPostedEvents(nullptr,QEvent::LayoutRequest);};pending();
+    // A tab widget has no layout that would pass a new height on, so each widget on the way out is told.
+    for(auto* widget=changed;widget&&!widget->isWindow();widget=widget->parentWidget()){if(auto* layout=widget->layout()){layout->invalidate();layout->activate();}widget->updateGeometry();}
+    pending();
+}
 QString translated(const Json& catalog,const std::string& key){static const std::string count_unit="#LOC_Common_CountUnit";auto* entry=resource_member(catalog,key=="枚"?count_unit:key);return QString::fromUtf8((entry?entry->get_ref<const std::string&>():key).c_str());}
 int ui_pixels(const QWidget* widget,int pixels){return qRound(pixels/std::max(.25,widget->devicePixelRatioF()));}
 int ui_control_height(const QWidget* widget){return std::max(ui_pixels(widget,UiMetrics::control_height),QFontMetrics(QFont("Yu Gothic UI",10)).height()+ui_pixels(widget,8));}
@@ -476,7 +483,8 @@ public:using QStyledItemDelegate::QStyledItemDelegate;
 };
 class SearchChoice:public QComboBox {
 public:
-    explicit SearchChoice(QWidget* parent):QComboBox(parent),popup_(new QMenu(this)){
+    explicit SearchChoice(QWidget* parent):QComboBox(parent),popup_(new QMenu(this)){setFocusPolicy(Qt::StrongFocus);// Not by the wheel: it scrolls the page.
+        
         // Keep the editable combo as the native IME focus object while menus are open.
         popup_->setObjectName("choice.popup");popup_->setFocusProxy(this);popup_->setToolTipsVisible(true);popup_->setAttribute(Qt::WA_InputMethodEnabled);
         connect(popup_,&QMenu::aboutToHide,this,[this](){QTimer::singleShot(0,this,[this](){if(active_==this&&!popup_->isVisible())hidePopup();});});

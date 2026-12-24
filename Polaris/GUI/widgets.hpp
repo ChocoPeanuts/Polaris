@@ -24,6 +24,7 @@ public:
     ~WidgetUpdateGuard(){if(widget_&&enabled_)widget_->setUpdatesEnabled(true);}
     WidgetUpdateGuard(const WidgetUpdateGuard&)=delete;WidgetUpdateGuard& operator=(const WidgetUpdateGuard&)=delete;
 };
+void settle_layouts(QWidget* changed);// The final places now, from a widget whose size changed outward, so that no picture shows it squeezed into the old height.
 QString translated(const Json& catalog,const std::string& key);
 QString numeric_text(const Json& value);
 int automatic_input_decimals(const Json& settings);

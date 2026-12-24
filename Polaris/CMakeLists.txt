@@ -50,19 +50,22 @@ if(POLARIS_BUILD_NATIVE_TOOLS OR POLARIS_BUILD_DESKTOP)
   add_dependencies(polaris_native polaris_resources)
 endif()
 
+# The inflating half of zlib, for the packages (Launcher/zip.hpp).
+set(polaris_zlib ThirdParty/zlib)
+set(polaris_zlib_sources ${polaris_zlib}/adler32.c ${polaris_zlib}/crc32.c ${polaris_zlib}/inffast.c ${polaris_zlib}/inflate.c ${polaris_zlib}/inftrees.c ${polaris_zlib}/zutil.c)
+
 if(WIN32 AND POLARIS_BUILD_DESKTOP)
   # Polaris.exe: static runtime and Windows DLLs only, so it runs before any version is installed. Its own zlib
   # (inflate only) follows the static runtime.
-  set(polaris_zlib ThirdParty/assimp/contrib/zlib)
   add_executable(polaris_launcher WIN32 EXCLUDE_FROM_ALL Launcher/launcher.cpp Launcher/installer.cpp
-    ${polaris_zlib}/adler32.c ${polaris_zlib}/crc32.c ${polaris_zlib}/inffast.c ${polaris_zlib}/inflate.c ${polaris_zlib}/inftrees.c ${polaris_zlib}/zutil.c
+    ${polaris_zlib_sources}
     "${CMAKE_CURRENT_BINARY_DIR}/polaris_version.rc"
     "${CMAKE_CURRENT_BINARY_DIR}/polaris_icon.rc" Launcher/text.rc)
   set_source_files_properties(Launcher/text.rc PROPERTIES OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/Native/data/jp.json;${CMAKE_CURRENT_SOURCE_DIR}/Native/data/en.json")
   target_include_directories(polaris_launcher PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
-  target_include_directories(polaris_launcher SYSTEM PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/ThirdParty ${CMAKE_CURRENT_SOURCE_DIR}/${polaris_zlib} ${CMAKE_CURRENT_BINARY_DIR}/ThirdParty/assimp/contrib/zlib)
+  target_include_directories(polaris_launcher SYSTEM PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/ThirdParty ${CMAKE_CURRENT_SOURCE_DIR}/${polaris_zlib})
   target_link_libraries(polaris_launcher PRIVATE bcrypt shell32 ole32 uuid user32 advapi32 comctl32 gdi32 propsys)
-  set_source_files_properties(${polaris_zlib}/adler32.c ${polaris_zlib}/crc32.c ${polaris_zlib}/inffast.c ${polaris_zlib}/inflate.c ${polaris_zlib}/inftrees.c ${polaris_zlib}/zutil.c
+  set_source_files_properties(${polaris_zlib_sources}
     TARGET_DIRECTORY polaris_launcher PROPERTIES COMPILE_OPTIONS "/w")
   set_target_properties(polaris_launcher PROPERTIES OUTPUT_NAME Polaris
     MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
@@ -71,36 +74,18 @@ if(WIN32 AND POLARIS_BUILD_DESKTOP)
 endif()
 
 if(POLARIS_BUILD_DESKTOP)
-  set(BUILD_SHARED_LIBS OFF CACHE BOOL "Static third-party model importer" FORCE)
-  set(ASSIMP_BUILD_TESTS OFF CACHE BOOL "" FORCE)
-  set(ASSIMP_BUILD_ASSIMP_TOOLS OFF CACHE BOOL "" FORCE)
-  set(ASSIMP_INSTALL OFF CACHE BOOL "" FORCE)
-  set(ASSIMP_BUILD_ZLIB ON CACHE BOOL "" FORCE)
-  set(ASSIMP_BUILD_DRACO OFF CACHE BOOL "Polaris does not use Draco-compressed model import" FORCE)
-  set(ASSIMP_BUILD_ALL_IMPORTERS_BY_DEFAULT OFF CACHE BOOL "" FORCE)
-  set(ASSIMP_BUILD_ALL_EXPORTERS_BY_DEFAULT OFF CACHE BOOL "" FORCE)
-  set(ASSIMP_NO_EXPORT ON CACHE BOOL "" FORCE)
-  foreach(importer OBJ STL FBX GLTF BLEND)
-    set(ASSIMP_BUILD_${importer}_IMPORTER ON CACHE BOOL "" FORCE)
-  endforeach()
-  add_subdirectory(ThirdParty/assimp EXCLUDE_FROM_ALL)
-  file(GLOB zstd_common ThirdParty/zstd/lib/common/*.c)
-  file(GLOB zstd_decompress ThirdParty/zstd/lib/decompress/*.c)
-  add_library(polaris_zstd STATIC ${zstd_common} ${zstd_decompress})
-  target_include_directories(polaris_zstd PUBLIC ThirdParty/zstd/lib)
-  target_compile_definitions(polaris_zstd PRIVATE ZSTD_DISABLE_ASM)
+  add_library(polaris_zlib STATIC ${polaris_zlib_sources})
+  target_include_directories(polaris_zlib SYSTEM PUBLIC ${polaris_zlib})
   find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui Widgets Network Concurrent)
   get_filename_component(polaris_qt_prefix "${Qt6_DIR}/../../.." ABSOLUTE)
   add_library(polaris_desktop_services STATIC Simulation/environment.cpp Simulation/sil.cpp GUI/widgets.cpp GUI/storage.cpp GUI/update.cpp Output/writer.cpp Output/custom_text.cpp GUI/log.cpp GUI/messages.cpp GUI/map.cpp GUI/area_page.cpp GUI/window.cpp GUI/window_check.cpp GUI/window_form.cpp GUI/window_structure.cpp GUI/window_saves.cpp GUI/window_run.cpp GUI/window_custom.cpp GUI/window_design.cpp GUI/window_settings.cpp GUI/sil_page.cpp GUI/structure_page.cpp GUI/sil_widgets.cpp GUI/sil_presets.cpp GUI/sil_editor.cpp GUI/sil_files.cpp GUI/sil_libraries.cpp GUI/custom_output_dialog.cpp GUI/custom_run_dialog.cpp Simulation/run_simulation.cpp Simulation/custom_run.cpp Output/aggregate.cpp Design/export.cpp Output/animation.cpp Output/plots.cpp)
   target_compile_definitions(polaris_desktop_services PUBLIC QT_NO_KEYWORDS)
   target_link_libraries(polaris_desktop_services PUBLIC polaris_application Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Network Qt6::Concurrent PRIVATE Qt6::CorePrivate)
-  target_link_libraries(polaris_desktop_services PRIVATE assimp polaris_zstd zlibstatic bcrypt shell32 ole32 uuid propsys)
-  target_include_directories(polaris_desktop_services PRIVATE ThirdParty/assimp/contrib/zlib ${CMAKE_CURRENT_BINARY_DIR}/ThirdParty/assimp/contrib/zlib)
+  target_link_libraries(polaris_desktop_services PRIVATE polaris_zlib bcrypt shell32 ole32 uuid propsys)
   polaris_compile(polaris_desktop_services)
   # polaris.dll: the application. Polaris.exe loads it from the folder of a version.
   add_library(polaris_app SHARED GUI/main.cpp)
   target_link_libraries(polaris_app PRIVATE polaris_desktop_services)
-  target_include_directories(polaris_app PRIVATE ThirdParty/assimp/contrib/zlib ${CMAKE_CURRENT_BINARY_DIR}/ThirdParty/assimp/contrib/zlib)
   set_target_properties(polaris_app PROPERTIES OUTPUT_NAME polaris)
   add_dependencies(polaris_app polaris_resources)
   polaris_compile(polaris_app)
@@ -139,8 +124,8 @@ qt_deploy_runtime_dependencies(EXECUTABLE \"$<TARGET_FILE:polaris_app>\" BIN_DIR
   install(SCRIPT ${deploy_script})
   set(polaris_licenses "")
   foreach(notice IN ITEMS "Polaris|../LICENSE" "Polaris numerical method|Simulation/NOTICE.md" "Polaris data|Simulation/data/NOTICE.md"
-      "Qt|ThirdParty/Qt_NOTICE.md" "Qt license texts|ThirdParty/Qt_LICENSES.txt" "assimp|ThirdParty/assimp/LICENSE"
-      "nlohmann/json|ThirdParty/nlohmann/LICENSE.MIT" "zstd|ThirdParty/zstd/LICENSE" "zlib|ThirdParty/assimp/contrib/zlib/README")
+      "Qt|ThirdParty/Qt_NOTICE.md" "Qt license texts|ThirdParty/Qt_LICENSES.txt"
+      "nlohmann/json|ThirdParty/nlohmann/LICENSE.MIT" "zlib|ThirdParty/zlib/README")
     string(REPLACE "|" ";" notice "${notice}")
     list(GET notice 0 notice_title)
     list(GET notice 1 notice_file)

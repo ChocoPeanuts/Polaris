@@ -54,11 +54,11 @@ Vec3 aerodynamic_force(double density,double area,double cd,double cna,const Vec
 }
 double SurfaceMotion::at(size_t surface,double time) const {
     const auto& list=commands.at(surface);auto next=std::upper_bound(list.begin(),list.end(),time,[](double t,const Command& c){return t<c.time;});
-    if(next==list.begin())return 0;
+    if(next==list.begin())return start.at(surface);
     const auto& c=*(next-1);const double turn=c.target-c.angle,done=rate*(time-c.time);return done>=std::abs(turn)?c.target:c.angle+std::copysign(done,turn);
 }
 void SurfaceMotion::command(size_t surface,double time,double target) {
-    auto& list=commands.at(surface);const double previous=list.empty()?0:list.back().target;if(target==previous)return;
+    auto& list=commands.at(surface);const double previous=list.empty()?start.at(surface):list.back().target;if(target==previous)return;
     list.push_back({time,at(surface,time),target});
 }
 double SurfaceMotion::next_change(double time) const {

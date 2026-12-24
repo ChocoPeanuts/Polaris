@@ -17,6 +17,8 @@ public:
     QString runFinished(const Json& result);
     std::function<void(const Json& values)> changed;// State values to apply as one step.
     std::function<void(bool redo)> history;
+    std::function<void()> sized;// The height the page needs may have changed.
+    int neededHeight()const;// 0: the shown view fills whatever height there is.
     std::function<void()> opened;// Bring this page to the front.
 private:
     const Json& catalog_;bool payload_,changed_here_=false;QList<QPair<QString,QString>> targets_;SilTabs* tabs_;QMap<QString,QPointer<SilCodePanel>> panels_;

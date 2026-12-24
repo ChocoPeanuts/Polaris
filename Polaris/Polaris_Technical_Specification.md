@@ -2,7 +2,7 @@
 
 SPARK Platform for Integrated Computational Analysis
 
-文書版: 1.146 / 対象アプリ: v0.1.2 / 更新日: 2026-12-24
+文書版: 1.147 / 対象アプリ: v0.1.2 / 更新日: 2026-12-24
 
 対象: Windows x64 / C++17 / Qt Widgets
 
@@ -217,7 +217,7 @@ I_about_CG = sum(I_i_about_own_CG + parallel_axis_i)
 
 ### 6.1 空気力係数
 
-空力モデル「入力」では、Cd、CNa、CPを定数またはMachテーブルで与える。「形状」では構造の形状から全係数の表を作る（下記）。区分線形補間し、範囲外は端値を保持する。CNaの単位は1/rad、CPはテールからのm、代表面積は円断面積、代表長は全長Lである。「入力」では燃焼中と燃焼後で別々のCd表は持たない。
+Cd、CNa、CPは、係数ごとに「形状」「定数」「ファイル」から選ぶ。減衰係数（Clp、Cmq、Cnr）は3つまとめて「形状」か「定数」とする（仕様1.370）。「定数」「ファイル」では値またはMachテーブルを与え、「形状」では構造の形状から表を作る（下記）。区分線形補間し、範囲外は端値を保持する。CNaの単位は1/rad、CPはテールからのm、代表面積は円断面積、代表長は全長Lである。「定数」「ファイル」では燃焼中と燃焼後で別々のCd表は持たない。
 
 BODY対気速度を(u,v,w)、その大きさをV、動圧をQとする。
 
@@ -250,7 +250,7 @@ Cd = 摩擦 + 圧力 + 底面
 dF = -(rho*S_ref/2)*V*N2 * [ -cos(2θ)*u - sin(2θ)*v,  -sin(2θ)*u + cos(2θ)*v ]
 ```
 
-3枚以上の組は向きによらない。「入力」ではCNa・CPを全方向の平均の値とみなし、差だけを形状から加える。Cmq・Cnrは入力した軸ごとの値を使う。出力のCP・FSTは安定が最も低い向きの値。
+3枚以上の組は向きによらない。CNaが「定数」「ファイル」のときは、CNa・CPを全方向の平均の値とみなし、差だけを形状から加える。Cmq・Cnrは入力した軸ごとの値を使う。出力のCP・FSTは安定が最も低い向きの値。
 
 **制御フィン。** 下部フィン・上部フィンごとに設定する。機体の空力係数は、舵角0のこのフィンを含む。計算では、舵角を付けたときと舵角0のときのフィンの力の差だけを機体の空力へ加える。舵角0ならフィンを無効にした計算と一致する。各フィンを、CPの1点に力を受ける平面とする。取付方位角φ（BODYのX軸からY軸への角度）、舵角δ（前縁がφの増える向きへ動く向きを正）、機体軸からCPまでの距離R、テールからのCP位置zfに対し、
 
@@ -546,7 +546,7 @@ delta_cmd = clamp((servo-servo_neutral)*ratio, -delta_max, +delta_max)
 |d(delta)/dt| <= delta_rate_max
 ```
 
-サーボの信号は50 Hzで、プログラムが書いた角度は次の信号で反映される。応答遅れは加えない。対象外のフィンは固定角を使う。
+サーボの信号は50 Hzで、プログラムが書いた角度は次の信号で反映される。応答遅れは加えない。対象外のフィンは固定角を使う。プログラムが動かす軸・フィンも、最初の指令までは入力した角度とする（仕様1.370）。
 
 これは仮想センサーと論理イベントのSILであり、実MCUの割込み遅延・電気回路・火工品・実センサー校正やサーボのトルクを検証するものではない。
 
@@ -819,7 +819,7 @@ inputスイッチで復元用state.jsonと入力CSVを一括選択する。選�
 
 GridとMonte Carloのresult.txtは、Summary（件数・完了率・seed・抽選幅・比較モード）、番号付きの表（結果の統計と比較基準、着地領域、入力値との比較、抽選範囲、P95の安定性、感度、ノミナル飛行、失敗）の順に並べ、説明文は載せない。表は列を揃えた固定幅で、比較モードがオフなら基準の列と節を出さない。区間・分位点の詳細はstatistics.csvを正とする。
 
-Singleのresult.txtは実行条件、Flight Summary、診断とイベント一覧をまとめた標準テキストである。ランチクリア時刻・速度・加速度、最大動圧・対気速度・Mach、頂点、各軌道の着地などを英語で記録する。空力モデルが「形状」なら、形状から求めたマッハ0.3の係数（Cd、向きごとのCP・CNa、Clp、Cmq、Cnr）を加える。存在しない結果はN/Aとする。ペイロードがない計算では`input.payload.*`（enabledを除く）もN/Aとなる。
+Singleのresult.txtは実行条件、Flight Summary、診断とイベント一覧をまとめた標準テキストである。ランチクリア時刻・速度・加速度、最大動圧・対気速度・Mach、頂点、各軌道の着地などを英語で記録する。「形状」を選んだ係数は、形状から求めたマッハ0.3の値（Cd、向きごとのCP・CNa、負の値のClp、Cmq、Cnr）を加える。存在しない結果はN/Aとする。ペイロードがない計算では`input.payload.*`（enabledを除く）もN/Aとなる。
 
 ```text
 Events
@@ -863,7 +863,7 @@ ballistic_animation.blendは対応する剛体軌道、parachute_animation.blend
 実モデルの外接半径と距離から焦点距離を計算し、0.8秒の前後方向平滑化と単峰の単調包絡で
 ズームの往復を抑える。焦点距離は1～5000mmで、極端に遠い場合の機体サイズは保証しない。
 地上カメラは機体を中心に収め、傘・索全体を見たい場合はFollow Cameraへ切り替える。
-機体・ペイロードとも、モデルの原点はテール中心、ノーズ方向をZ+とし、アニメーションではこの原点を機体（ペイロード）のテール位置に置く。機体・ペイロードそれぞれにモデル倍率（既定1、0.000001～1000000）、モデル角度X/Y/Z（既定0、-360～360deg）、モデル原点補正X/Y/Z（既定0、mm）を設ける。倍率・角度・原点補正はモデルがファイルの場合だけ入力でき、読み込みモデルへ原点中心の一様倍率、X、Y、Zの順の回転、原点補正の平行移動の順に適用する（原点補正は、テール中心が原点に来る移動量）。.blend以外のモデルは、マテリアル名がPolaris Rocket Body・Nose・Finsの面をその色で表示する（仕様1.341）。諸元モデルは実寸・既定姿勢で生成し、倍率・角度を適用しない。自動補正と旧モデル初期ロール欄は撤去する。表示用の調整であり、物理計算の初期ロール角、計算済みの姿勢・位置、傘・索の取付点は変更しない。各モデルに独立した起動復元・Undo/Redoの対象とする。
+機体・ペイロードとも、モデルの原点はテール中心、ノーズ方向をZ+とし、アニメーションではこの原点を機体（ペイロード）のテール位置に置く。モデルは「構造」の寸法から実寸で作る。モデルファイルの読み込みと、倍率・角度・原点補正は廃止した（仕様1.370）。
 照明オブジェクト・照明データとその一覧参照を撤去する。機体、軌道、全景・追従・地上カメラを維持し、
 詳細回収では機体の一部として傘と索も維持する。
 照明に依存せず描画できるように、既定のレンダーエンジンはWorkbenchとする。
@@ -1005,7 +1005,7 @@ package.jsonからなる。番号は`vA.B.C`、種類は公開版と開発版の
 Qtプラグインはqwindows（画面）、qico（ウィンドウアイコン）、qschannelbackend（HTTPSの地形・地図タイル）だけを配置する。
 詳細はLauncher/README.mdを参照する。
 
-並列処理は常に有効で、切替設定はない。集合計算の独立ケースとケース別保存、バロウマン候補、CSV・グラフ・KMLの値の評価、PNG保存、3Dモデルの先読みを並列化する。Singleの出力ファイルは1ファイルずつ別の作業として同時に生成し（.blendもファイルごとに別の作業。Blenderの内部ポインター値はファイルごとに同じ値から振るため、内容は生成順や以前の実行に依存しない）、カスタムTXTの各式も並列に評価する。出力内容は直列生成と同じである。アニメーション用のモデルファイルは、.blend出力が選択されていれば起動直後とモデル設定の変更時に背景で読み込み、読み込んだメッシュをプロセス内で再利用する。並列数は計算結果に影響しない。一つの軌道で連続する積分ステップを複数コアへ分割する方式ではない。同じ解決済み条件のケースは計算結果を共有できる。[P08]
+並列処理は常に有効で、切替設定はない。集合計算の独立ケースとケース別保存、バロウマン候補、CSV・グラフ・KMLの値の評価、PNG保存を並列化する。Singleの出力ファイルは1ファイルずつ別の作業として同時に生成し（.blendもファイルごとに別の作業。Blenderの内部ポインター値はファイルごとに同じ値から振るため、内容は生成順や以前の実行に依存しない）、カスタムTXTの各式も並列に評価する。出力内容は直列生成と同じである。並列数は計算結果に影響しない。一つの軌道で連続する積分ステップを複数コアへ分割する方式ではない。同じ解決済み条件のケースは計算結果を共有できる。[P08]
 
 主パラシュートが無効な場合、その誤差幅が保存条件に残っていても抽選への作用はゼロとする。
 他の誤差もゼロなら飛行計算を1回だけ行い、指定件数のレコードを生成する。抽選順・seed・結果は維持する。
@@ -1133,7 +1133,7 @@ TXT本文内の同じ引数へのカーソル移動では補助入力欄を保�
 
 ## 付録A. 入力・設定定義の全項目
 
-主設定553項目と、一覧の中の1つが持つ項目（フィン、落下区域、SILの配線）を示す。
+主設定535項目と、一覧の中の1つが持つ項目（フィン、落下区域、SILの配線）を示す。
 
 scope略号: S=startup、H=history、V=save、E=export、1=single、G=grid、M=montecarlo、C=case_mode。Vは通常の諸元保存・GUIインポートの範囲、Eはエクスポートの範囲（Vからファイルパスを除く）、S/Hは起動復元・Undo/Redo。
 
@@ -1196,20 +1196,20 @@ scope略号: S=startup、H=history、V=save、E=export、1=single、G=grid、M=m
 
 |内部キー / 表示名|型 / 既定値|単位 / 範囲・選択肢|scope|
 |---|---|---|---|
-|aero.cd_source / Cdモデル|choice / Constant|- / Constant / File|S,V,E,H,1,G,M|
+|aero.cd_source / Cdモデル|choice / Constant|- / Shape / Constant / File|S,V,E,H,1,G,M|
 |aero.cd_file / Cdファイル|path / |- / -|S,V,H,1,G,M|
 |aero.const_cd / 定数Cd|float / 0|- / 0 .. 100|S,V,E,H,1,G,M|
-|aero.cp_source / CPモデル|choice / Constant|- / Constant / File|S,V,E,H,1,G,M|
+|aero.cp_source / CPモデル|choice / Constant|- / Shape / Constant / File|S,V,E,H,1,G,M|
 |aero.cp_file / CPファイル|path / |- / -|S,V,H,1,G,M|
 |aero.const_cp / 定数CP位置|float / 0|mm / -1000000 .. 1000000|S,V,E,H,1,G,M|
-|aero.cna_source / CNaモデル|choice / Constant|- / Constant / File|S,V,E,H,1,G,M|
+|aero.cna_source / CNaモデル|choice / Constant|- / Shape / Constant / File|S,V,E,H,1,G,M|
 |aero.cna_file / CNaファイル|path / |- / -|S,V,H,1,G,M|
 |aero.const_cna / 定数CNa|float / 0|1/rad / -1000000 .. 1000000|S,V,E,H,1,G,M|
+|aero.damping_source / 減衰モーメントモデル|choice / Constant|- / Shape / Constant|S,V,E,H,1,G,M|
 |aero.clp / ロール減衰係数 Clp|float / 0|- / 0 .. 1000000|S,V,E,H,1,G,M|
 |aero.cmq / ピッチ減衰係数 Cmq|float / 0|- / 0 .. 1000000|S,V,E,H,1,G,M|
 |aero.cnr / ヨー減衰係数 Cnr|float / 0|- / 0 .. 1000000|S,V,E,H,1,G,M|
 |aero.const_cp_base / 定数CP位置の基準|str / Nose|- / -|S,V,E,H,1,G,M|
-|aero.model / 空力モデル|choice / Input|- / Input / Shape|S,V,E,H,1,G,M|
 
 ### A.4 発射条件（11項目）
 
@@ -1298,15 +1298,16 @@ scope略号: S=startup、H=history、V=save、E=export、1=single、G=grid、M=m
 |payload.prop.fuel_cg / 燃料重心位置|float / 0|mm / 0 .. 1000000|S,V,E,H,1,G,M|
 |payload.structure.inertia_roll / ロール慣性モーメント(Izz)|float / 0|kg m² / 0 .. 1000000000|S,V,E,H,1,G,M|
 |payload.structure.inertia_pitch / ピッチ慣性モーメント(Ixx)|float / 0|kg m² / 0 .. 1000000000|S,V,E,H,1,G,M|
-|payload.aero.cd_source / Cdモデル|choice / Constant|- / Constant / File|S,V,E,H,1,G,M|
+|payload.aero.cd_source / Cdモデル|choice / Constant|- / Shape / Constant / File|S,V,E,H,1,G,M|
 |payload.aero.cd_file / Cdファイル|path / |- / -|S,V,H,1,G,M|
 |payload.aero.const_cd / 定数Cd|float / 0|- / 0 .. 100|S,V,E,H,1,G,M|
-|payload.aero.cp_source / CPモデル|choice / Constant|- / Constant / File|S,V,E,H,1,G,M|
+|payload.aero.cp_source / CPモデル|choice / Constant|- / Shape / Constant / File|S,V,E,H,1,G,M|
 |payload.aero.cp_file / CPファイル|path / |- / -|S,V,H,1,G,M|
 |payload.aero.const_cp / 定数CP位置|float / 0|mm / -1000000 .. 1000000|S,V,E,H,1,G,M|
-|payload.aero.cna_source / CNaモデル|choice / Constant|- / Constant / File|S,V,E,H,1,G,M|
+|payload.aero.cna_source / CNaモデル|choice / Constant|- / Shape / Constant / File|S,V,E,H,1,G,M|
 |payload.aero.cna_file / CNaファイル|path / |- / -|S,V,H,1,G,M|
 |payload.aero.const_cna / 定数CNa|float / 0|1/rad / -1000000 .. 1000000|S,V,E,H,1,G,M|
+|payload.aero.damping_source / 減衰モーメントモデル|choice / Constant|- / Shape / Constant|S,V,E,H,1,G,M|
 |payload.aero.clp / ロール減衰係数 Clp|float / 0|- / 0 .. 1000000|S,V,E,H,1,G,M|
 |payload.aero.cmq / ピッチ減衰係数 Cmq|float / 0|- / 0 .. 1000000|S,V,E,H,1,G,M|
 |payload.aero.cnr / ヨー減衰係数 Cnr|float / 0|- / 0 .. 1000000|S,V,E,H,1,G,M|
@@ -1368,7 +1369,6 @@ scope略号: S=startup、H=history、V=save、E=export、1=single、G=grid、M=m
 |payload.structure.tail_length / テール長|float / 0|mm / 0 .. 1000000|S,V,E,H,1,G,M|
 |payload.structure.fins / フィン|str / []|- / -|S,V,E,H,1,G,M|
 |payload.structure.fins_off / フィン|str / []|- / -|S,V,E,H|
-|payload.aero.model / 空力モデル|choice / Input|- / Input / Shape|S,V,E,H,1,G,M|
 |payload.separation_velocity_x / 相対分離速度 X|float / 0|m/s / -200 .. 200|S,V,E,H,1,G,M|
 |payload.separation_velocity_y / 相対分離速度 Y|float / 0|m/s / -200 .. 200|S,V,E,H,1,G,M|
 |payload.separation_velocity_z / 相対分離速度 Z|float / 0|m/s / -200 .. 200|S,V,E,H,1,G,M|
@@ -1573,22 +1573,13 @@ scope略号: S=startup、H=history、V=save、E=export、1=single、G=grid、M=m
 |pd.line_length_ratio / 吊索長／公称直径|float / 1|- / 0.1 .. 5|S,H|
 |pd.rounding / 加工刻み|float / 1|mm / 0.001 .. 100|S,H|
 
-### A.14 出力（177項目）
+### A.14 出力（159項目）
 
 |内部キー / 表示名|型 / 既定値|単位 / 範囲・選択肢|scope|
 |---|---|---|---|
 |out.custom_compare_outputs / カスタム出力|str / {}|- / -|S,H|
 |out.preset / プリセット|choice / Standard|- / Minimum / Standard / Full / Custom|S,H|
 |out.time_step / 出力時間刻み|float / 0.01|s / 0.001 .. 10|S,H|
-|out.animation_model_source / 機体モデル|choice / Specifications|- / Specifications / File|S,H|
-|out.animation_model_file / 機体オブジェクト|path / |- / -|S,H|
-|out.animation_model_scale / 機体モデル倍率|float / 1|× / 1e-06 .. 1000000|S,H|
-|out.animation_model_angle_x / 機体モデル角度 X|float / 0|deg / -360 .. 360|S,H|
-|out.animation_model_angle_y / 機体モデル角度 Y|float / 0|deg / -360 .. 360|S,H|
-|out.animation_model_angle_z / 機体モデル角度 Z|float / 0|deg / -360 .. 360|S,H|
-|out.animation_model_offset_x / 機体モデル原点補正 X|float / 0|mm / -1000000 .. 1000000|S,H|
-|out.animation_model_offset_y / 機体モデル原点補正 Y|float / 0|mm / -1000000 .. 1000000|S,H|
-|out.animation_model_offset_z / 機体モデル原点補正 Z|float / 0|mm / -1000000 .. 1000000|S,H|
 |out.animation_camera_x / 地上カメラ X|float / 15|m / -1000000 .. 1000000|S,H|
 |out.animation_camera_y / 地上カメラ Y|float / -15|m / -1000000 .. 1000000|S,H|
 |out.animation_camera_z / 地上カメラ Z|float / 1.6|m / -1000000 .. 1000000|S,H|
@@ -1744,15 +1735,6 @@ scope略号: S=startup、H=history、V=save、E=export、1=single、G=grid、M=m
 |out.content.grid.result_txt / result.txt|bool / true|- / -|S,H|
 |out.content.montecarlo.input / input|bool / true|- / -|S,H|
 |out.content.montecarlo.result_txt / result.txt|bool / true|- / -|S,H|
-|out.animation_payload_model_source / ペイロードモデル|choice / Specifications|- / Specifications / File|S,H|
-|out.animation_payload_model_file / ペイロードオブジェクト|path / |- / -|S,H|
-|out.animation_payload_model_scale / ペイロードモデル倍率|float / 1|× / 1e-06 .. 1000000|S,H|
-|out.animation_payload_model_angle_x / ペイロードモデル角度 X|float / 0|deg / -360 .. 360|S,H|
-|out.animation_payload_model_angle_y / ペイロードモデル角度 Y|float / 0|deg / -360 .. 360|S,H|
-|out.animation_payload_model_angle_z / ペイロードモデル角度 Z|float / 0|deg / -360 .. 360|S,H|
-|out.animation_payload_model_offset_x / ペイロードモデル原点補正 X|float / 0|mm / -1000000 .. 1000000|S,H|
-|out.animation_payload_model_offset_y / ペイロードモデル原点補正 Y|float / 0|mm / -1000000 .. 1000000|S,H|
-|out.animation_payload_model_offset_z / ペイロードモデル原点補正 Z|float / 0|mm / -1000000 .. 1000000|S,H|
 |out.content.single.PayloadHardFlightAnimation_blend / payload_ballistic_animation.blend|bool / false|- / -|S,H|
 
 ### A.15 SIL（5項目）

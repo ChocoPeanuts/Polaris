@@ -1,6 +1,6 @@
 #include "GUI/structure_page.hpp"
+#include <QBoxLayout>
 #include <QEvent>
-#include <QGridLayout>
 #include <QMouseEvent>
 #include <QPainter>
 #include <QPainterPath>
@@ -44,13 +44,15 @@ public:
         for(int i=0;i<3;++i)try{const std::string key=std::string("payload.separation_velocity_")+"xyz"[i];velocity_[i]=schema.numeric_value(key,state.at(key));}catch(const std::exception&){velocity_[i]=0;}
         fit();
     }
-    void fit(){// The whole vehicle in the width there is; a very slender one keeps a readable diameter and scrolls sideways.
+    // The height never changes, so that the inputs below keep their place. The drawing fills it as far as the whole vehicle fits in the
+    // width; a very slender one keeps a readable diameter and scrolls sideways.
+    void fit(){
         const double s=unit();radius_=0;double diameter=0;for(const auto& shape:shapes_)if(shape){diameter=std::max(diameter,shape->diameter);radius_=std::max(radius_,shape->diameter/2);for(const auto& fin:shape->fins)for(int i=0;i<fin.count;++i)radius_=std::max(radius_,(shape->diameter/2+fin.span)*std::abs(std::sin(fin.azimuth+2*pi*i/fin.count)));}
-        const double room=std::max(120*s,room_-left()-right());
-        if(!(length_>0)||!(radius_>0)){scale_=0;setFixedSize(int(std::max(200*s,double(room_))),int(190*s));update();return;}
-        scale_=std::min(room/length_,150*s/radius_);scale_=std::max(scale_,30*s/diameter);
+        const double room=std::max(120*s,room_-left()-right());const int height=int(std::ceil(top()+2*half()+42*s));
+        if(!(length_>0)||!(radius_>0)){scale_=0;setFixedSize(int(std::max(200*s,double(room_))),height);update();return;}
+        scale_=std::min(std::max(room/length_,30*s/diameter),half()/radius_);
         // The margin takes the rounding of room/length*length, which otherwise adds a pixel and a scroll bar.
-        setFixedSize(int(std::ceil(std::max(double(room_),left()+right()+length_*scale_)-1e-6)),int(std::ceil(top()+2*std::max(radius_*scale_,56*s)+42*s)));update();
+        setFixedSize(int(std::ceil(std::max(double(room_),left()+right()+length_*scale_)-1e-6)),height);update();
     }
     void setRoom(int width){if(room_==width)return;room_=width;fit();}
 protected:
@@ -79,7 +81,7 @@ protected:
             dot(cp,"CP",cp_dot,close);dot(cg,"CG",cg_dot,false);
             if(separation&&shapes_[1])arrow(painter,s);
             // The scale starts at the tail.
-            const double bottom=axis()+std::max(radius_*scale_,56*s)+14*s,span=length_*1000;double step=std::pow(10.,std::floor(std::log10(span)));for(double part:{.5,.2,.1})if(span/step<3)step=std::pow(10.,std::floor(std::log10(span)))*part;
+            const double bottom=axis()+half()+14*s,span=length_*1000;double step=std::pow(10.,std::floor(std::log10(span)));for(double part:{.5,.2,.1})if(span/step<3)step=std::pow(10.,std::floor(std::log10(span)))*part;
             painter.setPen(QPen(muted,1));painter.drawLine(QPointF(x(0),bottom),QPointF(x(length_),bottom));
             for(int i=0;i*step/5<=span*(1+1e-9);++i){const double at=x(i*step/5000);const bool major=i%5==0;painter.drawLine(QPointF(at,bottom),QPointF(at,bottom+(major?8:4)*s));if(major)painter.drawText(QRectF(at-60*s,bottom+9*s,120*s,metrics.height()+2),Qt::AlignHCenter|Qt::AlignTop,QString::number(i*step/5));}
         }
@@ -94,7 +96,8 @@ private:
     double left()const{return 26*unit();}
     double right()const{return 118*unit();}// The axis marker and the arrow.
     double top()const{return 16*unit();}
-    double axis()const{return top()+std::max(radius_*scale_,56*unit());}
+    double half()const{return 96*unit();}// The height on each side of the axis.
+    double axis()const{return top()+half();}
     double x(double from_tail)const{return left()+from_tail*scale_;}
     QPainterPath body_path(int body)const{
         const auto& b=*shapes_[body];const double from=body?mount_:0,r=b.diameter/2;std::vector<std::pair<double,double>> edge;
@@ -127,7 +130,7 @@ private:
 namespace {
 class OutlineScroll final:public QScrollArea {
 public:OutlineView* view;OutlineScroll(QWidget* parent,OutlineView* content):QScrollArea(parent),view(content){setFrameShape(QFrame::NoFrame);setWidget(content);setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);viewport()->setAutoFillBackground(false);content->setAutoFillBackground(false);}
-    void fit(){view->setRoom(width());setFixedHeight(view->height()+(view->width()>width()?horizontalScrollBar()->sizeHint().height():0));}
+    void fit(){view->setRoom(width());setFixedHeight(view->height()+horizontalScrollBar()->sizeHint().height());}
 protected:void resizeEvent(QResizeEvent* event)override{QScrollArea::resizeEvent(event);fit();}
     void wheelEvent(QWheelEvent* event)override{event->ignore();}// The page scrolls.
 };
@@ -148,14 +151,9 @@ void StructureOutline::showValues(){
     coloured(texts_[1],"#LOC_Structure_CG_Short",value?round_text(value->cg*1000,0)+" mm":none,dark?"#f7d154":"#8a6500");coloured(texts_[2],"#LOC_Structure_CP_Short",value?round_text(value->cp*1000,0)+" mm":none,dark?"#ff8a8a":"#b83232");
     texts_[3]->setText(translated(catalog_,"#LOC_Structure_Margin_Label")+QString::fromUtf8("　")+(value?round_text((value->cg-value->cp)/value->length*100,1)+" %":none));
 }
-ShapeCoefficients::ShapeCoefficients(QWidget* parent,const Json& catalog):QWidget(parent){
-    setObjectName("shape.coefficients");auto* grid=new QGridLayout(this);grid->setContentsMargins(0,0,0,0);grid->setHorizontalSpacing(8);grid->setVerticalSpacing(8);grid->setColumnStretch(4,1);grid->setProperty("form_grid",true);int row=0;
-    auto value=[&](QHBoxLayout* line){auto* label=new QLabel(this);label->setTextInteractionFlags(Qt::TextSelectableByMouse);label->setMinimumWidth(ui_pixels(this,64));values_.push_back(label);line->addWidget(label);};
-    auto add=[&](const QString& name,bool axes,const char* unit){grid->addWidget(new QLabel(name,this),row,0);auto* line=new QHBoxLayout;line->setSpacing(6);if(axes)for(const char* axis:{"X","Y"}){line->addWidget(new QLabel(axis,this));value(line);}else value(line);if(*unit)line->addWidget(new QLabel(unit,this));line->addStretch();grid->addLayout(line,row,1,1,4);grid->setRowMinimumHeight(row,ui_control_height(this));++row;};
-    add("Cd",false,"");add(translated(catalog,"#LOC_Aero_CP_Label"),true,"mm");add("CNa",true,"1/rad");for(const char* key:{"#LOC_Aero_Clp_Label","#LOC_Aero_Cmq_Label","#LOC_Aero_Cnr_Label"})add(translated(catalog,key),false,"");setValues({});
-}
-void ShapeCoefficients::setValues(const std::optional<BodySummary>& v){
-    if(!v){for(auto* label:values_)label->setText(QString::fromUtf8("—"));return;}const QString texts[]={figures(v->cd),round_text(v->cp_axis[0]*1000,0),round_text(v->cp_axis[1]*1000,0),figures(v->cna[0]),figures(v->cna[1]),figures(v->clp),figures(v->cmq),figures(v->cnr)};
-    for(size_t i=0;i<values_.size();++i)values_[i]->setText(texts[i]);
+QString shape_value_text(const std::string& name,const std::optional<BodySummary>& v){
+    const bool cp=name=="cp",cna=name=="cna";if(!v)return QString::fromUtf8("—");
+    if(cp||cna){const auto& values=cp?v->cp_axis:v->cna;const QString x=cp?round_text(values[0]*1000,0):figures(values[0]),y=cp?round_text(values[1]*1000,0):figures(values[1]),unit=cp?" mm":" 1/rad";return x==y?x+unit:"X "+x+QString::fromUtf8("　")+"Y "+y+unit;}
+    return figures(name=="cd"?v->cd:name=="clp"?v->clp:name=="cmq"?v->cmq:v->cnr);
 }
 }

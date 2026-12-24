@@ -1623,10 +1623,12 @@
       "page": "structure",
       "default": "Constant",
       "choices": [
+        "Shape",
         "Constant",
         "File"
       ],
       "choice_tooltips": {
+        "Shape": "#LOC_Aero_Source_Shape_Tooltip",
         "Constant": "",
         "File": ""
       },
@@ -1641,6 +1643,7 @@
       ],
       "section_key": "#LOC_Aero_Section_Coefficients_Title",
       "choice_keys": {
+        "Shape": "#LOC_Aero_Source_Shape",
         "Constant": "#LOC_Common_Choice_Constant",
         "File": "#LOC_Common_File"
       }
@@ -1693,10 +1696,12 @@
       "page": "structure",
       "default": "Constant",
       "choices": [
+        "Shape",
         "Constant",
         "File"
       ],
       "choice_tooltips": {
+        "Shape": "#LOC_Aero_Source_Shape_Tooltip",
         "Constant": "",
         "File": ""
       },
@@ -1711,6 +1716,7 @@
       ],
       "section_key": "#LOC_Aero_Section_Coefficients_Title",
       "choice_keys": {
+        "Shape": "#LOC_Aero_Source_Shape",
         "Constant": "#LOC_Common_Choice_Constant",
         "File": "#LOC_Common_File"
       }
@@ -1763,10 +1769,12 @@
       "page": "structure",
       "default": "Constant",
       "choices": [
+        "Shape",
         "Constant",
         "File"
       ],
       "choice_tooltips": {
+        "Shape": "#LOC_Aero_Source_Shape_Tooltip",
         "Constant": "",
         "File": ""
       },
@@ -1781,6 +1789,7 @@
       ],
       "section_key": "#LOC_Aero_Section_Coefficients_Title",
       "choice_keys": {
+        "Shape": "#LOC_Aero_Source_Shape",
         "Constant": "#LOC_Common_Choice_Constant",
         "File": "#LOC_Common_File"
       }
@@ -1824,6 +1833,36 @@
         "montecarlo"
       ],
       "section_key": "#LOC_Aero_Section_Coefficients_Title"
+    },
+    "aero.damping_source": {
+      "type": "choice",
+      "ui": "segmented",
+      "label_key": "#LOC_Aero_Damping_Source_Label",
+      "tooltip_key": "#LOC_Aero_WholeVehicle_Tooltip",
+      "page": "structure",
+      "default": "Constant",
+      "choices": [
+        "Shape",
+        "Constant"
+      ],
+      "choice_tooltips": {
+        "Shape": "#LOC_Aero_Source_Shape_Tooltip",
+        "Constant": ""
+      },
+      "state_scope": [
+        "startup",
+        "save",
+        "export",
+        "history",
+        "single",
+        "grid",
+        "montecarlo"
+      ],
+      "section_key": "#LOC_Aero_Section_Coefficients_Title",
+      "choice_keys": {
+        "Shape": "#LOC_Aero_Source_Shape",
+        "Constant": "#LOC_Common_Choice_Constant"
+      }
     },
     "aero.clp": {
       "type": "float",
@@ -3811,170 +3850,6 @@
         "history"
       ],
       "section_key": "#LOC_Output_Section_Settings_Title"
-    },
-    "out.animation_model_source": {
-      "type": "choice",
-      "ui": "segmented",
-      "label_key": "#LOC_Output_Animation_ModelSource_Label",
-      "tooltip_key": "#LOC_Output_Animation_ModelSource_Tooltip",
-      "page": "output",
-      "default": "Specifications",
-      "choices": [
-        "Specifications",
-        "File"
-      ],
-      "choice_tooltips": {
-        "Specifications": "",
-        "File": ""
-      },
-      "choice_keys": {
-        "Specifications": "#LOC_Output_Animation_ModelSource_Specifications",
-        "File": "#LOC_Common_File"
-      },
-      "state_scope": [
-        "startup",
-        "history"
-      ],
-      "section_key": "#LOC_Output_Group_Animation_Title"
-    },
-    "out.animation_model_file": {
-      "type": "path",
-      "ui": "browse",
-      "label_key": "#LOC_Output_Animation_ModelFile_Label",
-      "tooltip_key": "#LOC_Output_Animation_ModelFile_Tooltip",
-      "page": "output",
-      "default": "",
-      "state_scope": [
-        "startup",
-        "history"
-      ],
-      "section_key": "#LOC_Output_Group_Animation_Title"
-    },
-    "out.animation_model_scale": {
-      "type": "float",
-      "ui": "numeric",
-      "label_key": "#LOC_Output_Animation_VehicleScale_Label",
-      "tooltip_key": "#LOC_Output_Animation_ModelScale_Tooltip",
-      "page": "output",
-      "default": "1",
-      "unit": "×",
-      "min": 1e-06,
-      "max": 1000000,
-      "decimals": 6,
-      "entry_max_width": 12,
-      "state_scope": [
-        "startup",
-        "history"
-      ],
-      "section_key": "#LOC_Output_Group_Animation_Title"
-    },
-    "out.animation_model_angle_x": {
-      "type": "float",
-      "ui": "numeric",
-      "label_key": "#LOC_Output_Animation_VehicleAngleX_Label",
-      "tooltip_key": "#LOC_Output_Animation_ModelAngle_Tooltip",
-      "page": "output",
-      "default": "0",
-      "unit": "deg",
-      "min": -360,
-      "max": 360,
-      "decimals": 3,
-      "entry_max_width": 12,
-      "state_scope": [
-        "startup",
-        "history"
-      ],
-      "section_key": "#LOC_Output_Group_Animation_Title"
-    },
-    "out.animation_model_angle_y": {
-      "type": "float",
-      "ui": "numeric",
-      "label_key": "#LOC_Output_Animation_VehicleAngleY_Label",
-      "tooltip_key": "#LOC_Output_Animation_ModelAngle_Tooltip",
-      "page": "output",
-      "default": "0",
-      "unit": "deg",
-      "min": -360,
-      "max": 360,
-      "decimals": 3,
-      "entry_max_width": 12,
-      "state_scope": [
-        "startup",
-        "history"
-      ],
-      "section_key": "#LOC_Output_Group_Animation_Title"
-    },
-    "out.animation_model_angle_z": {
-      "type": "float",
-      "ui": "numeric",
-      "label_key": "#LOC_Output_Animation_VehicleAngleZ_Label",
-      "tooltip_key": "#LOC_Output_Animation_ModelAngle_Tooltip",
-      "page": "output",
-      "default": "0",
-      "unit": "deg",
-      "min": -360,
-      "max": 360,
-      "decimals": 3,
-      "entry_max_width": 12,
-      "state_scope": [
-        "startup",
-        "history"
-      ],
-      "section_key": "#LOC_Output_Group_Animation_Title"
-    },
-    "out.animation_model_offset_x": {
-      "type": "float",
-      "ui": "numeric",
-      "label_key": "#LOC_Output_Animation_VehicleOffsetX_Label",
-      "tooltip_key": "#LOC_Output_Animation_ModelOffset_Tooltip",
-      "page": "output",
-      "default": "0",
-      "unit": "mm",
-      "min": -1000000,
-      "max": 1000000,
-      "decimals": 3,
-      "entry_max_width": 12,
-      "state_scope": [
-        "startup",
-        "history"
-      ],
-      "section_key": "#LOC_Output_Group_Animation_Title"
-    },
-    "out.animation_model_offset_y": {
-      "type": "float",
-      "ui": "numeric",
-      "label_key": "#LOC_Output_Animation_VehicleOffsetY_Label",
-      "tooltip_key": "#LOC_Output_Animation_ModelOffset_Tooltip",
-      "page": "output",
-      "default": "0",
-      "unit": "mm",
-      "min": -1000000,
-      "max": 1000000,
-      "decimals": 3,
-      "entry_max_width": 12,
-      "state_scope": [
-        "startup",
-        "history"
-      ],
-      "section_key": "#LOC_Output_Group_Animation_Title"
-    },
-    "out.animation_model_offset_z": {
-      "type": "float",
-      "ui": "numeric",
-      "label_key": "#LOC_Output_Animation_VehicleOffsetZ_Label",
-      "tooltip_key": "#LOC_Output_Animation_ModelOffset_Tooltip",
-      "page": "output",
-      "default": "0",
-      "unit": "mm",
-      "min": -1000000,
-      "max": 1000000,
-      "decimals": 3,
-      "entry_max_width": 12,
-      "state_scope": [
-        "startup",
-        "history"
-      ],
-      "section_key": "#LOC_Output_Group_Animation_Title"
     },
     "out.animation_camera_x": {
       "type": "float",
@@ -8369,10 +8244,12 @@
       "page": "structure",
       "default": "Constant",
       "choices": [
+        "Shape",
         "Constant",
         "File"
       ],
       "choice_tooltips": {
+        "Shape": "#LOC_Aero_Source_Shape_Tooltip",
         "Constant": "",
         "File": ""
       },
@@ -8387,6 +8264,7 @@
       ],
       "section_key": "#LOC_Aero_Section_Coefficients_Title",
       "choice_keys": {
+        "Shape": "#LOC_Aero_Source_Shape",
         "Constant": "#LOC_Common_Choice_Constant",
         "File": "#LOC_Common_File"
       }
@@ -8439,10 +8317,12 @@
       "page": "structure",
       "default": "Constant",
       "choices": [
+        "Shape",
         "Constant",
         "File"
       ],
       "choice_tooltips": {
+        "Shape": "#LOC_Aero_Source_Shape_Tooltip",
         "Constant": "",
         "File": ""
       },
@@ -8457,6 +8337,7 @@
       ],
       "section_key": "#LOC_Aero_Section_Coefficients_Title",
       "choice_keys": {
+        "Shape": "#LOC_Aero_Source_Shape",
         "Constant": "#LOC_Common_Choice_Constant",
         "File": "#LOC_Common_File"
       }
@@ -8509,10 +8390,12 @@
       "page": "structure",
       "default": "Constant",
       "choices": [
+        "Shape",
         "Constant",
         "File"
       ],
       "choice_tooltips": {
+        "Shape": "#LOC_Aero_Source_Shape_Tooltip",
         "Constant": "",
         "File": ""
       },
@@ -8527,6 +8410,7 @@
       ],
       "section_key": "#LOC_Aero_Section_Coefficients_Title",
       "choice_keys": {
+        "Shape": "#LOC_Aero_Source_Shape",
         "Constant": "#LOC_Common_Choice_Constant",
         "File": "#LOC_Common_File"
       }
@@ -8570,6 +8454,36 @@
         "montecarlo"
       ],
       "section_key": "#LOC_Aero_Section_Coefficients_Title"
+    },
+    "payload.aero.damping_source": {
+      "type": "choice",
+      "ui": "segmented",
+      "label_key": "#LOC_Aero_Damping_Source_Label",
+      "tooltip_key": "",
+      "page": "structure",
+      "default": "Constant",
+      "choices": [
+        "Shape",
+        "Constant"
+      ],
+      "choice_tooltips": {
+        "Shape": "#LOC_Aero_Source_Shape_Tooltip",
+        "Constant": ""
+      },
+      "state_scope": [
+        "startup",
+        "save",
+        "export",
+        "history",
+        "single",
+        "grid",
+        "montecarlo"
+      ],
+      "section_key": "#LOC_Aero_Section_Coefficients_Title",
+      "choice_keys": {
+        "Shape": "#LOC_Aero_Source_Shape",
+        "Constant": "#LOC_Common_Choice_Constant"
+      }
     },
     "payload.aero.clp": {
       "type": "float",
@@ -9805,170 +9719,6 @@
         "montecarlo"
       ]
     },
-    "out.animation_payload_model_source": {
-      "type": "choice",
-      "ui": "segmented",
-      "label_key": "#LOC_Output_Animation_PayloadModelSource_Label",
-      "tooltip_key": "#LOC_Output_Animation_PayloadModelSource_Tooltip",
-      "page": "output",
-      "default": "Specifications",
-      "choices": [
-        "Specifications",
-        "File"
-      ],
-      "choice_tooltips": {
-        "Specifications": "",
-        "File": ""
-      },
-      "choice_keys": {
-        "Specifications": "#LOC_Output_Animation_ModelSource_Specifications",
-        "File": "#LOC_Common_File"
-      },
-      "state_scope": [
-        "startup",
-        "history"
-      ],
-      "section_key": "#LOC_Output_Group_Animation_Title"
-    },
-    "out.animation_payload_model_file": {
-      "type": "path",
-      "ui": "browse",
-      "label_key": "#LOC_Output_Animation_PayloadModelFile_Label",
-      "tooltip_key": "#LOC_Output_Animation_PayloadModelFile_Tooltip",
-      "page": "output",
-      "default": "",
-      "state_scope": [
-        "startup",
-        "history"
-      ],
-      "section_key": "#LOC_Output_Group_Animation_Title"
-    },
-    "out.animation_payload_model_scale": {
-      "type": "float",
-      "ui": "numeric",
-      "label_key": "#LOC_Output_Animation_PayloadScale_Label",
-      "tooltip_key": "#LOC_Output_Animation_ModelScale_Tooltip",
-      "page": "output",
-      "default": "1",
-      "unit": "×",
-      "min": 1e-06,
-      "max": 1000000,
-      "decimals": 6,
-      "entry_max_width": 12,
-      "state_scope": [
-        "startup",
-        "history"
-      ],
-      "section_key": "#LOC_Output_Group_Animation_Title"
-    },
-    "out.animation_payload_model_angle_x": {
-      "type": "float",
-      "ui": "numeric",
-      "label_key": "#LOC_Output_Animation_PayloadAngleX_Label",
-      "tooltip_key": "#LOC_Output_Animation_ModelAngle_Tooltip",
-      "page": "output",
-      "default": "0",
-      "unit": "deg",
-      "min": -360,
-      "max": 360,
-      "decimals": 3,
-      "entry_max_width": 12,
-      "state_scope": [
-        "startup",
-        "history"
-      ],
-      "section_key": "#LOC_Output_Group_Animation_Title"
-    },
-    "out.animation_payload_model_angle_y": {
-      "type": "float",
-      "ui": "numeric",
-      "label_key": "#LOC_Output_Animation_PayloadAngleY_Label",
-      "tooltip_key": "#LOC_Output_Animation_ModelAngle_Tooltip",
-      "page": "output",
-      "default": "0",
-      "unit": "deg",
-      "min": -360,
-      "max": 360,
-      "decimals": 3,
-      "entry_max_width": 12,
-      "state_scope": [
-        "startup",
-        "history"
-      ],
-      "section_key": "#LOC_Output_Group_Animation_Title"
-    },
-    "out.animation_payload_model_angle_z": {
-      "type": "float",
-      "ui": "numeric",
-      "label_key": "#LOC_Output_Animation_PayloadAngleZ_Label",
-      "tooltip_key": "#LOC_Output_Animation_ModelAngle_Tooltip",
-      "page": "output",
-      "default": "0",
-      "unit": "deg",
-      "min": -360,
-      "max": 360,
-      "decimals": 3,
-      "entry_max_width": 12,
-      "state_scope": [
-        "startup",
-        "history"
-      ],
-      "section_key": "#LOC_Output_Group_Animation_Title"
-    },
-    "out.animation_payload_model_offset_x": {
-      "type": "float",
-      "ui": "numeric",
-      "label_key": "#LOC_Output_Animation_PayloadOffsetX_Label",
-      "tooltip_key": "#LOC_Output_Animation_ModelOffset_Tooltip",
-      "page": "output",
-      "default": "0",
-      "unit": "mm",
-      "min": -1000000,
-      "max": 1000000,
-      "decimals": 3,
-      "entry_max_width": 12,
-      "state_scope": [
-        "startup",
-        "history"
-      ],
-      "section_key": "#LOC_Output_Group_Animation_Title"
-    },
-    "out.animation_payload_model_offset_y": {
-      "type": "float",
-      "ui": "numeric",
-      "label_key": "#LOC_Output_Animation_PayloadOffsetY_Label",
-      "tooltip_key": "#LOC_Output_Animation_ModelOffset_Tooltip",
-      "page": "output",
-      "default": "0",
-      "unit": "mm",
-      "min": -1000000,
-      "max": 1000000,
-      "decimals": 3,
-      "entry_max_width": 12,
-      "state_scope": [
-        "startup",
-        "history"
-      ],
-      "section_key": "#LOC_Output_Group_Animation_Title"
-    },
-    "out.animation_payload_model_offset_z": {
-      "type": "float",
-      "ui": "numeric",
-      "label_key": "#LOC_Output_Animation_PayloadOffsetZ_Label",
-      "tooltip_key": "#LOC_Output_Animation_ModelOffset_Tooltip",
-      "page": "output",
-      "default": "0",
-      "unit": "mm",
-      "min": -1000000,
-      "max": 1000000,
-      "decimals": 3,
-      "entry_max_width": 12,
-      "state_scope": [
-        "startup",
-        "history"
-      ],
-      "section_key": "#LOC_Output_Group_Animation_Title"
-    },
     "out.content.single.PayloadHardFlightAnimation_blend": {
       "type": "bool",
       "ui": "toggle",
@@ -10695,31 +10445,6 @@
         "history"
       ]
     },
-    "aero.model": {
-      "type": "choice",
-      "ui": "segmented",
-      "label_key": "#LOC_Aero_Model_Label",
-      "tooltip_key": "#LOC_Aero_Model_Tooltip",
-      "page": "structure",
-      "default": "Input",
-      "choices": [
-        "Input",
-        "Shape"
-      ],
-      "choice_keys": {
-        "Input": "#LOC_Aero_Model_Input",
-        "Shape": "#LOC_Aero_Model_Shape"
-      },
-      "state_scope": [
-        "startup",
-        "save",
-        "export",
-        "history",
-        "single",
-        "grid",
-        "montecarlo"
-      ]
-    },
     "payload.structure.nose_shape": {
       "type": "choice",
       "ui": "segmented",
@@ -10873,31 +10598,6 @@
         "save",
         "export",
         "history"
-      ]
-    },
-    "payload.aero.model": {
-      "type": "choice",
-      "ui": "segmented",
-      "label_key": "#LOC_Aero_Model_Label",
-      "tooltip_key": "#LOC_Aero_Model_Tooltip",
-      "page": "structure",
-      "default": "Input",
-      "choices": [
-        "Input",
-        "Shape"
-      ],
-      "choice_keys": {
-        "Input": "#LOC_Aero_Model_Input",
-        "Shape": "#LOC_Aero_Model_Shape"
-      },
-      "state_scope": [
-        "startup",
-        "save",
-        "export",
-        "history",
-        "single",
-        "grid",
-        "montecarlo"
       ]
     },
     "payload.separation_velocity_x": {

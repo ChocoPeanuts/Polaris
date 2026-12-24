@@ -177,7 +177,7 @@ void derive_first_stage(Json& model){
     if(!model.contains("stage"))return;
     const auto& stage=model.at("stage");const auto& payload=model.at("payload_flight");const auto& pm=payload.at("mass");auto& detached=model["detached_flight"];const auto& whole=model.at("flight");
     const double mount=stage.at("mount"),length=whole.at("length"),area=whole.at("area");
-    const bool exposed=stage.at("exposed"),shaped=stage.at("shape");
+    const bool exposed=stage.at("exposed"),shaped=stage.at("shape_cna");
     // Mass: the dry payload is taken out of the dry whole vehicle. Each dry mass follows the propellant rule of its own engine.
     struct Body{double mass,cg;State inertia;};
     auto remove=[&](const Body& a,const Body& b){
@@ -239,19 +239,20 @@ struct Slopes {
     double sum(double m,int power,double about,int axis=-1) const {double r=0;auto add=[&](double n,double x){r+=n*std::pow(x-about,power);};for(const auto& p:parts)add(p.cna,p.cp);for(const auto& f:fins)add(f.cna(m)*factor(f,axis),f.cp());return r;}
     double roll(double m) const {double r=0;for(const auto& f:fins)r+=shape_roll_damping(shape,f,length)*f.cna(m)/f.cna(0);return r;}
 };
-// Every coefficient of a flight from its shape. `carried`: the payload that stands on it, already resolved; `upper`: its shape when it is known too.
-void shape_coefficients(Json& flight,const BodyShape& shape,double length,double cg,double exit_diameter,const Carried* carried,const BodyShape* upper,double face){
+// The coefficients of a flight that its shape gives. `carried`: the payload that stands on it, already resolved; `upper`: its shape when it is known too.
+void shape_coefficients(Json& flight,const ShapeUse& use,const BodyShape& shape,double length,double cg,double exit_diameter,const Carried* carried,const BodyShape* upper,double face){
     const Slopes own(shape,length);const State mach=shape_knots();const double area=shape.area();State cd,cna,cp,clp,cmq,cnr,relief;
     std::optional<Curve> top;if(carried)top=read_curve(carried->body.at("cd"));
     for(double m:mach){
         double n=own.sum(m,0,0),moment=own.sum(m,1,0),roll=own.roll(m);if(carried){const double c=carried->cna.at(m)*carried->area/area;n+=c;moment+=c*(carried->mount+carried->cp.at(m));roll+=carried->roll(m)/(area*length*length);}
-        if(n<-1e-9)throw std::invalid_argument(std::string(input_error_prefix)+"structure.tail_diameter");
+        if(n<-1e-9&&(use.cna||use.cp))throw std::invalid_argument(std::string(input_error_prefix)+"structure.tail_diameter");
         cna.push_back(n);cp.push_back(std::abs(n)>1e-9?moment/n:length/2);clp.push_back(std::min(0.,roll));
         for(const auto& [key,axis]:damping_axes)(axis?cmq:cnr).push_back(std::min(0.,-2*(own.sum(m,2,cg,axis)+(carried?carried->second(key,axis,m,cg)/area:0))/(length*length)));
         cd.push_back(carried&&!upper?shape_drag(shape,nullptr,m)-front_drag(m)*face+top->at(m)*carried->area/area-base_drag(m)*face:shape_drag(shape,upper,m));
         const double end=shape.end_diameter()/shape.diameter,exit=exit_diameter/shape.diameter;relief.push_back(nozzle_relief(end*end,exit*exit,m));
     }
-    flight["cd"]=table(mach,cd);flight["cna"]=table(mach,cna);flight["cp"]=table(mach,cp);flight["clp"]=table(mach,clp);flight["cmq"]=table(mach,cmq);flight["cnr"]=table(mach,cnr);flight["shape"]=true;if(exit_diameter>0)flight["jet_relief"]=table(mach,relief);
+    if(use.cna)flight["cna"]=table(mach,cna);if(use.cp)flight["cp"]=table(mach,cp);if(use.damping){flight["clp"]=table(mach,clp);flight["cmq"]=table(mach,cmq);flight["cnr"]=table(mach,cnr);}
+    if(use.cd){flight["cd"]=table(mach,cd);if(exit_diameter>0)flight["jet_relief"]=table(mach,relief);}flight["shape"]=use.any();
 }
 // The fins of a body: the direction-dependent part of sets of two, and the sets that are control fins (their angles follow in set_control).
 void fin_models(Json& flight,const Json& state,const BodyShape& shape,bool payload,double cg){
@@ -308,10 +309,10 @@ void set_control(const StateSchema& schema,const Json& state,const Json& samples
     auto direction=[](double x,double y){x=std::tan(x*(pi/180));y=std::tan(y*(pi/180));double length=std::sqrt(1+x*x+y*y);return Vec3{x/length,y/length,1/length};};
     auto axis=direction(value("thrust_tilt_x_deg","engine.thrust_tilt_x"),value("thrust_tilt_y_deg","engine.thrust_tilt_y"));
     Vec3 point={value("thrust_offset_x_mm","engine.thrust_offset_x")*.001,value("thrust_offset_y_mm","engine.thrust_offset_y")*.001,0};
-    std::map<std::pair<bool,std::string>,State> angles;for(const auto& fin:fin_angles(state)){auto found=samples.find(fin.sample);angles[{fin.payload,fin.set}].push_back(!fin_angle_active(fin,state)?0.:found!=samples.end()?found->get<double>():setting_number(schema,state,fin.key));}
+    std::map<std::pair<bool,std::string>,State> angles;for(const auto& fin:fin_angles(state)){auto found=samples.find(fin.sample);angles[{fin.payload,fin.set}].push_back(fin_angle_active(fin,state)&&found!=samples.end()?found->get<double>():setting_number(schema,state,fin.key));}
     for(const char* branch:{"flight","detached_flight","payload_flight"})if(auto flight=model.find(branch);flight!=model.end()&&flight->is_object()&&flight->contains("control_fins"))for(auto& set:flight->at("control_fins"))set["angles_deg"]=angles.at({set.at("payload").get<bool>(),set.at("set").get<std::string>()});
-    // With TVC the line above is the one at zero gimbal angles; an axis that a SIL program moves starts there.
-    auto gimbal=[&](bool payload){State result;for(const auto& angle:control_angles())if(payload_angle(angle)==payload)result.push_back(control_angle_active(angle,state)?value(angle.sample,angle.key):0.);return result;};
+    // With TVC the line above is the one at zero gimbal angles. The angle entered for an axis or a fin that a SIL program moves is the one before its first command.
+    auto gimbal=[&](bool payload){State result;for(const auto& angle:control_angles())if(payload_angle(angle)==payload)result.push_back(!control_angle_fitted(angle,state)?0.:control_angle_active(angle,state)?value(angle.sample,angle.key):in.n(angle.key));return result;};
     const bool tvc=state.value("control.tvc_enabled",false);
     for(const char* branch:{"flight","detached_flight"}){auto& flight=model[branch];flight["thrust_axis"]=State(axis.begin(),axis.end());flight["thrust_point"]=State(point.begin(),point.end());if(tvc)flight["gimbal"]={{"pivot",in.position("control.tvc_pivot",in.m("structure.length"))},{"axis",flight["thrust_axis"]},{"point",flight["thrust_point"]},{"angles_deg",gimbal(false)}};}
     if(auto payload=model.find("payload_flight");payload!=model.end()&&payload->is_object()&&payload->contains("gimbal"))(*payload)["gimbal"]["angles_deg"]=gimbal(true);
@@ -364,23 +365,24 @@ Json effective_simulation_state(const StateSchema& schema,const Json& state){
     }
     auto gimbal=[&](const std::string& prefix,int first){
         if(!enabled(prefix+"tvc_enabled"))resetPrefix(prefix+"tvc_",prefix+"tvc_enabled");
-        for(const char* axis:{"x","y"})if(const std::string key=prefix+"tvc_"+axis;use.targets[first+(*axis-'x')])reset(key);else for(const char* servo:{"tvc_servo_neutral_","tvc_servo_ratio_"})reset(prefix+servo+axis);
+        for(const char* axis:{"x","y"})if(!use.targets[first+(*axis-'x')])for(const char* servo:{"tvc_servo_neutral_","tvc_servo_ratio_"})reset(prefix+servo+axis);
         if(!use.targets[first]&&!use.targets[first+1])for(const char* key:{"tvc_max_angle","tvc_max_rate"})reset(prefix+key);
     };
     gimbal("control.",SilTvcX);
-    // Fin sets: an angle a program moves, the servo of a set no program moves and the angles of a set that is no control fin are not used.
+    // Fin sets: the servo of a set no program moves and the angles of a set that is no control fin are not used.
     auto control_fins=[&](bool payload){
-        auto sets=*fin_sets(result,payload);const bool shape=value(payload?"payload.aero.model":"aero.model")=="Shape";bool changed=false;auto unused=[&](Json& set,const std::string& field){changed|=set.erase(field)>0;};
+        auto sets=*fin_sets(result,payload);const bool shape=shape_use(result,payload).any();bool changed=false;auto unused=[&](Json& set,const std::string& field){changed|=set.erase(field)>0;};
         for(auto& set:sets){const auto id=set.at("id").get<std::string>();const bool on=fin_value(set,"control").get<bool>();const int count=fin_count(set);bool driven=false;
-            for(int i=1;i<=8;++i){const bool moved=on&&i<=count&&use.drives(payload,id,i);driven|=moved;if(!on||i>count||moved)unused(set,"angle_"+std::to_string(i));}
+            for(int i=1;i<=8;++i){const bool moved=on&&i<=count&&use.drives(payload,id,i);driven|=moved;if(!on||i>count)unused(set,"angle_"+std::to_string(i));}
             if(!driven)for(const char* key:{"servo_neutral","servo_ratio","max_angle","max_rate"})unused(set,key);if(!on)unused(set,"angle_width");
             unused(set,fin_value(set,"trailing_mode")=="angle"?"trailing":"trailing_angle");
             if(!shape&&!fin_used(set))for(const char* key:{"thickness","position","position_base","root","tip","trailing_mode","trailing","trailing_angle","span","azimuth"})unused(set,key);}
         if(changed)result[fin_list_key(payload)]=sets.dump();
     };
     auto aerodynamics=[&](const std::string& prefix){
-        if(value(prefix+"aero.model")!="Shape"){for(const char* key:{"nose_shape","nose_length"})reset(prefix+"structure."+key);return;}
-        resetPrefix(prefix+"aero.",prefix+"aero.model");
+        const auto shape=shape_use(result,!prefix.empty());if(!shape.any())for(const char* key:{"nose_shape","nose_length"})reset(prefix+"structure."+key);
+        for(auto [kind,used]:{std::pair{std::string("cd"),shape.cd},{std::string("cna"),shape.cna},{std::string("cp"),shape.cp}})if(used){reset(prefix+"aero.const_"+kind);reset(prefix+"aero."+kind+"_file");}
+        if(shape.cp)reset(prefix+"aero.const_cp_base");if(shape.damping)for(const char* key:{"clp","cmq","cnr"})reset(prefix+"aero."+key);
     };
     control_fins(false);aerodynamics("");
     if(!enabled("payload.enabled"))resetPrefix("payload.","payload.enabled");
@@ -433,8 +435,9 @@ Json resolve_gui_state(const StateSchema& schema,const Json& state,const Json& e
     auto eng=engine(in),w=wind(in,declination);bool payload=in.b("payload.enabled"),tipoff=in.b("structure.tipoff_enabled");
     auto m=mass(in,eng,length),dm=m;
     Json component_flight,stage;double payload_mount=0;
-    const bool shaped=in.text("aero.model")=="Shape";std::optional<BodyShape> payload_shape;std::optional<Carried> carried;double face=0;bool exposed=false;
-    auto coefficients=[](Json& flight,const Input& view,double body_length){for(const char* key:{"cd","cna","cp"})flight[key]=coefficient(view,key,body_length);for(const char* key:{"clp","cmq","cnr"})flight[key]=-view.n(std::string("aero.")+key);};
+    const auto shape_use_whole=shape_use(merged,false),shape_use_payload=shape_use(merged,true);std::optional<BodyShape> payload_shape;std::optional<Carried> carried;double face=0;bool exposed=false;
+    auto coefficients=[](Json& flight,const ShapeUse& shape,const Input& view,double body_length){// Those the shape does not give.
+        for(auto [key,given]:{std::pair{"cd",shape.cd},{"cna",shape.cna},{"cp",shape.cp}})if(!given)flight[key]=coefficient(view,key,body_length);if(!shape.damping)for(const char* key:{"clp","cmq","cnr"})flight[key]=-view.n(std::string("aero.")+key);};
     if(payload)try{
         Json local=merged;
         for(auto it=merged.begin();it!=merged.end();++it)if(it.key().rfind("payload.",0)==0&&schema.has_field(it.key().substr(8)))local[it.key().substr(8)]=it.value();
@@ -449,12 +452,12 @@ Json resolve_gui_state(const StateSchema& schema,const Json& state,const Json& e
         // A payload that reaches the tip of the vehicle is its front; a shorter one is inside.
         if(mount+pl>length*1.001)throw std::invalid_argument("#LOC_Input_PayloadFront");exposed=mount+pl>=length*.99;
         if(!exposed&&pd>diameter)throw std::invalid_argument("#LOC_Input_PayloadInsideFairing");
-        const bool payload_shaped=in.text("payload.aero.model")=="Shape";payload_shape=body_shape(schema,merged,true,pl,payload_shaped);const double payload_cg=cm.at("dry_cg");
+        payload_shape=body_shape(schema,merged,true,pl,shape_use_payload.any());const double payload_cg=cm.at("dry_cg");
         component_flight={{"mass",cm},{"wind",w},{"area",pi*pd*pd/4},{"length",pl},{"reference_altitude",alt}};
         fin_models(component_flight,merged,*payload_shape,true,payload_cg);
-        if(payload_shaped)shape_coefficients(component_flight,*payload_shape,pl,payload_cg,child.m("engine.nozzle_exit_diameter"),nullptr,nullptr,0);
-        else {coefficients(component_flight,child,pl);check_directions(component_flight,"payload.",in.text("payload.aero.cna_source")=="File");payload_shape->fins.clear();}
-        stage={{"dry_mass",m.at("dry_mass")},{"dry_cg",m.at("dry_cg")},{"dry_inertia",m.at("dry_inertia")},{"mount",mount},{"exposed",exposed},{"shape",shaped}};
+        if(shape_use_payload.any())shape_coefficients(component_flight,shape_use_payload,*payload_shape,pl,payload_cg,child.m("engine.nozzle_exit_diameter"),nullptr,nullptr,0);
+        coefficients(component_flight,shape_use_payload,child,pl);if(!shape_use_payload.cna)check_directions(component_flight,"payload.",in.text("payload.aero.cna_source")=="File");
+        stage={{"dry_mass",m.at("dry_mass")},{"dry_cg",m.at("dry_cg")},{"dry_inertia",m.at("dry_inertia")},{"mount",mount},{"exposed",exposed},{"shape_cna",shape_use_whole.cna}};
         if(exposed){
             // The flat face the payload leaves, and the part of its base that stood on it.
             const double front=in.m("structure.nose_diameter");if(!(front>0)||front>diameter)throw std::invalid_argument(std::string(input_error_prefix)+"structure.nose_diameter");
@@ -470,17 +473,18 @@ Json resolve_gui_state(const StateSchema& schema,const Json& state,const Json& e
         std::string text=error.what();auto colon=text.rfind(": ");if(colon!=std::string::npos&&schema.has_field("payload."+text.substr(colon+2)))text.insert(colon+2,"payload.");throw std::invalid_argument(text);
     }
     Json f={{"mass",m},{"wind",w},{"area",pi*(diameter*diameter)/4},{"length",length},{"reference_altitude",alt}};
-    const double dry_cg=m.at("dry_cg");const auto shape=body_shape(schema,merged,false,exposed?payload_mount:length,shaped);fin_models(f,merged,shape,false,dry_cg);if(exposed)carried.emplace(component_flight,payload_mount);
+    const double dry_cg=m.at("dry_cg");const auto shape=body_shape(schema,merged,false,exposed?payload_mount:length,shape_use_whole.any());fin_models(f,merged,shape,false,dry_cg);if(exposed)carried.emplace(component_flight,payload_mount);
     // Until the separation the fins of a payload that is the front work on the whole vehicle; those of one inside meet no flow.
     auto whole_fins=[&](Json& flight){if(!exposed)return;const double share=carried->area/f.at("area").get<double>();
         for(auto set:component_flight.at("control_fins")){set["cp"]=payload_mount+set.at("cp").get<double>();flight["control_fins"].push_back(std::move(set));}
         for(auto set:component_flight.at("fin_asymmetry")){set["cp"]=payload_mount+set.at("cp").get<double>();set["arm"]=set.at("cp").get<double>()-dry_cg;for(auto& v:set["cna"]["values"])v=v.get<double>()*share;flight["fin_asymmetry"].push_back(std::move(set));}};
-    if(shaped){
-        const bool both=exposed&&in.text("payload.aero.model")=="Shape";shape_coefficients(f,shape,length,dry_cg,in.m("engine.nozzle_exit_diameter"),carried?&*carried:nullptr,both?&*payload_shape:nullptr,face);
+    if(shape_use_whole.any()){
+        const bool both=exposed&&shape_use_whole.cd&&shape_use_payload.cd;shape_coefficients(f,shape_use_whole,shape,length,dry_cg,in.m("engine.nozzle_exit_diameter"),carried?&*carried:nullptr,both?&*payload_shape:nullptr,face);
         // Skin friction depends on the length of the whole: the first stage gets the drag of its own shape.
         if(both){State mach=shape_knots(),difference;const Curve whole=read_curve(f.at("cd")),top=read_curve(component_flight.at("cd"));for(double x:mach)difference.push_back(shape_drag(shape,nullptr,x)-(whole.at(x)-top.at(x)*carried->area/shape.area()+(base_drag(x)+front_drag(x))*face));stage["cd_correction"]=table(mach,difference);}
-    }else coefficients(f,in,length);
-    auto df=f;df["mass"]=dm;whole_fins(f);if(!shaped)check_directions(f,"",in.text("aero.cna_source")=="File");
+    }
+    coefficients(f,shape_use_whole,in,length);
+    auto df=f;df["mass"]=dm;whole_fins(f);if(!shape_use_whole.cna)check_directions(f,"",in.text("aero.cna_source")=="File");
     double a=az*(pi/180),e=elevation*(pi/180);auto mode=deployment_modes.at("main").get<std::string>();std::string first="off";if(in.b("para.enabled")){if(mode=="Apogee")first="apogee";else if(mode=="Timer")first="timer";else if(mode=="SIL")first="sil";else if(mode!="Off")throw std::invalid_argument("Invalid parachute mode");}
     bool second_enabled=in.b("para.enabled")&&in.b("para.second_enabled");auto second_selected=in.text("para.second_mode");auto second_mode=deployment_modes.at("second")=="SIL"?std::string("sil"):altitude_mode(second_selected);
     if(in.n("sim.min_time_step")>in.n("sim.max_time_step"))throw std::invalid_argument(std::string(input_error_prefix)+"sim.min_time_step");

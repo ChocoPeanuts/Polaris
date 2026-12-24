@@ -20,7 +20,6 @@ namespace polaris::desktop {
 class SilPage;
 class ToggleSection;
 class StructureOutline;
-class ShapeCoefficients;
 class AreaPage;
 class Window:public QMainWindow{
 public:
@@ -69,7 +68,7 @@ private:
     DesignView designs_[2];CustomOutputList* custom_list_=nullptr;
     SilPage* sil_pages_[2]={};// Of the vehicle and of the payload.
     // Structure and control pages: what follows the bodies and their fin sets.
-    StructureOutline* outline_=nullptr;ShapeCoefficients* coefficients_[2]={};std::map<std::string,ToggleSection*> fin_sections_[2];QTimer structure_timer_;
+    StructureOutline* outline_=nullptr;std::vector<std::pair<QLabel*,std::string>> shape_values_[2];std::map<std::string,ToggleSection*> fin_sections_[2];QTimer structure_timer_;
     void body_node(QVBoxLayout*,const Json& node,const std::string& kind);void refresh_fins();void refresh_structure();void show_outline();void show_sil(bool payload);SilPage* changed_sil_page();
     void drop_fields(QWidget* owner);void align_labels(QWidget* root);void fill_height(QScrollArea*);QString fin_label(const std::string& key)const;
     QWidget* custom_comparisons_=nullptr;
@@ -96,6 +95,6 @@ private:
     void render_nodes(QVBoxLayout*,const Json&,bool compact=false);
     void load_page(const QString&);void select_page(const QString&);void update_previews();void refresh_uncertainty();void sync_field(const QString&,QWidget* except=nullptr);
     void save_slot();void clear_save_selection();void update_save_action();void finish_run(const Json&);
-    void build();QWidget* page(const QString&);void apply_state(const Json* previous=nullptr,QWidget* added=nullptr);void update_field(const QString&,const Json&);void preload_models();void refresh_enabled();void refresh_saves();Json ui_settings()const;bool debug_mode()const;void run();void progress(const Progress&);void apply_theme(const QString&);bool save_cache(bool notify=true);void import_state();void load_state(const QString&);void export_state();
+    void build();QWidget* page(const QString&);void apply_state(const Json* previous=nullptr,QWidget* added=nullptr);void update_field(const QString&,const Json&);void refresh_enabled();void refresh_saves();Json ui_settings()const;bool debug_mode()const;void run();void progress(const Progress&);void apply_theme(const QString&);bool save_cache(bool notify=true);void import_state();void load_state(const QString&);void export_state();
 };
 }

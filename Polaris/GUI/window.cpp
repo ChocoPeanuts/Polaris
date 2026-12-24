@@ -21,7 +21,7 @@ Window::Window(Storage storage,QWidget* parent):QMainWindow(parent),schema_(sett
     if(!storage_.recovered.isEmpty()){setProperty("startup_recovery_backup",storage_.recovered);QTimer::singleShot(0,this,[this]{QMessageBox::warning(this,"Polaris",translated(catalog_,"#LOC_Error_CacheRecovered").replace("<<1>>",storage_.recovered.join('\n')));});}
     storage_.data=Json();
     const auto lost=normalize_file_sources();
-    structure_timer_.setSingleShot(true);connect(&structure_timer_,&QTimer::timeout,this,[this](){refresh_structure();});cache_timer_.setSingleShot(true);connect(&cache_timer_,&QTimer::timeout,this,[this](){save_cache(false);});setWindowTitle("Polaris");resize(ui_pixels(this,1480),ui_pixels(this,930));apply_theme(QString::fromStdString(ui_cache_.value("theme",std::string("Light"))));build();history_.reset(state_);show_file_fallback(lost);qApp->installEventFilter(this);QTimer::singleShot(0,this,[this](){preload_models();});
+    structure_timer_.setSingleShot(true);connect(&structure_timer_,&QTimer::timeout,this,[this](){refresh_structure();});cache_timer_.setSingleShot(true);connect(&cache_timer_,&QTimer::timeout,this,[this](){save_cache(false);});setWindowTitle("Polaris");resize(ui_pixels(this,1480),ui_pixels(this,930));apply_theme(QString::fromStdString(ui_cache_.value("theme",std::string("Light"))));build();history_.reset(state_);show_file_fallback(lost);qApp->installEventFilter(this);
 }
 Window::~Window(){qApp->removeEventFilter(this);stop_workers();}
 bool Window::working()const{
@@ -67,14 +67,7 @@ void Window::update_field(const QString& key,const Json& value){auto code=key.to
             set_setting(state_,position,QString::number(span-old,'g',16).toStdString());
         }catch(const std::exception&){state_=before;sync_field(key);return;}
     }
-    bool dragging=false;for(auto* widget:fields_.values(key))if(auto* slider=qobject_cast<QSlider*>(widget))dragging|=slider->isSliderDown();if(dragging)history_.begin_edit(stored_key(code));else history_.commit(before,state_,stored_key(code));invalidate_design(key);apply_state(&before);request_cache_save();if(code.rfind("out.animation_",0)==0||key.endsWith("Animation_blend"))preload_models();}
-// Importing a large animation model file takes up to about a second; load it in the background
-// when .blend output is selected so the first run reuses the cached mesh.
-void Window::preload_models(){
-    bool blend=false;for(auto it=state_.begin();it!=state_.end()&&!blend;++it){const auto& key=it.key();blend=it.value()==true&&key.size()>15&&key.compare(key.size()-15,15,"Animation_blend")==0;}
-    if(!blend)return;Json models=Json::object();for(const char* prefix:{"out.animation_model_","out.animation_payload_model_"})for(const char* suffix:{"source","file"}){auto key=std::string(prefix)+suffix;if(state_.contains(key))models[key]=state_.at(key);}
-    (void)QtConcurrent::run([models=std::move(models)](){preload_animation_models(models);});
-}
+    bool dragging=false;for(auto* widget:fields_.values(key))if(auto* slider=qobject_cast<QSlider*>(widget))dragging|=slider->isSliderDown();if(dragging)history_.begin_edit(stored_key(code));else history_.commit(before,state_,stored_key(code));invalidate_design(key);apply_state(&before);request_cache_save();}
 void Window::apply_values(const Json& values){
     commit_focused_edit();auto before=state_;state_.update(values);const auto lost=normalize_file_sources();history_.commit(before,state_);
     for(auto it=values.begin();it!=values.end();++it)if(before.at(it.key())!=state_.at(it.key()))invalidate_design(QString::fromStdString(it.key()));

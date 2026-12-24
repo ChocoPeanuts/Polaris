@@ -1,11 +1,12 @@
 #pragma once
 #include "GUI/widgets.hpp"
 #include "Simulation/sil_codes.hpp"
+#include <QLayout>
 #include <QMap>
 #include <QMenu>
 #include <QSet>
 #include <QTabWidget>
-class QHBoxLayout;
+#include <QHBoxLayout>
 class QPushButton;
 
 namespace polaris::desktop {
@@ -40,6 +41,17 @@ public:
     std::function<double(int side,int row)> position;// Vertical centre of a pin in this widget.
 protected:void paintEvent(QPaintEvent*)override;
 private:QStringList pins_[2];
+};
+// Inputs side by side that go on in the next line where the width ends. A label stays with the input after it.
+class FlowLayout final:public QLayout {
+public:
+    ~FlowLayout()override;void addGap(){gap_=true;}// More room before the next item.
+    void addItem(QLayoutItem*)override;int count()const override{return int(items_.size());}QLayoutItem* itemAt(int)const override;QLayoutItem* takeAt(int)override;
+    Qt::Orientations expandingDirections()const override{return Qt::Horizontal;}bool hasHeightForWidth()const override{return true;}int heightForWidth(int width)const override;
+    QSize sizeHint()const override;QSize minimumSize()const override;void setGeometry(const QRect&)override;
+private:
+    struct Item {QLayoutItem* item;bool gap;};std::vector<Item> items_;bool gap_=false;
+    struct Group {size_t first,last;int width,height,before;};std::vector<Group> groups()const;int place(const QRect&,bool move)const;
 };
 class SilCard final:public QFrame {
 public:using QFrame::QFrame;int row=0;QToolButton* more=nullptr;void setBad(bool bad,const QString& tip={});

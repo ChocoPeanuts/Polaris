@@ -374,105 +374,99 @@
                   "children": [
                     {
                       "layout": "segmented_row",
-                      "key": "aero.model",
+                      "key": "aero.cd_source",
                       "choices": [
-                        "Input",
-                        "Shape"
+                        "Shape",
+                        "Constant",
+                        "File"
+                      ],
+                      "label_key": "#LOC_Aero_Cd_Source_Label",
+                      "shape_value": "cd"
+                    },
+                    {
+                      "layout": "browse_field",
+                      "key": "aero.cd_file",
+                      "file": true,
+                      "label_key": "#LOC_Aero_Cd_File_Label"
+                    },
+                    {
+                      "layout": "field",
+                      "key": "aero.const_cd",
+                      "label_key": "#LOC_Aero_Constant_Cd_Label"
+                    },
+                    {
+                      "layout": "segmented_row",
+                      "key": "aero.cp_source",
+                      "choices": [
+                        "Shape",
+                        "Constant",
+                        "File"
+                      ],
+                      "label_key": "#LOC_Aero_CP_Source_Label",
+                      "shape_value": "cp"
+                    },
+                    {
+                      "layout": "browse_field",
+                      "key": "aero.cp_file",
+                      "file": true,
+                      "label_key": "#LOC_Aero_CP_File_Label"
+                    },
+                    {
+                      "layout": "base_toggle_field",
+                      "key": "aero.const_cp",
+                      "base_key": "aero.const_cp_base",
+                      "label_key": "#LOC_Aero_Constant_CP_Label"
+                    },
+                    {
+                      "layout": "segmented_row",
+                      "key": "aero.cna_source",
+                      "choices": [
+                        "Shape",
+                        "Constant",
+                        "File"
+                      ],
+                      "label_key": "#LOC_Aero_CNa_Source_Label",
+                      "shape_value": "cna"
+                    },
+                    {
+                      "layout": "browse_field",
+                      "key": "aero.cna_file",
+                      "file": true,
+                      "label_key": "#LOC_Aero_CNa_File_Label"
+                    },
+                    {
+                      "layout": "field",
+                      "key": "aero.const_cna",
+                      "label_key": "#LOC_Aero_Constant_CNa_Label"
+                    },
+                    {
+                      "layout": "segmented_row",
+                      "key": "aero.damping_source",
+                      "choices": [
+                        "Shape",
+                        "Constant"
                       ]
                     },
                     {
-                      "layout": "field_group",
-                      "visible_by": "aero.model",
-                      "visible_value": "Input",
-                      "children": [
-                        {
-                          "layout": "segmented_row",
-                          "key": "aero.cd_source",
-                          "choices": [
-                            "Constant",
-                            "File"
-                          ],
-                          "label_key": "#LOC_Aero_Cd_Source_Label"
-                        },
-                        {
-                          "layout": "browse_field",
-                          "key": "aero.cd_file",
-                          "file": true,
-                          "label_key": "#LOC_Aero_Cd_File_Label"
-                        },
-                        {
-                          "layout": "field",
-                          "key": "aero.const_cd",
-                          "label_key": "#LOC_Aero_Constant_Cd_Label"
-                        },
-                        {
-                          "layout": "segmented_row",
-                          "key": "aero.cp_source",
-                          "choices": [
-                            "Constant",
-                            "File"
-                          ],
-                          "label_key": "#LOC_Aero_CP_Source_Label"
-                        },
-                        {
-                          "layout": "browse_field",
-                          "key": "aero.cp_file",
-                          "file": true,
-                          "label_key": "#LOC_Aero_CP_File_Label"
-                        },
-                        {
-                          "layout": "base_toggle_field",
-                          "key": "aero.const_cp",
-                          "base_key": "aero.const_cp_base",
-                          "label_key": "#LOC_Aero_Constant_CP_Label"
-                        },
-                        {
-                          "layout": "segmented_row",
-                          "key": "aero.cna_source",
-                          "choices": [
-                            "Constant",
-                            "File"
-                          ],
-                          "label_key": "#LOC_Aero_CNa_Source_Label"
-                        },
-                        {
-                          "layout": "browse_field",
-                          "key": "aero.cna_file",
-                          "file": true,
-                          "label_key": "#LOC_Aero_CNa_File_Label"
-                        },
-                        {
-                          "layout": "field",
-                          "key": "aero.const_cna",
-                          "label_key": "#LOC_Aero_Constant_CNa_Label"
-                        },
-                        {
-                          "layout": "field",
-                          "key": "aero.clp",
-                          "label_key": "#LOC_Aero_Clp_Label"
-                        },
-                        {
-                          "layout": "field",
-                          "key": "aero.cmq",
-                          "label_key": "#LOC_Aero_Cmq_Label"
-                        },
-                        {
-                          "layout": "field",
-                          "key": "aero.cnr",
-                          "label_key": "#LOC_Aero_Cnr_Label"
-                        }
-                      ]
+                      "layout": "field",
+                      "key": "aero.clp",
+                      "label_key": "#LOC_Aero_Clp_Label",
+                      "shape_value": "clp",
+                      "shape_by": "aero.damping_source"
                     },
                     {
-                      "layout": "field_group",
-                      "visible_by": "aero.model",
-                      "visible_value": "Shape",
-                      "children": [
-                        {
-                          "layout": "shape_aero",
-                          "body": "vehicle"
-                        }
-                      ]
+                      "layout": "field",
+                      "key": "aero.cmq",
+                      "label_key": "#LOC_Aero_Cmq_Label",
+                      "shape_value": "cmq",
+                      "shape_by": "aero.damping_source"
+                    },
+                    {
+                      "layout": "field",
+                      "key": "aero.cnr",
+                      "label_key": "#LOC_Aero_Cnr_Label",
+                      "shape_value": "cnr",
+                      "shape_by": "aero.damping_source"
                     }
                   ]
                 },
@@ -884,105 +878,99 @@
                   "children": [
                     {
                       "layout": "segmented_row",
-                      "key": "payload.aero.model",
+                      "key": "payload.aero.cd_source",
                       "choices": [
-                        "Input",
-                        "Shape"
+                        "Shape",
+                        "Constant",
+                        "File"
+                      ],
+                      "label_key": "#LOC_Aero_Cd_Source_Label",
+                      "shape_value": "cd"
+                    },
+                    {
+                      "layout": "browse_field",
+                      "key": "payload.aero.cd_file",
+                      "file": true,
+                      "label_key": "#LOC_Aero_Cd_File_Label"
+                    },
+                    {
+                      "layout": "field",
+                      "key": "payload.aero.const_cd",
+                      "label_key": "#LOC_Aero_Constant_Cd_Label"
+                    },
+                    {
+                      "layout": "segmented_row",
+                      "key": "payload.aero.cp_source",
+                      "choices": [
+                        "Shape",
+                        "Constant",
+                        "File"
+                      ],
+                      "label_key": "#LOC_Aero_CP_Source_Label",
+                      "shape_value": "cp"
+                    },
+                    {
+                      "layout": "browse_field",
+                      "key": "payload.aero.cp_file",
+                      "file": true,
+                      "label_key": "#LOC_Aero_CP_File_Label"
+                    },
+                    {
+                      "layout": "base_toggle_field",
+                      "key": "payload.aero.const_cp",
+                      "base_key": "payload.aero.const_cp_base",
+                      "label_key": "#LOC_Aero_Constant_CP_Label"
+                    },
+                    {
+                      "layout": "segmented_row",
+                      "key": "payload.aero.cna_source",
+                      "choices": [
+                        "Shape",
+                        "Constant",
+                        "File"
+                      ],
+                      "label_key": "#LOC_Aero_CNa_Source_Label",
+                      "shape_value": "cna"
+                    },
+                    {
+                      "layout": "browse_field",
+                      "key": "payload.aero.cna_file",
+                      "file": true,
+                      "label_key": "#LOC_Aero_CNa_File_Label"
+                    },
+                    {
+                      "layout": "field",
+                      "key": "payload.aero.const_cna",
+                      "label_key": "#LOC_Aero_Constant_CNa_Label"
+                    },
+                    {
+                      "layout": "segmented_row",
+                      "key": "payload.aero.damping_source",
+                      "choices": [
+                        "Shape",
+                        "Constant"
                       ]
                     },
                     {
-                      "layout": "field_group",
-                      "visible_by": "payload.aero.model",
-                      "visible_value": "Input",
-                      "children": [
-                        {
-                          "layout": "segmented_row",
-                          "key": "payload.aero.cd_source",
-                          "choices": [
-                            "Constant",
-                            "File"
-                          ],
-                          "label_key": "#LOC_Aero_Cd_Source_Label"
-                        },
-                        {
-                          "layout": "browse_field",
-                          "key": "payload.aero.cd_file",
-                          "file": true,
-                          "label_key": "#LOC_Aero_Cd_File_Label"
-                        },
-                        {
-                          "layout": "field",
-                          "key": "payload.aero.const_cd",
-                          "label_key": "#LOC_Aero_Constant_Cd_Label"
-                        },
-                        {
-                          "layout": "segmented_row",
-                          "key": "payload.aero.cp_source",
-                          "choices": [
-                            "Constant",
-                            "File"
-                          ],
-                          "label_key": "#LOC_Aero_CP_Source_Label"
-                        },
-                        {
-                          "layout": "browse_field",
-                          "key": "payload.aero.cp_file",
-                          "file": true,
-                          "label_key": "#LOC_Aero_CP_File_Label"
-                        },
-                        {
-                          "layout": "base_toggle_field",
-                          "key": "payload.aero.const_cp",
-                          "base_key": "payload.aero.const_cp_base",
-                          "label_key": "#LOC_Aero_Constant_CP_Label"
-                        },
-                        {
-                          "layout": "segmented_row",
-                          "key": "payload.aero.cna_source",
-                          "choices": [
-                            "Constant",
-                            "File"
-                          ],
-                          "label_key": "#LOC_Aero_CNa_Source_Label"
-                        },
-                        {
-                          "layout": "browse_field",
-                          "key": "payload.aero.cna_file",
-                          "file": true,
-                          "label_key": "#LOC_Aero_CNa_File_Label"
-                        },
-                        {
-                          "layout": "field",
-                          "key": "payload.aero.const_cna",
-                          "label_key": "#LOC_Aero_Constant_CNa_Label"
-                        },
-                        {
-                          "layout": "field",
-                          "key": "payload.aero.clp",
-                          "label_key": "#LOC_Aero_Clp_Label"
-                        },
-                        {
-                          "layout": "field",
-                          "key": "payload.aero.cmq",
-                          "label_key": "#LOC_Aero_Cmq_Label"
-                        },
-                        {
-                          "layout": "field",
-                          "key": "payload.aero.cnr",
-                          "label_key": "#LOC_Aero_Cnr_Label"
-                        }
-                      ]
+                      "layout": "field",
+                      "key": "payload.aero.clp",
+                      "label_key": "#LOC_Aero_Clp_Label",
+                      "shape_value": "clp",
+                      "shape_by": "payload.aero.damping_source"
                     },
                     {
-                      "layout": "field_group",
-                      "visible_by": "payload.aero.model",
-                      "visible_value": "Shape",
-                      "children": [
-                        {
-                          "layout": "shape_aero",
-                          "body": "payload"
-                        }
-                      ]
+                      "layout": "field",
+                      "key": "payload.aero.cmq",
+                      "label_key": "#LOC_Aero_Cmq_Label",
+                      "shape_value": "cmq",
+                      "shape_by": "payload.aero.damping_source"
+                    },
+                    {
+                      "layout": "field",
+                      "key": "payload.aero.cnr",
+                      "label_key": "#LOC_Aero_Cnr_Label",
+                      "shape_value": "cnr",
+                      "shape_by": "payload.aero.damping_source"
                     }
                   ]
                 },
@@ -6720,6 +6708,13 @@
       "column": null,
       "scope": null
     },
+    "input.aero.damping_source": {
+      "identifier": "input.aero.damping_source",
+      "kind": "text",
+      "label_key": "#LOC_Aero_Damping_Source_Label",
+      "column": null,
+      "scope": null
+    },
     "input.aero.clp": {
       "identifier": "input.aero.clp",
       "kind": "number",
@@ -7518,6 +7513,13 @@
       "column": null,
       "scope": null
     },
+    "input.payload.aero.damping_source": {
+      "identifier": "input.payload.aero.damping_source",
+      "kind": "text",
+      "label_key": "#LOC_Aero_Damping_Source_Label",
+      "column": null,
+      "scope": null
+    },
     "input.payload.aero.clp": {
       "identifier": "input.payload.aero.clp",
       "kind": "number",
@@ -8100,13 +8102,6 @@
       "column": null,
       "scope": null
     },
-    "input.aero.model": {
-      "identifier": "input.aero.model",
-      "kind": "text",
-      "label_key": "#LOC_Aero_Model_Label",
-      "column": null,
-      "scope": null
-    },
     "input.payload.structure.nose_shape": {
       "identifier": "input.payload.structure.nose_shape",
       "kind": "text",
@@ -8139,13 +8134,6 @@
       "identifier": "input.payload.structure.tail_length",
       "kind": "number",
       "label_key": "#LOC_Barrowman_Tail_Length_Label",
-      "column": null,
-      "scope": null
-    },
-    "input.payload.aero.model": {
-      "identifier": "input.payload.aero.model",
-      "kind": "text",
-      "label_key": "#LOC_Aero_Model_Label",
       "column": null,
       "scope": null
     },
@@ -10713,17 +10701,6 @@
           ]
         },
         {
-          "name": "input.aero.model",
-          "label": "#LOC_Aero_Model_Label",
-          "variants": [
-            {
-              "identifier": "input.aero.model",
-              "frame": "",
-              "component": ""
-            }
-          ]
-        },
-        {
           "name": "input.payload.structure.nose_shape",
           "label": "#LOC_Barrowman_Nose_Shape_Label",
           "variants": [
@@ -10773,17 +10750,6 @@
           "variants": [
             {
               "identifier": "input.payload.structure.tail_length",
-              "frame": "",
-              "component": ""
-            }
-          ]
-        },
-        {
-          "name": "input.payload.aero.model",
-          "label": "#LOC_Aero_Model_Label",
-          "variants": [
-            {
-              "identifier": "input.payload.aero.model",
               "frame": "",
               "component": ""
             }
@@ -10916,6 +10882,17 @@
           "variants": [
             {
               "identifier": "input.aero.const_cna",
+              "frame": "",
+              "component": ""
+            }
+          ]
+        },
+        {
+          "name": "input.aero.damping_source",
+          "label": "#LOC_Aero_Damping_Source_Label",
+          "variants": [
+            {
+              "identifier": "input.aero.damping_source",
               "frame": "",
               "component": ""
             }
@@ -12082,6 +12059,17 @@
           "variants": [
             {
               "identifier": "input.payload.aero.const_cna",
+              "frame": "",
+              "component": ""
+            }
+          ]
+        },
+        {
+          "name": "input.payload.aero.damping_source",
+          "label": "#LOC_Aero_Damping_Source_Label",
+          "variants": [
+            {
+              "identifier": "input.payload.aero.damping_source",
               "frame": "",
               "component": ""
             }

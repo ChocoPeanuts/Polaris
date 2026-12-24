@@ -438,8 +438,8 @@ memory and written directly; existing result directories use the usual suffix sc
 
 ## Text reports
 
-With 空力モデル「形状」, `result.txt` adds the coefficients calculated from the shape at Mach 0.3 (Cd, and per
-direction CP, CNa, Cmq, Cnr) for the vehicle and the payload, and warns when the flight exceeds Mach 0.9.
+`result.txt` adds the coefficients that are set to 形状 at Mach 0.3 (Cd, CP and CNa per direction, and the damping
+coefficients Clp, Cmq, Cnr with their minus sign) for the vehicle and the payload, and warns when the flight exceeds Mach 0.9.
 `cp[mm]`, `static_stability[%]`, `cg_cp.png` and `static_stability.png` use the least stable direction. TVC and fin angles are not columns of the
 logs or custom outputs; with SIL output they are written to `SIL/control_log.csv`. Without a payload every
 `input.payload.*` identifier except `input.payload.enabled` is N/A.
@@ -893,24 +893,11 @@ the vehicle centre to the canopy (half body length + line length + canopy diamet
 as its radius, not only the vehicle, so the canopy stays in frame (spec 1.279).
 Quaternion normalization and sign continuity are retained.
 
-Manual model transforms (output contract 3.86) use out.animation_model_scale and
-out.animation_model_angle_x/y/z for the vehicle, and out.animation_payload_model_*
-for the payload. Defaults are uniform scale 1 and angles 0 degrees. Scale is
-positive (0.000001 to 1000000); angles are -360 to 360 degrees. Model origins are
-the tail centre with the nose toward +Z (spec 1.280): generated meshes are built
-that way. In the .blend the mesh is moved by minus the dry CG (from the tail),
-so the object origin is the body-fixed dry CG point (spec 1.289).
-Imported meshes only are scaled about the authored origin, rotated about X, Y and
-Z in that order, then moved by out.animation_model_offset_x/y/z (and the payload
-equivalents; mm, default 0): the shift that brings the tail centre to the origin.
-Faces whose material is named Polaris Rocket Body, Nose or Fins keep that colour (formats
-other than .blend, spec 1.341); all others use the body colour.
-There is no automatic centering, axis inference, fitting, or nose-direction detection.
-The old automatic-fit switch and model initial-roll field are removed, without
-legacy conversion branches. Manual values use startup/history scope and common
-numeric commit validation. Camera bounds and follow distance use the transformed
-mesh. These changes do not alter physical attitude, aerodynamic geometry or
-recovery attachments/canopy/line geometry.
+The models are drawn from the dimensions of the structure page (nose, body, tail, fin sets and
+the payload on the vehicle), with the tail centre as origin and the nose toward +Z (spec 1.280).
+In the .blend the mesh is moved by minus the dry CG (from the tail), so the object origin is the
+body-fixed dry CG point (spec 1.289). Model files and their scale, angles and origin shift were
+removed in spec 1.370, together with Assimp and Zstandard.
 
 The Hard/Soft switches occupy two columns. The Follow Camera is the active camera
 initially (spec 1.283). Each blend also contains a fixed Ground Camera with a
@@ -921,7 +908,7 @@ the Follow Camera location follows that point (spec 1.281, 1.282, 1.289). The Gr
 Camera near clip is animated to half the clearance between camera and vehicle (distance
 minus 1.2 body lengths, plus line and canopy for detailed recovery), and the Follow
 Camera near clip is set the same way, so distant views keep depth precision and inner
-parts of detailed models do not show through the outer skin (spec 1.289).
+parts do not show through the outer skin (spec 1.289).
 Existing Follow Camera remains available.
 Ground camera position is specified relative to the launch origin, in metres,
 by `out.animation_camera_x/y/z` (X east, Y north, Z up). Defaults are
@@ -943,7 +930,7 @@ and [tracking constraint](https://raw.githubusercontent.com/blender/blender/v5.0
 definitions and the bundled template's SDNA layout.
 Before evaluating/allocating animation frames, a conservative 512 MiB output
 estimate includes the ground lens, trajectory points, model data and additional IDs.
-Oversized settings fail early with a request to reduce FPS or model size.
+Oversized settings fail early with a request to reduce FPS.
 
 Custom PNG interval defaults are the global SIMULATION_START/SIMULATION_END
 events. Each plotted branch is clipped to its own valid range; existing saved
@@ -967,17 +954,8 @@ line forces/torques, corrected body CG and off-diagonal inertia. Undefined sampl
 are N/A, not fabricated zeros. Off-diagonal entries are Ixy/Ixz/Iyz, not principal
 moments or unsigned products of inertia.
 
-Specifications generates a rocket from structure geometry and a matching
-Barrowman result when available. File imports static geometry and transforms
-through native .blend readers and Assimp (OBJ/STL/FBX/glTF/GLB/older blend).
-Automatic fit aligns the major axis, estimates the nose direction, centers the
-model and uniformly scales by the geometric mean of length/diameter fits.
-GLB is an input format; there is no GLB export or built-in 3D viewer.
-
-External materials, textures, curves and modifiers are not fully recreated.
-This limitation is recorded in result.txt. Not every format/model combination
-has been verified; generated and OBJ-derived projects were checked. Renderer
-appearance and TXT layouts differ from the old implementation.
+Without a nose and fins in the structure inputs, a matching Barrowman result or a plain rocket
+is drawn instead. There is no GLB export or built-in 3D viewer.
 
 ## Evaluation and validation
 

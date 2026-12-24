@@ -92,7 +92,7 @@ Json input_state(Json state,const Json& model){
     const auto& engine=model.at("flight").at("mass").at("engine");
     if(state.at("engine.thrust_source")=="Constant"){state["engine.const_thrust"]=engine.at("thrust")[0];state["engine.burn_time"]=engine.at("times").back();}
     else state["engine.thrust_file"]="thrust.csv";
-    for(const char* kind:{"cd","cna","cp"}){const auto& curve=model.at("flight").at(std::string(kind)=="cp"?"cp":kind);if(curve.is_number()){state[std::string("aero.const_")+kind]=curve.get<double>()*(std::string(kind)=="cp"?1000:1);if(std::string(kind)=="cp")state["aero.const_cp_base"]="Tail";}else{QString name=std::string(kind)=="cd"?"cd.csv":std::string(kind)=="cna"?"cna.csv":"cp.csv";state[std::string("aero.")+kind+"_file"]=name.toStdString();}}
+    for(const char* kind:{"cd","cna","cp"}){if(state.at(std::string("aero.")+kind+"_source")=="Shape")continue;const auto& curve=model.at("flight").at(kind);if(curve.is_number()){state[std::string("aero.const_")+kind]=curve.get<double>()*(std::string(kind)=="cp"?1000:1);if(std::string(kind)=="cp")state["aero.const_cp_base"]="Tail";}else{QString name=std::string(kind)=="cd"?"cd.csv":std::string(kind)=="cna"?"cna.csv":"cp.csv";state[std::string("aero.")+kind+"_file"]=name.toStdString();}}
     if(state.value("wind.enabled",false)){state["wind.model"]="File";state["wind.file"]="wind.csv";}
     return state;
 }
@@ -100,7 +100,8 @@ void snapshot_aero(Json& state,const Json& flight,const std::string& prefix,cons
     for(const char* kind:{"cd","cna","cp"}){
         const auto& curve=flight.at(std::string(kind)=="cp"?"cp":kind);auto key=prefix+kind;
         QString file=stem+(std::string(kind)=="cd"?"cd.csv":std::string(kind)=="cna"?"cna.csv":"cp.csv");
-        if(curve.is_number()){state[prefix+"const_"+kind]=curve.get<double>()*(std::string(kind)=="cp"?1000:1);if(std::string(kind)=="cp")state[prefix+"const_cp_base"]="Tail";}
+        if(state.at(key+"_source")=="Shape");
+        else if(curve.is_number()){state[prefix+"const_"+kind]=curve.get<double>()*(std::string(kind)=="cp"?1000:1);if(std::string(kind)=="cp")state[prefix+"const_cp_base"]="Tail";}
         else {state[key+"_source"]="File";state[key+"_file"]=file.toStdString();}
         QString text=QString("Mach[-],")+(std::string(kind)=="cd"?"Cd[-]":std::string(kind)=="cna"?"CNa[1/rad]":"CP_tail[m]")+"\n";
         if(curve.is_number()){auto v=number_text(curve.get<double>());text+="0,"+v+"\n100,"+v+"\n";}
@@ -134,9 +135,6 @@ Json run_job(const StateSchema& schema,Json state,const Json& output_source,cons
         if(state.value("sim.mode",std::string("Single"))=="Custom")return run_custom(schema,std::move(state),output_source,cache,cancel,report);
         if(state.value("sim.mode",std::string("Single"))!="Single")return run_collection(schema,std::move(state),output_source,cache,cancel,report,deferred);
         files->start();stopped(cancel);report({"prepare"});start_sil(files,state,output_source,cancel,stage,report);auto output=active_output_metadata(output_source,state);auto environment=load_environment(cache,[cancel](){return cancel->load();});auto resolved=environment.resolve(schema,state);auto config=environment.config(resolved);if(files->sil)files->sil->configure(config,"single",true);
-        // Model files for selected animations load in the background while the case computes (cached for output).
-        bool animation=false;for(const auto& file:selected_files(state,output_source,"Single"))animation|=file.endsWith(".blend");
-        auto preload=animation?std::async(std::launch::async,[state](){preload_animation_models(state);}):std::future<void>{};
         double computed=0;config.progress=[&](double value){computed=std::max(computed,std::clamp(value,0.,1.));report({"compute",0,0,computed});};
         config.status=debug_status(files);files->log("PREPARED");stage="simulation";
         // Show the calculation phase from its start; the integrator's first progress callback can come late.

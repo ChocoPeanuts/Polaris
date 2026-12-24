@@ -54,6 +54,9 @@ void set_setting(Json& state,const std::string& key,const Json& value){
     auto fin=fin_key(key);if(!fin){state[key]=value;return;}auto sets=*fin_sets(state,fin->payload);for(auto& set:sets)if(set.at("id")==fin->id){set[fin->field]=value;state[fin_list_key(fin->payload)]=sets.dump();return;}
     throw std::invalid_argument("Unknown fin set: "+key);
 }
+ShapeUse shape_use(const Json& state,bool payload){
+    auto use=[&](const char* what){return state.value(std::string(payload?"payload.aero.":"aero.")+what+"_source",std::string{})=="Shape";};return {use("cd"),use("cna"),use("cp"),use("damping")};
+}
 bool fin_used(const Json& set){return fin_value(set,"control")==true||fin_count(set)==2||fin_count(set)==0;}
 BodyShape body_shape(const StateSchema& schema,const Json& state,bool payload,double front,bool shape){
     const std::string prefix=payload?"payload.structure.":"structure.";auto m=[&](const char* key){return schema.length_metres(prefix+key,state.at(prefix+key));};

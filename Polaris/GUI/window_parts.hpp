@@ -126,7 +126,7 @@ private:
 };
 // The choices that need a file, and what they fall back to without one.
 struct FileSource {const char *source,*path,*fallback;};
-inline const FileSource fileSources[]={{"engine.thrust_source","engine.thrust_file","Constant"},{"wind.model","wind.file","Power Law"},{"aero.cd_source","aero.cd_file","Constant"},{"aero.cna_source","aero.cna_file","Constant"},{"aero.cp_source","aero.cp_file","Constant"},{"out.animation_model_source","out.animation_model_file","Specifications"},{"out.animation_payload_model_source","out.animation_payload_model_file","Specifications"},{"payload.engine.thrust_source","payload.engine.thrust_file","Constant"},{"payload.aero.cd_source","payload.aero.cd_file","Constant"},{"payload.aero.cna_source","payload.aero.cna_file","Constant"},{"payload.aero.cp_source","payload.aero.cp_file","Constant"}};
+inline const FileSource fileSources[]={{"engine.thrust_source","engine.thrust_file","Constant"},{"wind.model","wind.file","Power Law"},{"aero.cd_source","aero.cd_file","Constant"},{"aero.cna_source","aero.cna_file","Constant"},{"aero.cp_source","aero.cp_file","Constant"},{"payload.engine.thrust_source","payload.engine.thrust_file","Constant"},{"payload.aero.cd_source","payload.aero.cd_file","Constant"},{"payload.aero.cna_source","payload.aero.cna_file","Constant"},{"payload.aero.cp_source","payload.aero.cp_file","Constant"}};
 // A calculation input read from a file (not the animation shapes, which only change the output appearance).
 inline bool calculation_file(const FileSource& link){return std::string(link.source).rfind("out.",0)!=0;}
 // Whether the file of a path field can be read.

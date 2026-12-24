@@ -196,11 +196,12 @@ AirData air_data(const Kinematics&,const Mat3&,const std::shared_ptr<Wind>&,doub
 // local incidence, which covers body incidence, body rotation (damping) and deflection with one law.
 // The body coefficients already contain these fins at zero deflection; only the change caused by the deflection is added.
 // Angles of surfaces a flight program moves. A command takes effect at its time: from there the surface turns to its target at
-// `rate`, then stays. An angle before the first command is zero (neutral).
+// `rate`, then stays. Before the first command it has its angle of `start`.
 struct SurfaceMotion {
     struct Command {double time,angle,target;}; // angle: where the surface is at `time` [rad]
     double rate=0; // [rad/s]
     std::vector<bool> driven; // per surface; the others keep their fixed angle
+    std::vector<double> start; // the entered angles [rad]
     std::vector<std::vector<Command>> commands;
     double at(size_t surface,double time) const;
     void command(size_t surface,double time,double target);
@@ -261,7 +262,7 @@ struct Flight {
     Curve cd,cna,cp;
     Curve clp,cmq,cnr;         // roll; pitch, from motion along Y; yaw, from motion along X
     double area,length,reference_altitude;
-    bool shaped=false;        // the coefficients come from the outer shape
+    bool shaped=false;        // coefficients come from the outer shape
     Curve jet_relief{0};       // base drag the jet takes off while the engine burns
     std::vector<FinAsymmetry> asymmetry;
     // CP of the least stable direction from the tail: the input one unless the body has a set of two fins.

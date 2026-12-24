@@ -56,7 +56,7 @@ QMap<QString,QStringList> Window::input_context_errors(){
         }
     }
     for(const std::string body:{"","payload."}){const auto key=body+"aero.const_cna";
-        if(state_[body+"aero.model"]!="Shape"&&state_[body+"aero.cna_source"]=="Constant"&&weak_fin_direction(schema_,state_,!body.empty()))mark({key.c_str()},message("#LOC_Input_WeakDirection"));}
+        if(state_[body+"aero.cna_source"]=="Constant"&&weak_fin_direction(schema_,state_,!body.empty()))mark({key.c_str()},message("#LOC_Input_WeakDirection"));}
     // Input problems are framed even while their feature is off; only the inputs a run actually uses can stop it (calculation side).
     {
         for(const char* key:{"payload.structure.length","payload.structure.diameter","payload.structure.dry_mass","payload.structure.inertia_pitch","payload.structure.inertia_yaw","payload.structure.inertia_roll"})positive(key);

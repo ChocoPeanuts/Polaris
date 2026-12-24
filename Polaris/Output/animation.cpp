@@ -6,17 +6,9 @@
 #include <cstring>
 #include <regex>
 #include <limits>
-#include <zlib.h>
-#include <zstd.h>
-#include <QFileInfo>
-#include <mutex>
-#include <future>
 #include <map>
 #include <unordered_map>
 #include "Design/barrowman.hpp"
-#include <assimp/Importer.hpp>
-#include <assimp/scene.h>
-#include <assimp/postprocess.h>
 #include <cmath>
 #include <algorithm>
 #include <numeric>
@@ -28,20 +20,11 @@ std::string string(const QByteArray& b,size_t offset=0){if(offset>=size_t(b.size
 struct Field{size_t offset,size;std::string type;};
 struct Layout{std::string name;size_t size;std::map<std::string,Field> fields;};
 struct Block{QByteArray code,bytes;uint64_t pointer;int32_t dna;int64_t count;size_t owner=0;};
-QByteArray decompressed(QByteArray bytes){
-    constexpr qsizetype budget=512*1024*1024;
-    if(bytes.size()>budget)throw std::invalid_argument("Blend input budget exceeded");
-    if(bytes.left(7)=="BLENDER")return bytes;
-    QByteArray output;std::array<char,65536> buffer{};
-    if(bytes.size()>2&&uint8_t(bytes[0])==0x1f&&uint8_t(bytes[1])==0x8b){z_stream stream{};stream.next_in=reinterpret_cast<Bytef*>(bytes.data());stream.avail_in=uInt(bytes.size());if(inflateInit2(&stream,15+32)!=Z_OK)throw std::runtime_error("Gzip initialization failed");int status=Z_OK;try{while(status==Z_OK){stream.next_out=reinterpret_cast<Bytef*>(buffer.data());stream.avail_out=uInt(buffer.size());status=inflate(&stream,Z_NO_FLUSH);output.append(buffer.data(),qsizetype(buffer.size()-stream.avail_out));if(output.size()>budget)throw std::invalid_argument("Blend decompression budget exceeded");}if(status!=Z_STREAM_END||stream.avail_in)throw std::invalid_argument("Invalid compressed blend");}catch(...){inflateEnd(&stream);throw;}inflateEnd(&stream);}
-    else{auto* stream=ZSTD_createDStream();if(!stream)throw std::runtime_error("Zstd allocation failure");size_t status=ZSTD_initDStream(stream);ZSTD_inBuffer input{bytes.constData(),size_t(bytes.size()),0};try{while(input.pos<input.size||status){ZSTD_outBuffer out{buffer.data(),buffer.size(),0};auto before=input.pos;status=ZSTD_decompressStream(stream,&out,&input);if(ZSTD_isError(status))throw std::invalid_argument("Invalid Zstd blend");output.append(buffer.data(),qsizetype(out.pos));if(output.size()>budget)throw std::invalid_argument("Blend decompression budget exceeded");if(input.pos==input.size&&status&&before==input.pos&&out.pos==0)throw std::invalid_argument("Truncated Zstd blend");}}catch(...){ZSTD_freeDStream(stream);throw;}ZSTD_freeDStream(stream);}
-    if(output.left(7)!="BLENDER")throw std::invalid_argument("Input is not a blend document");return output;
-}
 class Document{
 public:
     std::vector<Block> blocks;std::vector<Layout> layouts;std::map<std::pair<size_t,uint64_t>,size_t> pointers;std::map<std::string,size_t> types;
-    explicit Document(const QString& path,bool trusted_template=true){QFile file(path);if(!file.open(QIODevice::ReadOnly))throw std::runtime_error("Animation template missing");auto bytes=decompressed(file.readAll());if(trusted_template&&QCryptographicHash::hash(bytes,QCryptographicHash::Sha256).toHex()!="1821d6f7600efc396a001eb1783fa3ca9059171a20de3b062a474085b778faf3")throw std::runtime_error("Animation template integrity failure");bool large=bytes.left(11)=="BLENDER17-0";if(trusted_template&&bytes.left(17)!="BLENDER17-01v0501")throw std::runtime_error("Unsupported animation template version");if(!large&&(bytes.size()<12||bytes[7]!='_'||bytes[8]!='v'))throw std::invalid_argument("Unsupported blend pointer size or endian");size_t header_size=large?32:24;size_t at=large?17:12,current_owner=0;bool ended=false;
-        while(at<size_t(bytes.size())){if(at+header_size>size_t(bytes.size()))throw std::runtime_error("Truncated blend block");int64_t size=large?load<int64_t>(bytes,at+16):load<int32_t>(bytes,at+4),count=large?load<int64_t>(bytes,at+24):load<int32_t>(bytes,at+20);if(size<0||size>bytes.size()||at+header_size+size>size_t(bytes.size())||count<0)throw std::runtime_error("Invalid blend block size");Block b{bytes.mid(at,4),bytes.mid(at+header_size,size),load<uint64_t>(bytes,at+8),load<int32_t>(bytes,at+(large?4:16)),count};if(b.code!="DATA")current_owner=blocks.size();b.owner=current_owner;if(b.pointer){if(!pointers.emplace(std::make_pair(b.owner,b.pointer),blocks.size()).second)throw std::runtime_error("Duplicate template block pointer");}blocks.push_back(std::move(b));at+=header_size+size;if(blocks.back().code=="ENDB"){ended=true;break;}}
+    explicit Document(const QString& path){QFile file(path);if(!file.open(QIODevice::ReadOnly))throw std::runtime_error("Animation template missing");auto bytes=file.readAll();if(QCryptographicHash::hash(bytes,QCryptographicHash::Sha256).toHex()!="1821d6f7600efc396a001eb1783fa3ca9059171a20de3b062a474085b778faf3")throw std::runtime_error("Animation template integrity failure");if(bytes.left(17)!="BLENDER17-01v0501")throw std::runtime_error("Unsupported animation template version");constexpr size_t header_size=32;size_t at=17,current_owner=0;bool ended=false;
+        while(at<size_t(bytes.size())){if(at+header_size>size_t(bytes.size()))throw std::runtime_error("Truncated blend block");int64_t size=load<int64_t>(bytes,at+16),count=load<int64_t>(bytes,at+24);if(size<0||size>bytes.size()||at+header_size+size>size_t(bytes.size())||count<0)throw std::runtime_error("Invalid blend block size");Block b{bytes.mid(at,4),bytes.mid(at+header_size,size),load<uint64_t>(bytes,at+8),load<int32_t>(bytes,at+4),count};if(b.code!="DATA")current_owner=blocks.size();b.owner=current_owner;if(b.pointer){if(!pointers.emplace(std::make_pair(b.owner,b.pointer),blocks.size()).second)throw std::runtime_error("Duplicate template block pointer");}blocks.push_back(std::move(b));at+=header_size+size;if(blocks.back().code=="ENDB"){ended=true;break;}}
         if(!ended||at!=size_t(bytes.size()))throw std::runtime_error("Incomplete animation template");const QByteArray* dna=nullptr;for(const auto& b:blocks)if(b.code=="DNA1")dna=&b.bytes;if(!dna||dna->left(8)!="SDNANAME")throw std::runtime_error("Missing template DNA");
         at=8;auto strings=[&](){int32_t count=load<int32_t>(*dna,at);at+=4;if(count<0||count>100000)throw std::runtime_error("Invalid DNA table");std::vector<std::string> out;for(int i=0;i<count;++i){auto text=string(*dna,at);at+=text.size()+1;out.push_back(text);}at=(at+3)&~size_t(3);return out;};auto names=strings();if(dna->mid(at,4)!="TYPE")throw std::runtime_error("Missing DNA types");at+=4;auto names_type=strings();if(dna->mid(at,4)!="TLEN")throw std::runtime_error("Missing DNA lengths");at+=4;std::vector<uint16_t> sizes;for(size_t i=0;i<names_type.size();++i){sizes.push_back(load<uint16_t>(*dna,at));at+=2;}at=(at+3)&~size_t(3);if(dna->mid(at,4)!="STRC")throw std::runtime_error("Missing DNA structures");at+=4;int32_t count=load<int32_t>(*dna,at);at+=4;if(count<0||count>10000)throw std::runtime_error("Invalid DNA structure count");
         for(int i=0;i<count;++i){auto type=load<uint16_t>(*dna,at),fields=load<uint16_t>(*dna,at+2);at+=4;Layout layout{names_type.at(type),sizes.at(type),{}};size_t offset=0;for(int j=0;j<fields;++j){auto t=load<uint16_t>(*dna,at),n=load<uint16_t>(*dna,at+2);at+=4;auto declaration=names.at(n);size_t size=declaration.find('*')!=std::string::npos?8:sizes.at(t);std::regex dimensions("\\[([0-9]+)\\]");for(auto k=std::sregex_iterator(declaration.begin(),declaration.end(),dimensions);k!=std::sregex_iterator();++k)size*=std::stoul((*k)[1]);layout.fields.emplace(declaration,Field{offset,size,names_type.at(t)});offset+=size;}if(offset!=layout.size)throw std::runtime_error("Unrecognized DNA layout padding");types.emplace(layout.name,layouts.size());layouts.push_back(std::move(layout));}
@@ -79,18 +62,6 @@ void replace_mesh(Document& doc,Block& mesh,const ModelMesh& geometry){
         else if(name==".corner_vert"||name==".corner_edge"){if(element!=4)throw std::runtime_error("Invalid corner element");auto& values=name==".corner_vert"?corner_vertices:corner_edges;std::memcpy(data.bytes.data(),values.data(),values.size()*4);}
         else if(name=="material_index"&&element==4)for(size_t j=0;j<count;++j)put(data.bytes,j*4,int32_t(j<geometry.materials.size()?slot_map[size_t(std::clamp(geometry.materials[j],0,3))]:0));
     }
-}
-ModelMesh read_modern_blend(const QString& path){
-    Document doc(path,false);ModelMesh output;std::map<size_t,std::array<double,16>> matrices;
-    auto object_matrix=[&](auto&& self,const Block& object,int depth)->std::array<double,16>{if(depth>32)throw std::invalid_argument("Blend object hierarchy exceeds depth budget");auto found=matrices.find(object.owner);if(found!=matrices.end())return found->second;auto fields=doc.layout("Object").fields;auto multiply=[](const auto& a,const auto& b){std::array<double,16> result{};for(int r=0;r<4;++r)for(int c=0;c<4;++c)for(int k=0;k<4;++k)result[r*4+c]+=a[r*4+k]*b[k*4+c];return result;};Vec3 location{},scales{},angles{};for(size_t i=0;i<3;++i){location[i]=load<float>(object.bytes,doc.offset("Object","loc[3]")+i*4);scales[i]=load<float>(object.bytes,doc.offset("Object","size[3]")+i*4);angles[i]=load<float>(object.bytes,doc.offset("Object","rot[3]")+i*4);if(fields.count("dloc[3]"))location[i]+=load<float>(object.bytes,doc.offset("Object","dloc[3]")+i*4);if(fields.count("dscale[3]"))scales[i]*=load<float>(object.bytes,doc.offset("Object","dscale[3]")+i*4);}
-        int mode=doc.get<int16_t>(object,"rotmode");Mat3 rotation;
-        if(mode==0){Quat q;auto at=doc.offset("Object","quat[4]");q={load<float>(object.bytes,at+4),load<float>(object.bytes,at+8),load<float>(object.bytes,at+12),load<float>(object.bytes,at)};rotation=transpose(ned_to_body(normalize(q)));}
-        else if(mode>=1&&mode<=6){const std::array<std::string,6> orders={"XYZ","XZY","YXZ","YZX","ZXY","ZYX"};rotation={1,0,0,0,1,0,0,0,1};for(char axis:orders[size_t(mode-1)]){size_t i=size_t(axis-'X');double c=std::cos(angles[i]),s=std::sin(angles[i]);Mat3 part=axis=='X'?Mat3{1,0,0,0,c,-s,0,s,c}:axis=='Y'?Mat3{c,0,s,0,1,0,-s,0,c}:Mat3{c,-s,0,s,c,0,0,0,1};rotation=mul(part,rotation);}}
-        else if(mode==-1){auto at=doc.offset("Object","rotAxis[3]");Vec3 axis={load<float>(object.bytes,at),load<float>(object.bytes,at+4),load<float>(object.bytes,at+8)};double angle=doc.get<float>(object,"rotAngle"),length=norm(axis);if(length<=1e-12&&angle!=0)throw std::invalid_argument("Invalid blend axis-angle rotation");if(length)axis=scale(axis,1/length);double c=std::cos(angle),s=std::sin(angle),d=1-c,x=axis[0],y=axis[1],z=axis[2];rotation={c+x*x*d,x*y*d-z*s,x*z*d+y*s,y*x*d+z*s,c+y*y*d,y*z*d-x*s,z*x*d-y*s,z*y*d+x*s,c+z*z*d};}
-        else throw std::invalid_argument("Unsupported blend rotation mode");
-        std::array<double,16> transform{};for(size_t r=0;r<3;++r){for(size_t c=0;c<3;++c)transform[r*4+c]=rotation[r*3+c]*scales[c];transform[r*4+3]=location[r];}transform[15]=1;auto parent=doc.get<uint64_t>(object,"*parent");if(parent){auto& parent_object=doc.block(object,parent);std::array<double,16> inverse{};auto at=doc.offset("Object","parentinv[4][4]");for(size_t r=0;r<4;++r)for(size_t c=0;c<4;++c)inverse[r*4+c]=load<float>(object.bytes,at+(c*4+r)*4);transform=multiply(multiply(self(self,parent_object,depth+1),inverse),transform);}matrices[object.owner]=transform;return transform;};
-    for(const auto& object:doc.blocks)if(doc.type(object)=="Object"&&doc.get<int16_t>(object,"type")==1){auto& mesh=doc.block(object,doc.get<uint64_t>(object,"*data"));if(!doc.layout("Mesh").fields.count("attribute_storage"))throw std::invalid_argument("Blend mesh uses an unsupported attribute storage layout");auto& positions=attribute_data(doc,mesh,"position");auto& corners=attribute_data(doc,mesh,".corner_vert");auto& offsets=doc.block(mesh,doc.get<uint64_t>(mesh,"*poly_offset_indices"));auto count=doc.get<int32_t>(mesh,"totvert"),faces=doc.get<int32_t>(mesh,"totpoly");if(count<0||faces<0||count>10000000||faces>10000000)throw std::invalid_argument("Invalid blend mesh size");uint32_t base=uint32_t(output.vertices.size());auto matrix=object_matrix(object_matrix,object,0);for(int32_t i=0;i<count;++i){Vec3 p={load<float>(positions.bytes,i*12),load<float>(positions.bytes,i*12+4),load<float>(positions.bytes,i*12+8)},transformed{};for(size_t r=0;r<3;++r){transformed[r]=matrix[r*4+3];for(size_t c=0;c<3;++c)transformed[r]+=matrix[r*4+c]*p[c];}output.vertices.push_back(transformed);}for(int32_t i=0;i<faces;++i){auto begin=load<int32_t>(offsets.bytes,i*4),end=load<int32_t>(offsets.bytes,(i+1)*4);if(begin<0||end<begin||end>corners.bytes.size()/4)throw std::invalid_argument("Invalid blend face offsets");std::vector<uint32_t> face;for(int32_t j=begin;j<end;++j){auto index=load<int32_t>(corners.bytes,j*4);if(index<0||index>=count)throw std::invalid_argument("Invalid blend corner");face.push_back(base+uint32_t(index));}if(face.size()>=3){output.faces.push_back(face);output.materials.push_back(0);}}}
-    if(output.faces.empty())throw std::invalid_argument("Blend has no supported mesh geometry");return output;
 }
 // Blender Z is the absolute height (0 m reference): the launch altitude, the height of the lower lug at rest, plus the
 // launch-relative up position. The ground camera position is entered relative to the launch point, so it shifts too.
@@ -237,21 +208,8 @@ void animate(Document& doc,size_t owner,const std::vector<Frame>& frames,const s
         set_keys(doc,b,doc.block(b,doc.get<uint64_t>(b,"*bezt")),frames,[&](size_t i){double v=property=="location"?poses[i].position[c]:property=="rotation_quaternion"?poses[i].rotation[c]:poses[i].size[c];if(!std::isfinite(v))throw NumericalError("Invalid recovery animation transform");return v;});
     }
 }
-// Importing a model file dominates animation output; reuse the mesh while the file is unchanged
-// (the payload animation also loads the vehicle model, and later runs and cases reuse both).
-// The template is read once per process; the background preload reads it early so the first animation need not.
+// The template is read once per process.
 const Document& animation_template(){static const Document original(path_string(resource_directory()/"animation_template.blend"));return original;}
-ModelMesh model_file(const QString& input){
-    // One load per file: a request that arrives while the same file is still loading (typically the background
-    // preload started during the flight calculation) waits for that load instead of reading the file again.
-    static std::mutex cache_mutex;static std::map<QString,std::shared_future<ModelMesh>> cache;QFileInfo info(input);
-    auto key=info.absoluteFilePath()+'|'+QString::number(info.size())+'|'+QString::number(info.lastModified().toMSecsSinceEpoch());
-    std::promise<ModelMesh> promise;std::shared_future<ModelMesh> result;bool load=false;
-    {std::lock_guard<std::mutex> lock(cache_mutex);auto found=cache.find(key);if(found!=cache.end())result=found->second;else{if(cache.size()>=4)cache.clear();result=promise.get_future().share();cache.emplace(key,result);load=true;}}
-    if(load){try{promise.set_value(info.suffix().compare("blend",Qt::CaseInsensitive)==0?read_blend_model(input):imported_model(input));}
-        catch(...){promise.set_exception(std::current_exception());std::lock_guard<std::mutex> lock(cache_mutex);cache.erase(key);}} // a failed load is retried next time
-    return result.get();
-}
 // The body as entered on the structure page; empty while it has no nose and no fins there. `carried`: with the payload that stands on it.
 std::optional<ModelMesh> entered_model(const OutputContext& ctx,bool payload,bool carried)try{
     const auto& schema=settings_schema();const auto front=app::body_front(schema,ctx.state,payload);if(!front)return {};const auto shape=app::body_shape(schema,ctx.state,payload,front->end,true);
@@ -260,17 +218,7 @@ std::optional<ModelMesh> entered_model(const OutputContext& ctx,bool payload,boo
     for(auto f:top->faces){for(auto& i:f)i+=base;mesh.faces.push_back(std::move(f));}mesh.materials.insert(mesh.materials.end(),top->materials.begin(),top->materials.end());return mesh;
 }catch(const std::invalid_argument&){return {};}
 ModelMesh animation_model(const OutputContext& ctx,bool payload,double length,double diameter,bool carried=true){
-    const auto prefix=payload?std::string("out.animation_payload_model_"):std::string("out.animation_model_");
-    // The model multiplier and angles adjust an imported file only; the specification model is already built at true size and attitude.
-    if(ctx.state.value(prefix+"source",std::string("Specifications"))!="File"){if(auto mesh=entered_model(ctx,payload,carried))return *mesh;return payload?generated_payload_model(length,diameter):generated_model(length,diameter,ctx.state.value("__barrowman",Json::object()));}
-    auto mesh=model_file(path_string(input_path(ctx.state.at(prefix+"file").get<std::string>())));
-    const auto& schema=settings_schema();auto number=[&](const std::string& suffix){return schema.numeric_value(prefix+suffix,ctx.state.at(prefix+suffix));};
-    transform_model(mesh,number("scale"),Vec3{number("angle_x"),number("angle_y"),number("angle_z")});
-    // The model origin is the tail centre. The origin correction (mm, model axes after scale and rotation) moves a
-    // file whose authored origin is elsewhere: it is the shift that brings the tail centre to the origin.
-    Vec3 shift={number("offset_x")*.001,number("offset_y")*.001,number("offset_z")*.001};
-    if(shift!=Vec3{})for(auto& vertex:mesh.vertices){vertex=add(vertex,shift);for(double value:vertex)if(!std::isfinite(value)||std::abs(value)>std::numeric_limits<float>::max())throw std::invalid_argument("Transformed model coordinates exceed Blender limits");}
-    return mesh;
+    if(auto mesh=entered_model(ctx,payload,carried))return *mesh;return payload?generated_payload_model(length,diameter):generated_model(length,diameter,ctx.state.value("__barrowman",Json::object()));
 }
 Frame component_frame(const OutputContext& ctx,double time,double number,bool payload){
     auto payloadRange=ctx.range("payload_hard");bool attached=payload&&time<payloadRange.first;
@@ -327,7 +275,7 @@ void animate_vehicle(Document& doc,const OutputContext& ctx,const std::vector<Fr
     const auto& path=doc.blocks[named_id(doc,"Object","OBVehicle Flight Path")];auto owner=doc.block(path,doc.get<uint64_t>(path,"*data")).owner;
     for(auto& b:doc.blocks)if(b.owner==owner&&doc.type(b)=="Nurb"&&doc.get<uint64_t>(b,"*bp"))set_points(doc,b,poses.size(),[&](size_t i)->const Vec3&{return cg_path[i];});
 }
-// Model files and generated meshes use the tail centre as origin. The Blender object origin is the body-fixed point at
+// The meshes use the tail centre as origin. The Blender object origin is the body-fixed point at
 // the dry CG (structure.dry_cg) instead: the mesh is moved by -cg along the axis, the object is placed on that point, the
 // flight path traces it and the cameras aim at the object itself.
 void shift_to_dry_cg(ModelMesh& mesh,double cg){for(auto& vertex:mesh.vertices)vertex[2]-=cg;}
@@ -357,14 +305,12 @@ void recovery_objects(Document& doc,const std::vector<Frame>& frames,const Outpu
 }
 
 }
-ModelMesh read_blend_model(const QString& path){try{return read_modern_blend(path);}catch(const std::exception& native_error){try{return imported_model(path);}catch(const std::exception& old_error){throw std::invalid_argument(std::string("Blend model import failed: ")+native_error.what()+"; "+old_error.what());}}}
 void write_blend(const OutputContext& ctx,const QString& path,const std::string& scope){const auto& schema=settings_schema();auto number=[&](const std::string& key){return schema.numeric_value(key,ctx.state.at(key));};
     next_pointer=first_pointer;bool payload=scope=="payload_hard";if(payload&&(!ctx.config.payload_flight||!ctx.available("payload_hard")))throw std::invalid_argument("Payload animation requires a separated payload trajectory");
     int fps=int(number("out.animation_fps"));if(fps<1||fps>240)throw std::invalid_argument("Animation FPS outside 1..240");double length=number(payload?"payload.structure.length":"structure.length")*.001,diameter=number(payload?"payload.structure.diameter":"structure.diameter")*.001;if(length<=0||diameter<=0)throw std::invalid_argument("Invalid animation structure dimensions");
     double camera_span=scope=="soft"?length+ctx.config.recovery.line_length+ctx.config.recovery.canopy_diameter:length;const auto& original=animation_template();Document doc=original;remove_template_ids(doc,{{"Object","OBLight"},{"Material","MAMaterial"}});strip_custom_properties(doc);
     auto geometry=animation_model(ctx,payload,length,diameter);shift_to_dry_cg(geometry,payload?ctx.config.payload_flight->mass->dry_cg:ctx.config.flight->mass->dry_cg);
-    // Frame cameras from the physical vehicle, not the display mesh. Mesh-based framing cancels the
-    // display multiplier (the lens zooms with it), and payload-sized framing magnifies a small payload.
+    // Frame cameras from the whole vehicle: payload-sized framing magnifies a small payload.
     double radius=payload?.5*std::hypot(ctx.config.flight->length,number("structure.diameter")*.001):.5*std::hypot(length,diameter);if(!std::isfinite(radius)||radius<=0)throw std::invalid_argument("Invalid animation camera bounds");
     camera_span=scope=="soft"?std::max(camera_span,2*radius):2*radius;
     Vec3 camera_location={number("out.animation_camera_x"),number("out.animation_camera_y"),site_height(ctx)+number("out.animation_camera_z")};
@@ -406,21 +352,6 @@ doc.write(path);
 }
 
 namespace polaris::desktop {
-void transform_model(ModelMesh& mesh,double multiplier,const Vec3& angles_degrees){
-    if(!std::isfinite(multiplier)||multiplier<=0)throw std::invalid_argument("Model multiplier must be finite and positive");
-    for(double angle:angles_degrees)if(!std::isfinite(angle))throw std::invalid_argument("Model angles must be finite");
-    // Visual calibration only. Scale about the authored origin, then apply X, Y, Z rotations.
-    for(auto& vertex:mesh.vertices){
-        if(multiplier!=1.)vertex=scale(vertex,multiplier);
-        for(size_t axis=0;axis<3;++axis)if(angles_degrees[axis]!=0.){
-            double a=angles_degrees[axis]*pi/180.,c=std::cos(a),s=std::sin(a),x=vertex[0],y=vertex[1],z=vertex[2];
-            if(axis==0)vertex={x,c*y-s*z,s*y+c*z};
-            else if(axis==1)vertex={c*x+s*z,y,-s*x+c*z};
-            else vertex={c*x-s*y,s*x+c*y,z};
-        }
-        for(double value:vertex)if(!std::isfinite(value)||std::abs(value)>std::numeric_limits<float>::max())throw std::invalid_argument("Transformed model coordinates exceed Blender limits");
-    }
-}
 ModelMesh generated_payload_model(double length,double diameter){
     if(!std::isfinite(length)||!std::isfinite(diameter)||length<=0||diameter<=0)throw std::invalid_argument("Invalid payload cylinder dimensions");
     ModelMesh mesh;constexpr uint32_t sides=32;double radius=diameter*.5;
@@ -450,13 +381,5 @@ ModelMesh shaped_model(const BodyShape& b){
         const auto base=uint32_t(mesh.vertices.size());for(double sign:{-1.,1.})for(auto p:corners)mesh.vertices.push_back({p[1]*cy-sign*fin.thickness/2*sz,p[1]*sz+sign*fin.thickness/2*cy,p[0]});
         face({base,base+1,base+2,base+3},3);face({base+7,base+6,base+5,base+4},3);for(uint32_t j=0;j<4;++j)face({base+j+4,base+(j+1)%4+4,base+(j+1)%4,base+j},3);}
     return mesh;
-}
-ModelMesh imported_model(const QString& path){Assimp::Importer importer;auto suffix=QFileInfo(path).suffix().toLower();if(suffix!="obj"&&suffix!="fbx"&&suffix!="gltf"&&suffix!="glb"&&suffix!="stl"&&suffix!="blend")throw std::invalid_argument("Unsupported animation model format");auto scene=importer.ReadFile(file_path(path).u8string(),aiProcess_PreTransformVertices|aiProcess_JoinIdenticalVertices|aiProcess_ValidateDataStructure);if(!scene||!scene->HasMeshes())throw std::invalid_argument(std::string("Animation model import failed: ")+importer.GetErrorString());ModelMesh mesh;{size_t vertices=0,faces=0;for(unsigned i=0;i<scene->mNumMeshes;++i){vertices+=scene->mMeshes[i]->mNumVertices;faces+=scene->mMeshes[i]->mNumFaces;}if(vertices<=10000000){mesh.vertices.reserve(vertices);mesh.faces.reserve(faces);mesh.materials.reserve(faces);}}for(unsigned i=0;i<scene->mNumMeshes;++i){auto source=scene->mMeshes[i];uint32_t base=uint32_t(mesh.vertices.size());int material=0;if(source->mMaterialIndex<scene->mNumMaterials){std::string name=scene->mMaterials[source->mMaterialIndex]->GetName().C_Str();std::replace(name.begin(),name.end(),'_',' ');material=name=="Polaris Rocket Nose"?1:name=="Polaris Rocket Fins"?3:0;}for(unsigned j=0;j<source->mNumVertices;++j){auto p=source->mVertices[j];if(!std::isfinite(p.x)||!std::isfinite(p.y)||!std::isfinite(p.z))throw std::invalid_argument("Nonfinite model position");mesh.vertices.push_back({p.x,p.y,p.z});}for(unsigned j=0;j<source->mNumFaces;++j){auto f=source->mFaces[j];if(f.mNumIndices<3)continue;std::vector<uint32_t> face(f.mNumIndices);for(unsigned k=0;k<f.mNumIndices;++k){if(f.mIndices[k]>=source->mNumVertices)throw std::invalid_argument("Invalid model face");face[k]=base+f.mIndices[k];}mesh.faces.push_back(std::move(face));mesh.materials.push_back(material);}}if(mesh.faces.empty()||mesh.vertices.size()>10000000)throw std::invalid_argument("Animation model has no usable bounded mesh");return mesh;}
-void preload_animation_models(const Json& state){
-    try{animation_template();}catch(...){} // Errors surface when the animation itself is written.
-    for(const char* prefix:{"out.animation_model_","out.animation_payload_model_"})try{
-        if(state.value(std::string(prefix)+"source",std::string("Specifications"))!="File")continue;
-        auto input=path_string(input_path(state.value(std::string(prefix)+"file",std::string{})));if(QFileInfo(input).isFile())model_file(input);
-    }catch(...){} // Errors surface when the animation itself is written.
 }
 }

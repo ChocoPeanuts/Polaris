@@ -33,6 +33,9 @@ bool fin_used(const Json& set);// Also without the coefficients of the shape: a 
 // The outer shape of a body as entered. `front`: where the body ends (the payload that stands on it begins there). With `shape` false only
 // what the fins need is read. An error names the fields as input_error_prefix does.
 BodyShape body_shape(const StateSchema&,const Json& state,bool payload,double front,bool shape);
+// What the outer shape of a body gives; the rest comes from the constants and files.
+struct ShapeUse {bool cd=false,cna=false,cp=false,damping=false;bool any() const {return cd||cna||cp||damping;}};
+ShapeUse shape_use(const Json& state,bool payload);
 // Where the body itself ends [m from its tail]: at the payload that stands on it, otherwise at its tip. Empty while the lengths are not complete.
 struct BodyFront {double end,length;std::optional<double> mount;bool exposed=false;};
 std::optional<BodyFront> body_front(const StateSchema&,const Json& state,bool payload);
