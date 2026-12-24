@@ -11,7 +11,7 @@ void Window::refresh_saves(){
     bool rebuild=saves_->property("slot_ids").toStringList()!=ids||saves_->rowCount()!=ids.size();
     if(rebuild){saves_->setRowCount(0);saves_->setRowCount(ids.size());saves_->setProperty("slot_ids",ids);}
     saves_->fixed_rows=store_.has_debug();int row=0,active=-1;for(const auto& slot:store_.slots()){
-        const bool debug=slot.at("id")==StateStore::debug_id;auto name=debug?translated(catalog_,"#LOC_FileMgr_DebugSlot"):QString::fromStdString(slot.at("name"));if(rebuild){saves_->setItem(row,0,new QTableWidgetItem("≡"));saves_->setItem(row,1,new QTableWidgetItem(name));auto* more=more_button(saves_,catalog_);saves_->setCellWidget(row,2,centered_cell(more));connect(more,&QToolButton::clicked,this,[this,row,more](){save_menu_(row,more->mapToGlobal(QPoint(0,more->height())));});saves_->setRowHeight(row,ui_pixels(this,UiMetrics::row_height));}
+        const bool debug=slot.at("id")==StateStore::debug_id;auto name=debug?translated(catalog_,"#LOC_FileMgr_DebugSlot"):QString::fromStdString(slot.at("name"));if(rebuild){saves_->setItem(row,0,new QTableWidgetItem("≡"));saves_->setItem(row,1,new QTableWidgetItem(name));saves_->item(row,0)->setFlags(Qt::ItemIsSelectable|Qt::ItemIsEnabled);if(debug)saves_->item(row,1)->setFlags(Qt::ItemIsSelectable|Qt::ItemIsEnabled);auto* more=more_button(saves_,catalog_);saves_->setCellWidget(row,2,centered_cell(more));connect(more,&QToolButton::clicked,this,[this,row,more](){save_menu_(row,more->mapToGlobal(QPoint(0,more->height())));});saves_->setRowHeight(row,ui_pixels(this,UiMetrics::row_height));}
         else if(saves_->item(row,1)->text()!=name)saves_->item(row,1)->setText(name);
         if(ids[row]==selected)active=row;++row;
     }

@@ -103,10 +103,11 @@ public:
     int fixed_rows=0;// That many first rows keep their place.
     int editingRow()const{return editing_;}void setEditingRow(int row){editing_=row;viewport()->update();}
 protected:void mousePressEvent(QMouseEvent*)override;void mouseMoveEvent(QMouseEvent*)override;void mouseReleaseEvent(QMouseEvent*)override;void mouseDoubleClickEvent(QMouseEvent*)override;void keyPressEvent(QKeyEvent*)override;bool event(QEvent*)override;bool viewportEvent(QEvent*)override;void paintEvent(QPaintEvent*)override;void initViewItemOption(QStyleOptionViewItem*)const override;void updateEditorGeometries()override;
+    using QTableWidget::edit;bool edit(const QModelIndex&,EditTrigger,QEvent*)override;
 private:
     struct Row {int top=0,height=0;double offset=0,start=0,goal=0;QElapsedTimer moved;};
     std::vector<Row> rows_;// Where each row is drawn while one is moved; empty otherwise.
-    int from_=-1,to_=-1,editing_=-1;bool dropping_=false;QPoint press_;QTimer frame_;QElapsedTimer scrolled_;
+    int from_=-1,to_=-1,editing_=-1;bool dropping_=false;QPoint press_;QTimer frame_,rename_;QElapsedTimer scrolled_;
     void showCells(bool);void lift();void drag(int y);void drop();void animate();void finish();void release();void cancelReorder();
 };
 struct EditingRowGuard{QPointer<ReorderTable> table;explicit EditingRowGuard(ReorderTable* value,int row):table(value){if(table)table->setEditingRow(row);}~EditingRowGuard(){if(table)table->setEditingRow(-1);}};

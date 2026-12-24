@@ -397,7 +397,7 @@ void Toggle::paintEvent(QPaintEvent*){QPainter p(this);p.setRenderHint(QPainter:
 // rows shifted, with the cell widgets hidden: pictures of the rows would be up to a pixel off at fractional display scales.
 // `reordered` rebuilds the list after the row has settled.
 namespace {constexpr int slide_ms=250;double slide(double from,double to,qint64 elapsed,int duration){static const QEasingCurve curve(QEasingCurve::InOutQuad);return from+(to-from)*curve.valueForProgress(std::min(1.,double(elapsed)/std::max(1,duration)));}}
-ReorderTable::ReorderTable(int rows,int columns,QWidget* parent):QTableWidget(rows,columns,parent){frame_.setTimerType(Qt::PreciseTimer);frame_.setInterval(10);connect(&frame_,&QTimer::timeout,this,[this](){animate();});auto changed=[this](){if(!rows_.empty())release();};connect(model(),&QAbstractItemModel::rowsAboutToBeRemoved,this,changed);connect(model(),&QAbstractItemModel::rowsInserted,this,changed);connect(model(),&QAbstractItemModel::dataChanged,this,changed);connect(model(),&QAbstractItemModel::modelReset,this,changed);}
+ReorderTable::ReorderTable(int rows,int columns,QWidget* parent):QTableWidget(rows,columns,parent){frame_.setTimerType(Qt::PreciseTimer);frame_.setInterval(10);connect(&frame_,&QTimer::timeout,this,[this](){animate();});rename_.setSingleShot(true);connect(&rename_,&QTimer::timeout,this,[this](){if(const auto index=currentIndex();index.isValid()&&selectionModel()->isSelected(index))edit(index);});auto changed=[this](){if(!rows_.empty())release();};connect(model(),&QAbstractItemModel::rowsAboutToBeRemoved,this,changed);connect(model(),&QAbstractItemModel::rowsInserted,this,changed);connect(model(),&QAbstractItemModel::dataChanged,this,changed);connect(model(),&QAbstractItemModel::modelReset,this,changed);}
 void ReorderTable::showCells(bool shown){for(int r=0;r<rowCount();++r)for(int c=0;c<columnCount();++c)if(auto* widget=cellWidget(r,c))widget->setVisible(shown);}
 void ReorderTable::lift(){
     if(auto* focus=QApplication::focusWidget();focus&&viewport()->isAncestorOf(focus))focus->clearFocus();
@@ -435,7 +435,12 @@ void ReorderTable::release(){
 }
 // Placing the cell widgets also shows them; while a row is moved they stay hidden.
 void ReorderTable::updateEditorGeometries(){if(rows_.empty())QTableWidget::updateEditorGeometries();}
-void ReorderTable::cancelReorder(){if(dropping_){QPointer<ReorderTable> alive(this);finish();if(!alive)return;}if(from_>=0||!rows_.empty())release();}
+// A click on the chosen row edits its text once it cannot become a double click any more. The timer of Qt runs on after one.
+bool ReorderTable::edit(const QModelIndex& index,EditTrigger trigger,QEvent* event){
+    if(trigger!=SelectedClicked)return QTableWidget::edit(index,trigger,event);
+    if((editTriggers()&SelectedClicked)&&(index.flags()&Qt::ItemIsEditable))rename_.start(QApplication::doubleClickInterval());return false;
+}
+void ReorderTable::cancelReorder(){rename_.stop();if(dropping_){QPointer<ReorderTable> alive(this);finish();if(!alive)return;}if(from_>=0||!rows_.empty())release();}
 // The card draws its own selection, inside its border.
 void ReorderTable::initViewItemOption(QStyleOptionViewItem* option)const{QTableWidget::initViewItemOption(option);if(dynamic_cast<CardDelegate*>(itemDelegate()))option->palette.setColor(QPalette::Highlight,Qt::transparent);}
 void ReorderTable::paintEvent(QPaintEvent* event){

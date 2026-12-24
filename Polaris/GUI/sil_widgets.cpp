@@ -39,13 +39,15 @@ public:
     TabName(const QString& name,QTabBar* bar,int index):QLineEdit(name,bar){
         setObjectName("sil.tab.name");setProperty("history_ignore",true);auto area=bar->tabRect(index);if(auto* left=bar->tabButton(index,QTabBar::LeftSide))area.setLeft(left->geometry().right());if(auto* right=bar->tabButton(index,QTabBar::RightSide))area.setRight(right->geometry().left());
         area.setWidth(std::max(area.width(),ui_pixels(bar,110)));area.moveRight(std::min(area.right(),bar->width()));const int height=std::min(area.height(),ui_control_height(bar));setGeometry(area.left()+2,area.top()+(area.height()-height)/2,area.width()-4,height);
-        connect(this,&QLineEdit::editingFinished,this,[this](){finish(true);});selectAll();show();raise();setFocus();
+        selectAll();show();raise();setFocus();
     }
     std::function<void(const QString&)> taken;
 protected:
     bool event(QEvent* event)override{if(event->type()==QEvent::ShortcutOverride&&static_cast<QKeyEvent*>(event)->key()==Qt::Key_Escape){event->accept();return true;}return QLineEdit::event(event);}
     void keyPressEvent(QKeyEvent* event)override{
         if(event->key()==Qt::Key_Escape||event->key()==Qt::Key_Return||event->key()==Qt::Key_Enter){event->accept();finish(event->key()!=Qt::Key_Escape);}else QLineEdit::keyPressEvent(event);}
+    // Qt reports editingFinished only for a changed text. The menu of the field keeps it open.
+    void focusOutEvent(QFocusEvent* event)override{QLineEdit::focusOutEvent(event);if(event->reason()!=Qt::PopupFocusReason)finish(true);}
 private:
     bool done_=false;
     void finish(bool take){if(done_)return;done_=true;hide();deleteLater();const auto name=text().trimmed();if(take&&!name.isEmpty()&&taken)taken(name);}
