@@ -1,4 +1,5 @@
 #include "GUI/custom_run_dialog.hpp"
+#include "GUI/messages.hpp"
 #include "GUI/sil_widgets.hpp"
 #include "GUI/custom_output_dialog.hpp"
 #include "Simulation/fin_sets.hpp"
@@ -105,7 +106,7 @@ void CustomRunEditor::refresh_output(){
 void CustomRunEditor::save(){
     if(auto* focused=qobject_cast<QLineEdit*>(QApplication::focusWidget()))focused->clearFocus();job_["name"]=name_->text().trimmed().toStdString();job_["mode"]=mode_->currentData().toString().toStdString();
     job_["override_output"]=override_output_->isChecked();job_["output_settings"]=custom_output_settings(schema_,output_state_);
-    try{auto saved=normalize_custom_job(schema_,job_);validate_custom_jobs(schema_,baseline_,Json::array({saved}),false);custom_effective_state(schema_,baseline_,saved);job_=std::move(saved);accept();}catch(const std::exception& e){error_->setText(translated(catalog_,e.what()));}
+    try{auto saved=normalize_custom_job(schema_,job_);validate_custom_jobs(schema_,baseline_,Json::array({saved}),false);custom_effective_state(schema_,baseline_,saved);job_=std::move(saved);accept();}catch(const std::exception& e){error_->setText(error_text(catalog_,e.what()));}
 }
 }
 

@@ -380,10 +380,10 @@ Single jobs contribute; legacy aggregate:false flags are ignored. A graph requir
 two applicable jobs.
 Each trajectory retains ignition-relative time and its own valid range.
 
-Grid integration uses all enabled Grid jobs, including legacy aggregate:false jobs. The files are hard_landing_point.csv,
-soft_landing_point.csv, payload_hard_landing_point.csv, payload_soft_landing_point.csv,
-and hard_landing_range.kml, soft_landing_range.kml, payload_hard_landing_range.kml,
-payload_soft_landing_range.kml. Existing output-selection setting keys are retained.
+Grid integration uses all enabled Grid jobs, including legacy aggregate:false jobs. The files are ballistic_landing_point.csv,
+parachute_landing_point.csv, payload_ballistic_landing_point.csv, payload_parachute_landing_point.csv,
+and ballistic_landing_range.kml, parachute_landing_range.kml, payload_ballistic_landing_range.kml,
+payload_parachute_landing_range.kml. Existing output-selection setting keys are retained.
 CSV columns consist of the ordered union of overridden
 physical inputs, then vel,der,lat,lng. launch.elevation uses elevation and
 launch.azimuth uses azimuth; other input columns retain their unambiguous schema key.
@@ -431,7 +431,7 @@ memory and written directly; existing result directories use the usual suffix sc
 
 With 空力モデル「形状」, `result.txt` adds the coefficients calculated from the shape at Mach 0.3 (Cd, and per
 direction CP, CNa, Cmq, Cnr) for the vehicle and the payload, and warns when the flight exceeds Mach 0.9.
-`cp[mm]`, `fst[%]`, CG_CP.png and FST.png use the least stable direction. TVC and fin angles are not columns of the
+`cp[mm]`, `static_stability[%]`, `cg_cp.png` and `static_stability.png` use the least stable direction. TVC and fin angles are not columns of the
 logs or custom outputs; with SIL output they are written to `SIL/control_log.csv`. Without a payload every
 `input.payload.*` identifier except `input.payload.enabled` is N/A.
 
@@ -767,9 +767,9 @@ the simulated range from dominating the score. Grid output is unchanged.
 - cases.csv appends, per item, `comparison__<item>_error`, the landing `_east_m` / `_north_m`,
   `comparison_liftoff_time_s` (liftoff reference only), `comparison_score`, `comparison_fit_term`,
   `comparison_nominal_term`, `comparison_rank` and `comparison_closest`. result.txt prints positive
-  differences with a leading +. Item ids: hard_landing_point, soft_landing_point, apogee_altitude,
+  differences with a leading +. Item ids: ballistic_landing_point, parachute_landing_point, apogee_altitude,
   apogee_downrange, launch_clear_velocity, max_velocity, launch_clear_time, apogee_time,
-  parachute_time, hard_landing_time, soft_landing_time.
+  parachute_time, ballistic_landing_time, parachute_landing_time.
 - Monte Carlo statistics.csv and convergence.csv have no nominal columns.
 - Nominal and Input do not write statistics.csv, convergence.csv, landing_ellipses.csv, landing KML,
   MonteCarloDistributions.png or the four input-response dashboards.
@@ -1001,7 +1001,7 @@ filename context. See ../README.md for current limitations.
 
 ## Standard plot parity (2026-10-15)
 
-FlightTrajectory3D uses recorded East/North components, equal physical scale,
+`*_trajectory_3d.png` uses recorded East/North components, equal physical scale,
 common 1/2/5 tick spacing, plot-base and side-wall projections, branch-relevant
 events and the reference 15-degree elevation / 45-degree azimuth. Vehicle
 altitude is ellipsoid height. Payload 3D retains the reference launch-height
@@ -1010,7 +1010,7 @@ prefix. Payload recovery includes its ballistic interval
 between separation and deployment. Events use exact dense states rather than
 linear interpolation between output ticks. Paths have at most 5000 points.
 
-Hard/SoftTrajectory plot time against ellipsoid altitude with red powered,
+`ballistic_trajectory.png` and `parachute_trajectory.png` plot time against ellipsoid altitude with red powered,
 blue ballistic and green recovery phases. Other standard plots retain the
 reference quantities, legends and units. Attitude masks singular azimuth/roll
 and wrap jumps, and shades singular intervals. Custom plot axes remain editable.
@@ -1071,7 +1071,7 @@ Input curves are serialized once per shared identical-flight group;
 case-specific state and identifiers stay separate. Custom retains all buffers until
 its existing final output phase. Destination writes create no temporary files.
 
-FlightTrajectory3D PNGs have no legend/title. Plot axes retain physical equal scale,
+`*_trajectory_3d.png` files have no legend/title. Plot axes retain physical equal scale,
 with a tight crop around axes/events instead of a canvas-centred title forcing blank
 margins. This applies to normal and comparison 3D graphs.
 
@@ -1272,8 +1272,8 @@ metrics (hard/soft landing time and downrange). They are included, when present,
 in statistics, convergence, distributions, TXT summaries and Custom statistics.
 Missing/inactive branches remain omitted from statistical rows, with missing
 case counts retained for partially available branches. `cases.csv` appends
-`payload_hard_landing_time_s`, `payload_hard_landing_downrange_m`,
-`payload_soft_landing_time_s`, `payload_soft_landing_downrange_m` after all existing
+`payload_ballistic_landing_time_s`, `payload_ballistic_landing_downrange_m`,
+`payload_parachute_landing_time_s`, `payload_parachute_landing_downrange_m` after all existing
 columns. The previous header prefix and parent values are retained. Grid's
 existing payload columns are unchanged. No additional flight calculations occur.
 

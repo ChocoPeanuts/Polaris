@@ -1,5 +1,6 @@
 // The design pages: Barrowman optimisation and parachute.
 #include "GUI/window_parts.hpp"
+#include "GUI/messages.hpp"
 namespace polaris::desktop {
 namespace {
 class DesignPreview:public QWidget {
@@ -40,7 +41,7 @@ bool Window::design_current(bool barrowman)const{
     return true;
 }
 void Window::refresh_design(bool barrowman){
-    auto& v=designs_[barrowman?0:1];const bool ok=design_current(barrowman);v.apply->setEnabled(ok);v.export_button->setEnabled(ok&&(!v.export_worker||!v.export_worker->isRunning()));v.status->setText(ok?translated(catalog_,"#LOC_Status_DesignComplete"):v.result.contains("error")?translated(catalog_,v.result.at("error")):translated(catalog_,"#LOC_DesignError_NoSolution"));if(ok)v.progress->setValue(1000);for(auto* label:v.values)label->setText("---");if(!ok){for(auto* preview:v.previews)if(preview)static_cast<DesignPreview*>(preview)->setRenderer({});return;}if(barrowman)for(int i=0;i<2;++i)static_cast<DesignPreview*>(v.previews[i])->setRenderer([result=v.result,i](QSize size){return design_picture(result,true,i==0,size);});
+    auto& v=designs_[barrowman?0:1];const bool ok=design_current(barrowman);v.apply->setEnabled(ok);v.export_button->setEnabled(ok&&(!v.export_worker||!v.export_worker->isRunning()));v.status->setText(ok?translated(catalog_,"#LOC_Status_DesignComplete"):v.result.contains("error")?result_error(catalog_,v.result):translated(catalog_,"#LOC_DesignError_NoSolution"));if(ok)v.progress->setValue(1000);for(auto* label:v.values)label->setText("---");if(!ok){for(auto* preview:v.previews)if(preview)static_cast<DesignPreview*>(preview)->setRenderer({});return;}if(barrowman)for(int i=0;i<2;++i)static_cast<DesignPreview*>(v.previews[i])->setRenderer([result=v.result,i](QSize size){return design_picture(result,true,i==0,size);});
     auto fmt=[](const Json& value,const QString& unit={},double scale=1.){return value.is_number()?QString::number(value.get<double>()*scale,'g',6)+(unit.isEmpty()?QString{}:" "+unit):QString("---");};
     if(!barrowman){for(const auto& item:output_.at("design_results").at("parachute_result_items"))v.values[QString::fromStdString(item.at("key"))]->setText(fmt(v.result.value(item.at("value").get<std::string>(),Json{}),QString::fromStdString(item.at("unit")),item.value("scale",1.)));for(int i=0;i<2;++i)static_cast<DesignPreview*>(v.previews[i])->setRenderer([result=v.result,i](QSize size){return design_picture(result,false,i==1,size);});return;}
     design_result_=v.result;auto best=v.result.at("best"),fin=best.at("fin"),aero=best.at("aerodynamics"),conf=best.at("configuration"),drag=best.value("fin_drag",Json::object());auto put=[&](const char* name,const Json& object,const char* key,const QString& unit={},double scale=1.){if(v.values.contains(name))v.values[name]->setText(fmt(object.value(key,Json{}),unit,scale));};
@@ -84,7 +85,7 @@ void Window::design_apply(bool barrowman){try{
     auto* buttons=new QHBoxLayout;buttons->setSpacing(12);auto* ok=new QPushButton(translated(catalog_,"#LOC_Button_OK"),&dialog);auto* cancel=new QPushButton(translated(catalog_,"#LOC_Button_Cancel"),&dialog);ok->setDefault(true);buttons->addWidget(ok,1);buttons->addWidget(cancel,1);layout->addLayout(buttons);
     connect(ok,&QPushButton::clicked,&dialog,&QDialog::accept);connect(cancel,&QPushButton::clicked,&dialog,&QDialog::reject);
     Json chosen;auto refresh=[&](){chosen=Json::object();
-        Json values;try{values=rounded(targets.at(size_t(std::max(0,target->currentIndex()))).second);}catch(const std::exception& e){message->setText(QString::fromUtf8(e.what()));ok->setEnabled(false);dialog.adjustSize();return;}
+        Json values;try{values=rounded(targets.at(size_t(std::max(0,target->currentIndex()))).second);}catch(const std::exception& e){message->setText(error_text(catalog_,e.what()));ok->setEnabled(false);dialog.adjustSize();return;}
         QString text=translated(catalog_,"#LOC_Dialog_ImportDesign_Message");
         for(auto it=values.begin();it!=values.end();++it){if(same(it.key(),it.value()))continue;chosen[it.key()]=it.value();
             if(it.key()==fin_list_key(false)||it.key()==fin_list_key(true)){auto lines=fin_changes(catalog_,*fin_sets(state_,it.key()==fin_list_key(true)),Json::parse(it.value().get<std::string>()));if(it.key()==fin_list_key(true)&&values.contains(fin_list_key(false)))lines.replace("\n","\n"+translated(catalog_,"#LOC_Common_Payload_Label")+" / ");text+=lines;continue;}
@@ -96,7 +97,7 @@ void Window::design_apply(bool barrowman){try{
     if(dialog.exec()!=QDialog::Accepted||chosen.empty())return;apply_values(chosen);
     // Mark the values written by the design until each is edited or diverges; kept in the user cache across restarts.
     for(auto it=chosen.begin();it!=chosen.end();++it)design_applied_[it.key()]=it.value();refresh_design_marks();request_cache_save();
-}catch(const std::exception& e){QMessageBox::warning(this,translated(catalog_,"#LOC_Common_Settings_Label"),translated(catalog_,e.what()));}}
+}catch(const std::exception& e){QMessageBox::warning(this,translated(catalog_,"#LOC_Common_Settings_Label"),error_text(catalog_,e.what()));}}
 void Window::refresh_design_marks(){
     for(auto it=design_applied_.begin();it!=design_applied_.end();){bool equal=state_.at(it->first)==it->second;auto type=schema_.field(it->first).at("type");
         if(!equal&&(type=="float"||type=="int"))try{equal=schema_.numeric_value(it->first,state_.at(it->first))==schema_.numeric_value(it->first,it->second);}catch(const std::exception&){}
@@ -127,6 +128,6 @@ void Window::design_export(bool barrowman){
         ui_cache_["ui_settings"][prefix+"_export_directory"]=directory.toStdString();
         ui_cache_["ui_settings"][prefix+"_export_name"]=name.toStdString();request_cache_save();
     }
-    bool debug=settings.value("developer_mode",false);view.export_button->setEnabled(false);auto* worker=new QFutureWatcher<Json>(this);view.export_worker=worker;connect(worker,&QFutureWatcher<Json>::finished,this,[this,worker,barrowman,result](){auto response=worker->result();worker->deleteLater();auto& view=designs_[barrowman?0:1];view.export_worker=nullptr;if(response.contains("path")&&view.result==result)view.status->setText(QString::fromStdString(response.at("path")));else if(response.contains("error"))QMessageBox::warning(this,translated(catalog_,"#LOC_Button_ExportResult"),translated(catalog_,response.at("error")));view.export_button->setEnabled(design_current(barrowman));});worker->setFuture(QtConcurrent::run([=](){try{return Json{{"path",export_design(result,barrowman,directory,name,debug).toStdString()}};}catch(const std::exception& e){return Json{{"error",e.what()}};}}));
+    bool debug=settings.value("developer_mode",false);view.export_button->setEnabled(false);auto* worker=new QFutureWatcher<Json>(this);view.export_worker=worker;connect(worker,&QFutureWatcher<Json>::finished,this,[this,worker,barrowman,result](){auto response=worker->result();worker->deleteLater();auto& view=designs_[barrowman?0:1];view.export_worker=nullptr;if(response.contains("path")&&view.result==result)view.status->setText(QString::fromStdString(response.at("path")));else if(response.contains("error"))QMessageBox::warning(this,translated(catalog_,"#LOC_Button_ExportResult"),error_text(catalog_,response.at("error").get<std::string>()));view.export_button->setEnabled(design_current(barrowman));});worker->setFuture(QtConcurrent::run([=](){try{return Json{{"path",export_design(result,barrowman,directory,name,debug).toStdString()}};}catch(const std::exception& e){return Json{{"error",e.what()}};}}));
 }
 }

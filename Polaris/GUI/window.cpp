@@ -1,10 +1,12 @@
 // The window: start and end, layout, pages, themes and the handling of events.
 #include "GUI/window_parts.hpp"
+#include "GUI/messages.hpp"
 #include <QDebug>
 namespace polaris::desktop {
 namespace {
 const Json& resource(const char* file){return resource_json(file);}
-bool english_interface(const Json& settings){auto found=settings.find("ui_settings");return found!=settings.end()&&found->value("language",Json())=="en";}
+// Before a language is chosen, that of Windows.
+bool english_interface(const Json& settings){auto found=settings.find("ui_settings");if(found!=settings.end()&&found->contains("language"))return found->at("language")=="en";return QLocale::system().language()!=QLocale::Japanese;}
 QLabel* heading(QWidget* parent,const QString& text,int points=16){auto* label=new QLabel(text,parent);auto font=label->font();font.setFamily("Yu Gothic UI");font.setPointSize(points);font.setBold(true);label->setFont(font);return label;}
 QScrollArea* scroller(QWidget* parent,QWidget* content){auto* scroll=new QScrollArea(parent);scroll->setWidgetResizable(true);scroll->setFrameShape(QFrame::NoFrame);scroll->setWidget(content);scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);return scroll;}
 }
@@ -12,7 +14,6 @@ Json Window::defaults()const{return schema_.defaults(local_datetime(),default_do
 
 Window::Window(Storage storage,QWidget* parent):QMainWindow(parent),schema_(settings_schema()),storage_(std::move(storage)),output_(resource("application_schema.json")),catalog_(resource(english_interface(storage_.data.at("settings"))?"en.json":"jp.json")),history_(schema_),store_(schema_){
     const auto& saved=storage_.data;const bool english=english_interface(saved.at("settings"));setProperty("language",english?"en":"jp");QLocale::setDefault(QLocale(english?QLocale::English:QLocale::Japanese));if(!english&&qt_translator_.load("qtbase_ja",QLibraryInfo::path(QLibraryInfo::TranslationsPath)))qApp->installTranslator(&qt_translator_);
-    application_debug("startup.resources",QString("fields=%1 pages=%2").arg(schema_.fields().size()).arg(output_.at("pages").size()));
     state_=defaults();state_.update(saved.at("state"));for(auto it=saved.at("design_applied").begin();it!=saved.at("design_applied").end();++it)if(schema_.in_scope(it.key(),"startup"))design_applied_[it.key()]=it.value();
     ui_cache_={{"theme",saved.at("settings").value("theme",std::string("Light"))},{"ui_settings",saved.at("settings").value("ui_settings",Json::object())}};for(const char* key:{"sidebar_visible","quick_visible"})ui_cache_[key]=saved.at("window").value(key,true);ui_cache_["ui_settings"]["language"]=property("language").toString().toStdString();
     const auto selected=saved.at("window").value("selected_slot",std::string{});store_.restore(saved.at("slots"),selected);if(developer_version())store_.add_debug(translated(catalog_,"#LOC_FileMgr_DebugSlot").toStdString(),defaults());selected_save_=QString::fromStdString(store_.selected());
@@ -21,7 +22,7 @@ Window::Window(Storage storage,QWidget* parent):QMainWindow(parent),schema_(sett
     const auto lost=normalize_file_sources();
     structure_timer_.setSingleShot(true);connect(&structure_timer_,&QTimer::timeout,this,[this](){refresh_structure();});cache_timer_.setSingleShot(true);connect(&cache_timer_,&QTimer::timeout,this,[this](){save_cache(false);});setWindowTitle("Polaris");resize(ui_pixels(this,1480),ui_pixels(this,930));apply_theme(QString::fromStdString(ui_cache_.value("theme",std::string("Light"))));build();history_.reset(state_);show_file_fallback(lost);qApp->installEventFilter(this);QTimer::singleShot(0,this,[this](){preload_models();});
 }
-Window::~Window(){qApp->removeEventFilter(this);stop_workers();application_debug("window.destroyed");}
+Window::~Window(){qApp->removeEventFilter(this);stop_workers();}
 bool Window::working()const{
     auto running=[](const QFutureWatcher<Json>* worker){return worker&&worker->isRunning();};
     bool result=running(watcher_)||(update_worker_&&update_worker_->isRunning());for(const auto& view:designs_)result|=running(view.worker)||running(view.export_worker);return result;
@@ -105,9 +106,9 @@ void Window::request_cache_save(){cache_timer_.start(160);}
 bool Window::save_cache(bool notify){cache_timer_.stop();try{
     Json window={{"selected_slot",selected_save_.toStdString()}};for(const char* key:{"sidebar_visible","quick_visible"})window[key]=ui_cache_.value(key,true);
     storage_.save(history_.cache_snapshot(state_),Json(design_applied_),{{"theme",ui_cache_.at("theme")},{"ui_settings",ui_settings()}},window,store_.slots());return true;
-}catch(const std::exception& e){qWarning()<<"Cache save failed:"<<e.what();if(notify)QMessageBox::warning(this,translated(catalog_,"#LOC_Error_SaveFailed"),QString::fromUtf8(e.what()));return false;}}
+}catch(const std::exception& e){qWarning()<<"Cache save failed:"<<e.what();if(notify)QMessageBox::warning(this,translated(catalog_,"#LOC_Error_SaveFailed"),error_text(catalog_,e.what()));return false;}}
 void Window::commit_focused_edit(){for(auto* page:sil_pages_)if(page)page->flush();if(auto* focus=QApplication::focusWidget();focus&&isAncestorOf(focus)){auto key=focus->property("state_key").toString();focus->clearFocus();if(!key.isEmpty())history_.finish_edit(stored_key(key.toStdString()),state_);}}
-void Window::closeEvent(QCloseEvent* event){commit_focused_edit();if(!restart_prepared_&&!save_cache()){event->ignore();return;}application_debug("window.close");cache_timer_.stop();elapsed_timer_.stop();stop_workers();QMainWindow::closeEvent(event);}
+void Window::closeEvent(QCloseEvent* event){commit_focused_edit();if(!restart_prepared_&&!save_cache()){event->ignore();return;}application_log("window.close");cache_timer_.stop();elapsed_timer_.stop();stop_workers();QMainWindow::closeEvent(event);}
 void Window::build(){
     auto tr=[&](const char* key){return translated(catalog_,key);};
     auto* central=new QWidget(this);setCentralWidget(central);auto* outer=new QVBoxLayout(central);outer->setContentsMargins(10,8,10,10);outer->setSpacing(6);
@@ -123,7 +124,7 @@ void Window::build(){
     save_empty_=new QLabel(sidebar_body_);save_empty_->setObjectName("saved.empty");save_empty_->setWordWrap(true);save_empty_->setProperty("muted",true);sideContent->addWidget(save_empty_);
     saves_=new ReorderTable(sidebar_body_);saves_->setObjectName("saved.conditions");saves_->setColumnCount(3);saves_->horizontalHeader()->hide();saves_->verticalHeader()->hide();saves_->setColumnWidth(0,ui_pixels(this,28));saves_->setColumnWidth(2,ui_pixels(this,UiMetrics::action_size+8));saves_->horizontalHeader()->setSectionResizeMode(1,QHeaderView::Stretch);saves_->setShowGrid(false);saves_->setEditTriggers(QAbstractItemView::NoEditTriggers);saves_->setSelectionBehavior(QAbstractItemView::SelectRows);saves_->setSelectionMode(QAbstractItemView::SingleSelection);saves_->setContextMenuPolicy(Qt::CustomContextMenu);ui_cards(saves_);sideContent->addWidget(saves_,1);
     connect(saves_,&QTableWidget::itemSelectionChanged,this,[this](){int row=saves_->currentRow();selected_save_=row>=0&&!saves_->selectedItems().isEmpty()?QString::fromStdString(store_.slots()[row].at("id")):QString{};store_.select(selected_save_.toStdString());update_save_action();request_cache_save();});
-    auto load=[this](){int row=saves_->currentRow();if(row<0)return;if(!ui_confirm(this,catalog_,translated(catalog_,"#LOC_Dialog_Confirm_Title"),translated(catalog_,"#LOC_Dialog_LoadSave_Message")+"\n"+translated(catalog_,"#LOC_FileMgr_SavedVersion_Message").replace("<<1>>",store_.slots()[row].at("version")==""?translated(catalog_,"#LOC_FileMgr_SavedVersion_Unknown"):QString::fromStdString(store_.slots()[row].at("version")))))return;design_applied_.clear();auto values=store_.load(store_.slots()[row].at("id"),defaults());if(store_.slots()[row].at("id")==StateStore::debug_id)add_debug_programs(values,state_);apply_values(values);};
+    auto load=[this](){int row=saves_->currentRow();if(row<0)return;if(!ui_confirm(this,catalog_,translated(catalog_,"#LOC_Dialog_Confirm_Title"),translated(catalog_,"#LOC_Dialog_LoadSave_Message")+"\n"+translated(catalog_,"#LOC_FileMgr_SavedVersion_Message").replace("<<1>>",store_.slots()[row].at("version")==""?translated(catalog_,"#LOC_FileMgr_SavedVersion_Unknown"):QString::fromStdString(store_.slots()[row].at("version")))))return;design_applied_.clear();const auto id=store_.slots()[row].at("id").get<std::string>(),saved=store_.saved(id).dump();auto values=store_.load(id,defaults());if(id==StateStore::debug_id)add_debug_programs(values,state_);apply_values(values);show_unread(Json::parse(saved));};
     connect(saves_,&QTableWidget::cellDoubleClicked,this,[load](int,int column){if(column==1)load();});
     saves_->reordered=[this](int from,int to){if(!save_search_->text().trimmed().isEmpty())return;store_.move(store_.slots()[from].at("id"),to);refresh_saves();save_cache();};
     save_menu_=[this,load](int row,const QPoint& global){if(row<0)return;saves_->setCurrentCell(row,1);QMenu menu;menu.addAction(translated(catalog_,"#LOC_FileMgr_MenuLoad"),load);if(store_.slots()[row].at("id")==StateStore::debug_id){menu.exec(global);return;}menu.addSeparator();menu.addAction(translated(catalog_,"#LOC_Button_Rename"),[this,row](){saves_->editItem(saves_->item(row,1));});menu.addAction(translated(catalog_,"#LOC_Button_Duplicate"),[this,row](){auto name=numbered_copy_name(QString::fromStdString(store_.slots()[row].at("name")),[this](const QString& candidate){for(const auto& slot:store_.slots())if(QString::fromStdString(slot.at("name"))==candidate)return true;return false;});selected_save_=QString::fromStdString(store_.duplicate(store_.slots()[row].at("id"),name.toStdString()));refresh_saves();save_cache();});menu.addAction(translated(catalog_,"#LOC_Button_Delete"),[this,row](){if(ui_confirm(this,catalog_,translated(catalog_,"#LOC_Dialog_Confirm_Title"),translated(catalog_,"#LOC_Dialog_DeleteSave_Message").replace("<<1>>",QString::fromStdString(store_.slots()[row].at("name"))))){store_.remove(store_.slots()[row].at("id"));selected_save_.clear();refresh_saves();save_cache();}});menu.exec(global);};

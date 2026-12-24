@@ -148,10 +148,10 @@ void StructureOutline::showValues(){
     texts_[3]->setText(translated(catalog_,"#LOC_Structure_Margin_Label")+QString::fromUtf8("　")+(value?round_text((value->cg-value->cp)/value->length*100,1)+" %":none));
 }
 ShapeCoefficients::ShapeCoefficients(QWidget* parent,const Json& catalog):QWidget(parent){
-    setObjectName("shape.coefficients");auto* grid=new QGridLayout(this);grid->setContentsMargins(0,0,0,0);grid->setHorizontalSpacing(8);grid->setVerticalSpacing(8);grid->setColumnStretch(4,1);grid->setProperty("form_grid",true);const auto at=translated(catalog,"#LOC_Aero_AtMach");int row=0;
+    setObjectName("shape.coefficients");auto* grid=new QGridLayout(this);grid->setContentsMargins(0,0,0,0);grid->setHorizontalSpacing(8);grid->setVerticalSpacing(8);grid->setColumnStretch(4,1);grid->setProperty("form_grid",true);int row=0;
     auto value=[&](QHBoxLayout* line){auto* label=new QLabel(this);label->setTextInteractionFlags(Qt::TextSelectableByMouse);label->setMinimumWidth(ui_pixels(this,64));values_.push_back(label);line->addWidget(label);};
     auto add=[&](const QString& name,bool axes,const char* unit){grid->addWidget(new QLabel(name,this),row,0);auto* line=new QHBoxLayout;line->setSpacing(6);if(axes)for(const char* axis:{"X","Y"}){line->addWidget(new QLabel(axis,this));value(line);}else value(line);if(*unit)line->addWidget(new QLabel(unit,this));line->addStretch();grid->addLayout(line,row,1,1,4);grid->setRowMinimumHeight(row,ui_control_height(this));++row;};
-    add("Cd"+at,false,"");add(translated(catalog,"#LOC_Aero_CP_Label")+at,true,"mm");add("CNa"+at,true,"1/rad");for(const char* key:{"#LOC_Aero_Clp_Label","#LOC_Aero_Cmq_Label","#LOC_Aero_Cnr_Label"})add(translated(catalog,key),false,"");setValues({});
+    add("Cd",false,"");add(translated(catalog,"#LOC_Aero_CP_Label"),true,"mm");add("CNa",true,"1/rad");for(const char* key:{"#LOC_Aero_Clp_Label","#LOC_Aero_Cmq_Label","#LOC_Aero_Cnr_Label"})add(translated(catalog,key),false,"");setValues({});
 }
 void ShapeCoefficients::setValues(const std::optional<BodySummary>& v){
     if(!v){for(auto* label:values_)label->setText(QString::fromUtf8("—"));return;}const QString texts[]={figures(v->cd),round_text(v->cp_axis[0]*1000,0),round_text(v->cp_axis[1]*1000,0),figures(v->cna[0]),figures(v->cna[1]),figures(v->clp),figures(v->cmq),figures(v->cnr)};

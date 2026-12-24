@@ -63,7 +63,7 @@ void paint_parachute(QPainter& p,const Json& result,bool detail){
             p.drawPolygon(skirt);p.setBrush(Qt::white);if(ratio>0)p.drawPolygon(vent);p.setPen(QPen(QColor("#6b7a88"),1.2));
             for(int i=0;i<count;++i){double a=2*pi*i/count-pi/2;p.drawLine(centre+QPointF(ratio*half*std::cos(a),ratio*half*std::sin(a)),centre+QPointF(half*std::cos(a),half*std::sin(a)));}}
         p.setPen(Qt::black);arrow(centre+QPointF(-half,half+50),centre+QPointF(half,half+50),"Dc "+mm(value(result,"constructed_diameter_m")));
-        QStringList rows={"Drag coefficient CD0 (S0): "+QString::number(value(result,"drag_coefficient"),'g',4)+" (typical "+QString::number(value(result,"drag_coefficient_min"))+"-"+QString::number(value(result,"drag_coefficient_max"))+")",
+        QStringList rows={"Drag coefficient CD0 (S0): "+QString::number(value(result,"drag_coefficient"),'g',4),
             "Nominal area S0: "+QString::number(value(result,"nominal_area_m2"),'g',5)+" m^2","Nominal diameter D0: "+mm(value(result,"nominal_diameter_m")),
             "Constructed diameter Dc: "+mm(value(result,"constructed_diameter_m")),"Inflated diameter (est.): "+mm(value(result,"projected_diameter_m")),
             "Fabric area: "+QString::number(value(result,"fabric_area_m2"),'g',5)+" m^2","CdS: "+QString::number(value(result,"simulator_cds_m2"),'g',5)+" m^2",
@@ -72,7 +72,7 @@ void paint_parachute(QPainter& p,const Json& result,bool detail){
         rows<<"Suspension lines: "+QString::number(int(value(result,"line_count")))+" x "+mm(value(result,"line_length_m"));
         font.setPointSize(13);p.setFont(font);text({930,140,560,800},rows.join("\n\n"),Qt::AlignLeft|Qt::AlignTop);return;
     }
-    text({0,15,1500,50},cross?"Cross canopy pattern (seam allowance not included)":"Gore pattern, 1 of "+QString::number(int(value(result,"gore_count")))+" (seam allowance not included)");
+    text({0,15,1500,50},cross?"Cross canopy pattern":"Gore pattern, 1 of "+QString::number(int(value(result,"gore_count"))));
     if(cross){double length=value(result,"cross_length_m"),width=value(result,"cross_width_m"),k=820/length;QPointF c(750,560);double l=length*k/2,w=width*k/2;
         p.drawPolygon(cross_outline(c,w,l));
         p.setPen(QPen(QColor("#6b7a88"),1,Qt::DashLine));p.drawRect(QRectF(c-QPointF(w,w),c+QPointF(w,w)));p.setPen(Qt::black);
@@ -124,18 +124,11 @@ QString design_report(const Json& result,bool barrowman){
         +line("Design descent speed (rounded dimensions)","descent_speed_m_s","m/s")+line("Descent speed with typical CD0 maximum","descent_speed_min_m_s","m/s")+line("Descent speed with typical CD0 minimum","descent_speed_max_m_s","m/s");
     report+=heading("Canopy geometry")+line("Nominal area S0 (incl. vent)","nominal_area_m2","m^2")+line("Nominal diameter D0","nominal_diameter_m","mm",1000)+line("Constructed diameter Dc","constructed_diameter_m","mm",1000)
         +line("Inflated diameter (estimate)","projected_diameter_m","mm",1000)+line("Fabric area (excl. vent)","fabric_area_m2","m^2")+line("Geometric porosity","geometric_porosity","%",100)+line("Vent diameter","vent_diameter_m","mm",1000);
-    report+=heading("Pattern (no seam allowance)")+line("Gore base width","gore_base_width_m","mm",1000)+line("Gore top width","gore_vent_width_m","mm",1000)+line("Gore height","gore_height_m","mm",1000)
+    report+=heading("Pattern")+line("Gore base width","gore_base_width_m","mm",1000)+line("Gore top width","gore_vent_width_m","mm",1000)+line("Gore height","gore_height_m","mm",1000)
         +line("Cross length L","cross_length_m","mm",1000)+line("Cross arm width W","cross_width_m","mm",1000)+line("Cross arm length","cross_arm_length_m","mm",1000);
     report+=heading("Suspension lines")+line("Line count","line_count","-")+line("Effective line length","line_length_m","mm",1000)+line("Total effective line length","total_line_length_m","mm",1000);
-    report+=heading("Basis")+"Typical CD0 and Dp/D0: Knacke, Parachute Recovery Systems Design Manual (NWC TP 6575, 1991), Table 5-1.\n"
-        "Air density: standard atmosphere at the operating altitude. Weight uses standard gravity.\n"
-        "Pattern increment: gore base and height (cross L) are rounded up, gore top (cross W) to the nearest increment; the canopy is derived from the rounded pattern.\n"
-        "Seam allowances and knots are not included.\n";
-    if(!result.at("warnings").empty()){report+=heading("Design recommendations");for(const auto& warning:result.at("warnings")){
-        if(warning=="#LOC_ParachuteDesign_Warning_DescentSpeed")report+="Target descent speed is outside the recommended 8-10 m/s range.\n";
-        else if(warning=="#LOC_ParachuteDesign_Warning_Porosity")report+="Vent porosity exceeds 5%; typical CD0 values assume a small vent, so the descent-speed error grows.\n";}}
     return report;
 }
 }
-QString export_design(const Json& result,bool barrowman,const QString& root,const QString& name,bool debug){if(barrowman&&(!result.value("success",false)||result.at("rounding_policy")!="floor"))throw std::invalid_argument("#LOC_DesignError_ExportRequired");QString path=reserve_output_directory(root,name);auto write=[&](const QString& filename,const QByteArray& bytes){save_output_bytes(path+"/"+filename,bytes);};QString report=design_report(result,barrowman);write("result.txt",report.toUtf8());std::array<QImage,2> images={design_picture(result,barrowman,false),design_picture(result,barrowman,true)};parallel_for(2,2,[&](size_t i){QString file=barrowman?(i?"FinBlueprint.png":"Geometry.png"):(i?"GoreDimensions.png":"ParachuteOverview.png");save_output_image(path+"/"+file,images[i]);});if(barrowman&&debug)write("barrowman_debug_log.txt",QString::fromStdString(result.dump(2)).toUtf8());return path;}
+QString export_design(const Json& result,bool barrowman,const QString& root,const QString& name,bool debug){if(barrowman&&(!result.value("success",false)||result.at("rounding_policy")!="floor"))throw std::invalid_argument("#LOC_DesignError_ExportRequired");QString path=reserve_output_directory(root,name);auto write=[&](const QString& filename,const QByteArray& bytes){save_output_bytes(path+"/"+filename,bytes);};QString report=design_report(result,barrowman);write("result.txt",report.toUtf8());std::array<QImage,2> images={design_picture(result,barrowman,false),design_picture(result,barrowman,true)};parallel_for(2,2,[&](size_t i){QString file=barrowman?(i?"fin_blueprint.png":"geometry.png"):(i?"gore_dimensions.png":"parachute_overview.png");save_output_image(path+"/"+file,images[i]);});if(barrowman&&debug)write("barrowman_debug_log.txt",QString::fromStdString(result.dump(2)).toUtf8());return path;}
 }

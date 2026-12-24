@@ -48,6 +48,9 @@ Json StateSchema::readable(const Json& saved,const std::string& profile) const{
     auto values=filter(saved,profile);Json::object_t result;result.reserve(values.size());
     for(auto it=values.begin();it!=values.end();++it)if(known_choice(field(it.key()),it.value()))result.emplace_back(it.key(),it.value());return Json(std::move(result));
 }
+std::vector<std::string> StateSchema::missing(const Json& saved,const std::string& profile) const{
+    const auto found=readable(saved,profile);std::vector<std::string> result;for(auto it=fields().begin();it!=fields().end();++it)if(in_profile(it.key(),profile)&&!found.contains(it.key()))result.push_back(it.key());return result;
+}
 Json StateSchema::complete(const Json& saved,const std::string& profile,const Json& defaults) const{
     Json::object_t result;result.reserve(fields().size());for(auto it=fields().begin();it!=fields().end();++it)if(in_profile(it.key(),profile))result.emplace_back(it.key(),defaults.at(it.key()));
     Json values(std::move(result));values.update(readable(saved,profile));return values;

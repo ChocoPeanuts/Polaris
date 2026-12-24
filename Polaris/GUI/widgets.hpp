@@ -78,7 +78,7 @@ public:
   private:QList<QPair<QString,QString>> choices_;QMap<QString,QString> tooltips_;int index_=0;bool compact_=false,ink_centered_=false;
 };
 class DateTimeInput:public QWidget {
-public:explicit DateTimeInput(QWidget*);QString value()const;void setValue(const QString&);std::function<void(const QString&)> changed;
+public:explicit DateTimeInput(QWidget*);QString value()const;void setError(const QString&);void setValue(const QString&);std::function<void(const QString&)> changed;
 protected:bool eventFilter(QObject*,QEvent*)override;
 private:std::array<QLineEdit*,5> parts_;QString committed_;void commit();void open_calendar();
 };

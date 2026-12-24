@@ -86,6 +86,9 @@
     <ClCompile Include="GUI\window_run.cpp">
       <Filter>GUI</Filter>
     </ClCompile>
+    <ClCompile Include="GUI\messages.cpp">
+      <Filter>GUI</Filter>
+    </ClCompile>
     <ClCompile Include="GUI\window_saves.cpp">
       <Filter>GUI</Filter>
     </ClCompile>
@@ -96,6 +99,12 @@
       <Filter>GUI</Filter>
     </ClCompile>
     <ClInclude Include="GUI\log.hpp">
+      <Filter>GUI</Filter>
+    </ClInclude>
+    <ClInclude Include="Launcher\log.hpp">
+      <Filter>GUI</Filter>
+    </ClInclude>
+    <ClInclude Include="GUI\messages.hpp">
       <Filter>GUI</Filter>
     </ClInclude>
     <ClInclude Include="GUI\map.hpp">

@@ -56,6 +56,12 @@ std::pair<std::string,std::string> summary_key_unit(const std::string& key){
     for(auto [tail,unit]:std::initializer_list<std::pair<std::string,const char*>>{{"_m_s2","m/s^2"},{"_m_s","m/s"},{"_s","s"},{"_deg","deg"},{"_pa","Pa"},{"_m","m"}})if(key.size()>tail.size()&&key.compare(key.size()-tail.size(),tail.size(),tail)==0)return {key.substr(0,key.size()-tail.size()),unit};
     return {key,"-"};
 }
+// The trajectories in file names: hard and soft are the ballistic and the parachute descent.
+QString branch_file(const std::string& scope){return scope=="hard"?"ballistic":scope=="soft"?"parachute":scope=="payload_hard"?"payload_ballistic":"payload_parachute";}
+std::string file_branch(const QString& name){for(const char* scope:{"hard","soft","payload_hard","payload_soft"})if(branch_file(scope)==name)return scope;return {};}
+std::string file_scope(const Json& metadata,const QString& file){
+    for(const auto& name:metadata.value("recovery_files",Json::array()))if(file==QString::fromStdString(name.get<std::string>()))return "soft";
+    for(const char* scope:{"payload_soft","payload_hard","soft"})if(file.startsWith(branch_file(scope)+"_"))return scope;return "hard";}
 QString branch_caption(const std::string& scope){return scope=="hard"?"Ballistic":scope=="soft"?"Parachute":scope=="payload_hard"?"Payload Ballistic":scope=="payload_soft"?"Payload Parachute":"Launcher";}
 namespace {
 // NaN when the trajectory or the value does not exist.
@@ -402,7 +408,7 @@ QImage plot_image(const std::vector<Series>& series,const QString& x_label,const
     auto axis_label=[&](const QString& label,double at,int rotation){auto f=plot_font(24,QFont::DemiBold);while(f.pixelSize()>16&&QFontMetricsF(f).horizontalAdvance(label)>area.height()-20)f.setPixelSize(f.pixelSize()-1);p.save();p.setFont(f);p.translate(at,area.center().y());p.rotate(rotation);p.drawText(QRectF(-area.height()/2,-18,area.height(),36),Qt::AlignCenter,label);p.restore();};axis_label(left_label,25,-90);if(!right_label.isEmpty())axis_label(right_label,1175,90);return image;
 }
 bool output_applicable(const OutputContext& context,const QString& filename){
-    const auto& files=context.metadata.at("recovery_files");bool recovery=filename=="SoftFlightAnimation.blend"||std::find(files.begin(),files.end(),filename.toStdString())!=files.end();return !recovery||context.config.recovery.enabled;
+    const auto& files=context.metadata.at("recovery_files");bool recovery=filename=="parachute_animation.blend"||std::find(files.begin(),files.end(),filename.toStdString())!=files.end();return !recovery||context.config.recovery.enabled;
 }
 bool sil_output_selected(const Json& state,const Json& metadata,const std::string& requested){if(!state.value("__sil_export",true))return false;auto mode=requested.empty()?state.value("sim.mode",std::string("Single")):requested;auto preset=state.value("out.preset",std::string("Standard"));if(preset=="Custom"){auto slug=metadata.at("output").at("mode_slugs").at(mode).get<std::string>();return state.value("out.content."+slug+".sil",state.value("out.content.common.sil",true));}for(const auto& file:metadata.at("output").at("mode_preset_files").at(mode).at(preset))if(file=="SIL")return true;return false;}
 QStringList selected_files(const Json& state,const Json& metadata,const std::string& mode){QStringList result;auto preset=state.value("out.preset",std::string("Standard"));if(preset!="Custom"){for(const auto& file:metadata.at("output").at("mode_preset_files").at(mode).at(preset))if(file!="SIL")result.push_back(QString::fromStdString(file));return result;}
@@ -412,7 +418,7 @@ QStringList selected_files(const Json& state,const Json& metadata,const std::str
 namespace {
 QByteArray csv_table(const OutputContext& context,const std::string& scope,const Json& columns){
     struct Entry{OutputColumn column;const QuantityDefinition* quantity=nullptr;bool event=false,time=false;};std::vector<Entry> entries;entries.reserve(columns.size());unsigned mask=0;QStringList header;header.reserve(qsizetype(columns.size()));
-    for(const auto& c:columns){auto name=c.get<std::string>();header<<csv_field(QString::fromStdString(name));if(name=="Events")entries.push_back({{},nullptr,true});else {auto col=context.resolved_column(name);auto& q=definition(col.dense_quantity());entries.push_back({col,&q,false,name=="time[s]"});mask|=q.mask;}}
+    for(const auto& c:columns){auto name=c.get<std::string>();header<<csv_field(name=="Events"?"event":name=="FST[%]"?"static_stability[%]":QString::fromStdString(name));if(name=="Events")entries.push_back({{},nullptr,true});else {auto col=context.resolved_column(name);auto& q=definition(col.dense_quantity());entries.push_back({col,&q,false,name=="time[s]"});mask|=q.mask;}}
     std::string text=header.join(',').toStdString()+'\n';
     if(!context.available(scope)){for(size_t i=0;i<entries.size();++i)text+=std::string(i?",":"")+(entries[i].event?"-":"N/A");text+='\n';return QByteArray(text.data(),qsizetype(text.size()));}
     auto sample=context.csv_times(scope);std::set<std::string> codes;auto event_scope=scope=="launcher"?"hard":scope;
@@ -503,8 +509,8 @@ void write_outputs(const OutputContext& context,const QString& directory,const Q
         submit(file,[file,prepare=std::move(prepare)](){std::function<QImage()> render;try{render=prepare();}catch(...){return TaskResult{{},std::current_exception(),{}};}if(!render)return TaskResult{};
             try{save_image(file,render());return TaskResult{};}catch(const std::exception& e){return TaskResult{file+": "+QString::fromUtf8(e.what()),nullptr,{}};}});};
     std::vector<std::pair<QString,std::string>> animations;const auto recoveryFiles=context.metadata.value("recovery_files",Json::array());
-    auto scope_of=[&](const QString& filename)->const char*{bool recoveryOnly=std::find(recoveryFiles.begin(),recoveryFiles.end(),filename.toStdString())!=recoveryFiles.end();return recoveryOnly?"soft":filename=="PayloadDescentVelocity.png"||filename.contains("PayloadSoft",Qt::CaseInsensitive)||filename.startsWith("payload_soft")?"payload_soft":filename.contains("Payload",Qt::CaseInsensitive)||filename.startsWith("payload_hard")?"payload_hard":filename.contains("Soft",Qt::CaseInsensitive)||filename.startsWith("soft_")?"soft":"hard";};
-    auto animation_file=[](const QString& filename){return filename=="HardFlightAnimation.blend"||filename=="SoftFlightAnimation.blend"||filename=="PayloadHardFlightAnimation.blend";};
+    auto scope_of=[&](const QString& filename){return file_scope(context.metadata,filename);};
+    auto animation_file=[](const QString& filename){return filename=="ballistic_animation.blend"||filename=="parachute_animation.blend"||filename=="payload_ballistic_animation.blend";};
     // The longest tasks (animations, custom outputs) are queued first so they do not start last; queue order does not
     // change any file's content.
     for(const auto& filename:selected){if(!animation_file(filename)||!output_applicable(context,filename))continue;auto scope=scope_of(filename);if(std::string(scope)!="hard"&&!context.available(scope))continue;if(status)status(filename);animations.push_back({directory+"/"+filename,scope});}
@@ -536,12 +542,12 @@ void write_outputs(const OutputContext& context,const QString& directory,const Q
     const auto& thrust=POLARIS_QUANTITY("thrust");const auto& original=POLARIS_QUANTITY("original_thrust");for(size_t i=0;i<times.size();++i){int side=i+1==times.size()?-1:0;auto engineValue=engine->at(times[i],side);double value=engineValue.thrust;if(corrected){auto row=context.cached_evaluation("hard",times[i],side,thrust.mask|original.mask);if(row.status!=Valid)throw NumericalError("Thrust CSV query failed");value=row.sample.at(thrust.offset);}text+=format(times[i],17)+","+format(value,17);if(corrected)text+=","+format(engineValue.thrust,17);text+='\n';}sink(file,text);
 });
         else if(filename=="wind.csv")task(file,[&context,&sink,file](){QString text="alt[m],u[m/s],v[m/s]\n";auto w=context.config.flight->wind;for(size_t i=0;i<w->heights.size();++i)text+=format(w->heights[i],17)+","+format(w->east[i],17)+","+format(w->north[i],17)+'\n';sink(file,text);});
-        else if(filename=="Cd.csv"||filename=="CNa.csv"||filename=="CP.csv")task(file,[&context,&sink,file,filename](){
-            auto& flight=*context.config.flight;const auto& curve=filename=="Cd.csv"?flight.cd:filename=="CNa.csv"?flight.cna:flight.cp;
-            QString text=filename=="Cd.csv"?"Mach[-],Cd[-]\n":filename=="CNa.csv"?"Mach[-],CNa[1/rad]\n":"Mach[-],CP_tail[mm]\n";double scale=filename=="CP.csv"?1000.:1.;
+        else if(filename=="cd.csv"||filename=="cna.csv"||filename=="cp.csv")task(file,[&context,&sink,file,filename](){
+            auto& flight=*context.config.flight;const auto& curve=filename=="cd.csv"?flight.cd:filename=="cna.csv"?flight.cna:flight.cp;
+            QString text=filename=="cd.csv"?"Mach[-],Cd[-]\n":filename=="cna.csv"?"Mach[-],CNa[1/rad]\n":"Mach[-],CP_tail[mm]\n";double scale=filename=="cp.csv"?1000.:1.;
             if(curve.knots.empty())text+="0,"+format(curve.at(0)*scale,17)+"\n1,"+format(curve.at(1)*scale,17)+'\n';else for(size_t i=0;i<curve.knots.size();++i)text+=format(curve.knots[i],17)+","+format(curve.values[i]*scale,17)+'\n';sink(file,text);
         });
-        else if(filename.endsWith(".png")){auto branch=filename=="DescentVelocity_NED.png"?"soft":filename=="LandingMap.png"||filename=="WindProfile.png"?"hard":scope;if(!context.available(branch))continue;
+        else if(filename.endsWith(".png")){auto branch=filename=="parachute_velocity_ned.png"?"soft":filename=="landing_map.png"||filename=="wind_profile.png"?"hard":scope;if(!context.available(branch))continue;
             deferred_image(file,[&context,filename,branch=std::string(branch)](){return standard_plot(context,filename,branch);});}
         else throw std::invalid_argument("Output serializer not yet implemented: "+filename.toStdString());
     }

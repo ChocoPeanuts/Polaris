@@ -6,7 +6,11 @@
 namespace polaris::launcher {
 using namespace polaris::package;
 std::wstring wide(const std::string& text);
-// A #LOC_ key of package.hpp, or the text of another error.
+// The text of a key in the language of Polaris (or of Windows before it has one), from the same files as the application. value: <<1>>.
+std::wstring text(const std::string& key,const std::wstring& value={});
+void choose_language(const std::optional<fs::path>& home);
+void log(const std::string& stage,const std::string& detail={});
+// The text of a #LOC_ key of package.hpp; any other error is internal and goes to the log.
 std::wstring error_text(const std::string& text);
 int message(HWND owner,const std::wstring& text,UINT type);
 fs::path own_path();

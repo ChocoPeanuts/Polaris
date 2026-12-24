@@ -8,9 +8,9 @@ namespace {
 double event_time(const OutputContext& ctx,const char* code){for(const auto& event:ctx.core.events)if(event.code==code)return event.time;return NAN;}
 QString event_name(const OutputContext& ctx,const std::string& code){return QString::fromStdString(ctx.metadata.at("events").value(code,code));}
 QString plot_title(const QString& file){
-    static const std::map<QString,QString> titles={{"Mach","Mach Number"},{"Dynamicpressure","Dynamic Pressure"},{"AngleOfAttack","Angle of Attack"},{"FST","Static Stability"},{"Mass","Vehicle Mass"},{"Force","Thrust and Axial Force"},{"PropellantMass","Propellant Mass"},{"MassFlow","Propellant Mass Flow"},{"CG_CP","CG and CP"},{"Attitude","Attitude"},{"AirVelocity","Air Velocity (BODY)"},{"AngularVelocity","Angular Velocity (BODY)"},{"DescentVelocity_NED","Parachute Descent Velocity (NED)"},{"Velocity_NED","Velocity (NED)"},{"Position_NED","Position (NED)"},{"Acceleration_BODY","Acceleration (BODY)"},{"HardTrajectory","Altitude - Ballistic"},{"SoftTrajectory","Altitude - Parachute"},{"PayloadHardTrajectory","Payload Altitude - Ballistic"},{"PayloadSoftTrajectory","Payload Altitude - Parachute"},{"PayloadHardVelocity","Payload Velocity (NED) - Ballistic"},{"PayloadDescentVelocity","Payload Velocity (NED) - Parachute"},{"PayloadHardPositionNED","Payload Position (NED) - Ballistic"},{"RecoveryLoads","Recovery Loads"},{"RecoveryLine","Suspension Line Extension"},{"RecoveryCanopyVelocity_NED","Canopy Velocity (NED)"},{"RecoverySuspensionAngle","Suspension Line Angles"}};
+    static const std::map<QString,QString> titles={{"mach","Mach Number"},{"dynamic_pressure","Dynamic Pressure"},{"angle_of_attack","Angle of Attack"},{"static_stability","Static Stability"},{"mass","Vehicle Mass"},{"force","Thrust and Axial Force"},{"propellant_mass","Propellant Mass"},{"mass_flow","Propellant Mass Flow"},{"cg_cp","CG and CP"},{"attitude","Attitude"},{"air_velocity","Air Velocity (BODY)"},{"angular_velocity","Angular Velocity (BODY)"},{"parachute_velocity_ned","Parachute Descent Velocity (NED)"},{"velocity_ned","Velocity (NED)"},{"position_ned","Position (NED)"},{"acceleration_body","Acceleration (BODY)"},{"ballistic_trajectory","Altitude - Ballistic"},{"parachute_trajectory","Altitude - Parachute"},{"payload_ballistic_trajectory","Payload Altitude - Ballistic"},{"payload_parachute_trajectory","Payload Altitude - Parachute"},{"payload_ballistic_velocity_ned","Payload Velocity (NED) - Ballistic"},{"payload_parachute_velocity_ned","Payload Velocity (NED) - Parachute"},{"payload_ballistic_position_ned","Payload Position (NED) - Ballistic"},{"recovery_loads","Recovery Loads"},{"recovery_line","Suspension Line Extension"},{"recovery_canopy_velocity_ned","Canopy Velocity (NED)"},{"recovery_suspension_angle","Suspension Line Angles"}};
     auto name=file.chopped(4);auto found=titles.find(name);if(found!=titles.end())return found->second;
-    for(auto [prefix,label]:std::initializer_list<std::pair<const char*,const char*>>{{"PayloadHard","Payload %1 - Ballistic"},{"PayloadSoft","Payload %1 - Parachute"},{"Soft","%1 - Parachute"}})if(name.startsWith(prefix)){found=titles.find(name.mid(QString(prefix).size()));if(found!=titles.end())return QString(label).arg(found->second);}
+    for(auto [prefix,label]:std::initializer_list<std::pair<const char*,const char*>>{{"payload_ballistic_","Payload %1 - Ballistic"},{"payload_parachute_","Payload %1 - Parachute"},{"parachute_","%1 - Parachute"}})if(name.startsWith(prefix)){found=titles.find(name.mid(QString(prefix).size()));if(found!=titles.end())return QString(label).arg(found->second);}
     return name;
 }
 Series registered(const OutputContext& ctx,const std::string& scope,const std::string& x,const std::string& y,const QString& label,double scale=1,double offset=0,const Json* interval=nullptr){
@@ -64,20 +64,20 @@ QImage trajectory_comparison_image(const std::vector<std::pair<QString,Trajector
     for(const auto& entry:plots)for(int i=0;i<3;++i){data.minimum[i]=std::min(data.minimum[i],entry.second.minimum[i]);data.maximum[i]=std::max(data.maximum[i],entry.second.maximum[i]);}
     double span=std::max({data.maximum[0]-data.minimum[0],data.maximum[1]-data.minimum[1],data.maximum[2]-data.minimum[2]});auto ticks=plot_axis(0,span,false,7,0);data.tick_step=ticks.step;return trajectory_image(data,&plots);
 }
-StandardPlot standard_plot_data(const OutputContext& ctx,const QString& file,const std::string& raw_scope){std::string scope=raw_scope;if(file=="DescentVelocity_NED.png")scope="soft";StandardPlot result;auto& curves=result.series;auto& ylabel=result.y_label;
-    static const std::map<QString,QString> softPlots={{"SoftAttitude.png","Attitude.png"},{"SoftAngularVelocity.png","AngularVelocity.png"},{"SoftAcceleration_BODY.png","Acceleration_BODY.png"},{"SoftAirVelocity.png","AirVelocity.png"},
-        {"PayloadHardAttitude.png","Attitude.png"},{"PayloadHardAngleOfAttack.png","AngleOfAttack.png"},{"PayloadHardAcceleration_BODY.png","Acceleration_BODY.png"},{"PayloadSoftAttitude.png","Attitude.png"},{"PayloadSoftAngleOfAttack.png","AngleOfAttack.png"},{"PayloadSoftAcceleration_BODY.png","Acceleration_BODY.png"}};
+StandardPlot standard_plot_data(const OutputContext& ctx,const QString& file,const std::string& raw_scope){std::string scope=raw_scope;if(file=="parachute_velocity_ned.png")scope="soft";StandardPlot result;auto& curves=result.series;auto& ylabel=result.y_label;
+    static const std::map<QString,QString> softPlots={{"parachute_attitude.png","attitude.png"},{"parachute_angular_velocity.png","angular_velocity.png"},{"parachute_acceleration_body.png","acceleration_body.png"},{"parachute_air_velocity.png","air_velocity.png"},
+        {"payload_ballistic_attitude.png","attitude.png"},{"payload_ballistic_angle_of_attack.png","angle_of_attack.png"},{"payload_ballistic_acceleration_body.png","acceleration_body.png"},{"payload_parachute_attitude.png","attitude.png"},{"payload_parachute_angle_of_attack.png","angle_of_attack.png"},{"payload_parachute_acceleration_body.png","acceleration_body.png"}};
     auto alias=softPlots.find(file);if(alias!=softPlots.end()){auto plot=standard_plot_data(ctx,alias->second,scope);plot.options.title=plot_title(file);return plot;}
     result.options.title=plot_title(file);
     // Times stay relative to ignition; the axis starts at liftoff, at separation (payload) or at the parachute opening.
-    auto [begin,end]=ctx.range(scope);bool payload=scope.rfind("payload_",0)==0;if(file=="DescentVelocity_NED.png")begin=ctx.core.deployment;else if(!payload){double liftoff=event_time(ctx,"LIFTOFF");if(liftoff>begin&&liftoff<end)begin=liftoff;}
+    auto [begin,end]=ctx.range(scope);bool payload=scope.rfind("payload_",0)==0;if(file=="parachute_velocity_ned.png")begin=ctx.core.deployment;else if(!payload){double liftoff=event_time(ctx,"LIFTOFF");if(liftoff>begin&&liftoff<end)begin=liftoff;}
     const Json interval={{"start",{{"kind","time"},{"value",begin}}},{"end",{{"kind","time"},{"value",end}}}};
     for(const auto& event:ctx.core.events){const auto& code=event.code;if(event.time<begin||event.time>end)continue;bool parachute=scope=="soft"||scope=="payload_soft";
         bool shown=payload?code=="PAYLOAD_APOGEE"||code=="PAYLOAD_IGNITION"||code=="PAYLOAD_BURNOUT"||(parachute&&code=="PAYLOAD_PARACHUTE_DEPLOY"):code=="LAUNCH_CLEAR"||code=="BURNOUT"||(code=="APOGEE"&&!(parachute&&event.time>ctx.core.deployment+1e-12))||code=="PAYLOAD_SEPARATION"||(parachute&&(code=="PARACHUTE_1_DEPLOY"||code=="PARACHUTE_2_DEPLOY"));
         if(shown)result.options.lines.push_back({event.time,event_name(ctx,code)});}
     auto scalar=[&](const char* id,const QString& label,const QString& unit,double scale=1){curves.push_back(registered(ctx,scope,"time",id,label,scale,0,&interval));ylabel=unit;};
     auto vector=[&](const std::string& id,const QString& unit,const QStringList& labels=QStringList{"X","Y","Z"}){const char* axes[]={"x","y","z"};for(int i=0;i<3;++i)curves.push_back(registered(ctx,scope,"time",id+"."+axes[i],labels[i],1,0,&interval));ylabel=unit;};
-    if(file=="HardTrajectory.png"||file=="SoftTrajectory.png"||file=="PayloadHardTrajectory.png"||file=="PayloadSoftTrajectory.png"){
+    if(file=="ballistic_trajectory.png"||file=="parachute_trajectory.png"||file=="payload_ballistic_trajectory.png"||file=="payload_parachute_trajectory.png"){
         auto altitude=registered(ctx,scope,"time","altitude",{},1,0,&interval);ylabel="Altitude [m]";
         if(scope.rfind("payload_",0)==0){altitude.name=branch_caption(scope);curves.push_back(std::move(altitude));ylabel="Altitude [m]";return result;}
         auto thrust=registered(ctx,"hard","time","thrust",{});double maximum=0;for(double v:thrust.y)if(std::isfinite(v))maximum=std::max(maximum,v);double cutoff=-INFINITY;for(size_t i=0;i<thrust.y.size();++i)if(thrust.y[i]>std::max(1.,.01*maximum))cutoff=thrust.x[i];
@@ -86,49 +86,49 @@ StandardPlot standard_plot_data(const OutputContext& ctx,const QString& file,con
         auto phase=[&](size_t begin,size_t end,const QString& label,const QColor& color){if(begin>=end)return;Series s;s.name=label;s.color=color;size_t count=std::min(end-begin,size_t(5000));for(size_t i=0;i<count;++i){size_t j=begin+(count==1?0:i*(end-begin-1)/(count-1));s.x.push_back(continuous.x[j]);s.y.push_back(continuous.y[j]);}curves.push_back(std::move(s));};
         phase(0,powered,"Powered flight",Qt::red);phase(powered-1,deploy+1,"Ballistic flight",QColor("#1f77b4"));if(scope=="soft")phase(deploy,continuous.x.size(),"Parachute descent",QColor("#2ca02c"));return result;
     }
-    if(file=="Mach.png")scalar("mach","Mach","Mach [-]");
-    else if(file=="Dynamicpressure.png")scalar("dynamic_pressure","Dynamic pressure","Dynamic pressure [Pa]");
-    else if(file=="AngleOfAttack.png")scalar("alpha","Angle of attack","Angle of attack [deg]",180/pi);
-    else if(file=="FST.png")scalar("fst","FST","FST [%]");
-    else if(file=="Mass.png")scalar("mass","Total vehicle mass","Mass [kg]");
-    else if(file=="Force.png"){scalar("thrust","Thrust","Force [N]");scalar("drag","Axial aerodynamic force","Force [N]");}
-    else if(file=="PropellantMass.png"){scalar("propellant_mass","Total propellant mass","Propellant mass [kg]");scalar("fuel_mass","Fuel mass","Propellant mass [kg]");scalar("oxidizer_mass","Oxidizer mass","Propellant mass [kg]");}
-    else if(file=="MassFlow.png"){scalar("propellant_flow","Total propellant mass flow","Mass flow [kg/s]");scalar("fuel_flow","Fuel mass flow","Mass flow [kg/s]");scalar("oxidizer_flow","Oxidizer mass flow","Mass flow [kg/s]");}
-    else if(file=="CG_CP.png"){scalar("cg_tail","CG (from tail)","Position [mm]",1000);scalar("cp_tail","CP (from tail)","Position [mm]",1000);for(auto& curve:curves)curve.unit="mm";}
-    else if(file=="Attitude.png"){
+    if(file=="mach.png")scalar("mach","Mach","Mach [-]");
+    else if(file=="dynamic_pressure.png")scalar("dynamic_pressure","Dynamic pressure","Dynamic pressure [Pa]");
+    else if(file=="angle_of_attack.png")scalar("alpha","Angle of attack","Angle of attack [deg]",180/pi);
+    else if(file=="static_stability.png")scalar("fst","Static stability","Static stability [%]");
+    else if(file=="mass.png")scalar("mass","Total vehicle mass","Mass [kg]");
+    else if(file=="force.png"){scalar("thrust","Thrust","Force [N]");scalar("drag","Axial aerodynamic force","Force [N]");}
+    else if(file=="propellant_mass.png"){scalar("propellant_mass","Total propellant mass","Propellant mass [kg]");scalar("fuel_mass","Fuel mass","Propellant mass [kg]");scalar("oxidizer_mass","Oxidizer mass","Propellant mass [kg]");}
+    else if(file=="mass_flow.png"){scalar("propellant_flow","Total propellant mass flow","Mass flow [kg/s]");scalar("fuel_flow","Fuel mass flow","Mass flow [kg/s]");scalar("oxidizer_flow","Oxidizer mass flow","Mass flow [kg/s]");}
+    else if(file=="cg_cp.png"){scalar("cg_tail","CG (from tail)","Position [mm]",1000);scalar("cp_tail","CP (from tail)","Position [mm]",1000);for(auto& curve:curves)curve.unit="mm";}
+    else if(file=="attitude.png"){
         vector("attitude","Attitude [deg]",{"Azimuth","Elevation","Roll"});const auto& t=curves[1].x;const auto& elevation=curves[1].y;size_t first=t.size();
         for(size_t i=0;i<t.size();++i){bool singular=std::isfinite(t[i])&&std::abs(elevation[i])>=85;if(singular&&first==t.size())first=i;if(first<t.size()&&(!singular||i+1==t.size())){size_t last=singular?i:i-1;double left=t[first],right=t[last];if(first&&std::isfinite(t[first-1]))left=(left+t[first-1])/2;if(last+1<t.size()&&std::isfinite(t[last+1]))right=(right+t[last+1])/2;result.options.bands.push_back({left,right,result.options.bands.empty()?"Euler singularity region (|Elevation| >= 85 deg)":QString{}});first=t.size();}}
         for(int c:{0,2}){double previous=NAN;for(size_t i=0;i<t.size();++i){double value=curves[c].y[i];if(std::abs(elevation[i])>=85||(std::isfinite(previous)&&std::abs(value-previous)>180))curves[c].y[i]=NAN;previous=value;}}
     }
-    else if(file=="AirVelocity.png")vector("air_velocity_body","Air velocity [m/s]",{"BODY-X","BODY-Y","BODY-Z"});
-    else if(file=="AngularVelocity.png")vector("angular_velocity_body","Angular velocity [rad/s]",{"BODY-X","BODY-Y","BODY-Z"});
-    else if(file=="DescentVelocity_NED.png"||file=="PayloadHardVelocity.png"||file=="PayloadDescentVelocity.png")vector("velocity_ned","Velocity [m/s]",{"North","East","Down"});
-    else if(file=="Velocity_NED.png")vector("velocity_ned","Velocity [m/s]",{"North","East","Down"});
-    else if(file=="Position_NED.png")vector("position_ned","Position [m]",{"North","East","Down"});
-    else if(file=="PayloadHardPositionNED.png")vector("position_ned","Position [m]",{"North","East","Down"});
-    else if(file=="Acceleration_BODY.png")vector("acceleration_body","Acceleration [m/s²]",{"BODY-X","BODY-Y","BODY-Z"});
-    else if(file=="RecoveryLoads.png"){scalar("line_tension","Line tension","Force [N]");scalar("canopy_drag","Canopy aerodynamic drag","Force [N]");}
-    else if(file=="RecoveryLine.png")scalar("line_extension","Line extension","Extension [m]");
-    else if(file=="RecoveryCanopyVelocity_NED.png")vector("canopy_velocity_ned","Velocity [m/s]",{"North","East","Down"});
-    else if(file=="RecoverySuspensionAngle.png"){scalar("line_inclination","Line from upward vertical","Angle [deg]");scalar("body_line_angle","Body nose axis to line","Angle [deg]");}
+    else if(file=="air_velocity.png")vector("air_velocity_body","Air velocity [m/s]",{"BODY-X","BODY-Y","BODY-Z"});
+    else if(file=="angular_velocity.png")vector("angular_velocity_body","Angular velocity [rad/s]",{"BODY-X","BODY-Y","BODY-Z"});
+    else if(file=="parachute_velocity_ned.png"||file=="payload_ballistic_velocity_ned.png"||file=="payload_parachute_velocity_ned.png")vector("velocity_ned","Velocity [m/s]",{"North","East","Down"});
+    else if(file=="velocity_ned.png")vector("velocity_ned","Velocity [m/s]",{"North","East","Down"});
+    else if(file=="position_ned.png")vector("position_ned","Position [m]",{"North","East","Down"});
+    else if(file=="payload_ballistic_position_ned.png")vector("position_ned","Position [m]",{"North","East","Down"});
+    else if(file=="acceleration_body.png")vector("acceleration_body","Acceleration [m/s²]",{"BODY-X","BODY-Y","BODY-Z"});
+    else if(file=="recovery_loads.png"){scalar("line_tension","Line tension","Force [N]");scalar("canopy_drag","Canopy aerodynamic drag","Force [N]");}
+    else if(file=="recovery_line.png")scalar("line_extension","Line extension","Extension [m]");
+    else if(file=="recovery_canopy_velocity_ned.png")vector("canopy_velocity_ned","Velocity [m/s]",{"North","East","Down"});
+    else if(file=="recovery_suspension_angle.png"){scalar("line_inclination","Line from upward vertical","Angle [deg]");scalar("body_line_angle","Body nose axis to line","Angle [deg]");}
     else throw std::invalid_argument("Unsupported standard plot: "+file.toStdString());
     return result;
 }
 // Evaluate the trajectory data now (the output context is single-threaded) and return a pure renderer
 // that the writer may run on an encoder thread together with PNG compression.
 std::function<QImage()> standard_plot(const OutputContext& ctx,const QString& file,const std::string& scope){
-    if(file=="LandingMap.png"){
+    if(file=="landing_map.png"){
         auto map=std::make_shared<StandardPlot>();map->options={};map->options.title="Landing Map";map->options.equal_axes=true;map->options.markers.push_back({0,0,"Launch Point",Qt::black,LegendSymbol::Triangle});
         const std::pair<const char*,QColor> branches[]={{"hard",QColor("#d62728")},{"soft",QColor("#1f77b4")},{"payload_hard",QColor("#ff7f0e")},{"payload_soft",QColor("#2ca02c")}};
         for(const auto& [branch,color]:branches){if(!ctx.available(branch))continue;auto curve=ctx.quantity_series(branch,"position_ned.y","position_ned.x");curve.name=branch_caption(branch)+" Ground Track";curve.color=color;
             if(!curve.x.empty()&&ctx.core.summary.count(std::string(branch)+"_landing_time_s"))map->options.markers.push_back({curve.x.back(),curve.y.back(),branch_caption(branch)+" Landing",color,LegendSymbol::XMark});map->series.push_back(std::move(curve));}
         return [map](){return plot_image(map->series,"East [m]","North [m]",{},map->options);};
     }
-    if(file=="WindProfile.png"){
+    if(file=="wind_profile.png"){
         auto profile=std::make_shared<StandardPlot>();profile->options={};profile->options.title="Wind Profile";double apogee=event_time(ctx,"APOGEE"),end=ctx.range("hard").second;if(!std::isfinite(apogee)||apogee>end)apogee=end;
         const Json interval={{"start",{{"kind","time"},{"value",0.}}},{"end",{{"kind","time"},{"value",apogee}}}};const char* ids[]={"wind_ned.norm","wind_ned.y","wind_ned.x"};const char* names[]={"Speed","Toward east","Toward north"};
         for(int i=0;i<3;++i){auto curve=ctx.quantity_series("hard",ids[i],"altitude",&interval);curve.name=names[i];if(i)curve.style=Qt::DashLine;profile->series.push_back(std::move(curve));}
         return [profile](){return plot_image(profile->series,"Wind velocity [m/s]","Altitude [m]",{},profile->options);};
     }
-    if(file.contains("FlightTrajectory3D"))return [data=trajectory_plot_data(ctx,scope)](){return trajectory_image(data);};auto data=standard_plot_data(ctx,file,scope);const QColor colors[]={QColor("#1f77b4"),QColor("#ff7f0e"),QColor("#2ca02c"),QColor("#d62728"),QColor("#9467bd")};for(size_t i=0;i<data.series.size();++i)if(!data.series[i].color.isValid())data.series[i].color=colors[i%5];return [data=std::move(data)](){return plot_image(data.series,data.x_label,data.y_label,{},data.options);};}
+    if(file.endsWith("trajectory_3d.png"))return [data=trajectory_plot_data(ctx,scope)](){return trajectory_image(data);};auto data=standard_plot_data(ctx,file,scope);const QColor colors[]={QColor("#1f77b4"),QColor("#ff7f0e"),QColor("#2ca02c"),QColor("#d62728"),QColor("#9467bd")};for(size_t i=0;i<data.series.size();++i)if(!data.series[i].color.isValid())data.series[i].color=colors[i%5];return [data=std::move(data)](){return plot_image(data.series,data.x_label,data.y_label,{},data.options);};}
 }

@@ -16,6 +16,7 @@ void Window::refresh_input_validity(){
     if(auto* entry=dynamic_cast<NumericEntry*>(QApplication::focusWidget());entry&&entry->window()==this&&entry->property("state_edited").toBool())return;
     auto errors=input_context_errors();
     for(auto it=fields_.begin();it!=fields_.end();++it)if(auto* numeric=dynamic_cast<NumericEntry*>(it.value()))numeric->setContextError(errors.value(it.key()).join('\n'));
+        else if(auto* date=dynamic_cast<DateTimeInput*>(it.value()))date->setError(errors.value(it.key()).join('\n'));
     // A path whose file is not found is framed like an invalid number: it shows why File cannot be chosen. It does not stop a run.
     for(const auto& link:fileSources){if(!calculation_file(link))continue;bool invalid=!state_.value(link.path,std::string{}).empty()&&!reference_available(state_,link.path);for(auto* widget:fields_.values(QString::fromUtf8(link.path)))if(auto* entry=qobject_cast<QLineEdit*>(widget)){auto sheet=invalid?QString("QLineEdit {border:1px solid #bb4040;}"):QString{};if(entry->styleSheet()!=sheet)entry->setStyleSheet(sheet);entry->setProperty("validation_tip",invalid?translated(catalog_,"#LOC_Input_FileRequired"):QString{});}}
 }
@@ -149,6 +150,8 @@ QMap<QString,QStringList> Window::input_context_errors(){
     auto windPeak=[&](const char* speed){check({speed,"wind.reference_height","wind.exponent","wind.max_altitude"},[&](){if(n("wind.reference_height")<=0||n("wind.exponent")<1)return;double peak=n(speed)*std::pow(n("wind.max_altitude")/n("wind.reference_height"),1/n("wind.exponent"));if(peak>150)mark({speed},message("#LOC_Input_WindProfileMax").replace("<<1>>",QString::number(peak,'f',1)));});};
     if(state_.value("wind.model",std::string{})=="Power Law")windPeak("wind.single_speed");
     windPeak("wind.grid_speed_max");
+    // The model of the magnetic field covers these years.
+    if(state_.value("launch.magnetic_declination_mode",std::string{})=="Auto")if(const int year=QString::fromStdString(state_.value("launch.datetime",std::string{})).left(4).toInt();year<2025||year>2029)mark({"launch.datetime"},message("#LOC_Input_MagneticYear"));
     // A flat surface is known without loading terrain: the launch point may not lie below it (the DEM surface is checked when the run starts).
     if(state_.value("terrain.model",std::string{})=="Absolute 0 m")check({"launch.altitude"},[&](){if(n("launch.altitude")<0)mark({"launch.altitude"},message("#LOC_Input_BelowGround"));});
     return errors;
@@ -169,8 +172,8 @@ QStringList Window::run_input_errors(QStringList* lost){
     };
     auto context=input_context_errors();std::vector<std::string> keys;
     for(auto it=schema_.fields().begin();it!=schema_.fields().end();++it){
-        const auto& key=it.key();const auto& field=it.value();auto type=field.at("type").get<std::string>();if((type!="float"&&type!="int")||!used(key,field))continue;
-        bool invalid=context.contains(QString::fromStdString(key));if(!invalid)try{schema_.numeric_value(key,state_.at(key));}catch(const std::exception&){invalid=true;}
+        const auto& key=it.key();const auto& field=it.value();auto type=field.at("type").get<std::string>();const bool number=type=="float"||type=="int";if((!number&&type!="datetime")||!used(key,field))continue;
+        bool invalid=context.contains(QString::fromStdString(key));if(!invalid&&number)try{schema_.numeric_value(key,state_.at(key));}catch(const std::exception&){invalid=true;}
         if(!invalid)continue;
         auto trial=state_;trial[key]="unfinished";if(effective_simulation_state(schema_,trial).at(key)!=trial.at(key))continue;
         bool enabled=true;for(auto* widget:fields_.values(QString::fromStdString(key)))enabled&=widget->isEnabled();if(!enabled)continue;

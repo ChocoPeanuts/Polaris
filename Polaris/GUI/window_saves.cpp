@@ -1,5 +1,9 @@
 // Saved conditions, input files, and undo and redo.
 #include "GUI/window_parts.hpp"
+#include "GUI/messages.hpp"
+#include "GUI/log.hpp"
+#include <QTextBrowser>
+#include <map>
 namespace polaris::desktop {
 void Window::refresh_saves(){
     WidgetUpdateGuard updates(saves_);QSignalBlocker block(saves_);auto selected=selected_save_;int scroll=saves_->verticalScrollBar()->value();
@@ -15,8 +19,18 @@ void Window::refresh_saves(){
     update_save_action();filter_saves();saves_->verticalScrollBar()->setValue(scroll);
 }
 void Window::import_state(){auto path=QFileDialog::getOpenFileName(this,translated(catalog_,"#LOC_Button_Load"),{},"Polaris (*.json)");if(!path.isEmpty())load_state(path);}
-void Window::load_state(const QString& path){try{auto input=schema_.extract(read_json(file_path(path)),file_path(path));if(!ui_confirm(this,catalog_,translated(catalog_,"#LOC_Dialog_Confirm_Title"),translated(catalog_,"#LOC_Dialog_LoadSave_Message")+"\n"+QFileInfo(path).fileName()))return;design_applied_.clear();apply_values(schema_.complete(input,"settings",defaults()));}catch(const std::exception& e){QMessageBox::warning(this,translated(catalog_,"#LOC_Error_LoadFailed"),translated(catalog_,e.what()));}}
-void Window::export_state(){auto path=QFileDialog::getSaveFileName(this,translated(catalog_,"#LOC_Button_Save"),{},"Polaris (*.json)");if(path.isEmpty())return;try{replace_json(file_path(path),schema_.payload(state_,application_version,"export"));}catch(const std::exception& e){QMessageBox::warning(this,translated(catalog_,"#LOC_Error_SaveFailed"),QString::fromUtf8(e.what()));}}
+void Window::load_state(const QString& path){try{auto input=schema_.extract(read_json(file_path(path)),file_path(path));if(!ui_confirm(this,catalog_,translated(catalog_,"#LOC_Dialog_Confirm_Title"),translated(catalog_,"#LOC_Dialog_LoadSave_Message")+"\n"+QFileInfo(path).fileName()))return;design_applied_.clear();apply_values(schema_.complete(input,"settings",defaults()));show_unread(input);}catch(const std::exception& e){QMessageBox::warning(this,translated(catalog_,"#LOC_Error_LoadFailed"),error_text(catalog_,e.what()));}}
+// The items of this version that the loaded data does not have, by page.
+void Window::show_unread(const Json& saved){
+    const auto keys=schema_.missing(saved,"settings");application_log("load",QString("%1 items at their initial values").arg(keys.size()));if(keys.empty())return;
+    std::map<std::string,std::vector<std::string>> pages;for(const auto& key:keys)pages[schema_.field(key).value("page",std::string{})].push_back(key);QStringList lines;
+    for(auto it=output_.at("pages").begin();it!=output_.at("pages").end();++it)if(auto found=pages.find(it.key());found!=pages.end())lines<<"<b>"+translated(catalog_,it.value().at("title_key")).toHtmlEscaped()+"</b><br>"+input_error_names(found->second).join(translated(catalog_,"#LOC_Common_ListSeparator")).toHtmlEscaped();
+    QDialog dialog(this);dialog.setObjectName("unread.dialog");dialog.setWindowTitle(translated(catalog_,"#LOC_Dialog_Unread_Title"));dialog.resize(ui_pixels(this,520),ui_pixels(this,380));auto* layout=new QVBoxLayout(&dialog);layout->setContentsMargins(14,14,14,14);layout->setSpacing(10);
+    auto* text=new QLabel(translated(catalog_,"#LOC_Dialog_Unread_Message"),&dialog);text->setWordWrap(true);layout->addWidget(text);
+    auto* list=new QTextBrowser(&dialog);list->setObjectName("unread.list");list->setHtml(lines.join("<br><br>"));layout->addWidget(list,1);
+    auto* row=new QHBoxLayout;row->addStretch();auto* ok=new QPushButton(translated(catalog_,"#LOC_Button_OK"),&dialog);connect(ok,&QPushButton::clicked,&dialog,&QDialog::accept);row->addWidget(ok);layout->addLayout(row);ui_spacing(&dialog);dialog.exec();
+}
+void Window::export_state(){auto path=QFileDialog::getSaveFileName(this,translated(catalog_,"#LOC_Button_Save"),{},"Polaris (*.json)");if(path.isEmpty())return;try{replace_json(file_path(path),schema_.payload(state_,application_version,"export"));}catch(const std::exception& e){QMessageBox::warning(this,translated(catalog_,"#LOC_Error_SaveFailed"),error_text(catalog_,e.what()));}}
 void Window::filter_saves(){
     if(!saves_||!save_search_)return;
     auto normalize=[](const QString& text){return text.normalized(QString::NormalizationForm_KC).toCaseFolded();};

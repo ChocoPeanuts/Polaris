@@ -34,6 +34,10 @@ OutputColumn output_column(const Json&,const std::string&);
 QString number_text(double v,int precision=17);
 QString output_unit(const std::string&);
 QString branch_caption(const std::string& scope);
+// The name of a trajectory in file names, and back. file_scope: the trajectory a standard file shows.
+QString branch_file(const std::string& scope);
+std::string file_branch(const QString& name);
+std::string file_scope(const Json& metadata,const QString& file);
 void start_kml(QXmlStreamWriter&,const QString& name={});// Up to the open <Document>.
 bool landing_branch_enabled(const Json& state,const std::string& branch);
 std::pair<std::string,std::string> summary_key_unit(const std::string& key);// Name without the unit suffix, unit.

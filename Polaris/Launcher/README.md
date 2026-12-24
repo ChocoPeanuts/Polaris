@@ -8,7 +8,7 @@
 
 - 公開版か開発版かは番号ではなく配布物の種類で決まる。`build_polaris.ps1 -Kind release|dev`で指定する。
 - 開発版は版のフォルダーに`dev\`を持つ。`dev\`があれば開発版、なければ公開版として動く。開発版の`dev\`を消すと、同じバージョンがその場で公開版になる。
-- 開発版だけの機能: 診断ログ（`dev\debug_log.txt`）、デバッグ用諸元のセーブデータ、計算・設計の開発用ログ。デバッグ用諸元は全バージョン共通の`user\debug_slot.json`に置き、開発版だけが読む（v0.0.1は`dev\debug_slot.json`に置いていた。`user\`になければ、最も新しい`versions\*\dev\debug_slot.json`を写す）。機能のコードは共通で、`dev\`がないと使われない。普段のビルド（F5）は常に開発版として動き、`dev\`をビルド先に作る。
+- 開発版だけの機能: デバッグ用諸元のセーブデータ、計算・設計の開発用ログ。デバッグ用諸元は全バージョン共通の`user\debug_slot.json`に置き、開発版だけが読む（v0.0.1は`dev\debug_slot.json`に置いていた。`user\`になければ、最も新しい`versions\*\dev\debug_slot.json`を写す）。機能のコードは共通で、`dev\`がないと使われない。普段のビルド（F5）は常に開発版として動き、`dev\`をビルド先に作る。
 - 開発版の配布物はデバッグ用諸元の初期値（ソースの`dev/debugParameters/`、配布物では`app\dev\debugParameters\`）を含む。`user\debug_slot.json`がなく、古い`dev\debug_slot.json`もないときに、CSVを`user\debugParameters\`へ写し、`<debug>/`をその場所に置き換えて`user\debug_slot.json`を作る。すでにあるものは変えない。SILのプログラム2本（`sil.json`と`.ino`）は、デバッグ用諸元を読み込んだときに、SILに登録されていなければ追加する。
 - 普段のビルドの番号は`CMakeLists.txt`の`project(Polaris VERSION …)`、配布物の番号は`build_polaris.ps1 -Version`。番号を埋め込むのは`Output/version.cpp`とWindowsのバージョン情報だけで、計算コードは番号に依存しない。
 - 使用済みの番号（同名のZIPまたはGitのタグがあるもの）では配布物を作れない。
@@ -38,6 +38,8 @@ user\                ユーザーデータ（全バージョン共通）
   debug_slot.json      デバッグ用諸元（開発版だけが使う）
   debugParameters\     その推力・空力・風のCSV
   gsi\ geoid\ sil\     地形、ジオイド、ビルド済みSILプログラム
+  maps\                表示した地図（OpenStreetMap）
+polaris_log.txt      アプリのログ（起動するたびに上書き）
 ```
 
 環境変数`POLARIS_HOME`（絶対パス）を指定すると、そのフォルダーを使い、レジストリ・ショートカット・アプリの一覧には書かない（試験用）。インストールしていない普段のビルドは、記録された場所、なければ`%LOCALAPPDATA%\Polaris`を使う。
@@ -67,6 +69,10 @@ user\                ユーザーデータ（全バージョン共通）
    - 開けるバージョンが1つもなければ警告し、インストール画面（保存先は固定）で入れる。
 5. 読み込む前に`launch.json`の`starting`へバージョンとプロセス番号を記録し、ウィンドウが開いたら消す。次に開いたとき、`starting`が残っていてそのプロセスがもうなければ、前回は途中で終了したとみなし、「もう一度開く」「別のバージョンで開く」「インストールし直す」「閉じる」を選ぶ。
 6. 読み込めない、`polaris_interface`が違う、ウィンドウが開く前に終わったときも、別のバージョンを選べる（Qtを読み込んだ後は新しいプロセスで開く）。
+
+`polaris_log.txt`は起動するたびに上書きし、`Polaris.exe`と開いたバージョンが同じファイルに書く（環境変数`POLARIS_LOG`で渡す）。再起動（`--after`）では続きに書く。ほかのPolarisが開いているときは`polaris_log_2.txt`〜`polaris_log_9.txt`。ログに書けなくても起動する。
+
+`Polaris.exe`の文は`Native/data/jp.json`・`en.json`の`#LOC_Launcher_*`をexeに埋め込む（`Launcher/text.rc`）。言語は`user\settings.json`、なければWindowsの表示言語。
 
 再起動（言語、バージョンの切り替え、更新）は、Polarisフォルダーの`Polaris.exe`を`--after <プロセス番号>`で開き、元のウィンドウが閉じるのを待ってから開く。
 

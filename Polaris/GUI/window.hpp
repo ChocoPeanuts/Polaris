@@ -42,7 +42,7 @@ private:
     QPushButton *save_action_=nullptr,*save_export_=nullptr,*open_result_=nullptr,*theme_button_=nullptr;QLabel *mode_label_,*elapsed_label_;ElidedLabel* result_label_;QList<ElidedLabel*> name_previews_;
     QString selected_save_,result_directory_,active_run_mode_;QElapsedTimer elapsed_;QTimer elapsed_timer_,cache_timer_;
     void request_cache_save();
-    void apply_values(const Json&);
+    void apply_values(const Json&);void show_unread(const Json& saved);
     void layout_sidebar();void toggle_panel(bool right);void filter_saves();
     void replay_history(bool redo);void reveal_history(const HistoryEntry&);
     bool working()const;void stop_workers();

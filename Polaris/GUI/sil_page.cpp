@@ -1,4 +1,5 @@
 #include "GUI/sil_page.hpp"
+#include "GUI/messages.hpp"
 #include "GUI/sil_editor.hpp"
 #include "GUI/sil_files.hpp"
 #include "GUI/sil_libraries.hpp"
@@ -141,11 +142,11 @@ private:
     void load(){
         auto path=QFileDialog::getOpenFileName(this,text("#LOC_SIL_SourceImport"),{},text("#LOC_SIL_SourceFilter"));if(path.isEmpty())return;typing_.stop();
         try{auto files=sil_program_files(path);const bool unnamed=qt(code_.at("name")).startsWith(text("#LOC_Button_New"));code_["files"]=std::move(files);if(unnamed)code_["name"]=QFileInfo(path).completeBaseName().toStdString();name_->setText(qt(code_.at("name")));file_=0;showFiles();touch();}
-        catch(const std::exception& error){QMessageBox::warning(this,text("#LOC_Error_LoadFailed"),text(error.what()));}
+        catch(const std::exception& error){QMessageBox::warning(this,text("#LOC_Error_LoadFailed"),error_text(catalog_,error.what()));}
     }
     void store(){
         flush();const auto& file=code_.at("files").at(size_t(file_));auto path=QFileDialog::getSaveFileName(this,text("#LOC_SIL_SourceExport"),qt(file.at("name")),text("#LOC_SIL_SourceFilter"));if(path.isEmpty())return;
-        try{write_bytes(file_path(path),file.at("text").get<std::string>(),FileMode::Replace);}catch(const std::exception& error){QMessageBox::warning(this,text("#LOC_Error_SaveFailed"),QString::fromUtf8(error.what()));}
+        try{write_bytes(file_path(path),file.at("text").get<std::string>(),FileMode::Replace);}catch(const std::exception& error){QMessageBox::warning(this,text("#LOC_Error_SaveFailed"),error_text(catalog_,error.what()));}
     }
     // ---- Serial monitor ----
     QWidget* monitor(){

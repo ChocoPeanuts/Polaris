@@ -1,4 +1,5 @@
 #include <QScreen>
+#include "GUI/messages.hpp"
 #include <QTextBlock>
 #include <QStandardItemModel>
 #include <QRegularExpression>
@@ -67,7 +68,7 @@ void CustomOutputList::menu(int row,const QPoint& global){
     menu->addAction(translated(catalog_,"#LOC_Button_Delete"),this,[this,row](){auto specs=Json::parse(state_().at("out.custom_outputs").get<std::string>());if(row<int(specs.size())){specs.erase(specs.begin()+row);store(specs);}});
     menu->popup(global);
 }
-void CustomOutputList::edit(int index){EditingRowGuard highlight(table_,index);try{auto specs=Json::parse(state_().at("out.custom_outputs").get<std::string>());auto draft=index>=0?specs.at(index):Json::object();auto metadata=active_output_metadata(metadata_,state_());CustomEditor editor(draft,metadata,catalog_,this);if(editor.exec()!=QDialog::Accepted)return;auto value=editor.result();for(size_t i=0;i<specs.size();++i)if(int(i)!=index&&custom_output_filename(specs[i]).normalized(QString::NormalizationForm_KC).toCaseFolded()==custom_output_filename(value).normalized(QString::NormalizationForm_KC).toCaseFolded())throw std::invalid_argument("#LOC_Desktop_DuplicateOutput");if(index<0)specs.push_back(value);else specs[index]=value;store(specs);}catch(const std::exception& e){QMessageBox::warning(this,translated(catalog_,"#LOC_Common_Settings_Label"),translated(catalog_,e.what()));}}
+void CustomOutputList::edit(int index){EditingRowGuard highlight(table_,index);try{auto specs=Json::parse(state_().at("out.custom_outputs").get<std::string>());auto draft=index>=0?specs.at(index):Json::object();auto metadata=active_output_metadata(metadata_,state_());CustomEditor editor(draft,metadata,catalog_,this);if(editor.exec()!=QDialog::Accepted)return;auto value=editor.result();for(size_t i=0;i<specs.size();++i)if(int(i)!=index&&custom_output_filename(specs[i]).normalized(QString::NormalizationForm_KC).toCaseFolded()==custom_output_filename(value).normalized(QString::NormalizationForm_KC).toCaseFolded())throw std::invalid_argument("#LOC_Desktop_DuplicateOutput");if(index<0)specs.push_back(value);else specs[index]=value;store(specs);}catch(const std::exception& e){QMessageBox::warning(this,translated(catalog_,"#LOC_Common_Settings_Label"),error_text(catalog_,e.what()));}}
 // The copy goes right below the original as "name (n)" with the first free n (from 1).
 void CustomOutputList::duplicate(int index){try{
     auto specs=Json::parse(state_().at("out.custom_outputs").get<std::string>());if(index<0||index>=int(specs.size()))return;auto copy=specs.at(index);auto format=QString::fromStdString(copy.at("format"));
@@ -75,7 +76,7 @@ void CustomOutputList::duplicate(int index){try{
     std::set<QString> taken;for(const auto& spec:specs)taken.insert(custom_output_filename(spec).normalized(QString::NormalizationForm_KC).toCaseFolded());
     copy["name"]=numbered_copy_name(base,[&](const QString& name){auto candidate=copy;candidate["name"]=name.toStdString();return taken.count(custom_output_filename(candidate).normalized(QString::NormalizationForm_KC).toCaseFolded())>0;}).toStdString();
     specs.insert(specs.begin()+index+1,copy);store(specs);
-}catch(const std::exception& e){QMessageBox::warning(this,translated(catalog_,"#LOC_Common_Settings_Label"),translated(catalog_,e.what()));}}
+}catch(const std::exception& e){QMessageBox::warning(this,translated(catalog_,"#LOC_Common_Settings_Label"),error_text(catalog_,e.what()));}}
 void CustomOutputList::store(const Json& specs){changed_(specs.dump());refresh();}
 CustomEditor::CustomEditor(Json spec,const Json& metadata,const Json& catalog,QWidget* parent):QDialog(parent),spec_(std::move(spec)),meta_(metadata),catalog_(catalog){
     setWindowTitle(translated(catalog_,"#LOC_Common_CustomOutput_Label"));resize(ui_pixels(this,1240),ui_pixels(this,760));setMinimumSize(ui_pixels(this,1160),ui_pixels(this,680));if(!spec_.contains("name"))spec_={{"enabled",true},{"name",""},{"format","png"},{"x","time[s]"},{"series",Json::array({Json{{"column","altitude[m]"},{"scope","hard"}}})}};if(!spec_.contains("series"))spec_["series"]=Json::array({Json{{"column",std::string("altitude[m]")},{"scope",scope_value(spec_)}}});

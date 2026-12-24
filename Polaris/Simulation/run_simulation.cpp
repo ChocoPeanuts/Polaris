@@ -83,7 +83,8 @@ Json failed_output(const std::shared_ptr<RunFiles>& files,DeferredOutput* deferr
     result["success"]=false;
     try{throw;}
     catch(const Cancelled&){result["aborted"]=true;}
-    catch(const std::exception& error){result["error"]=error.what();result["failure_category"]=stage;if(auto* sil=dynamic_cast<const SilError*>(&error))result["sil_error"]=sil->detail;}
+    catch(const std::exception& error){result["error"]=error.what();result["failure_category"]=stage;if(auto* sil=dynamic_cast<const SilError*>(&error))result["sil_error"]=sil->detail;
+        if(auto* number=dynamic_cast<const NumericalError*>(&error);number&&!number->values.empty()){result["error_key"]=number->key;result["error_values"]=number->values;}}
     return finish_output(files,std::move(result),deferred);
 }
 Json input_state(Json state,const Json& model){
@@ -91,14 +92,14 @@ Json input_state(Json state,const Json& model){
     const auto& engine=model.at("flight").at("mass").at("engine");
     if(state.at("engine.thrust_source")=="Constant"){state["engine.const_thrust"]=engine.at("thrust")[0];state["engine.burn_time"]=engine.at("times").back();}
     else state["engine.thrust_file"]="thrust.csv";
-    for(const char* kind:{"cd","cna","cp"}){const auto& curve=model.at("flight").at(std::string(kind)=="cp"?"cp":kind);if(curve.is_number()){state[std::string("aero.const_")+kind]=curve.get<double>()*(std::string(kind)=="cp"?1000:1);if(std::string(kind)=="cp")state["aero.const_cp_base"]="Tail";}else{QString name=std::string(kind)=="cd"?"Cd.csv":std::string(kind)=="cna"?"CNa.csv":"CP.csv";state[std::string("aero.")+kind+"_file"]=name.toStdString();}}
+    for(const char* kind:{"cd","cna","cp"}){const auto& curve=model.at("flight").at(std::string(kind)=="cp"?"cp":kind);if(curve.is_number()){state[std::string("aero.const_")+kind]=curve.get<double>()*(std::string(kind)=="cp"?1000:1);if(std::string(kind)=="cp")state["aero.const_cp_base"]="Tail";}else{QString name=std::string(kind)=="cd"?"cd.csv":std::string(kind)=="cna"?"cna.csv":"cp.csv";state[std::string("aero.")+kind+"_file"]=name.toStdString();}}
     if(state.value("wind.enabled",false)){state["wind.model"]="File";state["wind.file"]="wind.csv";}
     return state;
 }
 void snapshot_aero(Json& state,const Json& flight,const std::string& prefix,const QString& stem,TextOutputs& sources){
     for(const char* kind:{"cd","cna","cp"}){
         const auto& curve=flight.at(std::string(kind)=="cp"?"cp":kind);auto key=prefix+kind;
-        QString file=stem+(std::string(kind)=="cd"?"Cd.csv":std::string(kind)=="cna"?"CNa.csv":"CP.csv");
+        QString file=stem+(std::string(kind)=="cd"?"cd.csv":std::string(kind)=="cna"?"cna.csv":"cp.csv");
         if(curve.is_number()){state[prefix+"const_"+kind]=curve.get<double>()*(std::string(kind)=="cp"?1000:1);if(std::string(kind)=="cp")state[prefix+"const_cp_base"]="Tail";}
         else {state[key+"_source"]="File";state[key+"_file"]=file.toStdString();}
         QString text=QString("Mach[-],")+(std::string(kind)=="cd"?"Cd[-]":std::string(kind)=="cna"?"CNa[1/rad]":"CP_tail[m]")+"\n";
@@ -110,16 +111,16 @@ void snapshot_aero(Json& state,const Json& flight,const std::string& prefix,cons
 TextOutputs input_files(const StateSchema& schema,Json state,const Json& resolved,const Core& core,const RunConfig& config,const Json& metadata,TextOutputs* shared=nullptr){
     state=input_state(std::move(state),resolved);state["out.custom_outputs"]="[]";
     OutputContext context{core,config,state,metadata};TextOutputs sources;if(shared&&!shared->empty())sources=*shared;else {
-    write_outputs(context,QString{},{"wind.csv","Cd.csv","CNa.csv","CP.csv"},{},&sources);
+    write_outputs(context,QString{},{"wind.csv","cd.csv","cna.csv","cp.csv"},{},&sources);
     sources["thrust.csv"]=source_thrust(resolved);
     if(shared)*shared=sources;}
     if(resolved.contains("payload_flight")){
         snapshot_aero(state,resolved.at("flight"),"aero.",{},sources);
-        snapshot_aero(state,resolved.at("payload_flight"),"payload.aero.","Payload_",sources);
+        snapshot_aero(state,resolved.at("payload_flight"),"payload.aero.","payload_",sources);
         const auto& engine=resolved.at("payload_flight").at("mass").at("engine");
         if(state.value("payload.engine.enabled",false)&&state.at("payload.engine.thrust_source")=="Constant"){state["payload.engine.const_thrust"]=engine.at("thrust")[0];state["payload.engine.burn_time"]=engine.at("times").back();}
-        else if(state.value("payload.engine.enabled",false))state["payload.engine.thrust_file"]="Payload_thrust.csv";
-        sources["Payload_thrust.csv"]=source_thrust(resolved,"payload_flight");
+        else if(state.value("payload.engine.enabled",false))state["payload.engine.thrust_file"]="payload_thrust.csv";
+        sources["payload_thrust.csv"]=source_thrust(resolved,"payload_flight");
     }
     auto payload=schema.payload(state,application_version,state.value("__profile",std::string("single")),state.value("__mode",std::string{}),state.value("__case_id",Json(nullptr)),state.value("__case_values",Json::object()));payload["deployment_modes"]=parachute_deployment_modes(state);sources["state.json"]=QString::fromStdString(payload.dump(2));
 

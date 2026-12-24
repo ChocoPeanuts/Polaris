@@ -16,6 +16,7 @@ public:
     // Saved data is shared by versions with different fields. Reading takes the fields and choices this version has;
     // `complete` adds the default of every other field of the profile. Writing keeps what this version cannot read.
     Json readable(const Json& saved,const std::string& profile) const;
+    std::vector<std::string> missing(const Json& saved,const std::string& profile) const;// The fields that complete() leaves at the defaults.
     Json complete(const Json& saved,const std::string& profile,const Json& defaults) const;
     Json preserve(const Json& saved,const Json& current,const std::string& profile) const;
     bool in_profile(const std::string& key,const std::string& profile) const;
@@ -76,7 +77,7 @@ public:
     void rename(const std::string& id,const std::string& name);
     void remove(const std::string& id);
     void move(const std::string& id,size_t target);
-    Json load(const std::string& id,const Json& defaults)const;
+    Json load(const std::string& id,const Json& defaults)const;const Json& saved(const std::string& id)const{return slots_[index(id)].at("state");}
     void select(const std::string& id);
 private:
     StateSchema schema_;Json slots_=Json::array();std::string selected_;

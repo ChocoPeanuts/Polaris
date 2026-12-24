@@ -1,4 +1,7 @@
 #include "GUI/window.hpp"
+#include "GUI/messages.hpp"
+#include "GUI/log.hpp"
+#include <QSysInfo>
 #include "GUI/update.hpp"
 #include "Simulation/environment.hpp"
 #include "Output/io.hpp"
@@ -29,8 +32,8 @@ public:
     using QApplication::QApplication;
     bool notify(QObject* receiver,QEvent* event)override{
         try{return QApplication::notify(receiver,event);}catch(const std::exception& error){
-            const auto text=QString::fromUtf8(error.what());polaris::desktop::application_debug("event.error",text);std::cerr<<error.what()<<'\n';
-            if(!shown_){shown_=true;QTimer::singleShot(0,this,[this,text](){QMessageBox::warning(activeWindow(),"Polaris",text);shown_=false;});}return false;}
+            const auto text=QString::fromUtf8(error.what());std::cerr<<error.what()<<'\n';
+            if(!shown_){shown_=true;QTimer::singleShot(0,this,[this,text](){QMessageBox::warning(activeWindow(),"Polaris",polaris::desktop::error_text(polaris::desktop::interface_catalog(),text));shown_=false;});}return false;}
     }
 };
 // The icon of the program's own resource, without an image format plugin.
@@ -48,16 +51,13 @@ extern "C" __declspec(dllexport) int polaris_run(const PolarisHost* host){
     // Qt plugins (platforms\, tls\) are beside this DLL, not beside Polaris.exe.
     QCoreApplication::addLibraryPath(polaris::desktop::path_string(polaris::app::module_directory()));
     static int argc=1;static char name[]="Polaris";static char* argv[]={name,nullptr};
-    struct DebugLogGuard {~DebugLogGuard(){polaris::desktop::application_debug("shutdown.complete");polaris::desktop::set_application_debug(false);}} debugLogGuard;
+    struct LogGuard {~LogGuard(){polaris::desktop::application_log("end");polaris::desktop::close_application_log();}} logGuard;
     // The two schemas are read while Qt starts; an error reappears where they are first used.
     auto resources=std::async(std::launch::async,[](){try{polaris::app::settings_schema();polaris::app::resource_json("application_schema.json");}catch(const std::exception&){}});
     PolarisApplication app(argc,argv);app.setApplicationName("Polaris");app.setApplicationVersion(polaris::app::application_version);app.setOrganizationName("SPARK");app.setWindowIcon(application_icon());app.setStyle(new PolarisStyle);app.setFont(QFontDatabase::systemFont(QFontDatabase::GeneralFont));QToolTip::setFont(QFont("Yu Gothic UI",9));
     struct JoinWorkers {~JoinWorkers(){QThreadPool::globalInstance()->waitForDone();}} joinWorkers;
-    try{if(polaris::app::developer_version())polaris::desktop::set_application_debug(true);
-    polaris::desktop::application_debug("startup.begin",QString("pid=%1 executable=%2 Qt=%3").arg(QCoreApplication::applicationPid()).arg(QCoreApplication::applicationFilePath(),qVersion()));
-#ifdef _MSC_VER
-    polaris::desktop::application_debug("startup.runtime",QString("iterator_debug_level=%1 threads=%2 no_debug_heap=%3").arg(_ITERATOR_DEBUG_LEVEL).arg(QThread::idealThreadCount()).arg(qEnvironmentVariable("_NO_DEBUG_HEAP","unset")));
-#endif
-    QElapsedTimer startup;startup.start();polaris::desktop::Window window{polaris::desktop::Storage{polaris::app::settings_schema()}};app.setProperty("startup_ms",startup.nsecsElapsed()/1e6);polaris::desktop::application_debug("startup.window_ready",QString("elapsed_ms=%1").arg(app.property("startup_ms").toDouble()));
-    polaris::desktop::set_taskbar_identity(&window);window.showMaximized();QTimer::singleShot(0,&window,[](){polaris::desktop::announce_start();polaris::desktop::application_debug("startup.event_loop");});return app.exec();}catch(const std::exception& error){polaris::desktop::application_debug("application.error",QString::fromUtf8(error.what()));std::cerr<<error.what()<<'\n';QMessageBox::critical(nullptr,"Polaris",QString::fromUtf8(error.what()));return 1;}
+    try{polaris::desktop::open_application_log();
+    polaris::desktop::application_log("start",QString("Polaris %1%2, %3 (%4), Qt %5, pid %6, threads %7").arg(polaris::app::application_version,polaris::app::developer_version()?" (Developer)":"",QSysInfo::prettyProductName(),QSysInfo::kernelVersion(),qVersion()).arg(QCoreApplication::applicationPid()).arg(QThread::idealThreadCount()));
+    QElapsedTimer startup;startup.start();polaris::desktop::Window window{polaris::desktop::Storage{polaris::app::settings_schema()}};app.setProperty("startup_ms",startup.nsecsElapsed()/1e6);polaris::desktop::application_log("window.ready",QString("%1 ms").arg(app.property("startup_ms").toDouble()));
+    polaris::desktop::set_taskbar_identity(&window);window.showMaximized();QTimer::singleShot(0,&window,[](){polaris::desktop::announce_start();});return app.exec();}catch(const std::exception& error){std::cerr<<error.what()<<'\n';QMessageBox::critical(nullptr,"Polaris",polaris::desktop::error_text(polaris::desktop::interface_catalog(),error.what()));return 1;}
 }

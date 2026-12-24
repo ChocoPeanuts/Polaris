@@ -2369,115 +2369,115 @@
         "landing_point.csv"
       ],
       "out.content.single.hard_log_csv": [
-        "hard_log.csv"
+        "ballistic_log.csv"
       ],
       "out.content.single.soft_log_csv": [
-        "soft_log.csv"
+        "parachute_log.csv"
       ],
       "out.content.single.hard_trajectory_kml": [
-        "hard_trajectory.kml"
+        "ballistic_trajectory.kml"
       ],
       "out.content.single.soft_trajectory_kml": [
-        "soft_trajectory.kml"
+        "parachute_trajectory.kml"
       ],
       "out.content.single.payload_hard_log_csv": [
-        "payload_hard_log.csv"
+        "payload_ballistic_log.csv"
       ],
       "out.content.single.payload_hard_trajectory_kml": [
-        "payload_hard_trajectory.kml"
+        "payload_ballistic_trajectory.kml"
       ],
       "out.content.single.payload_soft_log_csv": [
-        "payload_soft_log.csv"
+        "payload_parachute_log.csv"
       ],
       "out.content.single.payload_soft_trajectory_kml": [
-        "payload_soft_trajectory.kml"
+        "payload_parachute_trajectory.kml"
       ],
       "out.content.single.HardTrajectory_png": [
-        "HardTrajectory.png"
+        "ballistic_trajectory.png"
       ],
       "out.content.single.SoftTrajectory_png": [
-        "SoftTrajectory.png"
+        "parachute_trajectory.png"
       ],
       "out.content.single.HardFlightTrajectory3D_png": [
-        "HardFlightTrajectory3D.png"
+        "ballistic_trajectory_3d.png"
       ],
       "out.content.single.SoftFlightTrajectory3D_png": [
-        "SoftFlightTrajectory3D.png"
+        "parachute_trajectory_3d.png"
       ],
       "out.content.single.FST_png": [
-        "FST.png"
+        "static_stability.png"
       ],
       "out.content.single.Mach_png": [
-        "Mach.png"
+        "mach.png"
       ],
       "out.content.single.Dynamicpressure_png": [
-        "Dynamicpressure.png"
+        "dynamic_pressure.png"
       ],
       "out.content.single.AirVelocity_png": [
-        "AirVelocity.png"
+        "air_velocity.png"
       ],
       "out.content.single.DescentVelocity_NED_png": [
-        "DescentVelocity_NED.png"
+        "parachute_velocity_ned.png"
       ],
       "out.content.single.Mass_png": [
-        "Mass.png"
+        "mass.png"
       ],
       "out.content.single.CG_CP_png": [
-        "CG_CP.png"
+        "cg_cp.png"
       ],
       "out.content.single.AngleOfAttack_png": [
-        "AngleOfAttack.png"
+        "angle_of_attack.png"
       ],
       "out.content.single.Force_png": [
-        "Force.png"
+        "force.png"
       ],
       "out.content.single.PropellantMass_png": [
-        "PropellantMass.png"
+        "propellant_mass.png"
       ],
       "out.content.single.MassFlow_png": [
-        "MassFlow.png"
+        "mass_flow.png"
       ],
       "out.content.single.Attitude_png": [
-        "Attitude.png"
+        "attitude.png"
       ],
       "out.content.single.Acceleration_BODY_png": [
-        "Acceleration_BODY.png"
+        "acceleration_body.png"
       ],
       "out.content.single.AngularVelocity_png": [
-        "AngularVelocity.png"
+        "angular_velocity.png"
       ],
       "out.content.single.Position_NED_png": [
-        "Position_NED.png"
+        "position_ned.png"
       ],
       "out.content.single.Velocity_NED_png": [
-        "Velocity_NED.png"
+        "velocity_ned.png"
       ],
       "out.content.single.PayloadHardTrajectory_png": [
-        "PayloadHardTrajectory.png"
+        "payload_ballistic_trajectory.png"
       ],
       "out.content.single.PayloadHardVelocity_png": [
-        "PayloadHardVelocity.png"
+        "payload_ballistic_velocity_ned.png"
       ],
       "out.content.single.PayloadHardPositionNED_png": [
-        "PayloadHardPositionNED.png"
+        "payload_ballistic_position_ned.png"
       ],
       "out.content.single.PayloadHardFlightTrajectory3D_png": [
-        "PayloadHardFlightTrajectory3D.png"
+        "payload_ballistic_trajectory_3d.png"
       ],
       "out.content.single.PayloadSoftTrajectory_png": [
-        "PayloadSoftTrajectory.png"
+        "payload_parachute_trajectory.png"
       ],
       "out.content.single.PayloadDescentVelocity_png": [
-        "PayloadDescentVelocity.png"
+        "payload_parachute_velocity_ned.png"
       ],
       "out.content.single.PayloadSoftFlightTrajectory3D_png": [
-        "PayloadSoftFlightTrajectory3D.png"
+        "payload_parachute_trajectory_3d.png"
       ],
       "out.content.single.HardFlightAnimation_blend": [
-        "HardFlightAnimation.blend"
+        "ballistic_animation.blend"
       ],
       "out.content.single.SoftFlightAnimation_blend": [
-        "SoftFlightAnimation.blend"
+        "parachute_animation.blend"
       ],
       "out.content.grid.landing_point_csv": [
         "landing_point.csv"
@@ -2486,19 +2486,19 @@
         "multi_summary.csv"
       ],
       "out.content.grid.landing_range_hard_kml": [
-        "landing_range_hard.kml"
+        "landing_range_ballistic.kml"
       ],
       "out.content.grid.landing_range_soft_kml": [
-        "landing_range_soft.kml"
+        "landing_range_parachute.kml"
       ],
       "out.content.grid.landing_range_payload_hard_kml": [
-        "landing_range_payload_hard.kml"
+        "landing_range_payload_ballistic.kml"
       ],
       "out.content.grid.landing_range_payload_soft_kml": [
-        "landing_range_payload_soft.kml"
+        "landing_range_payload_parachute.kml"
       ],
       "out.content.grid.MultiLandingPoints_png": [
-        "MultiLandingPoints.png"
+        "grid_landing_points.png"
       ],
       "out.content.grid.grid_overview_png": [
         "grid_overview.png"
@@ -2522,205 +2522,205 @@
         "landing_ellipses.csv"
       ],
       "out.content.montecarlo.montecarlo_landing_hard_kml": [
-        "montecarlo_landing_hard.kml"
+        "montecarlo_landing_ballistic.kml"
       ],
       "out.content.montecarlo.montecarlo_landing_soft_kml": [
-        "montecarlo_landing_soft.kml"
+        "montecarlo_landing_parachute.kml"
       ],
       "out.content.montecarlo.montecarlo_landing_payload_hard_kml": [
-        "montecarlo_landing_payload_hard.kml"
+        "montecarlo_landing_payload_ballistic.kml"
       ],
       "out.content.montecarlo.montecarlo_landing_payload_soft_kml": [
-        "montecarlo_landing_payload_soft.kml"
+        "montecarlo_landing_payload_parachute.kml"
       ],
       "out.content.montecarlo.MonteCarloLandingPoints_png": [
-        "MonteCarloLandingPoints.png"
+        "montecarlo_landing_points.png"
       ],
       "out.content.montecarlo.MonteCarloDistributions_png": [
-        "MonteCarloDistributions.png"
+        "montecarlo_distributions.png"
       ],
       "out.content.montecarlo.MonteCarloFirstOrderIndices_png": [
-        "MonteCarloFirstOrderIndices.png"
+        "montecarlo_first_order_indices.png"
       ],
       "out.content.montecarlo.MonteCarloLaunchClearScatter_png": [
-        "MonteCarloLaunchClearScatter.png"
+        "montecarlo_launch_clear_scatter.png"
       ],
       "out.content.montecarlo.MonteCarloApogeeScatter_png": [
-        "MonteCarloApogeeScatter.png"
+        "montecarlo_apogee_scatter.png"
       ],
       "out.content.montecarlo.MonteCarloHardDownrangeScatter_png": [
-        "MonteCarloHardDownrangeScatter.png"
+        "montecarlo_ballistic_downrange_scatter.png"
       ],
       "out.content.montecarlo.MonteCarloSoftDownrangeScatter_png": [
-        "MonteCarloSoftDownrangeScatter.png"
+        "montecarlo_parachute_downrange_scatter.png"
       ],
       "out.content.montecarlo.MonteCarloScoreScatter_png": [
-        "MonteCarloScoreScatter.png"
+        "montecarlo_score_scatter.png"
       ],
       "out.content.montecarlo.MonteCarloSearchInputs_png": [
-        "MonteCarloSearchInputs.png"
+        "montecarlo_search_inputs.png"
       ],
       "out.content.montecarlo.MonteCarloSearchHistory_png": [
-        "MonteCarloSearchHistory.png"
+        "montecarlo_search_history.png"
       ],
       "out.content.single.SoftAttitude_png": [
-        "SoftAttitude.png"
+        "parachute_attitude.png"
       ],
       "out.content.single.SoftAngularVelocity_png": [
-        "SoftAngularVelocity.png"
+        "parachute_angular_velocity.png"
       ],
       "out.content.single.SoftAcceleration_BODY_png": [
-        "SoftAcceleration_BODY.png"
+        "parachute_acceleration_body.png"
       ],
       "out.content.single.SoftAirVelocity_png": [
-        "SoftAirVelocity.png"
+        "parachute_air_velocity.png"
       ],
       "out.content.single.RecoveryLoads_png": [
-        "RecoveryLoads.png"
+        "recovery_loads.png"
       ],
       "out.content.single.RecoveryLine_png": [
-        "RecoveryLine.png"
+        "recovery_line.png"
       ],
       "out.content.single.RecoveryCanopyVelocity_NED_png": [
-        "RecoveryCanopyVelocity_NED.png"
+        "recovery_canopy_velocity_ned.png"
       ],
       "out.content.single.RecoverySuspensionAngle_png": [
-        "RecoverySuspensionAngle.png"
+        "recovery_suspension_angle.png"
       ],
       "out.content.custom.montecarlo_comparison_csv": [
         "montecarlo_comparison.csv"
       ],
       "out.content.custom.MonteCarloLandingComparison_png": [
-        "MonteCarloLandingComparison.png"
+        "montecarlo_landing_comparison.png"
       ],
       "out.content.custom.hard_landing_point_csv": [
-        "hard_landing_point.csv"
+        "ballistic_landing_point.csv"
       ],
       "out.content.custom.soft_landing_point_csv": [
-        "soft_landing_point.csv"
+        "parachute_landing_point.csv"
       ],
       "out.content.custom.payload_hard_landing_point_csv": [
-        "payload_hard_landing_point.csv"
+        "payload_ballistic_landing_point.csv"
       ],
       "out.content.custom.payload_soft_landing_point_csv": [
-        "payload_soft_landing_point.csv"
+        "payload_parachute_landing_point.csv"
       ],
       "out.content.custom.hard_landing_point_kml": [
-        "hard_landing_range.kml"
+        "ballistic_landing_range.kml"
       ],
       "out.content.custom.soft_landing_point_kml": [
-        "soft_landing_range.kml"
+        "parachute_landing_range.kml"
       ],
       "out.content.custom.payload_hard_landing_point_kml": [
-        "payload_hard_landing_range.kml"
+        "payload_ballistic_landing_range.kml"
       ],
       "out.content.custom.payload_soft_landing_point_kml": [
-        "payload_soft_landing_range.kml"
+        "payload_parachute_landing_range.kml"
       ],
       "out.content.custom.compare_HardTrajectory_png": [
-        "compare_HardTrajectory.png"
+        "compare_ballistic_trajectory.png"
       ],
       "out.content.custom.compare_SoftTrajectory_png": [
-        "compare_SoftTrajectory.png"
+        "compare_parachute_trajectory.png"
       ],
       "out.content.custom.compare_HardFlightTrajectory3D_png": [
-        "compare_HardFlightTrajectory3D.png"
+        "compare_ballistic_trajectory_3d.png"
       ],
       "out.content.custom.compare_SoftFlightTrajectory3D_png": [
-        "compare_SoftFlightTrajectory3D.png"
+        "compare_parachute_trajectory_3d.png"
       ],
       "out.content.custom.compare_SoftAttitude_png": [
-        "compare_SoftAttitude.png"
+        "compare_parachute_attitude.png"
       ],
       "out.content.custom.compare_SoftAngularVelocity_png": [
-        "compare_SoftAngularVelocity.png"
+        "compare_parachute_angular_velocity.png"
       ],
       "out.content.custom.compare_SoftAcceleration_BODY_png": [
-        "compare_SoftAcceleration_BODY.png"
+        "compare_parachute_acceleration_body.png"
       ],
       "out.content.custom.compare_SoftAirVelocity_png": [
-        "compare_SoftAirVelocity.png"
+        "compare_parachute_air_velocity.png"
       ],
       "out.content.custom.compare_RecoveryLoads_png": [
-        "compare_RecoveryLoads.png"
+        "compare_recovery_loads.png"
       ],
       "out.content.custom.compare_RecoveryLine_png": [
-        "compare_RecoveryLine.png"
+        "compare_recovery_line.png"
       ],
       "out.content.custom.compare_RecoveryCanopyVelocity_NED_png": [
-        "compare_RecoveryCanopyVelocity_NED.png"
+        "compare_recovery_canopy_velocity_ned.png"
       ],
       "out.content.custom.compare_RecoverySuspensionAngle_png": [
-        "compare_RecoverySuspensionAngle.png"
+        "compare_recovery_suspension_angle.png"
       ],
       "out.content.custom.compare_FST_png": [
-        "compare_FST.png"
+        "compare_static_stability.png"
       ],
       "out.content.custom.compare_Mach_png": [
-        "compare_Mach.png"
+        "compare_mach.png"
       ],
       "out.content.custom.compare_Dynamicpressure_png": [
-        "compare_Dynamicpressure.png"
+        "compare_dynamic_pressure.png"
       ],
       "out.content.custom.compare_AirVelocity_png": [
-        "compare_AirVelocity.png"
+        "compare_air_velocity.png"
       ],
       "out.content.custom.compare_DescentVelocity_NED_png": [
-        "compare_DescentVelocity_NED.png"
+        "compare_parachute_velocity_ned.png"
       ],
       "out.content.custom.compare_Mass_png": [
-        "compare_Mass.png"
+        "compare_mass.png"
       ],
       "out.content.custom.compare_CG_CP_png": [
-        "compare_CG_CP.png"
+        "compare_cg_cp.png"
       ],
       "out.content.custom.compare_AngleOfAttack_png": [
-        "compare_AngleOfAttack.png"
+        "compare_angle_of_attack.png"
       ],
       "out.content.custom.compare_Force_png": [
-        "compare_Force.png"
+        "compare_force.png"
       ],
       "out.content.custom.compare_PropellantMass_png": [
-        "compare_PropellantMass.png"
+        "compare_propellant_mass.png"
       ],
       "out.content.custom.compare_MassFlow_png": [
-        "compare_MassFlow.png"
+        "compare_mass_flow.png"
       ],
       "out.content.custom.compare_Attitude_png": [
-        "compare_Attitude.png"
+        "compare_attitude.png"
       ],
       "out.content.custom.compare_Acceleration_BODY_png": [
-        "compare_Acceleration_BODY.png"
+        "compare_acceleration_body.png"
       ],
       "out.content.custom.compare_AngularVelocity_png": [
-        "compare_AngularVelocity.png"
+        "compare_angular_velocity.png"
       ],
       "out.content.custom.compare_Position_NED_png": [
-        "compare_Position_NED.png"
+        "compare_position_ned.png"
       ],
       "out.content.custom.compare_Velocity_NED_png": [
-        "compare_Velocity_NED.png"
+        "compare_velocity_ned.png"
       ],
       "out.content.custom.compare_PayloadHardTrajectory_png": [
-        "compare_PayloadHardTrajectory.png"
+        "compare_payload_ballistic_trajectory.png"
       ],
       "out.content.custom.compare_PayloadHardVelocity_png": [
-        "compare_PayloadHardVelocity.png"
+        "compare_payload_ballistic_velocity_ned.png"
       ],
       "out.content.custom.compare_PayloadHardPositionNED_png": [
-        "compare_PayloadHardPositionNED.png"
+        "compare_payload_ballistic_position_ned.png"
       ],
       "out.content.custom.compare_PayloadHardFlightTrajectory3D_png": [
-        "compare_PayloadHardFlightTrajectory3D.png"
+        "compare_payload_ballistic_trajectory_3d.png"
       ],
       "out.content.custom.compare_PayloadSoftTrajectory_png": [
-        "compare_PayloadSoftTrajectory.png"
+        "compare_payload_parachute_trajectory.png"
       ],
       "out.content.custom.compare_PayloadDescentVelocity_png": [
-        "compare_PayloadDescentVelocity.png"
+        "compare_payload_parachute_velocity_ned.png"
       ],
       "out.content.custom.compare_PayloadSoftFlightTrajectory3D_png": [
-        "compare_PayloadSoftFlightTrajectory3D.png"
+        "compare_payload_parachute_trajectory_3d.png"
       ],
       "out.content.single.input": [
         "input"
@@ -2738,7 +2738,7 @@
         "case_result.txt"
       ],
       "out.content.single.PayloadHardFlightAnimation_blend": [
-        "PayloadHardFlightAnimation.blend"
+        "payload_ballistic_animation.blend"
       ],
       "out.content.single.events_csv": [
         "events.csv"
@@ -2747,46 +2747,46 @@
         "summary.csv"
       ],
       "out.content.single.LandingMap_png": [
-        "LandingMap.png"
+        "landing_map.png"
       ],
       "out.content.single.WindProfile_png": [
-        "WindProfile.png"
+        "wind_profile.png"
       ],
       "out.content.single.PayloadHardAcceleration_BODY_png": [
-        "PayloadHardAcceleration_BODY.png"
+        "payload_ballistic_acceleration_body.png"
       ],
       "out.content.custom.compare_PayloadHardAcceleration_BODY_png": [
-        "compare_PayloadHardAcceleration_BODY.png"
+        "compare_payload_ballistic_acceleration_body.png"
       ],
       "out.content.single.PayloadHardAngleOfAttack_png": [
-        "PayloadHardAngleOfAttack.png"
+        "payload_ballistic_angle_of_attack.png"
       ],
       "out.content.custom.compare_PayloadHardAngleOfAttack_png": [
-        "compare_PayloadHardAngleOfAttack.png"
+        "compare_payload_ballistic_angle_of_attack.png"
       ],
       "out.content.single.PayloadHardAttitude_png": [
-        "PayloadHardAttitude.png"
+        "payload_ballistic_attitude.png"
       ],
       "out.content.custom.compare_PayloadHardAttitude_png": [
-        "compare_PayloadHardAttitude.png"
+        "compare_payload_ballistic_attitude.png"
       ],
       "out.content.single.PayloadSoftAcceleration_BODY_png": [
-        "PayloadSoftAcceleration_BODY.png"
+        "payload_parachute_acceleration_body.png"
       ],
       "out.content.custom.compare_PayloadSoftAcceleration_BODY_png": [
-        "compare_PayloadSoftAcceleration_BODY.png"
+        "compare_payload_parachute_acceleration_body.png"
       ],
       "out.content.single.PayloadSoftAngleOfAttack_png": [
-        "PayloadSoftAngleOfAttack.png"
+        "payload_parachute_angle_of_attack.png"
       ],
       "out.content.custom.compare_PayloadSoftAngleOfAttack_png": [
-        "compare_PayloadSoftAngleOfAttack.png"
+        "compare_payload_parachute_angle_of_attack.png"
       ],
       "out.content.single.PayloadSoftAttitude_png": [
-        "PayloadSoftAttitude.png"
+        "payload_parachute_attitude.png"
       ],
       "out.content.custom.compare_PayloadSoftAttitude_png": [
-        "compare_PayloadSoftAttitude.png"
+        "compare_payload_parachute_attitude.png"
       ]
     },
     "mode_groups": {
@@ -2820,35 +2820,35 @@
               "out.content.single.summary_csv"
             ],
             [
-              "hard_log.csv",
+              "ballistic_log.csv",
               "out.content.single.hard_log_csv"
             ],
             [
-              "soft_log.csv",
+              "parachute_log.csv",
               "out.content.single.soft_log_csv"
             ],
             [
-              "payload_hard_log.csv",
+              "payload_ballistic_log.csv",
               "out.content.single.payload_hard_log_csv"
             ],
             [
-              "payload_soft_log.csv",
+              "payload_parachute_log.csv",
               "out.content.single.payload_soft_log_csv"
             ],
             [
-              "hard_trajectory.kml",
+              "ballistic_trajectory.kml",
               "out.content.single.hard_trajectory_kml"
             ],
             [
-              "soft_trajectory.kml",
+              "parachute_trajectory.kml",
               "out.content.single.soft_trajectory_kml"
             ],
             [
-              "payload_hard_trajectory.kml",
+              "payload_ballistic_trajectory.kml",
               "out.content.single.payload_hard_trajectory_kml"
             ],
             [
-              "payload_soft_trajectory.kml",
+              "payload_parachute_trajectory.kml",
               "out.content.single.payload_soft_trajectory_kml"
             ]
           ]
@@ -2857,175 +2857,175 @@
           "Graphs",
           [
             [
-              "HardTrajectory.png",
+              "ballistic_trajectory.png",
               "out.content.single.HardTrajectory_png"
             ],
             [
-              "SoftTrajectory.png",
+              "parachute_trajectory.png",
               "out.content.single.SoftTrajectory_png"
             ],
             [
-              "PayloadHardTrajectory.png",
+              "payload_ballistic_trajectory.png",
               "out.content.single.PayloadHardTrajectory_png"
             ],
             [
-              "PayloadSoftTrajectory.png",
+              "payload_parachute_trajectory.png",
               "out.content.single.PayloadSoftTrajectory_png"
             ],
             [
-              "HardFlightTrajectory3D.png",
+              "ballistic_trajectory_3d.png",
               "out.content.single.HardFlightTrajectory3D_png"
             ],
             [
-              "LandingMap.png",
+              "landing_map.png",
               "out.content.single.LandingMap_png"
             ],
             [
-              "WindProfile.png",
+              "wind_profile.png",
               "out.content.single.WindProfile_png"
             ],
             [
-              "SoftFlightTrajectory3D.png",
+              "parachute_trajectory_3d.png",
               "out.content.single.SoftFlightTrajectory3D_png"
             ],
             [
-              "PayloadHardFlightTrajectory3D.png",
+              "payload_ballistic_trajectory_3d.png",
               "out.content.single.PayloadHardFlightTrajectory3D_png"
             ],
             [
-              "PayloadSoftFlightTrajectory3D.png",
+              "payload_parachute_trajectory_3d.png",
               "out.content.single.PayloadSoftFlightTrajectory3D_png"
             ],
             [
-              "FST.png",
+              "static_stability.png",
               "out.content.single.FST_png"
             ],
             [
-              "Mach.png",
+              "mach.png",
               "out.content.single.Mach_png"
             ],
             [
-              "Dynamicpressure.png",
+              "dynamic_pressure.png",
               "out.content.single.Dynamicpressure_png"
             ],
             [
-              "Mass.png",
+              "mass.png",
               "out.content.single.Mass_png"
             ],
             [
-              "CG_CP.png",
+              "cg_cp.png",
               "out.content.single.CG_CP_png"
             ],
             [
-              "AngleOfAttack.png",
+              "angle_of_attack.png",
               "out.content.single.AngleOfAttack_png"
             ],
             [
-              "Force.png",
+              "force.png",
               "out.content.single.Force_png"
             ],
             [
-              "PropellantMass.png",
+              "propellant_mass.png",
               "out.content.single.PropellantMass_png"
             ],
             [
-              "MassFlow.png",
+              "mass_flow.png",
               "out.content.single.MassFlow_png"
             ],
             [
-              "Attitude.png",
+              "attitude.png",
               "out.content.single.Attitude_png"
             ],
             [
-              "SoftAttitude.png",
+              "parachute_attitude.png",
               "out.content.single.SoftAttitude_png"
             ],
             [
-              "AngularVelocity.png",
+              "angular_velocity.png",
               "out.content.single.AngularVelocity_png"
             ],
             [
-              "SoftAngularVelocity.png",
+              "parachute_angular_velocity.png",
               "out.content.single.SoftAngularVelocity_png"
             ],
             [
-              "Acceleration_BODY.png",
+              "acceleration_body.png",
               "out.content.single.Acceleration_BODY_png"
             ],
             [
-              "SoftAcceleration_BODY.png",
+              "parachute_acceleration_body.png",
               "out.content.single.SoftAcceleration_BODY_png"
             ],
             [
-              "AirVelocity.png",
+              "air_velocity.png",
               "out.content.single.AirVelocity_png"
             ],
             [
-              "SoftAirVelocity.png",
+              "parachute_air_velocity.png",
               "out.content.single.SoftAirVelocity_png"
             ],
             [
-              "Position_NED.png",
+              "position_ned.png",
               "out.content.single.Position_NED_png"
             ],
             [
-              "PayloadHardPositionNED.png",
+              "payload_ballistic_position_ned.png",
               "out.content.single.PayloadHardPositionNED_png"
             ],
             [
-              "PayloadHardAttitude.png",
+              "payload_ballistic_attitude.png",
               "out.content.single.PayloadHardAttitude_png"
             ],
             [
-              "PayloadHardAngleOfAttack.png",
+              "payload_ballistic_angle_of_attack.png",
               "out.content.single.PayloadHardAngleOfAttack_png"
             ],
             [
-              "PayloadHardAcceleration_BODY.png",
+              "payload_ballistic_acceleration_body.png",
               "out.content.single.PayloadHardAcceleration_BODY_png"
             ],
             [
-              "Velocity_NED.png",
+              "velocity_ned.png",
               "out.content.single.Velocity_NED_png"
             ],
             [
-              "DescentVelocity_NED.png",
+              "parachute_velocity_ned.png",
               "out.content.single.DescentVelocity_NED_png"
             ],
             [
-              "PayloadHardVelocity.png",
+              "payload_ballistic_velocity_ned.png",
               "out.content.single.PayloadHardVelocity_png"
             ],
             [
-              "PayloadDescentVelocity.png",
+              "payload_parachute_velocity_ned.png",
               "out.content.single.PayloadDescentVelocity_png"
             ],
             [
-              "PayloadSoftAttitude.png",
+              "payload_parachute_attitude.png",
               "out.content.single.PayloadSoftAttitude_png"
             ],
             [
-              "PayloadSoftAngleOfAttack.png",
+              "payload_parachute_angle_of_attack.png",
               "out.content.single.PayloadSoftAngleOfAttack_png"
             ],
             [
-              "PayloadSoftAcceleration_BODY.png",
+              "payload_parachute_acceleration_body.png",
               "out.content.single.PayloadSoftAcceleration_BODY_png"
             ],
             [
-              "RecoveryLoads.png",
+              "recovery_loads.png",
               "out.content.single.RecoveryLoads_png"
             ],
             [
-              "RecoveryLine.png",
+              "recovery_line.png",
               "out.content.single.RecoveryLine_png"
             ],
             [
-              "RecoveryCanopyVelocity_NED.png",
+              "recovery_canopy_velocity_ned.png",
               "out.content.single.RecoveryCanopyVelocity_NED_png"
             ],
             [
-              "RecoverySuspensionAngle.png",
+              "recovery_suspension_angle.png",
               "out.content.single.RecoverySuspensionAngle_png"
             ]
           ]
@@ -3034,15 +3034,15 @@
           "Animation",
           [
             [
-              "HardFlightAnimation.blend",
+              "ballistic_animation.blend",
               "out.content.single.HardFlightAnimation_blend"
             ],
             [
-              "SoftFlightAnimation.blend",
+              "parachute_animation.blend",
               "out.content.single.SoftFlightAnimation_blend"
             ],
             [
-              "PayloadHardFlightAnimation.blend",
+              "payload_ballistic_animation.blend",
               "out.content.single.PayloadHardFlightAnimation_blend"
             ]
           ]
@@ -3078,19 +3078,19 @@
               "out.content.grid.multi_summary_csv"
             ],
             [
-              "landing_range_hard.kml",
+              "landing_range_ballistic.kml",
               "out.content.grid.landing_range_hard_kml"
             ],
             [
-              "landing_range_soft.kml",
+              "landing_range_parachute.kml",
               "out.content.grid.landing_range_soft_kml"
             ],
             [
-              "landing_range_payload_hard.kml",
+              "landing_range_payload_ballistic.kml",
               "out.content.grid.landing_range_payload_hard_kml"
             ],
             [
-              "landing_range_payload_soft.kml",
+              "landing_range_payload_parachute.kml",
               "out.content.grid.landing_range_payload_soft_kml"
             ]
           ]
@@ -3099,7 +3099,7 @@
           "Graphs",
           [
             [
-              "MultiLandingPoints.png",
+              "grid_landing_points.png",
               "out.content.grid.MultiLandingPoints_png"
             ],
             [
@@ -3155,19 +3155,19 @@
               "out.content.montecarlo.landing_ellipses_csv"
             ],
             [
-              "montecarlo_landing_hard.kml",
+              "montecarlo_landing_ballistic.kml",
               "out.content.montecarlo.montecarlo_landing_hard_kml"
             ],
             [
-              "montecarlo_landing_soft.kml",
+              "montecarlo_landing_parachute.kml",
               "out.content.montecarlo.montecarlo_landing_soft_kml"
             ],
             [
-              "montecarlo_landing_payload_hard.kml",
+              "montecarlo_landing_payload_ballistic.kml",
               "out.content.montecarlo.montecarlo_landing_payload_hard_kml"
             ],
             [
-              "montecarlo_landing_payload_soft.kml",
+              "montecarlo_landing_payload_parachute.kml",
               "out.content.montecarlo.montecarlo_landing_payload_soft_kml"
             ]
           ]
@@ -3176,43 +3176,43 @@
           "Graphs",
           [
             [
-              "MonteCarloLandingPoints.png",
+              "montecarlo_landing_points.png",
               "out.content.montecarlo.MonteCarloLandingPoints_png"
             ],
             [
-              "MonteCarloDistributions.png",
+              "montecarlo_distributions.png",
               "out.content.montecarlo.MonteCarloDistributions_png"
             ],
             [
-              "MonteCarloFirstOrderIndices.png",
+              "montecarlo_first_order_indices.png",
               "out.content.montecarlo.MonteCarloFirstOrderIndices_png"
             ],
             [
-              "MonteCarloLaunchClearScatter.png",
+              "montecarlo_launch_clear_scatter.png",
               "out.content.montecarlo.MonteCarloLaunchClearScatter_png"
             ],
             [
-              "MonteCarloApogeeScatter.png",
+              "montecarlo_apogee_scatter.png",
               "out.content.montecarlo.MonteCarloApogeeScatter_png"
             ],
             [
-              "MonteCarloHardDownrangeScatter.png",
+              "montecarlo_ballistic_downrange_scatter.png",
               "out.content.montecarlo.MonteCarloHardDownrangeScatter_png"
             ],
             [
-              "MonteCarloSoftDownrangeScatter.png",
+              "montecarlo_parachute_downrange_scatter.png",
               "out.content.montecarlo.MonteCarloSoftDownrangeScatter_png"
             ],
             [
-              "MonteCarloScoreScatter.png",
+              "montecarlo_score_scatter.png",
               "out.content.montecarlo.MonteCarloScoreScatter_png"
             ],
             [
-              "MonteCarloSearchInputs.png",
+              "montecarlo_search_inputs.png",
               "out.content.montecarlo.MonteCarloSearchInputs_png"
             ],
             [
-              "MonteCarloSearchHistory.png",
+              "montecarlo_search_history.png",
               "out.content.montecarlo.MonteCarloSearchHistory_png"
             ]
           ]
@@ -3232,167 +3232,167 @@
           "SingleComparison",
           [
             [
-              "compare_HardTrajectory.png",
+              "compare_ballistic_trajectory.png",
               "out.content.custom.compare_HardTrajectory_png"
             ],
             [
-              "compare_SoftTrajectory.png",
+              "compare_parachute_trajectory.png",
               "out.content.custom.compare_SoftTrajectory_png"
             ],
             [
-              "compare_PayloadHardTrajectory.png",
+              "compare_payload_ballistic_trajectory.png",
               "out.content.custom.compare_PayloadHardTrajectory_png"
             ],
             [
-              "compare_PayloadSoftTrajectory.png",
+              "compare_payload_parachute_trajectory.png",
               "out.content.custom.compare_PayloadSoftTrajectory_png"
             ],
             [
-              "compare_HardFlightTrajectory3D.png",
+              "compare_ballistic_trajectory_3d.png",
               "out.content.custom.compare_HardFlightTrajectory3D_png"
             ],
             [
-              "compare_SoftFlightTrajectory3D.png",
+              "compare_parachute_trajectory_3d.png",
               "out.content.custom.compare_SoftFlightTrajectory3D_png"
             ],
             [
-              "compare_PayloadHardFlightTrajectory3D.png",
+              "compare_payload_ballistic_trajectory_3d.png",
               "out.content.custom.compare_PayloadHardFlightTrajectory3D_png"
             ],
             [
-              "compare_PayloadSoftFlightTrajectory3D.png",
+              "compare_payload_parachute_trajectory_3d.png",
               "out.content.custom.compare_PayloadSoftFlightTrajectory3D_png"
             ],
             [
-              "compare_FST.png",
+              "compare_static_stability.png",
               "out.content.custom.compare_FST_png"
             ],
             [
-              "compare_Mach.png",
+              "compare_mach.png",
               "out.content.custom.compare_Mach_png"
             ],
             [
-              "compare_Dynamicpressure.png",
+              "compare_dynamic_pressure.png",
               "out.content.custom.compare_Dynamicpressure_png"
             ],
             [
-              "compare_Mass.png",
+              "compare_mass.png",
               "out.content.custom.compare_Mass_png"
             ],
             [
-              "compare_CG_CP.png",
+              "compare_cg_cp.png",
               "out.content.custom.compare_CG_CP_png"
             ],
             [
-              "compare_AngleOfAttack.png",
+              "compare_angle_of_attack.png",
               "out.content.custom.compare_AngleOfAttack_png"
             ],
             [
-              "compare_Force.png",
+              "compare_force.png",
               "out.content.custom.compare_Force_png"
             ],
             [
-              "compare_PropellantMass.png",
+              "compare_propellant_mass.png",
               "out.content.custom.compare_PropellantMass_png"
             ],
             [
-              "compare_MassFlow.png",
+              "compare_mass_flow.png",
               "out.content.custom.compare_MassFlow_png"
             ],
             [
-              "compare_Attitude.png",
+              "compare_attitude.png",
               "out.content.custom.compare_Attitude_png"
             ],
             [
-              "compare_SoftAttitude.png",
+              "compare_parachute_attitude.png",
               "out.content.custom.compare_SoftAttitude_png"
             ],
             [
-              "compare_AngularVelocity.png",
+              "compare_angular_velocity.png",
               "out.content.custom.compare_AngularVelocity_png"
             ],
             [
-              "compare_SoftAngularVelocity.png",
+              "compare_parachute_angular_velocity.png",
               "out.content.custom.compare_SoftAngularVelocity_png"
             ],
             [
-              "compare_Acceleration_BODY.png",
+              "compare_acceleration_body.png",
               "out.content.custom.compare_Acceleration_BODY_png"
             ],
             [
-              "compare_SoftAcceleration_BODY.png",
+              "compare_parachute_acceleration_body.png",
               "out.content.custom.compare_SoftAcceleration_BODY_png"
             ],
             [
-              "compare_AirVelocity.png",
+              "compare_air_velocity.png",
               "out.content.custom.compare_AirVelocity_png"
             ],
             [
-              "compare_SoftAirVelocity.png",
+              "compare_parachute_air_velocity.png",
               "out.content.custom.compare_SoftAirVelocity_png"
             ],
             [
-              "compare_Position_NED.png",
+              "compare_position_ned.png",
               "out.content.custom.compare_Position_NED_png"
             ],
             [
-              "compare_PayloadHardPositionNED.png",
+              "compare_payload_ballistic_position_ned.png",
               "out.content.custom.compare_PayloadHardPositionNED_png"
             ],
             [
-              "compare_PayloadHardAttitude.png",
+              "compare_payload_ballistic_attitude.png",
               "out.content.custom.compare_PayloadHardAttitude_png"
             ],
             [
-              "compare_PayloadHardAngleOfAttack.png",
+              "compare_payload_ballistic_angle_of_attack.png",
               "out.content.custom.compare_PayloadHardAngleOfAttack_png"
             ],
             [
-              "compare_PayloadHardAcceleration_BODY.png",
+              "compare_payload_ballistic_acceleration_body.png",
               "out.content.custom.compare_PayloadHardAcceleration_BODY_png"
             ],
             [
-              "compare_Velocity_NED.png",
+              "compare_velocity_ned.png",
               "out.content.custom.compare_Velocity_NED_png"
             ],
             [
-              "compare_DescentVelocity_NED.png",
+              "compare_parachute_velocity_ned.png",
               "out.content.custom.compare_DescentVelocity_NED_png"
             ],
             [
-              "compare_PayloadHardVelocity.png",
+              "compare_payload_ballistic_velocity_ned.png",
               "out.content.custom.compare_PayloadHardVelocity_png"
             ],
             [
-              "compare_PayloadDescentVelocity.png",
+              "compare_payload_parachute_velocity_ned.png",
               "out.content.custom.compare_PayloadDescentVelocity_png"
             ],
             [
-              "compare_PayloadSoftAttitude.png",
+              "compare_payload_parachute_attitude.png",
               "out.content.custom.compare_PayloadSoftAttitude_png"
             ],
             [
-              "compare_PayloadSoftAngleOfAttack.png",
+              "compare_payload_parachute_angle_of_attack.png",
               "out.content.custom.compare_PayloadSoftAngleOfAttack_png"
             ],
             [
-              "compare_PayloadSoftAcceleration_BODY.png",
+              "compare_payload_parachute_acceleration_body.png",
               "out.content.custom.compare_PayloadSoftAcceleration_BODY_png"
             ],
             [
-              "compare_RecoveryLoads.png",
+              "compare_recovery_loads.png",
               "out.content.custom.compare_RecoveryLoads_png"
             ],
             [
-              "compare_RecoveryLine.png",
+              "compare_recovery_line.png",
               "out.content.custom.compare_RecoveryLine_png"
             ],
             [
-              "compare_RecoveryCanopyVelocity_NED.png",
+              "compare_recovery_canopy_velocity_ned.png",
               "out.content.custom.compare_RecoveryCanopyVelocity_NED_png"
             ],
             [
-              "compare_RecoverySuspensionAngle.png",
+              "compare_recovery_suspension_angle.png",
               "out.content.custom.compare_RecoverySuspensionAngle_png"
             ]
           ]
@@ -3401,35 +3401,35 @@
           "GridComparison",
           [
             [
-              "hard_landing_point.csv",
+              "ballistic_landing_point.csv",
               "out.content.custom.hard_landing_point_csv"
             ],
             [
-              "soft_landing_point.csv",
+              "parachute_landing_point.csv",
               "out.content.custom.soft_landing_point_csv"
             ],
             [
-              "payload_hard_landing_point.csv",
+              "payload_ballistic_landing_point.csv",
               "out.content.custom.payload_hard_landing_point_csv"
             ],
             [
-              "payload_soft_landing_point.csv",
+              "payload_parachute_landing_point.csv",
               "out.content.custom.payload_soft_landing_point_csv"
             ],
             [
-              "hard_landing_range.kml",
+              "ballistic_landing_range.kml",
               "out.content.custom.hard_landing_point_kml"
             ],
             [
-              "soft_landing_range.kml",
+              "parachute_landing_range.kml",
               "out.content.custom.soft_landing_point_kml"
             ],
             [
-              "payload_hard_landing_range.kml",
+              "payload_ballistic_landing_range.kml",
               "out.content.custom.payload_hard_landing_point_kml"
             ],
             [
-              "payload_soft_landing_range.kml",
+              "payload_parachute_landing_range.kml",
               "out.content.custom.payload_soft_landing_point_kml"
             ]
           ]
@@ -3442,7 +3442,7 @@
               "out.content.custom.montecarlo_comparison_csv"
             ],
             [
-              "MonteCarloLandingComparison.png",
+              "montecarlo_landing_comparison.png",
               "out.content.custom.MonteCarloLandingComparison_png"
             ]
           ]
@@ -3476,42 +3476,42 @@
           "events.csv",
           "summary.csv",
           "landing_point.csv",
-          "hard_log.csv",
-          "soft_log.csv",
-          "HardTrajectory.png",
-          "SoftTrajectory.png",
-          "HardFlightTrajectory3D.png",
-          "LandingMap.png",
-          "WindProfile.png",
-          "SoftFlightTrajectory3D.png",
-          "FST.png",
-          "Mach.png",
-          "Dynamicpressure.png",
-          "AirVelocity.png",
-          "DescentVelocity_NED.png",
-          "Mass.png",
-          "CG_CP.png",
-          "hard_trajectory.kml",
-          "soft_trajectory.kml",
-          "payload_hard_log.csv",
-          "payload_hard_trajectory.kml",
-          "PayloadHardTrajectory.png",
-          "PayloadHardVelocity.png",
-          "PayloadHardPositionNED.png",
-          "PayloadHardAttitude.png",
-          "PayloadHardAngleOfAttack.png",
-          "PayloadHardAcceleration_BODY.png",
-          "PayloadHardFlightTrajectory3D.png",
-          "payload_soft_log.csv",
-          "payload_soft_trajectory.kml",
-          "PayloadSoftTrajectory.png",
-          "PayloadDescentVelocity.png",
-          "PayloadSoftAttitude.png",
-          "PayloadSoftAngleOfAttack.png",
-          "PayloadSoftAcceleration_BODY.png",
-          "PayloadSoftFlightTrajectory3D.png",
-          "SoftAttitude.png",
-          "RecoveryLoads.png"
+          "ballistic_log.csv",
+          "parachute_log.csv",
+          "ballistic_trajectory.png",
+          "parachute_trajectory.png",
+          "ballistic_trajectory_3d.png",
+          "landing_map.png",
+          "wind_profile.png",
+          "parachute_trajectory_3d.png",
+          "static_stability.png",
+          "mach.png",
+          "dynamic_pressure.png",
+          "air_velocity.png",
+          "parachute_velocity_ned.png",
+          "mass.png",
+          "cg_cp.png",
+          "ballistic_trajectory.kml",
+          "parachute_trajectory.kml",
+          "payload_ballistic_log.csv",
+          "payload_ballistic_trajectory.kml",
+          "payload_ballistic_trajectory.png",
+          "payload_ballistic_velocity_ned.png",
+          "payload_ballistic_position_ned.png",
+          "payload_ballistic_attitude.png",
+          "payload_ballistic_angle_of_attack.png",
+          "payload_ballistic_acceleration_body.png",
+          "payload_ballistic_trajectory_3d.png",
+          "payload_parachute_log.csv",
+          "payload_parachute_trajectory.kml",
+          "payload_parachute_trajectory.png",
+          "payload_parachute_velocity_ned.png",
+          "payload_parachute_attitude.png",
+          "payload_parachute_angle_of_attack.png",
+          "payload_parachute_acceleration_body.png",
+          "payload_parachute_trajectory_3d.png",
+          "parachute_attitude.png",
+          "recovery_loads.png"
         ],
         "Full": [
           "SIL",
@@ -3520,60 +3520,60 @@
           "events.csv",
           "summary.csv",
           "landing_point.csv",
-          "hard_log.csv",
-          "soft_log.csv",
-          "HardTrajectory.png",
-          "SoftTrajectory.png",
-          "HardFlightTrajectory3D.png",
-          "LandingMap.png",
-          "WindProfile.png",
-          "SoftFlightTrajectory3D.png",
-          "FST.png",
-          "Mach.png",
-          "Dynamicpressure.png",
-          "AirVelocity.png",
-          "DescentVelocity_NED.png",
-          "Mass.png",
-          "CG_CP.png",
-          "hard_trajectory.kml",
-          "soft_trajectory.kml",
-          "AngleOfAttack.png",
-          "Force.png",
-          "PropellantMass.png",
-          "MassFlow.png",
-          "Attitude.png",
-          "Acceleration_BODY.png",
-          "AngularVelocity.png",
-          "Position_NED.png",
-          "Velocity_NED.png",
-          "HardFlightAnimation.blend",
-          "PayloadHardFlightAnimation.blend",
-          "payload_hard_log.csv",
-          "payload_hard_trajectory.kml",
-          "PayloadHardTrajectory.png",
-          "PayloadHardVelocity.png",
-          "PayloadHardPositionNED.png",
-          "PayloadHardAttitude.png",
-          "PayloadHardAngleOfAttack.png",
-          "PayloadHardAcceleration_BODY.png",
-          "PayloadHardFlightTrajectory3D.png",
-          "payload_soft_log.csv",
-          "payload_soft_trajectory.kml",
-          "PayloadSoftTrajectory.png",
-          "PayloadDescentVelocity.png",
-          "PayloadSoftAttitude.png",
-          "PayloadSoftAngleOfAttack.png",
-          "PayloadSoftAcceleration_BODY.png",
-          "PayloadSoftFlightTrajectory3D.png",
-          "SoftFlightAnimation.blend",
-          "SoftAttitude.png",
-          "SoftAngularVelocity.png",
-          "SoftAcceleration_BODY.png",
-          "SoftAirVelocity.png",
-          "RecoveryLoads.png",
-          "RecoveryLine.png",
-          "RecoveryCanopyVelocity_NED.png",
-          "RecoverySuspensionAngle.png"
+          "ballistic_log.csv",
+          "parachute_log.csv",
+          "ballistic_trajectory.png",
+          "parachute_trajectory.png",
+          "ballistic_trajectory_3d.png",
+          "landing_map.png",
+          "wind_profile.png",
+          "parachute_trajectory_3d.png",
+          "static_stability.png",
+          "mach.png",
+          "dynamic_pressure.png",
+          "air_velocity.png",
+          "parachute_velocity_ned.png",
+          "mass.png",
+          "cg_cp.png",
+          "ballistic_trajectory.kml",
+          "parachute_trajectory.kml",
+          "angle_of_attack.png",
+          "force.png",
+          "propellant_mass.png",
+          "mass_flow.png",
+          "attitude.png",
+          "acceleration_body.png",
+          "angular_velocity.png",
+          "position_ned.png",
+          "velocity_ned.png",
+          "ballistic_animation.blend",
+          "payload_ballistic_animation.blend",
+          "payload_ballistic_log.csv",
+          "payload_ballistic_trajectory.kml",
+          "payload_ballistic_trajectory.png",
+          "payload_ballistic_velocity_ned.png",
+          "payload_ballistic_position_ned.png",
+          "payload_ballistic_attitude.png",
+          "payload_ballistic_angle_of_attack.png",
+          "payload_ballistic_acceleration_body.png",
+          "payload_ballistic_trajectory_3d.png",
+          "payload_parachute_log.csv",
+          "payload_parachute_trajectory.kml",
+          "payload_parachute_trajectory.png",
+          "payload_parachute_velocity_ned.png",
+          "payload_parachute_attitude.png",
+          "payload_parachute_angle_of_attack.png",
+          "payload_parachute_acceleration_body.png",
+          "payload_parachute_trajectory_3d.png",
+          "parachute_animation.blend",
+          "parachute_attitude.png",
+          "parachute_angular_velocity.png",
+          "parachute_acceleration_body.png",
+          "parachute_air_velocity.png",
+          "recovery_loads.png",
+          "recovery_line.png",
+          "recovery_canopy_velocity_ned.png",
+          "recovery_suspension_angle.png"
         ],
         "Custom": []
       },
@@ -3593,12 +3593,12 @@
           "landing_point.csv",
           "result.txt",
           "multi_summary.csv",
-          "MultiLandingPoints.png",
+          "grid_landing_points.png",
           "grid_overview.png",
-          "landing_range_hard.kml",
-          "landing_range_soft.kml",
-          "landing_range_payload_hard.kml",
-          "landing_range_payload_soft.kml"
+          "landing_range_ballistic.kml",
+          "landing_range_parachute.kml",
+          "landing_range_payload_ballistic.kml",
+          "landing_range_payload_parachute.kml"
         ],
         "Full": [
           "SIL",
@@ -3607,12 +3607,12 @@
           "landing_point.csv",
           "result.txt",
           "multi_summary.csv",
-          "MultiLandingPoints.png",
+          "grid_landing_points.png",
           "grid_overview.png",
-          "landing_range_hard.kml",
-          "landing_range_soft.kml",
-          "landing_range_payload_hard.kml",
-          "landing_range_payload_soft.kml"
+          "landing_range_ballistic.kml",
+          "landing_range_parachute.kml",
+          "landing_range_payload_ballistic.kml",
+          "landing_range_payload_parachute.kml"
         ],
         "Custom": []
       },
@@ -3637,20 +3637,20 @@
           "convergence.csv",
           "sensitivity.csv",
           "landing_ellipses.csv",
-          "MonteCarloLandingPoints.png",
-          "MonteCarloDistributions.png",
-          "MonteCarloFirstOrderIndices.png",
-          "MonteCarloLaunchClearScatter.png",
-          "MonteCarloApogeeScatter.png",
-          "MonteCarloHardDownrangeScatter.png",
-          "MonteCarloSoftDownrangeScatter.png",
-          "MonteCarloScoreScatter.png",
-          "MonteCarloSearchInputs.png",
-          "MonteCarloSearchHistory.png",
-          "montecarlo_landing_hard.kml",
-          "montecarlo_landing_soft.kml",
-          "montecarlo_landing_payload_hard.kml",
-          "montecarlo_landing_payload_soft.kml"
+          "montecarlo_landing_points.png",
+          "montecarlo_distributions.png",
+          "montecarlo_first_order_indices.png",
+          "montecarlo_launch_clear_scatter.png",
+          "montecarlo_apogee_scatter.png",
+          "montecarlo_ballistic_downrange_scatter.png",
+          "montecarlo_parachute_downrange_scatter.png",
+          "montecarlo_score_scatter.png",
+          "montecarlo_search_inputs.png",
+          "montecarlo_search_history.png",
+          "montecarlo_landing_ballistic.kml",
+          "montecarlo_landing_parachute.kml",
+          "montecarlo_landing_payload_ballistic.kml",
+          "montecarlo_landing_payload_parachute.kml"
         ],
         "Full": [
           "SIL",
@@ -3663,20 +3663,20 @@
           "convergence.csv",
           "sensitivity.csv",
           "landing_ellipses.csv",
-          "MonteCarloLandingPoints.png",
-          "MonteCarloDistributions.png",
-          "MonteCarloFirstOrderIndices.png",
-          "MonteCarloLaunchClearScatter.png",
-          "MonteCarloApogeeScatter.png",
-          "MonteCarloHardDownrangeScatter.png",
-          "MonteCarloSoftDownrangeScatter.png",
-          "MonteCarloScoreScatter.png",
-          "MonteCarloSearchInputs.png",
-          "MonteCarloSearchHistory.png",
-          "montecarlo_landing_hard.kml",
-          "montecarlo_landing_soft.kml",
-          "montecarlo_landing_payload_hard.kml",
-          "montecarlo_landing_payload_soft.kml"
+          "montecarlo_landing_points.png",
+          "montecarlo_distributions.png",
+          "montecarlo_first_order_indices.png",
+          "montecarlo_launch_clear_scatter.png",
+          "montecarlo_apogee_scatter.png",
+          "montecarlo_ballistic_downrange_scatter.png",
+          "montecarlo_parachute_downrange_scatter.png",
+          "montecarlo_score_scatter.png",
+          "montecarlo_search_inputs.png",
+          "montecarlo_search_history.png",
+          "montecarlo_landing_ballistic.kml",
+          "montecarlo_landing_parachute.kml",
+          "montecarlo_landing_payload_ballistic.kml",
+          "montecarlo_landing_payload_parachute.kml"
         ],
         "Custom": []
       },
@@ -3685,151 +3685,151 @@
           "SIL",
           "montecarlo_comparison.csv",
           "result.txt",
-          "hard_landing_point.csv",
-          "soft_landing_point.csv",
-          "payload_hard_landing_point.csv",
-          "payload_soft_landing_point.csv"
+          "ballistic_landing_point.csv",
+          "parachute_landing_point.csv",
+          "payload_ballistic_landing_point.csv",
+          "payload_parachute_landing_point.csv"
         ],
         "Standard": [
           "SIL",
           "montecarlo_comparison.csv",
-          "MonteCarloLandingComparison.png",
+          "montecarlo_landing_comparison.png",
           "result.txt",
-          "hard_landing_point.csv",
-          "soft_landing_point.csv",
-          "payload_hard_landing_point.csv",
-          "payload_soft_landing_point.csv",
-          "hard_landing_range.kml",
-          "soft_landing_range.kml",
-          "payload_hard_landing_range.kml",
-          "payload_soft_landing_range.kml",
-          "compare_HardTrajectory.png",
-          "compare_SoftTrajectory.png",
-          "compare_HardFlightTrajectory3D.png",
-          "compare_SoftFlightTrajectory3D.png",
-          "compare_SoftAttitude.png",
-          "compare_RecoveryLoads.png",
-          "compare_FST.png",
-          "compare_Mach.png",
-          "compare_Dynamicpressure.png",
-          "compare_AirVelocity.png",
-          "compare_DescentVelocity_NED.png",
-          "compare_Mass.png",
-          "compare_CG_CP.png",
-          "compare_PayloadHardTrajectory.png",
-          "compare_PayloadHardVelocity.png",
-          "compare_PayloadHardPositionNED.png",
-          "compare_PayloadHardAttitude.png",
-          "compare_PayloadHardAngleOfAttack.png",
-          "compare_PayloadHardAcceleration_BODY.png",
-          "compare_PayloadHardFlightTrajectory3D.png",
-          "compare_PayloadSoftTrajectory.png",
-          "compare_PayloadDescentVelocity.png",
-          "compare_PayloadSoftAttitude.png",
-          "compare_PayloadSoftAngleOfAttack.png",
-          "compare_PayloadSoftAcceleration_BODY.png",
-          "compare_PayloadSoftFlightTrajectory3D.png"
+          "ballistic_landing_point.csv",
+          "parachute_landing_point.csv",
+          "payload_ballistic_landing_point.csv",
+          "payload_parachute_landing_point.csv",
+          "ballistic_landing_range.kml",
+          "parachute_landing_range.kml",
+          "payload_ballistic_landing_range.kml",
+          "payload_parachute_landing_range.kml",
+          "compare_ballistic_trajectory.png",
+          "compare_parachute_trajectory.png",
+          "compare_ballistic_trajectory_3d.png",
+          "compare_parachute_trajectory_3d.png",
+          "compare_parachute_attitude.png",
+          "compare_recovery_loads.png",
+          "compare_static_stability.png",
+          "compare_mach.png",
+          "compare_dynamic_pressure.png",
+          "compare_air_velocity.png",
+          "compare_parachute_velocity_ned.png",
+          "compare_mass.png",
+          "compare_cg_cp.png",
+          "compare_payload_ballistic_trajectory.png",
+          "compare_payload_ballistic_velocity_ned.png",
+          "compare_payload_ballistic_position_ned.png",
+          "compare_payload_ballistic_attitude.png",
+          "compare_payload_ballistic_angle_of_attack.png",
+          "compare_payload_ballistic_acceleration_body.png",
+          "compare_payload_ballistic_trajectory_3d.png",
+          "compare_payload_parachute_trajectory.png",
+          "compare_payload_parachute_velocity_ned.png",
+          "compare_payload_parachute_attitude.png",
+          "compare_payload_parachute_angle_of_attack.png",
+          "compare_payload_parachute_acceleration_body.png",
+          "compare_payload_parachute_trajectory_3d.png"
         ],
         "Full": [
           "SIL",
           "montecarlo_comparison.csv",
-          "MonteCarloLandingComparison.png",
+          "montecarlo_landing_comparison.png",
           "result.txt",
-          "hard_landing_point.csv",
-          "soft_landing_point.csv",
-          "payload_hard_landing_point.csv",
-          "payload_soft_landing_point.csv",
-          "hard_landing_range.kml",
-          "soft_landing_range.kml",
-          "payload_hard_landing_range.kml",
-          "payload_soft_landing_range.kml",
-          "compare_HardTrajectory.png",
-          "compare_SoftTrajectory.png",
-          "compare_HardFlightTrajectory3D.png",
-          "compare_SoftFlightTrajectory3D.png",
-          "compare_SoftAttitude.png",
-          "compare_SoftAngularVelocity.png",
-          "compare_SoftAcceleration_BODY.png",
-          "compare_SoftAirVelocity.png",
-          "compare_RecoveryLoads.png",
-          "compare_RecoveryLine.png",
-          "compare_RecoveryCanopyVelocity_NED.png",
-          "compare_RecoverySuspensionAngle.png",
-          "compare_FST.png",
-          "compare_Mach.png",
-          "compare_Dynamicpressure.png",
-          "compare_AirVelocity.png",
-          "compare_DescentVelocity_NED.png",
-          "compare_Mass.png",
-          "compare_CG_CP.png",
-          "compare_AngleOfAttack.png",
-          "compare_Force.png",
-          "compare_PropellantMass.png",
-          "compare_MassFlow.png",
-          "compare_Attitude.png",
-          "compare_Acceleration_BODY.png",
-          "compare_AngularVelocity.png",
-          "compare_Position_NED.png",
-          "compare_Velocity_NED.png",
-          "compare_PayloadHardTrajectory.png",
-          "compare_PayloadHardVelocity.png",
-          "compare_PayloadHardPositionNED.png",
-          "compare_PayloadHardAttitude.png",
-          "compare_PayloadHardAngleOfAttack.png",
-          "compare_PayloadHardAcceleration_BODY.png",
-          "compare_PayloadHardFlightTrajectory3D.png",
-          "compare_PayloadSoftTrajectory.png",
-          "compare_PayloadDescentVelocity.png",
-          "compare_PayloadSoftAttitude.png",
-          "compare_PayloadSoftAngleOfAttack.png",
-          "compare_PayloadSoftAcceleration_BODY.png",
-          "compare_PayloadSoftFlightTrajectory3D.png"
+          "ballistic_landing_point.csv",
+          "parachute_landing_point.csv",
+          "payload_ballistic_landing_point.csv",
+          "payload_parachute_landing_point.csv",
+          "ballistic_landing_range.kml",
+          "parachute_landing_range.kml",
+          "payload_ballistic_landing_range.kml",
+          "payload_parachute_landing_range.kml",
+          "compare_ballistic_trajectory.png",
+          "compare_parachute_trajectory.png",
+          "compare_ballistic_trajectory_3d.png",
+          "compare_parachute_trajectory_3d.png",
+          "compare_parachute_attitude.png",
+          "compare_parachute_angular_velocity.png",
+          "compare_parachute_acceleration_body.png",
+          "compare_parachute_air_velocity.png",
+          "compare_recovery_loads.png",
+          "compare_recovery_line.png",
+          "compare_recovery_canopy_velocity_ned.png",
+          "compare_recovery_suspension_angle.png",
+          "compare_static_stability.png",
+          "compare_mach.png",
+          "compare_dynamic_pressure.png",
+          "compare_air_velocity.png",
+          "compare_parachute_velocity_ned.png",
+          "compare_mass.png",
+          "compare_cg_cp.png",
+          "compare_angle_of_attack.png",
+          "compare_force.png",
+          "compare_propellant_mass.png",
+          "compare_mass_flow.png",
+          "compare_attitude.png",
+          "compare_acceleration_body.png",
+          "compare_angular_velocity.png",
+          "compare_position_ned.png",
+          "compare_velocity_ned.png",
+          "compare_payload_ballistic_trajectory.png",
+          "compare_payload_ballistic_velocity_ned.png",
+          "compare_payload_ballistic_position_ned.png",
+          "compare_payload_ballistic_attitude.png",
+          "compare_payload_ballistic_angle_of_attack.png",
+          "compare_payload_ballistic_acceleration_body.png",
+          "compare_payload_ballistic_trajectory_3d.png",
+          "compare_payload_parachute_trajectory.png",
+          "compare_payload_parachute_velocity_ned.png",
+          "compare_payload_parachute_attitude.png",
+          "compare_payload_parachute_angle_of_attack.png",
+          "compare_payload_parachute_acceleration_body.png",
+          "compare_payload_parachute_trajectory_3d.png"
         ],
         "Custom": []
       }
     },
     "single_comparison_files": {
-      "compare_HardTrajectory.png": "HardTrajectory.png",
-      "compare_SoftTrajectory.png": "SoftTrajectory.png",
-      "compare_HardFlightTrajectory3D.png": "HardFlightTrajectory3D.png",
-      "compare_SoftFlightTrajectory3D.png": "SoftFlightTrajectory3D.png",
-      "compare_SoftAttitude.png": "SoftAttitude.png",
-      "compare_SoftAngularVelocity.png": "SoftAngularVelocity.png",
-      "compare_SoftAcceleration_BODY.png": "SoftAcceleration_BODY.png",
-      "compare_SoftAirVelocity.png": "SoftAirVelocity.png",
-      "compare_RecoveryLoads.png": "RecoveryLoads.png",
-      "compare_RecoveryLine.png": "RecoveryLine.png",
-      "compare_RecoveryCanopyVelocity_NED.png": "RecoveryCanopyVelocity_NED.png",
-      "compare_RecoverySuspensionAngle.png": "RecoverySuspensionAngle.png",
-      "compare_FST.png": "FST.png",
-      "compare_Mach.png": "Mach.png",
-      "compare_Dynamicpressure.png": "Dynamicpressure.png",
-      "compare_AirVelocity.png": "AirVelocity.png",
-      "compare_DescentVelocity_NED.png": "DescentVelocity_NED.png",
-      "compare_Mass.png": "Mass.png",
-      "compare_CG_CP.png": "CG_CP.png",
-      "compare_AngleOfAttack.png": "AngleOfAttack.png",
-      "compare_Force.png": "Force.png",
-      "compare_PropellantMass.png": "PropellantMass.png",
-      "compare_MassFlow.png": "MassFlow.png",
-      "compare_Attitude.png": "Attitude.png",
-      "compare_Acceleration_BODY.png": "Acceleration_BODY.png",
-      "compare_AngularVelocity.png": "AngularVelocity.png",
-      "compare_Position_NED.png": "Position_NED.png",
-      "compare_Velocity_NED.png": "Velocity_NED.png",
-      "compare_PayloadHardTrajectory.png": "PayloadHardTrajectory.png",
-      "compare_PayloadHardVelocity.png": "PayloadHardVelocity.png",
-      "compare_PayloadHardPositionNED.png": "PayloadHardPositionNED.png",
-      "compare_PayloadHardFlightTrajectory3D.png": "PayloadHardFlightTrajectory3D.png",
-      "compare_PayloadSoftTrajectory.png": "PayloadSoftTrajectory.png",
-      "compare_PayloadDescentVelocity.png": "PayloadDescentVelocity.png",
-      "compare_PayloadSoftFlightTrajectory3D.png": "PayloadSoftFlightTrajectory3D.png",
-      "compare_PayloadHardAcceleration_BODY.png": "PayloadHardAcceleration_BODY.png",
-      "compare_PayloadHardAngleOfAttack.png": "PayloadHardAngleOfAttack.png",
-      "compare_PayloadHardAttitude.png": "PayloadHardAttitude.png",
-      "compare_PayloadSoftAcceleration_BODY.png": "PayloadSoftAcceleration_BODY.png",
-      "compare_PayloadSoftAngleOfAttack.png": "PayloadSoftAngleOfAttack.png",
-      "compare_PayloadSoftAttitude.png": "PayloadSoftAttitude.png"
+      "compare_ballistic_trajectory.png": "ballistic_trajectory.png",
+      "compare_parachute_trajectory.png": "parachute_trajectory.png",
+      "compare_ballistic_trajectory_3d.png": "ballistic_trajectory_3d.png",
+      "compare_parachute_trajectory_3d.png": "parachute_trajectory_3d.png",
+      "compare_parachute_attitude.png": "parachute_attitude.png",
+      "compare_parachute_angular_velocity.png": "parachute_angular_velocity.png",
+      "compare_parachute_acceleration_body.png": "parachute_acceleration_body.png",
+      "compare_parachute_air_velocity.png": "parachute_air_velocity.png",
+      "compare_recovery_loads.png": "recovery_loads.png",
+      "compare_recovery_line.png": "recovery_line.png",
+      "compare_recovery_canopy_velocity_ned.png": "recovery_canopy_velocity_ned.png",
+      "compare_recovery_suspension_angle.png": "recovery_suspension_angle.png",
+      "compare_static_stability.png": "static_stability.png",
+      "compare_mach.png": "mach.png",
+      "compare_dynamic_pressure.png": "dynamic_pressure.png",
+      "compare_air_velocity.png": "air_velocity.png",
+      "compare_parachute_velocity_ned.png": "parachute_velocity_ned.png",
+      "compare_mass.png": "mass.png",
+      "compare_cg_cp.png": "cg_cp.png",
+      "compare_angle_of_attack.png": "angle_of_attack.png",
+      "compare_force.png": "force.png",
+      "compare_propellant_mass.png": "propellant_mass.png",
+      "compare_mass_flow.png": "mass_flow.png",
+      "compare_attitude.png": "attitude.png",
+      "compare_acceleration_body.png": "acceleration_body.png",
+      "compare_angular_velocity.png": "angular_velocity.png",
+      "compare_position_ned.png": "position_ned.png",
+      "compare_velocity_ned.png": "velocity_ned.png",
+      "compare_payload_ballistic_trajectory.png": "payload_ballistic_trajectory.png",
+      "compare_payload_ballistic_velocity_ned.png": "payload_ballistic_velocity_ned.png",
+      "compare_payload_ballistic_position_ned.png": "payload_ballistic_position_ned.png",
+      "compare_payload_ballistic_trajectory_3d.png": "payload_ballistic_trajectory_3d.png",
+      "compare_payload_parachute_trajectory.png": "payload_parachute_trajectory.png",
+      "compare_payload_parachute_velocity_ned.png": "payload_parachute_velocity_ned.png",
+      "compare_payload_parachute_trajectory_3d.png": "payload_parachute_trajectory_3d.png",
+      "compare_payload_ballistic_acceleration_body.png": "payload_ballistic_acceleration_body.png",
+      "compare_payload_ballistic_angle_of_attack.png": "payload_ballistic_angle_of_attack.png",
+      "compare_payload_ballistic_attitude.png": "payload_ballistic_attitude.png",
+      "compare_payload_parachute_acceleration_body.png": "payload_parachute_acceleration_body.png",
+      "compare_payload_parachute_angle_of_attack.png": "payload_parachute_angle_of_attack.png",
+      "compare_payload_parachute_attitude.png": "payload_parachute_attitude.png"
     }
   },
   "design_results": {
@@ -8098,177 +8098,177 @@
     "line_moment_body_z[N*m]"
   ],
   "quantity_map": {
-    "time_log": "time",
-    "Ta_log": "temperature",
-    "Pa_log": "press_air",
-    "rho_log": "density",
-    "mdot_p_log": "propellant_flow",
-    "mdot_f_log": "fuel_flow",
-    "mdot_ox_log": "oxidizer_flow",
-    "mf_log": "fuel_mass",
-    "mox_log": "oxidizer_mass",
-    "mp_log": "propellant_mass",
-    "m_log": "mass",
-    "Lcg_p_log": "propellant_cg_tail",
-    "Lcg_log": "cg_tail",
-    "Lcp_log": "cp_tail",
-    "Ij_log": "inertia",
-    "moment_aero_log": "moment_aero",
-    "moment_aero_dumping_log": "moment_aero_damping",
-    "moment_jet_dumping_log": "moment_jet_damping",
-    "moment_log": "moment_total",
-    "omega_log": "angular_velocity_body",
-    "quat_log": "quaternion",
-    "alpha_log": "alpha",
-    "beta_log": "beta",
-    "attitude_log": "attitude",
-    "thrust_log": "thrust",
-    "Isp_log": "isp",
-    "drag_log": "drag",
-    "normal_log": "normal",
-    "F_aero_WIND_log": "aero_wind",
-    "F_aero_BODY_log": "aero_body",
-    "g_NED_log": "gravity_ned",
-    "force_BODY_log": "force_body",
-    "acc_BODY_log": "acceleration_body",
-    "acc_ECI_log": "acceleration_eci",
-    "vel_AIR_BODYframe_log": "air_velocity_body",
-    "vel_AIR_BODYframe_abs_log": "airspeed",
-    "Cs_log": "sound_speed",
-    "Mach_log": "mach",
-    "dynamic_pressure_log": "dynamic_pressure",
-    "vel_ECI_log": "velocity_eci",
-    "vel_ECEF_log": "velocity_ecef",
-    "vel_NED_log": "velocity_ned",
-    "pos_ECI_log": "position_eci",
-    "pos_ECEF_log": "position_ecef",
-    "pos_LLH_log": "position_llh",
-    "downrange_log": "downrange",
-    "pos_NED_log": "position_ned",
-    "Fst_log": "fst",
-    "acc_NED_log": "acceleration_ned",
-    "effective_CdS_log": "canopy_cds",
-    "line_tension_log": "line_tension",
-    "line_length_log": "line_length",
-    "line_extension_log": "line_extension",
-    "canopy_drag_log": "canopy_drag",
-    "line_extension_rate_log": "line_extension_rate",
-    "line_inclination_log": "line_inclination",
-    "body_line_angle_log": "body_line_angle",
-    "line_elastic_energy_log": "line_elastic_energy",
-    "line_dissipation_log": "line_dissipation",
-    "canopy_airspeed_log": "canopy_airspeed",
-    "cg_body_log": "cg_body",
-    "inertia_offdiag_log": "inertia_products",
-    "line_force_body_log": "line_force_body",
-    "line_moment_body_log": "line_moment_body",
-    "canopy_pos_eci_log": "canopy_position_eci",
-    "canopy_vel_eci_log": "canopy_velocity_eci",
-    "canopy_vel_ned_log": "canopy_velocity_ned",
-    "canopy_acc_eci_log": "canopy_acceleration_eci",
-    "canopy_air_ned_log": "canopy_air_velocity_ned",
-    "canopy_relative_body_log": "canopy_relative_body",
-    "attachment_pos_eci_log": "attachment_position_eci",
-    "altitude_msl_log": "altitude_msl",
-    "height_agl_log": "height_agl",
-    "height_above_launch_log": "height_above_launch",
-    "specific_force_body_log": "specific_force_body",
-    "alpha_total_log": "alpha_total",
-    "aero_drag_log": "aero_drag"
+    "time": "time",
+    "air_temperature": "temperature",
+    "air_pressure": "press_air",
+    "air_density": "density",
+    "propellant_flow": "propellant_flow",
+    "fuel_flow": "fuel_flow",
+    "oxidizer_flow": "oxidizer_flow",
+    "fuel_mass": "fuel_mass",
+    "oxidizer_mass": "oxidizer_mass",
+    "propellant_mass": "propellant_mass",
+    "mass": "mass",
+    "propellant_cg": "propellant_cg_tail",
+    "cg": "cg_tail",
+    "cp": "cp_tail",
+    "inertia": "inertia",
+    "aero_moment": "moment_aero",
+    "aero_damping_moment": "moment_aero_damping",
+    "jet_damping_moment": "moment_jet_damping",
+    "total_moment": "moment_total",
+    "angular_velocity": "angular_velocity_body",
+    "quaternion": "quaternion",
+    "alpha": "alpha",
+    "beta": "beta",
+    "attitude": "attitude",
+    "thrust": "thrust",
+    "specific_impulse": "isp",
+    "axial_force": "drag",
+    "normal_force": "normal",
+    "aero_force_wind": "aero_wind",
+    "aero_force_body": "aero_body",
+    "gravity_ned": "gravity_ned",
+    "force_body": "force_body",
+    "acceleration_body": "acceleration_body",
+    "acceleration_eci": "acceleration_eci",
+    "air_velocity_body": "air_velocity_body",
+    "airspeed": "airspeed",
+    "sound_speed": "sound_speed",
+    "mach": "mach",
+    "dynamic_pressure": "dynamic_pressure",
+    "velocity_eci": "velocity_eci",
+    "velocity_ecef": "velocity_ecef",
+    "velocity_ned": "velocity_ned",
+    "position_eci": "position_eci",
+    "position_ecef": "position_ecef",
+    "position_llh": "position_llh",
+    "downrange": "downrange",
+    "position_ned": "position_ned",
+    "static_stability": "fst",
+    "acceleration_ned": "acceleration_ned",
+    "effective_cds": "canopy_cds",
+    "line_tension": "line_tension",
+    "line_length": "line_length",
+    "line_extension": "line_extension",
+    "canopy_drag": "canopy_drag",
+    "line_extension_rate": "line_extension_rate",
+    "line_inclination": "line_inclination",
+    "body_line_angle": "body_line_angle",
+    "line_elastic_energy": "line_elastic_energy",
+    "line_dissipation": "line_dissipation",
+    "canopy_airspeed": "canopy_airspeed",
+    "cg_body": "cg_body",
+    "inertia_offdiag": "inertia_products",
+    "line_force_body": "line_force_body",
+    "line_moment_body": "line_moment_body",
+    "canopy_pos_eci": "canopy_position_eci",
+    "canopy_vel_eci": "canopy_velocity_eci",
+    "canopy_vel_ned": "canopy_velocity_ned",
+    "canopy_acc_eci": "canopy_acceleration_eci",
+    "canopy_air_ned": "canopy_air_velocity_ned",
+    "canopy_relative_body": "canopy_relative_body",
+    "attachment_pos_eci": "attachment_position_eci",
+    "altitude_msl": "altitude_msl",
+    "height_agl": "height_agl",
+    "height_above_launch": "height_above_launch",
+    "specific_force_body": "specific_force_body",
+    "alpha_total": "alpha_total",
+    "aero_drag": "aero_drag"
   },
   "log_columns": [
     [
-      "effective_CdS_log",
+      "effective_cds",
       [
         "effective_CdS"
       ]
     ],
     [
-      "time_log",
+      "time",
       [
         "time"
       ]
     ],
     [
-      "Ta_log",
+      "air_temperature",
       [
         "temp_air"
       ]
     ],
     [
-      "Pa_log",
+      "air_pressure",
       [
         "press_air"
       ]
     ],
     [
-      "rho_log",
+      "air_density",
       [
         "rho_air"
       ]
     ],
     [
-      "mdot_p_log",
+      "propellant_flow",
       [
         "mdot_propellant"
       ]
     ],
     [
-      "mdot_f_log",
+      "fuel_flow",
       [
         "mdot_fuel"
       ]
     ],
     [
-      "mdot_ox_log",
+      "oxidizer_flow",
       [
         "mdot_oxidizer"
       ]
     ],
     [
-      "mf_log",
+      "fuel_mass",
       [
         "mass_fuel"
       ]
     ],
     [
-      "mox_log",
+      "oxidizer_mass",
       [
         "mass_oxidizer"
       ]
     ],
     [
-      "mp_log",
+      "propellant_mass",
       [
         "mass_propellant"
       ]
     ],
     [
-      "m_log",
+      "mass",
       [
         "mass"
       ]
     ],
     [
-      "Lcg_p_log",
+      "propellant_cg",
       [
         "cg_propellant"
       ]
     ],
     [
-      "Lcg_log",
+      "cg",
       [
         "cg"
       ]
     ],
     [
-      "Lcp_log",
+      "cp",
       [
         "cp"
       ]
     ],
     [
-      "Ij_log",
+      "inertia",
       [
         "inertia_moment_x",
         "inertia_moment_y",
@@ -8276,7 +8276,7 @@
       ]
     ],
     [
-      "moment_aero_log",
+      "aero_moment",
       [
         "moment_aero_x",
         "moment_aero_y",
@@ -8284,7 +8284,7 @@
       ]
     ],
     [
-      "moment_aero_dumping_log",
+      "aero_damping_moment",
       [
         "moment_aero_damping_x",
         "moment_aero_damping_y",
@@ -8292,7 +8292,7 @@
       ]
     ],
     [
-      "moment_jet_dumping_log",
+      "jet_damping_moment",
       [
         "moment_jet_damping_x",
         "moment_jet_damping_y",
@@ -8300,7 +8300,7 @@
       ]
     ],
     [
-      "moment_log",
+      "total_moment",
       [
         "moment_x",
         "moment_y",
@@ -8308,7 +8308,7 @@
       ]
     ],
     [
-      "omega_log",
+      "angular_velocity",
       [
         "omega_x",
         "omega_y",
@@ -8316,7 +8316,7 @@
       ]
     ],
     [
-      "quat_log",
+      "quaternion",
       [
         "quat0",
         "quat1",
@@ -8325,19 +8325,19 @@
       ]
     ],
     [
-      "alpha_log",
+      "alpha",
       [
         "alpha"
       ]
     ],
     [
-      "beta_log",
+      "beta",
       [
         "beta"
       ]
     ],
     [
-      "attitude_log",
+      "attitude",
       [
         "azimuth",
         "elevation",
@@ -8345,31 +8345,31 @@
       ]
     ],
     [
-      "thrust_log",
+      "thrust",
       [
         "thrust"
       ]
     ],
     [
-      "Isp_log",
+      "specific_impulse",
       [
         "Isp"
       ]
     ],
     [
-      "drag_log",
+      "axial_force",
       [
         "axial_force"
       ]
     ],
     [
-      "normal_log",
+      "normal_force",
       [
         "normal_force"
       ]
     ],
     [
-      "F_aero_WIND_log",
+      "aero_force_wind",
       [
         "force_aero_wind_x",
         "force_aero_wind_y",
@@ -8377,7 +8377,7 @@
       ]
     ],
     [
-      "F_aero_BODY_log",
+      "aero_force_body",
       [
         "force_aero_body_x",
         "force_aero_body_y",
@@ -8385,7 +8385,7 @@
       ]
     ],
     [
-      "g_NED_log",
+      "gravity_ned",
       [
         "gravity_NED_x",
         "gravity_NED_y",
@@ -8393,7 +8393,7 @@
       ]
     ],
     [
-      "force_BODY_log",
+      "force_body",
       [
         "force_body_x",
         "force_body_y",
@@ -8401,7 +8401,7 @@
       ]
     ],
     [
-      "acc_BODY_log",
+      "acceleration_body",
       [
         "acc_body_x",
         "acc_body_y",
@@ -8409,7 +8409,7 @@
       ]
     ],
     [
-      "acc_ECI_log",
+      "acceleration_eci",
       [
         "acc_ECI_x",
         "acc_ECI_y",
@@ -8417,7 +8417,7 @@
       ]
     ],
     [
-      "acc_NED_log",
+      "acceleration_ned",
       [
         "acc_NED_x",
         "acc_NED_y",
@@ -8425,7 +8425,7 @@
       ]
     ],
     [
-      "vel_AIR_BODYframe_log",
+      "air_velocity_body",
       [
         "vel_air_body_x",
         "vel_air_body_y",
@@ -8433,31 +8433,31 @@
       ]
     ],
     [
-      "vel_AIR_BODYframe_abs_log",
+      "airspeed",
       [
         "vel_air_total"
       ]
     ],
     [
-      "Cs_log",
+      "sound_speed",
       [
         "sound_speed"
       ]
     ],
     [
-      "Mach_log",
+      "mach",
       [
         "Mach"
       ]
     ],
     [
-      "dynamic_pressure_log",
+      "dynamic_pressure",
       [
         "dynamic_pressure"
       ]
     ],
     [
-      "vel_ECI_log",
+      "velocity_eci",
       [
         "vel_ECI_x",
         "vel_ECI_y",
@@ -8465,7 +8465,7 @@
       ]
     ],
     [
-      "vel_ECEF_log",
+      "velocity_ecef",
       [
         "vel_ECEF_x",
         "vel_ECEF_y",
@@ -8473,7 +8473,7 @@
       ]
     ],
     [
-      "vel_NED_log",
+      "velocity_ned",
       [
         "vel_NED_x",
         "vel_NED_y",
@@ -8481,7 +8481,7 @@
       ]
     ],
     [
-      "pos_ECI_log",
+      "position_eci",
       [
         "pos_ECI_x",
         "pos_ECI_y",
@@ -8489,7 +8489,7 @@
       ]
     ],
     [
-      "pos_ECEF_log",
+      "position_ecef",
       [
         "pos_ECEF_x",
         "pos_ECEF_y",
@@ -8497,7 +8497,7 @@
       ]
     ],
     [
-      "pos_LLH_log",
+      "position_llh",
       [
         "latitude",
         "longitude",
@@ -8505,13 +8505,13 @@
       ]
     ],
     [
-      "downrange_log",
+      "downrange",
       [
         "downrange"
       ]
     ],
     [
-      "pos_NED_log",
+      "position_ned",
       [
         "pos_NED_x",
         "pos_NED_y",
@@ -8519,73 +8519,73 @@
       ]
     ],
     [
-      "Fst_log",
+      "static_stability",
       [
         "FST"
       ]
     ],
     [
-      "line_tension_log",
+      "line_tension",
       [
         "line_tension"
       ]
     ],
     [
-      "line_length_log",
+      "line_length",
       [
         "line_length"
       ]
     ],
     [
-      "line_extension_log",
+      "line_extension",
       [
         "line_extension"
       ]
     ],
     [
-      "canopy_drag_log",
+      "canopy_drag",
       [
         "canopy_drag"
       ]
     ],
     [
-      "line_extension_rate_log",
+      "line_extension_rate",
       [
         "line_extension_rate"
       ]
     ],
     [
-      "line_inclination_log",
+      "line_inclination",
       [
         "line_inclination"
       ]
     ],
     [
-      "body_line_angle_log",
+      "body_line_angle",
       [
         "body_line_angle"
       ]
     ],
     [
-      "line_elastic_energy_log",
+      "line_elastic_energy",
       [
         "line_elastic_energy"
       ]
     ],
     [
-      "line_dissipation_log",
+      "line_dissipation",
       [
         "line_dissipation"
       ]
     ],
     [
-      "canopy_airspeed_log",
+      "canopy_airspeed",
       [
         "canopy_airspeed"
       ]
     ],
     [
-      "cg_body_log",
+      "cg_body",
       [
         "cg_body_x",
         "cg_body_y",
@@ -8593,7 +8593,7 @@
       ]
     ],
     [
-      "inertia_offdiag_log",
+      "inertia_offdiag",
       [
         "inertia_offdiag_xy",
         "inertia_offdiag_xz",
@@ -8601,7 +8601,7 @@
       ]
     ],
     [
-      "line_force_body_log",
+      "line_force_body",
       [
         "line_force_body_x",
         "line_force_body_y",
@@ -8609,7 +8609,7 @@
       ]
     ],
     [
-      "line_moment_body_log",
+      "line_moment_body",
       [
         "line_moment_body_x",
         "line_moment_body_y",
@@ -8617,7 +8617,7 @@
       ]
     ],
     [
-      "canopy_pos_eci_log",
+      "canopy_pos_eci",
       [
         "canopy_pos_ECI_x",
         "canopy_pos_ECI_y",
@@ -8625,7 +8625,7 @@
       ]
     ],
     [
-      "canopy_vel_eci_log",
+      "canopy_vel_eci",
       [
         "canopy_vel_ECI_x",
         "canopy_vel_ECI_y",
@@ -8633,7 +8633,7 @@
       ]
     ],
     [
-      "canopy_vel_ned_log",
+      "canopy_vel_ned",
       [
         "canopy_vel_NED_x",
         "canopy_vel_NED_y",
@@ -8641,7 +8641,7 @@
       ]
     ],
     [
-      "canopy_acc_eci_log",
+      "canopy_acc_eci",
       [
         "canopy_acc_ECI_x",
         "canopy_acc_ECI_y",
@@ -8649,7 +8649,7 @@
       ]
     ],
     [
-      "canopy_air_ned_log",
+      "canopy_air_ned",
       [
         "canopy_air_NED_x",
         "canopy_air_NED_y",
@@ -8657,7 +8657,7 @@
       ]
     ],
     [
-      "canopy_relative_body_log",
+      "canopy_relative_body",
       [
         "canopy_relative_body_x",
         "canopy_relative_body_y",
@@ -8665,7 +8665,7 @@
       ]
     ],
     [
-      "attachment_pos_eci_log",
+      "attachment_pos_eci",
       [
         "attachment_pos_ECI_x",
         "attachment_pos_ECI_y",
@@ -8673,25 +8673,25 @@
       ]
     ],
     [
-      "altitude_msl_log",
+      "altitude_msl",
       [
         "altitude_msl"
       ]
     ],
     [
-      "height_agl_log",
+      "height_agl",
       [
         "height_agl"
       ]
     ],
     [
-      "height_above_launch_log",
+      "height_above_launch",
       [
         "height_above_launch"
       ]
     ],
     [
-      "specific_force_body_log",
+      "specific_force_body",
       [
         "specific_force_body_x",
         "specific_force_body_y",
@@ -8699,13 +8699,13 @@
       ]
     ],
     [
-      "alpha_total_log",
+      "alpha_total",
       [
         "alpha_total"
       ]
     ],
     [
-      "aero_drag_log",
+      "aero_drag",
       [
         "aero_drag"
       ]
@@ -16518,14 +16518,14 @@
     }
   ],
   "recovery_files": [
-    "SoftAttitude.png",
-    "SoftAngularVelocity.png",
-    "SoftAcceleration_BODY.png",
-    "SoftAirVelocity.png",
-    "RecoveryLoads.png",
-    "RecoveryLine.png",
-    "RecoveryCanopyVelocity_NED.png",
-    "RecoverySuspensionAngle.png"
+    "parachute_attitude.png",
+    "parachute_angular_velocity.png",
+    "parachute_acceleration_body.png",
+    "parachute_air_velocity.png",
+    "recovery_loads.png",
+    "recovery_line.png",
+    "recovery_canopy_velocity_ned.png",
+    "recovery_suspension_angle.png"
   ],
   "navigation": [
     {

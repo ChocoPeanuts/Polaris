@@ -57,7 +57,8 @@ if(WIN32 AND POLARIS_BUILD_DESKTOP)
   add_executable(polaris_launcher WIN32 EXCLUDE_FROM_ALL Launcher/launcher.cpp Launcher/installer.cpp
     ${polaris_zlib}/adler32.c ${polaris_zlib}/crc32.c ${polaris_zlib}/inffast.c ${polaris_zlib}/inflate.c ${polaris_zlib}/inftrees.c ${polaris_zlib}/zutil.c
     "${CMAKE_CURRENT_BINARY_DIR}/polaris_version.rc"
-    "${CMAKE_CURRENT_BINARY_DIR}/polaris_icon.rc")
+    "${CMAKE_CURRENT_BINARY_DIR}/polaris_icon.rc" Launcher/text.rc)
+  set_source_files_properties(Launcher/text.rc PROPERTIES OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/Native/data/jp.json;${CMAKE_CURRENT_SOURCE_DIR}/Native/data/en.json")
   target_include_directories(polaris_launcher PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
   target_include_directories(polaris_launcher SYSTEM PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/ThirdParty ${CMAKE_CURRENT_SOURCE_DIR}/${polaris_zlib} ${CMAKE_CURRENT_BINARY_DIR}/ThirdParty/assimp/contrib/zlib)
   target_link_libraries(polaris_launcher PRIVATE bcrypt shell32 ole32 uuid user32 advapi32 comctl32 gdi32 propsys)
@@ -90,7 +91,7 @@ if(POLARIS_BUILD_DESKTOP)
   target_compile_definitions(polaris_zstd PRIVATE ZSTD_DISABLE_ASM)
   find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui Widgets Network Concurrent)
   get_filename_component(polaris_qt_prefix "${Qt6_DIR}/../../.." ABSOLUTE)
-  add_library(polaris_desktop_services STATIC Simulation/environment.cpp Simulation/sil.cpp GUI/widgets.cpp GUI/storage.cpp GUI/update.cpp Output/writer.cpp Output/custom_text.cpp GUI/log.cpp GUI/map.cpp GUI/window.cpp GUI/window_check.cpp GUI/window_form.cpp GUI/window_structure.cpp GUI/window_saves.cpp GUI/window_run.cpp GUI/window_custom.cpp GUI/window_design.cpp GUI/window_settings.cpp GUI/sil_page.cpp GUI/structure_page.cpp GUI/sil_widgets.cpp GUI/sil_presets.cpp GUI/sil_editor.cpp GUI/sil_files.cpp GUI/sil_libraries.cpp GUI/custom_output_dialog.cpp GUI/custom_run_dialog.cpp Simulation/run_simulation.cpp Simulation/custom_run.cpp Output/aggregate.cpp Design/export.cpp Output/animation.cpp Output/plots.cpp)
+  add_library(polaris_desktop_services STATIC Simulation/environment.cpp Simulation/sil.cpp GUI/widgets.cpp GUI/storage.cpp GUI/update.cpp Output/writer.cpp Output/custom_text.cpp GUI/log.cpp GUI/messages.cpp GUI/map.cpp GUI/window.cpp GUI/window_check.cpp GUI/window_form.cpp GUI/window_structure.cpp GUI/window_saves.cpp GUI/window_run.cpp GUI/window_custom.cpp GUI/window_design.cpp GUI/window_settings.cpp GUI/sil_page.cpp GUI/structure_page.cpp GUI/sil_widgets.cpp GUI/sil_presets.cpp GUI/sil_editor.cpp GUI/sil_files.cpp GUI/sil_libraries.cpp GUI/custom_output_dialog.cpp GUI/custom_run_dialog.cpp Simulation/run_simulation.cpp Simulation/custom_run.cpp Output/aggregate.cpp Design/export.cpp Output/animation.cpp Output/plots.cpp)
   target_compile_definitions(polaris_desktop_services PUBLIC QT_NO_KEYWORDS)
   target_link_libraries(polaris_desktop_services PUBLIC polaris_application Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Network Qt6::Concurrent PRIVATE Qt6::CorePrivate)
   target_link_libraries(polaris_desktop_services PRIVATE assimp polaris_zstd zlibstatic bcrypt shell32 ole32 uuid propsys)

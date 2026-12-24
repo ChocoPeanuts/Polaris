@@ -1,6 +1,6 @@
 # Polaris シミュレーター実装仕様書
 
-仕様書版: 1.365 / 更新日: 2026-12-24 / 対象アプリ: Polaris v0.1.2
+仕様書版: 1.366 / 更新日: 2026-12-24 / 対象アプリ: Polaris v0.1.2
 
 利用者・解析者向けの体系的な説明は [Polaris技術仕様書](../Polaris_Technical_Specification.md) を参照する。
 本ファイルは詳細な保守仕様・変更履歴の正本として維持する。
@@ -11,6 +11,37 @@
 旧版の詳細節・過去記録には現在と異なる画面/公開手順がある。現行構成は第1節と
 [現行構成と制限](../README.md)を優先し、全面的な同等性を主張しない。
 Barrowman最適化の詳細は [Design/README.md](../Design/README.md) を参照。
+
+### 読込みの不足の表示、アプリのログ、地図の保存、出力名の統一（2026-12-24、仕様1.366、v0.1.2）
+
+計算の変更はない。
+
+**画面**
+
+- セーブデータ・ファイルを読み込んだとき、今のバージョンにあって読み込んだデータにない項目（初期値で表示しているもの）をページごとに一覧で示す（`StateSchema::missing`、`Window::show_unread`）。
+- 磁気偏角補正が「自動」で打上げ日時の年が地磁気モデルの範囲（2025〜2029年）の外のとき、打上げ日時を入力値エラーにする。
+- 空力の「（マッハ0.3）」の表示をやめた。`result.txt`の「Mach 0.3」は残す。
+- 画面に出るエラーは全て辞書（`jp.json`・`en.json`）の文にした。計算部の英語の例外は`GUI/messages.cpp`の表で辞書のキーに対応させ、元の文はアプリのログに書く。ソルバーの詳しいエラー（`error_key`・`error_values`）も画面に出す。
+- 言語を選んでいないときは、Windowsの表示言語が日本語なら日本語、それ以外は英語。`Polaris.exe`（インストール、警告）も同じ辞書を使う。
+
+**アプリのログ**
+
+- Polarisフォルダーの`polaris_log.txt`に、起動、読込み、計算の開始・終了、エラーを公開版でも記録する。起動するたびに上書きし、アプリの中からの再起動（言語、バージョン、更新）では続きに書く。同時に開いた2つ目からは`polaris_log_2.txt`〜`polaris_log_9.txt`。`dev\debug_log.txt`は廃止した。計算ごとの`debug_log.txt`は変わらない。
+
+**地図**
+
+- 表示したOpenStreetMapの範囲を`user\maps\<z>\<x>\<y>.png`に保存し、オフラインでも表示する。7日より古いものは、表示したうえで読み直す。設定の「キャッシュ削除」の「地図」で消せる。
+- 地図の出典をリンクにし、発射場の標高の出典（国土地理院）を加えた。
+
+**出力の名前**
+
+- 出力ファイルの名前を小文字と`_`にそろえ、`hard`→`ballistic`、`soft`→`parachute`とした。例: `hard_log.csv`→`ballistic_log.csv`、`SoftTrajectory.png`→`parachute_trajectory.png`、`HardFlightTrajectory3D.png`→`ballistic_trajectory_3d.png`、`Dynamicpressure.png`→`dynamic_pressure.png`、`FST.png`→`static_stability.png`、`DescentVelocity_NED.png`→`parachute_velocity_ned.png`、`MonteCarloLandingPoints.png`→`montecarlo_landing_points.png`、`MultiLandingPoints.png`→`grid_landing_points.png`、`landing_range_hard.kml`→`landing_range_ballistic.kml`、`HardFlightAnimation.blend`→`ballistic_animation.blend`。`input`の係数は`cd.csv`・`cna.csv`・`cp.csv`、ペイロードは`payload_`で始まる。
+- 軌道のCSVの見出しは`Events`→`event`、`FST[%]`→`static_stability[%]`。
+- 計算部の内部ログの名前も意味のわかる名前にした（例: `Ta_log`→`air_temperature`、`moment_aero_dumping_log`→`aero_damping_moment`）。
+- 設定の項目名（`out.content.single.hard_log_csv`など）と、カスタム出力の式の`hard.`・`soft.`・列の名前は、保存したデータに入っているため変えない。
+- 結果ではない説明を出力から除いた: 設計ツールの`result.txt`の計算の前提・推奨・代表値の範囲、型紙の注記、着地点の図の「fewer than 20 points」。警告、エラー、出典は残す。
+
+**確認**（作業領域外）: 仕様1.365と、デバッグ用諸元の「入力」「形状」のSingle、Grid、モンテカルロ60件・24件の全出力を比べ、名前・見出し・版・時刻と`static_stability.png`の軸の名前以外は一致。カスタム実行の比較図24個、読込みの一覧、日時のエラー、保存した地図の表示、日本語・英語の画面、無作為な操作60回×4でエラーなし。
 
 ### 試験用ファイルとウィンドウのソースの整理（2026-12-24、仕様1.365、v0.1.2）
 
