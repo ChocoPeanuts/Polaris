@@ -120,6 +120,8 @@ std::function<QImage()> standard_plot(const OutputContext& ctx,const QString& fi
     if(file=="landing_map.png"){
         auto map=std::make_shared<StandardPlot>();map->options={};map->options.title="Landing Map";map->options.equal_axes=true;map->options.markers.push_back({0,0,"Launch Point",Qt::black,LegendSymbol::Triangle});
         const std::pair<const char*,QColor> branches[]={{"hard",QColor("#d62728")},{"soft",QColor("#1f77b4")},{"payload_hard",QColor("#ff7f0e")},{"payload_soft",QColor("#2ca02c")}};
+        const double lat=settings_schema().numeric_value("launch.latitude",ctx.state.at("launch.latitude")),lon=settings_schema().numeric_value("launch.longitude",ctx.state.at("launch.longitude"));
+        for(const auto& zone:landing_zones(ctx.state)){Series curve;curve.name=zone_caption(zone.name);curve.color=zone_ink;curve.style=Qt::DashLine;for(const auto& p:landing_zone_outline(zone)){const auto q=landing_offset(p[0],p[1],lat,lon);curve.x.push_back(q[0]);curve.y.push_back(q[1]);}map->series.push_back(std::move(curve));}
         for(const auto& [branch,color]:branches){if(!ctx.available(branch))continue;auto curve=ctx.quantity_series(branch,"position_ned.y","position_ned.x");curve.name=branch_caption(branch)+" Ground Track";curve.color=color;
             if(!curve.x.empty()&&ctx.core.summary.count(std::string(branch)+"_landing_time_s"))map->options.markers.push_back({curve.x.back(),curve.y.back(),branch_caption(branch)+" Landing",color,LegendSymbol::XMark});map->series.push_back(std::move(curve));}
         return [map](){return plot_image(map->series,"East [m]","North [m]",{},map->options);};

@@ -1,4 +1,5 @@
 #include "Simulation/request.hpp"
+#include "Simulation/landing_area.hpp"
 #include "Simulation/fin_sets.hpp"
 #include "Simulation/sil_codes.hpp"
 #include "Simulation/geomagnetic.hpp"
@@ -112,7 +113,7 @@ Json coefficient(const Input& in,const std::string& kind,double length,const std
         if(kind=="cp"&&(header=="CP_tail[mm]"||header=="CP_nose[mm]"))y*=.001;if(header=="CP_nose[m]"||header=="CP_nose[mm]")y=length-y;if(x<0||(!knots.empty()&&x<=knots.back())||y<0||(kind=="cp"&&y>length))throw std::invalid_argument("Invalid Mach coefficient range");knots.push_back(x);v.push_back(y);}
     return {{"knots",array(knots)},{"values",array(v)}};
 }
-Json wind(const Input& in,double declination){
+Json wind_field(const Input& in,double declination){
     State height,north,east;Json directions=Json::array();double maximum=in.n("wind.max_altitude");
     if(!in.b("wind.enabled"))return {{"heights",State{0,maximum>0?maximum:1000}},{"north",State{0,0}},{"east",State{0,0}}};
     auto source=in.text("wind.model");
@@ -133,6 +134,12 @@ Json wind(const Input& in,double declination){
         }
     }else throw std::invalid_argument("Unsupported wind source");
     return {{"heights",array(height)},{"north",array(north)},{"east",array(east)},{"calm_direction_deg",directions}};
+}
+// The air of the flight: the wind, and the temperature [K] and pressure [Pa] of the launch point when they are given.
+Json wind(const Input& in,double declination){
+    auto result=wind_field(in,declination);
+    if(in.text("atmosphere.model")=="Ground")result["air"]={{"altitude",in.n("launch.altitude")},{"temperature",in.n("atmosphere.temperature")+273.15},{"pressure",in.n("atmosphere.pressure")*100}};
+    return result;
 }
 Json mass(const Input& in,const Json& eng,double length){
     auto mode=in.text("engine.type");if(mode!="Liquid"&&mode!="Solid"&&mode!="Hybrid")throw std::invalid_argument("Invalid engine mass definition");
@@ -334,6 +341,7 @@ Json effective_simulation_state(const StateSchema& schema,const Json& state){
     if(value("sim.mode")=="Grid"){result["wind.enabled"]=true;result["wind.model"]="Power Law";}
     if(!enabled("wind.enabled"))resetPrefix("wind.","wind.enabled");
     else if(value("wind.model")=="File")for(const char* k:{"wind.reference_height","wind.exponent","wind.max_altitude","wind.single_direction","wind.single_speed"})reset(k);
+    if(value("atmosphere.model")=="Standard")resetPrefix("atmosphere.","atmosphere.model");
     if(!enabled("sim.forced_end_enabled"))reset("sim.end_time");
     if(!enabled("uncertainty.fixed_seed_enabled"))reset("uncertainty.seed");
     const auto use=sil_use(result);if(!use.any)resetPrefix("sil.","");
@@ -405,6 +413,7 @@ Json resolve_gui_state(const StateSchema& schema,const Json& state,const Json& e
     if(in.m("prop.fuel_length")>length)throw std::invalid_argument("Fuel length exceeds vehicle length");
     if(in.m("prop.fuel_outer_diameter")>diameter)throw std::invalid_argument("Fuel diameter exceeds vehicle diameter");
     if(in.m("engine.nozzle_exit_diameter")>diameter)throw std::invalid_argument("Nozzle diameter exceeds vehicle diameter");
+    landing_zones(state);
     double lat=in.n("launch.latitude"),lon=in.n("launch.longitude"),alt=in.n("launch.altitude"),az=in.n("launch.azimuth"),elevation=in.n("launch.elevation");
     auto magnetic=in.text("launch.magnetic_declination_mode");double declination=0;
     if(magnetic=="Manual")declination=in.n("launch.magnetic_declination");else if(magnetic!="Auto"&&magnetic!="Off")throw std::invalid_argument("Invalid declination mode");

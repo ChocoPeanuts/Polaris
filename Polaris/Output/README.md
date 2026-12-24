@@ -1,5 +1,14 @@
 # Polaris output (C++ / Qt)
 
+## Landing area, distribution and names (specification 1.367)
+
+- With at least one zone in `area.zones`: `result.txt` (Single: Area and Area Margin of each landing; Grid: a table of
+  speeds and directions; Monte Carlo: the share inside with its Wilson 95 % interval), `landing_point.csv`
+  (`inside_area`, `area_margin[m]`), Monte Carlo `cases.csv` (`<branch>_landing_inside_area`,
+  `<branch>_landing_area_margin_m`), Grid `multi_summary.csv` (`<branch>_landing_inside_area[-]`,
+  `<branch>_landing_area_margin[m]`), and the outlines in the landing maps and KML files. Without zones nothing changes.
+- `result.txt` of a Monte Carlo run names the distribution. Its tables use `ballistic` / `parachute` for the branches.
+
 ## Contract 4.0 (specification 1.303)
 
 Flight calculations are unchanged. Statements below that conflict with this section are historical.

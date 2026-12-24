@@ -117,7 +117,7 @@ Logs build_logs(Core& core,const RunConfig& c) {
             auto k=kine(soft.states[i],soft.time[i]);kinematics_row(logs,k,origin,origin,ce,"soft");
             double speed,q,mach,factor=0,cds=0,force=0;
             if(i<common) {auto& a=i+1<common?diagnostics[pre[i]].air:boundary.air;speed=a.speed;q=a.q;mach=a.mach;}
-            else {auto atm=atmosphere(atmosphere_height(k.llh,c.flight->height_datum));auto air=sub(k.velocity_ned,c.flight->wind->at(std::max(0.,orthometric_height(k.llh,c.flight->height_datum)-c.flight->reference_altitude)));speed=norm(air);q=.5*atm[2]*speed*speed;mach=speed/atm[3];}
+            else {auto atm=c.flight->wind->air.at(atmosphere_height(k.llh,c.flight->height_datum));auto air=sub(k.velocity_ned,c.flight->wind->at(std::max(0.,orthometric_height(k.llh,c.flight->height_datum)-c.flight->reference_altitude)));speed=norm(air);q=.5*atm[2]*speed*speed;mach=speed/atm[3];}
             {auto row=core.evaluation->evaluate("soft",soft.time[i],0,Forces|Orientation);if(row.status!=Valid)throw NumericalError("Recovery log evaluation failed");if(c.recovery.enabled)scalar(logs,"parachute_line_tension",row.sample.at(POLARIS_QUANTITY("line_tension").offset));
                 if(i+1>=common){factor=row.sample.at(POLARIS_QUANTITY("canopy_factor").offset);cds=row.sample.at(POLARIS_QUANTITY("canopy_cds").offset);force=row.sample.value[CanopyDrag];}
                 for(const auto& entry:std::array<std::pair<const char*,const char*>,2>{{{"parachute_quaternion","quaternion"},{"parachute_angular_velocity_body","angular_velocity_body"}}}){const auto& quantity=definition(entry.second);State v;for(size_t j=0;j<quantity.width;++j)v.push_back(row.sample.at(quantity.offset+j));vector(logs,entry.first,v);}}

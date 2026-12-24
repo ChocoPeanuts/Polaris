@@ -1,4 +1,5 @@
 #pragma once
+#include "Simulation/landing_area.hpp"
 #include <QDateTime>
 #include "Simulation/environment.hpp"
 #include <QImage>
@@ -20,6 +21,7 @@ struct PlotAxis {double lower=0,upper=1,step=.2;State ticks;QString label(double
 PlotAxis plot_axis(double minimum,double maximum,bool zero_minimum=false,int intervals=8,double padding=.05);
 QFont plot_font(int pixel_size=20,QFont::Weight weight=QFont::Normal);
 // Dot, XMark, Diamond and Triangle are markers without a line (filled dot; outlined x, diamond and triangle).
+inline const QColor zone_ink("#555555");
 enum class LegendSymbol {Line,Area,Point,Cross,Dot,XMark,Diamond,Triangle};
 // lines: labelled vertical lines (events). equal_axes: one metre is equally long on both axes.
 struct PlotLine {double x;QString label;};
@@ -39,6 +41,8 @@ QString branch_file(const std::string& scope);
 std::string file_branch(const QString& name);
 std::string file_scope(const Json& metadata,const QString& file);
 void start_kml(QXmlStreamWriter&,const QString& name={});// Up to the open <Document>.
+void kml_landing_zones(QXmlStreamWriter&,const std::vector<LandingZone>&);
+QString zone_caption(const std::string& name);
 bool landing_branch_enabled(const Json& state,const std::string& branch);
 std::pair<std::string,std::string> summary_key_unit(const std::string& key);// Name without the unit suffix, unit.
 QString csv_field(QString);
@@ -46,7 +50,7 @@ QByteArray csv_bytes(const QString&);// UTF-8. Text beyond ASCII gets the byte o
 QString custom_series_label(const Json& metadata,const Json& series);
 Json active_output_metadata(const Json&,const Json& state);
 QString custom_output_filename(const Json&);
-QString flight_summary_text(const Json&);
+QString flight_summary_text(const Json&,const std::vector<LandingZone>& zones={});
 struct OutputContext {
     const Core& core;const RunConfig& config;const Json& state;const Json& metadata;
     // write_outputs generates files on worker threads. Every lazy cache (samples, columns, plot times,

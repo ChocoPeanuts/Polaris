@@ -11,7 +11,8 @@ Vec3 vector(const Json& j,const char* key){auto v=values(j,key);if(v.size()!=3)t
 void positive(double v,const char* name,bool zero=false){if(!std::isfinite(v)||(zero?v<0:v<=0))throw std::invalid_argument(std::string(name)+" outside positive range");}
 void mode(const std::string& value,std::initializer_list<const char*> allowed,const char* name){for(auto s:allowed)if(value==s)return;throw std::invalid_argument(std::string("Invalid mode: ")+name);}
 Curve curve(const Json& j){if(j.is_number())return Curve(j.get<double>());object(j,"curve");return Curve(values(j,"knots"),values(j,"values"));}
-std::shared_ptr<Wind> wind(const Json& j){if(j.is_null())return std::make_shared<Wind>(State{0},State{0},State{0});object(j,"wind");return std::make_shared<Wind>(values(j,"heights"),values(j,"north"),values(j,"east"));}
+std::shared_ptr<Wind> wind(const Json& j){if(j.is_null())return std::make_shared<Wind>(State{0},State{0},State{0});object(j,"wind");auto w=std::make_shared<Wind>(values(j,"heights"),values(j,"north"),values(j,"east"));
+    if(auto air=j.find("air");air!=j.end())w->air=Atmosphere(number(*air,"altitude"),number(*air,"temperature"),number(*air,"pressure"));return w;}
 std::shared_ptr<GeoidGrid> grid(const Json& j){object(j,"grid");auto r=number(j,"rows"),c=number(j,"columns");if(r<2||c<2||r>100000||c>100000||std::floor(r)!=r||std::floor(c)!=c)throw std::invalid_argument("Invalid grid dimensions");return std::make_shared<GeoidGrid>(number(j,"north"),number(j,"west"),number(j,"latitude_step"),number(j,"longitude_step"),size_t(r),size_t(c),values(j,"values"));}
 std::shared_ptr<MassModel> mass(const Json& j){
     object(j,"mass");const auto& e=j.at("engine");object(e,"engine");

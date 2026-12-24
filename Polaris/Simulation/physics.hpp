@@ -90,6 +90,16 @@ PointKinematics moving_body_point(const Vec3&,const Vec3&,const Vec3&,const Mat3
                                  const Vec3&,const Vec3&,const Vec3&,const Vec3&,const Vec3&);
 Vec3 gravity(const Vec3&,bool j2=true);
 std::array<double,4> atmosphere(double);
+// The standard atmosphere shifted to the temperature and the pressure of a point: the lapse rates stay, the pressure is
+// hydrostatic. Without a point it is the standard atmosphere.
+class Atmosphere {
+public:
+    Atmosphere();
+    Atmosphere(double altitude,double temperature,double pressure);
+    std::array<double,4> at(double altitude) const;// temperature, pressure, density, speed of sound
+private:
+    double offset_=0;std::array<double,8> pressures_;
+};
 
 struct Curve {
     std::vector<double> knots,values;
@@ -97,8 +107,10 @@ struct Curve {
     Curve(std::vector<double>,std::vector<double>);
     double at(double) const;
 };
+// The air the vehicle flies in.
 struct Wind {
     std::vector<double> heights,north,east;
+    Atmosphere air;
     Wind(std::vector<double>,std::vector<double>,std::vector<double>);
     Vec3 at(double) const;
 };

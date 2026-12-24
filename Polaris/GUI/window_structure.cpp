@@ -1,5 +1,6 @@
 // The structure and control pages: bodies, fin sets, outline and SIL.
 #include "GUI/window_parts.hpp"
+#include "GUI/area_page.hpp"
 namespace polaris::desktop {
 namespace {
 // Gives the SIL page the height that is left in the window, and not less than it needs to work with.
@@ -16,6 +17,7 @@ void Window::fill_height(QScrollArea* scroll){new FillHeight(scroll,{sil_pages_[
 void Window::body_node(QVBoxLayout* layout,const Json& node,const std::string& kind){
     auto* parent=layout->parentWidget();const bool payload=node.value("body",std::string{})=="payload";const auto body=QString::fromUtf8(payload?"payload":"vehicle");
     if(kind=="outline"){outline_=new StructureOutline(parent,schema_,catalog_);outline_->chosen=[this](bool chosen){if(auto* bodies=findChild<QTabWidget*>("structure.bodies"))bodies->setCurrentIndex(chosen);};layout->addWidget(outline_);return;}
+    if(kind=="landing_zones"){area_page_=new AreaPage(catalog_,parent);area_page_->changed=[this](const QString& zones){update_field(landing_zones_key,zones.toStdString());};area_page_->number=[this](double value){const int decimals=automatic_input_decimals(ui_settings());return decimals<0?QString::number(value,'f',8):automatic_input_number(value,decimals);};layout->addWidget(area_page_);return;}
     if(kind=="shape_aero"){auto* values=new ShapeCoefficients(parent,catalog_);coefficients_[payload]=values;layout->addWidget(values);return;}
     if(kind=="sil"){
         auto* page=new SilPage(catalog_,payload,parent);sil_pages_[payload]=page;page->changed=[this](const Json& values){if(values.size()==1)update_field(QString::fromStdString(values.begin().key()),values.begin().value());else apply_values(values);};page->history=[this](bool redo){replay_history(redo);};page->opened=[this,payload](){show_sil(payload);};layout->addWidget(page);return;}

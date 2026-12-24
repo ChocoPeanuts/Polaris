@@ -475,6 +475,70 @@
       }
     }
   },
+  "landing_zone": {
+    "format": "polaris.settings-schema/1",
+    "fields": {
+      "shape": {
+        "type": "choice",
+        "ui": "segmented",
+        "label_key": "#LOC_Area_Shape_Label",
+        "tooltip_key": "",
+        "page": "area",
+        "default": "Circle",
+        "choices": [
+          "Circle",
+          "Polygon"
+        ],
+        "choice_keys": {
+          "Circle": "#LOC_Area_Shape_Circle",
+          "Polygon": "#LOC_Area_Shape_Polygon"
+        },
+        "state_scope": []
+      },
+      "latitude": {
+        "type": "float",
+        "ui": "numeric",
+        "label_key": "#LOC_Common_Latitude_Label",
+        "default": "0",
+        "unit": "deg",
+        "min": -90,
+        "max": 90,
+        "decimals": 6,
+        "entry_max_width": 12,
+        "page": "area",
+        "tooltip_key": "",
+        "state_scope": []
+      },
+      "longitude": {
+        "type": "float",
+        "ui": "numeric",
+        "label_key": "#LOC_Common_Longitude_Label",
+        "default": "0",
+        "unit": "deg",
+        "min": -180,
+        "max": 180,
+        "decimals": 6,
+        "entry_max_width": 12,
+        "page": "area",
+        "tooltip_key": "",
+        "state_scope": []
+      },
+      "radius": {
+        "type": "float",
+        "ui": "numeric",
+        "label_key": "#LOC_Area_Radius_Label",
+        "tooltip_key": "",
+        "page": "area",
+        "default": "100",
+        "unit": "m",
+        "min": 0,
+        "max": 1000000,
+        "decimals": 3,
+        "entry_max_width": 12,
+        "state_scope": []
+      }
+    }
+  },
   "fields": {
     "sil.codes": {
       "type": "str",
@@ -570,7 +634,7 @@
         "single",
         "montecarlo"
       ],
-      "section_key": "#LOC_Wind_Section_Single_Title"
+      "section_key": "#LOC_Common_Wind_Label"
     },
     "wind.model": {
       "type": "choice",
@@ -595,7 +659,7 @@
         "single",
         "montecarlo"
       ],
-      "section_key": "#LOC_Wind_Section_Single_Title",
+      "section_key": "#LOC_Common_Wind_Label",
       "choice_keys": {
         "Power Law": "#LOC_Wind_Choice_PowerLaw",
         "File": "#LOC_Common_File"
@@ -615,7 +679,7 @@
         "single",
         "montecarlo"
       ],
-      "section_key": "#LOC_Wind_Section_Single_Title"
+      "section_key": "#LOC_Common_Wind_Label"
     },
     "wind.single_direction": {
       "type": "float",
@@ -637,7 +701,7 @@
         "single",
         "montecarlo"
       ],
-      "section_key": "#LOC_Wind_Section_Single_Title"
+      "section_key": "#LOC_Common_Wind_Label"
     },
     "wind.single_speed": {
       "type": "float",
@@ -659,7 +723,7 @@
         "single",
         "montecarlo"
       ],
-      "section_key": "#LOC_Wind_Section_Single_Title"
+      "section_key": "#LOC_Common_Wind_Label"
     },
     "wind.grid_direction_start": {
       "type": "float",
@@ -680,7 +744,7 @@
         "history",
         "grid"
       ],
-      "section_key": "#LOC_Wind_Section_Grid_Title"
+      "section_key": "#LOC_Common_Wind_Label"
     },
     "wind.grid_direction_span": {
       "type": "float",
@@ -701,7 +765,7 @@
         "history",
         "grid"
       ],
-      "section_key": "#LOC_Wind_Section_Grid_Title"
+      "section_key": "#LOC_Common_Wind_Label"
     },
     "wind.grid_direction_step": {
       "type": "float",
@@ -722,7 +786,7 @@
         "history",
         "grid"
       ],
-      "section_key": "#LOC_Wind_Section_Grid_Title"
+      "section_key": "#LOC_Common_Wind_Label"
     },
     "wind.grid_speed_min": {
       "type": "float",
@@ -743,7 +807,7 @@
         "history",
         "grid"
       ],
-      "section_key": "#LOC_Wind_Section_Grid_Title"
+      "section_key": "#LOC_Common_Wind_Label"
     },
     "wind.grid_speed_max": {
       "type": "float",
@@ -764,7 +828,7 @@
         "history",
         "grid"
       ],
-      "section_key": "#LOC_Wind_Section_Grid_Title"
+      "section_key": "#LOC_Common_Wind_Label"
     },
     "wind.grid_speed_step": {
       "type": "float",
@@ -785,7 +849,7 @@
         "history",
         "grid"
       ],
-      "section_key": "#LOC_Wind_Section_Grid_Title"
+      "section_key": "#LOC_Common_Wind_Label"
     },
     "wind.reference_height": {
       "type": "float",
@@ -808,7 +872,7 @@
         "grid",
         "montecarlo"
       ],
-      "section_key": "#LOC_Wind_Choice_PowerLaw"
+      "section_key": "#LOC_Common_Wind_Label"
     },
     "wind.exponent": {
       "type": "float",
@@ -831,7 +895,7 @@
         "grid",
         "montecarlo"
       ],
-      "section_key": "#LOC_Wind_Choice_PowerLaw"
+      "section_key": "#LOC_Common_Wind_Label"
     },
     "wind.max_altitude": {
       "type": "float",
@@ -854,7 +918,79 @@
         "grid",
         "montecarlo"
       ],
-      "section_key": "#LOC_Wind_Choice_PowerLaw"
+      "section_key": "#LOC_Common_Wind_Label"
+    },
+    "atmosphere.model": {
+      "type": "choice",
+      "ui": "segmented",
+      "label_key": "#LOC_Wind_Model_Label",
+      "tooltip_key": "#LOC_Atmosphere_Model_Tooltip",
+      "page": "wind",
+      "default": "Standard",
+      "choices": [
+        "Standard",
+        "Ground"
+      ],
+      "state_scope": [
+        "startup",
+        "save",
+        "export",
+        "history",
+        "single",
+        "grid",
+        "montecarlo"
+      ],
+      "section_key": "#LOC_Atmosphere_Section_Title",
+      "choice_keys": {
+        "Standard": "#LOC_Atmosphere_Choice_Standard",
+        "Ground": "#LOC_Atmosphere_Choice_Ground"
+      }
+    },
+    "atmosphere.temperature": {
+      "type": "float",
+      "ui": "numeric",
+      "label_key": "#LOC_Atmosphere_Temperature_Label",
+      "tooltip_key": "#LOC_Atmosphere_Temperature_Tooltip",
+      "page": "wind",
+      "default": "15",
+      "unit": "°C",
+      "min": -60,
+      "max": 60,
+      "decimals": 2,
+      "entry_max_width": 12,
+      "state_scope": [
+        "startup",
+        "save",
+        "export",
+        "history",
+        "single",
+        "grid",
+        "montecarlo"
+      ],
+      "section_key": "#LOC_Atmosphere_Section_Title"
+    },
+    "atmosphere.pressure": {
+      "type": "float",
+      "ui": "numeric",
+      "label_key": "#LOC_Atmosphere_Pressure_Label",
+      "tooltip_key": "#LOC_Atmosphere_Pressure_Tooltip",
+      "page": "wind",
+      "default": "1013.25",
+      "unit": "hPa",
+      "min": 300,
+      "max": 1100,
+      "decimals": 2,
+      "entry_max_width": 12,
+      "state_scope": [
+        "startup",
+        "save",
+        "export",
+        "history",
+        "single",
+        "grid",
+        "montecarlo"
+      ],
+      "section_key": "#LOC_Atmosphere_Section_Title"
     },
     "launch.datetime": {
       "type": "datetime",
@@ -1091,6 +1227,23 @@
         "montecarlo"
       ],
       "section_key": "#LOC_Launch_Section_Launcher_Title"
+    },
+    "area.zones": {
+      "type": "str",
+      "ui": "text",
+      "label_key": "#LOC_Area_Page_Title",
+      "tooltip_key": "",
+      "page": "area",
+      "default": "[]",
+      "state_scope": [
+        "startup",
+        "save",
+        "export",
+        "history",
+        "single",
+        "grid",
+        "montecarlo"
+      ]
     },
     "terrain.model": {
       "type": "choice",
@@ -2532,7 +2685,7 @@
       "page": "parachute_design",
       "default": "7.06",
       "unit": "kg",
-      "min": 0.000001,
+      "min": 1e-06,
       "max": 1000000,
       "decimals": 6,
       "entry_max_width": 12,
@@ -3293,7 +3446,7 @@
       "page": "solver",
       "default": "0.00001",
       "unit": "s",
-      "min": 0.000001,
+      "min": 1e-06,
       "max": 1000,
       "decimals": 8,
       "entry_max_width": 12,
@@ -3363,6 +3516,27 @@
         "history"
       ],
       "section_key": "#LOC_Uncertainty_Section_Sampling_Title"
+    },
+    "uncertainty.distribution": {
+      "type": "choice",
+      "ui": "segmented",
+      "label_key": "#LOC_Uncertainty_Distribution_Label",
+      "tooltip_key": "#LOC_Uncertainty_Distribution_Tooltip",
+      "page": "uncertainty",
+      "default": "Uniform",
+      "choices": [
+        "Uniform",
+        "Normal"
+      ],
+      "state_scope": [
+        "startup",
+        "history"
+      ],
+      "section_key": "#LOC_Uncertainty_Section_Sampling_Title",
+      "choice_keys": {
+        "Uniform": "#LOC_Uncertainty_Distribution_Uniform",
+        "Normal": "#LOC_Uncertainty_Distribution_Normal"
+      }
     },
     "uncertainty.dry_mass_width": {
       "type": "float",
@@ -3710,7 +3884,7 @@
       "page": "output",
       "default": "1",
       "unit": "×",
-      "min": 0.000001,
+      "min": 1e-06,
       "max": 1000000,
       "decimals": 6,
       "entry_max_width": 12,
@@ -9232,7 +9406,7 @@
       "page": "output",
       "default": "1",
       "unit": "×",
-      "min": 0.000001,
+      "min": 1e-06,
       "max": 1000000,
       "decimals": 6,
       "entry_max_width": 12,

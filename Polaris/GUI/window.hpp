@@ -21,6 +21,7 @@ class SilPage;
 class SilTabs;
 class StructureOutline;
 class ShapeCoefficients;
+class AreaPage;
 class Window:public QMainWindow{
 public:
     explicit Window(Storage storage,QWidget* parent=nullptr);
@@ -38,7 +39,7 @@ private:
     QGridLayout *top_layout_=nullptr,*monitor_layout_=nullptr;QWidget *navigation_=nullptr,*top_actions_=nullptr,*monitor_=nullptr,*monitor_results_=nullptr,*monitor_separator_=nullptr;bool top_wrapped_=false,monitor_compact_=false;
     QLineEdit* save_search_=nullptr;QLabel* save_empty_=nullptr;
     bool sidebar_compact_=false,sidebar_overlay_=false,quick_overlay_=false,sidebar_layout_active_=false,history_replaying_=false;
-    quint64 history_reveal_generation_=0;
+    quint64 history_reveal_generation_=0;AreaPage* area_page_=nullptr;
     QPushButton *save_action_=nullptr,*save_export_=nullptr,*open_result_=nullptr,*theme_button_=nullptr;QLabel *mode_label_,*elapsed_label_;ElidedLabel* result_label_;QList<ElidedLabel*> name_previews_;
     QString selected_save_,result_directory_,active_run_mode_;QElapsedTimer elapsed_;QTimer elapsed_timer_,cache_timer_;
     void request_cache_save();

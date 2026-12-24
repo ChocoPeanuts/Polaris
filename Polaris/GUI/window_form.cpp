@@ -12,6 +12,8 @@ void Window::refresh_enabled(){auto b=[&](const char* key){auto v=state_.value(k
     bool engineFile=state_["engine.thrust_source"]=="File",windFile=state_["wind.model"]=="File";
     enable("engine.const_thrust",!engineFile);enable("engine.burn_time",!engineFile);enable("engine.altitude_correction",engineFile);enable("engine.reference_pressure",engineFile&&b("engine.altitude_correction"));enable("uncertainty.seed",b("uncertainty.fixed_seed_enabled"));
     enable("wind.single_direction",!windFile);enable("wind.single_speed",!windFile);// The power law also drives the Grid wind profile, so its inputs stay editable with a wind file.
+    enable("uncertainty.distribution",state_["comparison.mode"]!="Input");
+    for(const char* key:{"atmosphere.temperature","atmosphere.pressure"})enable(key,state_["atmosphere.model"]=="Ground");
     enable("launch.magnetic_declination",state_["launch.magnetic_declination_mode"]=="Manual");
     for(const std::string kind:{"cd","cna","cp"}){const bool constant=state_["aero."+kind+"_source"]!="File";rules["aero.const_"+kind]=constant;if(kind=="cp")enable("aero.const_cp_base",constant);}
     // A program that moves an axis or a fin sets its angle: the fixed one is not used.
@@ -113,7 +115,7 @@ void Window::render_nodes(QVBoxLayout* layout,const Json& nodes,bool compact){
             }
             layout->addWidget(sections);continue;
         }
-        if(kind=="outline"||kind=="body_sections"||kind=="fin_sets"||kind=="control_fins"||kind=="fin_widths"||kind=="shape_aero"||kind=="sil"){grid=nullptr;nextRow=0;body_node(layout,node,kind);continue;}
+        if(kind=="outline"||kind=="body_sections"||kind=="fin_sets"||kind=="control_fins"||kind=="fin_widths"||kind=="shape_aero"||kind=="sil"||kind=="landing_zones"){grid=nullptr;nextRow=0;body_node(layout,node,kind);continue;}
         if(kind=="choice_stack_row"){// One entry per value of a choice, and the choice behind it.
             const int row=nextRow++;auto* box=new QWidget(parent);auto* line=new QHBoxLayout(box);line->setContentsMargins(0,0,0,0);line->setSpacing(6);auto* stack=new QStackedWidget(box);stack->setFrameShape(QFrame::NoFrame);stack->setObjectName("choice.stack");const auto mode=node.at("mode_key").get<std::string>();stack->setProperty("history_controller",QString::fromStdString(mode));QStringList values;
             for(const auto& item:node.at("items")){values<<QString::fromStdString(item.at("value"));stack->addWidget(make_field(QString::fromStdString(item.at("key")),stack,{{"show_unit",false}},compact));}stack->setProperty("values",values);stack->setSizePolicy(QSizePolicy::Fixed,QSizePolicy::Preferred);line->addWidget(stack);line->addWidget(make_field(QString::fromStdString(mode),box,Json::object(),compact));line->addStretch();

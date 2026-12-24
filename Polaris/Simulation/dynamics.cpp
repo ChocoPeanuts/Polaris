@@ -120,7 +120,7 @@ DirectionalCp directional_cp(double cna,double cp,const std::vector<FinAsymmetry
     return {least,(b+std::sqrt(std::max(0.,b*b-a*c)))/a};
 }
 AirData air_data(const Kinematics& k,const Mat3& c,const std::shared_ptr<Wind>& wind,double reference,const std::shared_ptr<HeightDatum>& datum,bool angles) {
-    auto heights=datum_heights(k.llh,datum);auto atm=atmosphere(heights[0]);auto wind_value=wind->at(std::max(0.,heights[1]-reference));
+    auto heights=datum_heights(k.llh,datum);auto atm=wind->air.at(heights[0]);auto wind_value=wind->at(std::max(0.,heights[1]-reference));
     auto an=sub(k.velocity_ned,wind_value),ab=mul(c,an);
     double speed=norm(ab),alpha=0,beta=0,mach=0,q=0;
     if(speed>eps) {if(angles){alpha=std::atan2(ab[1],ab[2]);beta=std::atan2(ab[0],std::hypot(ab[2],ab[1]));}mach=speed/atm[3];q=.5*atm[2]*speed*speed;}
@@ -185,7 +185,7 @@ LauncherDiagnostics Launcher::diagnostics(const State2& y,double t,int side,bool
     Vec3 llh{};if(position)llh=ecef_to_llh(pe);auto cg_llh=ecef_to_llh(pcge);
     auto heights=datum_heights(cg_llh,height_datum);
     auto air=sub(scale(axis,y[1]+cg[1]),wind->at(std::max(0.,heights[1]-reference_altitude)));
-    double ar=dot(axis,air);auto atm=atmosphere(heights[0]);
+    double ar=dot(axis,air);auto atm=wind->air.at(heights[0]);
     double aero=-.5*atm[2]*std::max(0.,cd.at(norm(air)/atm[3])-(mass->engine->burning(t,side)?jet_relief.at(norm(air)/atm[3]):0.))*area*ar*std::abs(ar);
     for(const auto& set:fins)aero+=set->axial(t,atm[2],norm(air)/atm[3],norm(air),ar);
     double thrust=mass->engine->effective_thrust(eng,atm[1]);
@@ -219,7 +219,7 @@ std::array<double,2> Parachute::coefficients(double t,int side) const {
     return {factor,cds*factor+second_cds*second};
 }
 TranslationDiagnostics Parachute::diagnostics(const State6& y,double t,int side) const {
-    TranslationDiagnostics d{};d.kin=kinematics(y,t);auto heights=datum_heights(d.kin.llh,height_datum);d.atmosphere=atmosphere(heights[0]);
+    TranslationDiagnostics d{};d.kin=kinematics(y,t);auto heights=datum_heights(d.kin.llh,height_datum);d.atmosphere=wind->air.at(heights[0]);
     d.air=sub(d.kin.velocity_ned,wind->at(std::max(0.,heights[1]-reference_altitude)));
     auto values=coefficients(t,side);d.factor=values[0];d.cds=values[1];
     d.drag_ned=drag(d.atmosphere[2],d.cds,d.air);d.drag_eci=ned_to_eci(d.drag_ned,d.kin);d.gravity=gravity(d.kin.position_eci);

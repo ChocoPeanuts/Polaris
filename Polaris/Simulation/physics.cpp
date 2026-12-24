@@ -26,22 +26,38 @@ Vec3 gravity(const Vec3& p,bool j2) {
     double denominator=r*r*r;
     return {-earth_mu*p[0]*xy/denominator,-earth_mu*p[1]*xy/denominator,-earth_mu*p[2]*z/denominator};
 }
-std::array<double,4> atmosphere(double altitude) {
-    constexpr std::array<double,8> heights={0,11000,20000,32000,47000,51000,71000,84852};
-    constexpr std::array<double,8> lapse={-.0065,0,.001,.0028,0,-.0028,-.002,0};
-    constexpr std::array<double,8> temperatures={288.15,216.65,216.65,228.65,270.65,270.65,214.65,186.946};
-    constexpr std::array<double,8> pressures={101325,22632.06397,5474.888670,868.0186848,110.9063056,66.93887312,3.956420428,.3733835900};
-    constexpr double radius=6356766.,gas=8314.32/28.9644,g0=9.80665;
-    double h=altitude*radius/(radius+altitude);
-    auto it=std::upper_bound(heights.begin(),heights.end(),h);
-    size_t i=static_cast<size_t>(std::max<std::ptrdiff_t>(0,it-heights.begin()-1));
-    double temperature=temperatures[i]+lapse[i]*(h-heights[i]);
-    double pressure=pressures[i]*(lapse[i]==0
-        ?std::exp(g0/gas*(heights[i]-h)/temperatures[i])
-        :std::pow(temperatures[i]/temperature,g0/gas/lapse[i]));
-    std::array<double,4> result={temperature,pressure,pressure/(gas*temperature),std::sqrt(1.4*gas*temperature)};
-    check(result,"standard atmosphere produced non-finite values");return result;
+namespace {
+constexpr std::array<double,8> layer_heights={0,11000,20000,32000,47000,51000,71000,84852};
+constexpr std::array<double,8> layer_lapse={-.0065,0,.001,.0028,0,-.0028,-.002,0};
+constexpr std::array<double,8> layer_temperatures={288.15,216.65,216.65,228.65,270.65,270.65,214.65,186.946};
+constexpr std::array<double,8> layer_pressures={101325,22632.06397,5474.888670,868.0186848,110.9063056,66.93887312,3.956420428,.3733835900};
+constexpr double air_gas=8314.32/28.9644,standard_gravity=9.80665;
+double geopotential(double altitude){constexpr double radius=6356766.;return altitude*radius/(radius+altitude);}
+size_t layer(double h){auto it=std::upper_bound(layer_heights.begin(),layer_heights.end(),h);return static_cast<size_t>(std::max<std::ptrdiff_t>(0,it-layer_heights.begin()-1));}
+// The pressure at h over the pressure at the bottom of its layer i.
+double layer_ratio(size_t i,double bottom,double temperature,double h){
+    return layer_lapse[i]==0?std::exp(standard_gravity/air_gas*(layer_heights[i]-h)/bottom):std::pow(bottom/temperature,standard_gravity/air_gas/layer_lapse[i]);}
 }
+Atmosphere::Atmosphere():pressures_(layer_pressures){}
+Atmosphere::Atmosphere(double altitude,double temperature,double pressure) {
+    const double h=geopotential(altitude);const size_t from=layer(h);
+    auto standard=[&](size_t i,double height){return layer_temperatures[i]+layer_lapse[i]*(height-layer_heights[i]);};
+    offset_=temperature-standard(from,h);
+    // The top of layer i over its bottom.
+    auto step=[&](size_t i){return layer_ratio(i,layer_temperatures[i]+offset_,standard(i,layer_heights[i+1])+offset_,layer_heights[i+1]);};
+    pressures_[from]=pressure/layer_ratio(from,layer_temperatures[from]+offset_,temperature,h);
+    for(size_t i=from;i+1<pressures_.size();++i)pressures_[i+1]=pressures_[i]*step(i);
+    for(size_t i=from;i>0;--i)pressures_[i-1]=pressures_[i]/step(i-1);
+    check(pressures_,"the atmosphere of the ground values is not finite");
+}
+std::array<double,4> Atmosphere::at(double altitude) const {
+    const double h=geopotential(altitude);const size_t i=layer(h);
+    const double bottom=layer_temperatures[i]+offset_,temperature=bottom+layer_lapse[i]*(h-layer_heights[i]);
+    const double pressure=pressures_[i]*layer_ratio(i,bottom,temperature,h);
+    std::array<double,4> result={temperature,pressure,pressure/(air_gas*temperature),std::sqrt(1.4*air_gas*temperature)};
+    check(result,"atmosphere produced non-finite values");return result;
+}
+std::array<double,4> atmosphere(double altitude) {static const Atmosphere standard;return standard.at(altitude);}
 Curve::Curve(double value):values{value} {if(!std::isfinite(value)) throw std::invalid_argument("coefficient must be finite");}
 Curve::Curve(std::vector<double> x,std::vector<double> y):knots(std::move(x)),values(std::move(y)) {
     if(knots.size()<2||knots.size()!=values.size()) throw std::invalid_argument("coefficient table shape");

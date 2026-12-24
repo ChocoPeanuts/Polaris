@@ -1,5 +1,6 @@
 // Checks of the inputs and their messages.
 #include "GUI/window_parts.hpp"
+#include "Simulation/landing_area.hpp"
 namespace polaris::desktop {
 bool reference_available(const Json& state,const char* key){auto path=input_path(state.value(key,std::string{}));QFileInfo file(path_string(path));return !path.empty()&&file.isFile()&&file.isReadable();}
 // A File choice needs a readable file: with an empty path or a missing file the input falls back to its other model (Constant, the power
@@ -189,6 +190,7 @@ QStringList Window::run_input_errors(QStringList* lost){
                     bool invalid=context.contains(QString::fromStdString(key));if(!invalid)try{setting_number(schema_,state_,key);}catch(const std::exception&){invalid=true;}
                     if(!invalid)continue;auto trial=state_;set_setting(trial,key,"unfinished");if(setting_value(effective_simulation_state(schema_,trial),key)!="unfinished")continue;keys.push_back(key);}}}
     }
+    try{landing_zones(state_);}catch(const std::exception&){keys.push_back(landing_zones_key);}
     auto effective=effective_simulation_state(schema_,state_);if(mode=="Grid"){effective["wind.enabled"]=true;effective["wind.model"]="Power Law";}
     if(lost)for(const auto& key:missing_files(effective)){auto code=key.toStdString();if(used(code,schema_.field(code)))*lost<<key;}
     return input_error_names(keys);

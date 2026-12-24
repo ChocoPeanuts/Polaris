@@ -1,114 +1,151 @@
 {
   "pages": {
     "wind": {
-      "title_key": "#LOC_Common_Wind_Label",
+      "title_key": "#LOC_Weather_Page_Title",
       "children": [
         {
           "layout": "section",
+          "title_key": "#LOC_Common_Wind_Label",
           "children": [
             {
-              "layout": "toggle_button_row",
-              "key": "wind.enabled",
-              "row": 0
+              "layout": "field_group",
+              "row": 0,
+              "title_key": "#LOC_Wind_Section_Single_Title",
+              "children": [
+                {
+                  "layout": "toggle_button_row",
+                  "key": "wind.enabled",
+                  "row": 0
+                },
+                {
+                  "layout": "segmented_row",
+                  "key": "wind.model",
+                  "choices": [
+                    "Power Law",
+                    "File"
+                  ],
+                  "row": 1,
+                  "label_key": "#LOC_Wind_Model_Label"
+                },
+                {
+                  "layout": "browse_field",
+                  "key": "wind.file",
+                  "row": 2,
+                  "file": true,
+                  "label_key": "#LOC_Wind_Wind_File_Label"
+                },
+                {
+                  "layout": "field",
+                  "key": "wind.single_direction",
+                  "row": 3,
+                  "label_key": "#LOC_Common_WindDirection_Label"
+                },
+                {
+                  "layout": "field",
+                  "key": "wind.single_speed",
+                  "row": 4,
+                  "label_key": "#LOC_Common_WindSpeed_Label"
+                }
+              ]
             },
             {
-              "layout": "segmented_row",
-              "key": "wind.model",
-              "choices": [
-                "Power Law",
-                "File"
-              ],
+              "layout": "field_group",
               "row": 1,
+              "title_key": "#LOC_Wind_Section_Grid_Title",
+              "children": [
+                {
+                  "layout": "range_group",
+                  "row": 0,
+                  "items": [
+                    {
+                      "key": "wind.grid_direction_start",
+                      "label_key": "#LOC_Common_Start"
+                    },
+                    {
+                      "key": "wind.grid_direction_span",
+                      "label_key": "#LOC_Common_Span"
+                    },
+                    {
+                      "key": "wind.grid_direction_step",
+                      "label_key": "#LOC_Common_Step"
+                    }
+                  ],
+                  "label_key": "#LOC_Common_WindDirection_Label",
+                  "tooltip_key": "#LOC_Wind_Grid_Direction_Tooltip"
+                },
+                {
+                  "layout": "range_group",
+                  "row": 1,
+                  "items": [
+                    {
+                      "key": "wind.grid_speed_min",
+                      "label_key": "#LOC_Common_Min"
+                    },
+                    {
+                      "key": "wind.grid_speed_max",
+                      "label_key": "#LOC_Common_Max"
+                    },
+                    {
+                      "key": "wind.grid_speed_step",
+                      "label_key": "#LOC_Common_Step"
+                    }
+                  ],
+                  "label_key": "#LOC_Common_WindSpeed_Label",
+                  "tooltip_key": "#LOC_Wind_Grid_Speed_Tooltip"
+                }
+              ]
+            },
+            {
+              "layout": "field_group",
+              "row": 2,
+              "title_key": "#LOC_Wind_Choice_PowerLaw",
+              "children": [
+                {
+                  "layout": "field",
+                  "key": "wind.reference_height",
+                  "label_key": "#LOC_Wind_Ref_Height_Label"
+                },
+                {
+                  "layout": "field",
+                  "key": "wind.exponent",
+                  "label_key": "#LOC_Wind_Exponent_n_Label"
+                },
+                {
+                  "layout": "field",
+                  "key": "wind.max_altitude",
+                  "label_key": "#LOC_Wind_Altitude_Max_Label"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "layout": "section",
+          "title_key": "#LOC_Atmosphere_Section_Title",
+          "children": [
+            {
+              "layout": "segmented_row",
+              "key": "atmosphere.model",
+              "choices": [
+                "Standard",
+                "Ground"
+              ],
+              "row": 0,
               "label_key": "#LOC_Wind_Model_Label"
             },
             {
-              "layout": "browse_field",
-              "key": "wind.file",
-              "row": 2,
-              "file": true,
-              "label_key": "#LOC_Wind_Wind_File_Label"
-            },
-            {
               "layout": "field",
-              "key": "wind.single_direction",
-              "row": 3,
-              "label_key": "#LOC_Common_WindDirection_Label"
-            },
-            {
-              "layout": "field",
-              "key": "wind.single_speed",
-              "row": 4,
-              "label_key": "#LOC_Common_WindSpeed_Label"
-            }
-          ],
-          "title_key": "#LOC_Wind_Section_Single_Title"
-        },
-        {
-          "layout": "section",
-          "children": [
-            {
-              "layout": "range_group",
-              "row": 0,
-              "items": [
-                {
-                  "key": "wind.grid_direction_start",
-                  "label_key": "#LOC_Common_Start"
-                },
-                {
-                  "key": "wind.grid_direction_span",
-                  "label_key": "#LOC_Common_Span"
-                },
-                {
-                  "key": "wind.grid_direction_step",
-                  "label_key": "#LOC_Common_Step"
-                }
-              ],
-              "label_key": "#LOC_Common_WindDirection_Label",
-              "tooltip_key": "#LOC_Wind_Grid_Direction_Tooltip"
-            },
-            {
-              "layout": "range_group",
+              "key": "atmosphere.temperature",
               "row": 1,
-              "items": [
-                {
-                  "key": "wind.grid_speed_min",
-                  "label_key": "#LOC_Common_Min"
-                },
-                {
-                  "key": "wind.grid_speed_max",
-                  "label_key": "#LOC_Common_Max"
-                },
-                {
-                  "key": "wind.grid_speed_step",
-                  "label_key": "#LOC_Common_Step"
-                }
-              ],
-              "label_key": "#LOC_Common_WindSpeed_Label",
-              "tooltip_key": "#LOC_Wind_Grid_Speed_Tooltip"
-            }
-          ],
-          "title_key": "#LOC_Wind_Section_Grid_Title"
-        },
-        {
-          "layout": "section",
-          "children": [
-            {
-              "layout": "field",
-              "key": "wind.reference_height",
-              "label_key": "#LOC_Wind_Ref_Height_Label"
+              "label_key": "#LOC_Atmosphere_Temperature_Label"
             },
             {
               "layout": "field",
-              "key": "wind.exponent",
-              "label_key": "#LOC_Wind_Exponent_n_Label"
-            },
-            {
-              "layout": "field",
-              "key": "wind.max_altitude",
-              "label_key": "#LOC_Wind_Altitude_Max_Label"
+              "key": "atmosphere.pressure",
+              "row": 2,
+              "label_key": "#LOC_Atmosphere_Pressure_Label"
             }
-          ],
-          "title_key": "#LOC_Wind_Choice_PowerLaw"
+          ]
         }
       ]
     },
@@ -218,6 +255,14 @@
             }
           ],
           "title_key": "#LOC_Launch_Section_Launcher_Title"
+        }
+      ]
+    },
+    "area": {
+      "title_key": "#LOC_Area_Page_Title",
+      "children": [
+        {
+          "layout": "landing_zones"
         }
       ]
     },
@@ -1855,6 +1900,10 @@
             {
               "layout": "setting",
               "key": "uncertainty.seed"
+            },
+            {
+              "layout": "segmented_row",
+              "key": "uncertainty.distribution"
             }
           ]
         },
@@ -16541,7 +16590,8 @@
       "title_key": "#LOC_Topbar_Environment",
       "pages": [
         "wind",
-        "launch"
+        "launch",
+        "area"
       ],
       "custom_overrides": true,
       "category_key": "#LOC_Nav_Environment_Label"

@@ -48,6 +48,13 @@ QString event_caption(const Json& metadata,const std::string& code){return QStri
 void start_kml(QXmlStreamWriter& xml,const QString& name){
     xml.setAutoFormatting(true);xml.writeStartDocument();xml.writeStartElement("kml");xml.writeDefaultNamespace("http://www.opengis.net/kml/2.2");xml.writeStartElement("Document");if(!name.isEmpty())xml.writeTextElement("name",name);
 }
+void kml_landing_zones(QXmlStreamWriter& xml,const std::vector<LandingZone>& zones){
+    for(const auto& zone:zones){
+        xml.writeStartElement("Placemark");xml.writeTextElement("name",zone_caption(zone.name));xml.writeStartElement("Style");xml.writeStartElement("LineStyle");xml.writeTextElement("color","ff00ffff");xml.writeTextElement("width","3");xml.writeEndElement();xml.writeEndElement();
+        QString coordinates;for(const auto& p:landing_zone_outline(zone))coordinates+=format(p[1],15)+","+format(p[0],15)+",0 ";
+        xml.writeStartElement("LineString");xml.writeTextElement("tessellate","1");xml.writeTextElement("altitudeMode","clampToGround");xml.writeTextElement("coordinates",coordinates.trimmed());xml.writeEndElement();xml.writeEndElement();}
+}
+QString zone_caption(const std::string& name){return name.empty()?QString("Landing Area"):"Landing Area "+QString::fromStdString(name);}
 bool landing_branch_enabled(const Json& state,const std::string& branch){
     const bool payload=branch.rfind("payload_",0)==0;if(payload&&!state.value("payload.enabled",false))return false;
     return branch=="soft"?state.value("para.enabled",false):branch!="payload_soft"||state.value("payload.para.enabled",false);
@@ -134,7 +141,7 @@ QString result_text(const OutputContext& ctx){
     if(profile=="grid_case"||profile=="monte_carlo_case"){
         QString text="Polaris "+QString(profile=="grid_case"?"Grid":"Monte Carlo")+" Case Result\n\nPolaris Version: "+QString::fromStdString(version_label())+"\nCase: "+QString::fromStdString(ctx.state.value("__case_id",std::string{}))+"\nStatus: "+QString::fromStdString(ctx.core.status)+"\n";
         for(auto it=ctx.state.at("__case_values").begin();it!=ctx.state.at("__case_values").end();++it)text+=QString::fromStdString(it.key())+": "+QString::fromStdString(it.value().dump())+'\n';
-        text+='\n'+flight_summary_text(to_json(ctx.core.summary))+"\nEvents\n------\n";for(const auto& event:ctx.core.events)text+=QString::number(event.time,'f',3)+" s | "+event_caption(ctx.metadata,event.code)+'\n';return text;
+        text+='\n'+flight_summary_text(to_json(ctx.core.summary),landing_zones(ctx.state))+"\nEvents\n------\n";for(const auto& event:ctx.core.events)text+=QString::number(event.time,'f',3)+" s | "+event_caption(ctx.metadata,event.code)+'\n';return text;
     }
     const auto& c=ctx.config;auto summary=to_json(ctx.core.summary),diagnostics=to_json(ctx.core.diagnostics);QString text="Polaris Simulation Result\n=========================\n\n"+section("Run");
     text+=report_row("Polaris Version",QString::fromStdString(version_label()));
@@ -155,6 +162,8 @@ QString result_text(const OutputContext& ctx){
     if(wind_enabled&&!uv&&ctx.state.value("wind.model",std::string{})=="File"){QFile input(path_string(input_path(ctx.state.value("wind.file",std::string{}))));if(input.open(QIODevice::ReadOnly)){auto header=QString::fromUtf8(input.readLine()).remove(QChar(0xfeff)).remove('"').trimmed().split(',');uv=header.size()>=3&&header[0].trimmed()=="alt[m]"&&header[1].trimmed()=="u[m/s]"&&header[2].trimmed()=="v[m/s]";}}
     text+=report_row("Wind Model",wind_enabled?report_value(ctx.state.value("wind.model",Json(nullptr))):"Disabled");if(wind_enabled)text+=report_row("Wind Direction Input Reference",uv?"True North (u/v components)":ctx.state.value("launch.magnetic_declination_mode",std::string("Off"))=="Off"?"True North":"Magnetic North");if(wind_enabled&&!uv&&std::abs(declination)>1e-9)text+=report_row("Wind Magnetic Declination Applied",report_number(declination,"deg",4));
     if(wind_enabled){double north=value_at(ctx,"hard","vel_NED_x[m/s]",0),speed=NAN,from=NAN;if(std::isfinite(north)){const auto& wind=POLARIS_QUANTITY("wind_ned");auto row=ctx.cached_evaluation("hard",0,0,wind.mask);if(row.status==Valid){double n=row.sample.at(wind.offset),e=row.sample.at(wind.offset+1);speed=std::hypot(n,e);if(speed>0){from=std::atan2(-e,-n)*180/pi;if(from<0)from+=360;}}}text+=report_row("Wind Speed at Launch Point",report_number(speed,"m/s"));text+=report_row("Wind Direction at Launch Point (true)",report_number(from,"deg",2));}
+    const bool ground=ctx.state.value("atmosphere.model",std::string{})=="Ground";text+=report_row("Atmosphere Model",ground?"Ground values":"Standard");
+    if(ground){text+=report_row("Temperature at Launch Point",report_number(state_number(ctx.state,"atmosphere.temperature"),"deg C",2));text+=report_row("Pressure at Launch Point",report_number(state_number(ctx.state,"atmosphere.pressure"),"hPa",2));}
     text+=report_row("Surface Model",c.surface->gsi?"GSI terrain":"Constant altitude");QStringList sources;for(const auto& source:c.surface->sources_used)sources<<QString::fromStdString(source);
     if(c.surface->gsi){text+=report_row("Terrain Data Sources",sources.isEmpty()?"N/A":sources.join(", "));text+=report_row("Terrain Data Provider","Geospatial Information Authority of Japan");text+=report_row("Terrain Source URL","https://maps.gsi.go.jp/development/ichiran.html");}
     bool geoid=bool(c.flight->height_datum);text+=report_row("Geoid Conversion",geoid?"Enabled":"Disabled");text+=report_row("Altitude Reference",geoid?"WGS84 ellipsoid height":"Input height");
@@ -166,7 +175,7 @@ QString result_text(const OutputContext& ctx){
             text+=report_row("Cd",report_number(b.cd,"-",4));for(int i:{0,1})text+=report_row(QString("CP from Tail, Direction ")+"XY"[i],report_number(b.cp_axis[size_t(i)],"mm",1,1000));for(int i:{0,1})text+=report_row(QString("CNa, Direction ")+"XY"[i],report_number(b.cna[size_t(i)],"1/rad"));
             for(auto [label,value]:{std::pair{"Clp",b.clp},{"Cmq",b.cmq},{"Cnr",b.cnr}})text+=report_row(label,report_number(value,"-",4));}
         catch(const std::exception&){text+="N/A\n";}}
-    text+='\n'+section("Flight Summary");text+=flight_summary_text(summary);text+='\n';for(const auto& item:flight_items(ctx))text+=item.row();
+    text+='\n'+section("Flight Summary");text+=flight_summary_text(summary,landing_zones(ctx.state));text+='\n';for(const auto& item:flight_items(ctx))text+=item.row();
     text+='\n'+section("Recovery / Payload");text+=report_row("Vehicle Parachute Mode",QString::fromStdString(c.parachute_deployment_mode));text+=report_row("1st Parachute Opening X+",report_number(ctx.core.deployment,"s"));if(c.second_parachute_enabled)text+=report_row("2nd Parachute Opening X+",report_number(ctx.core.second_deployment,"s"));if(c.payload_flight){text+=report_row("Payload Separation X+",report_number(ctx.core.separation,"s"));text+=report_row("Payload Parachute Mode",QString::fromStdString(c.payload_parachute_mode));for(const auto& event:ctx.core.events)if(event.code=="PAYLOAD_PARACHUTE_DEPLOY")text+=report_row("Payload Parachute Opening X+",report_number(event.time,"s"));}
     for(const auto& item:recovery_items(ctx))text+=item.row();
     if(c.recovery.enabled){text+=report_row("Recovery Dynamics","Enabled");text+=report_row("Line Stiffness k",report_number(c.recovery.stiffness,"N/m"));text+=report_row("Line Damping c",report_number(c.recovery.damping,"N s/m"));}
@@ -179,12 +188,14 @@ QString result_text(const OutputContext& ctx){
     return text;
 }
 }
-QString flight_summary_text(const Json& summary){QString text=launch_clear_text(summary)+'\n';auto number=[&](const char* label,const std::string& key,const char* unit,int decimals=3,double scale=1.){text+=report_row(label,report_number(summary.value(key,Json(nullptr)),unit,decimals,scale));};auto point=[&](const char* label,const std::string& prefix){auto lat=summary.value(prefix+"_latitude_deg",Json(nullptr)),lon=summary.value(prefix+"_longitude_deg",Json(nullptr));text+=report_row(label,lat.is_number()&&lon.is_number()?"["+report_number(lat,"",8)+", "+report_number(lon,"",8)+"] [deg]":"N/A");};
+QString flight_summary_text(const Json& summary,const std::vector<LandingZone>& zones){QString text=launch_clear_text(summary)+'\n';auto number=[&](const char* label,const std::string& key,const char* unit,int decimals=3,double scale=1.){text+=report_row(label,report_number(summary.value(key,Json(nullptr)),unit,decimals,scale));};auto point=[&](const char* label,const std::string& prefix){auto lat=summary.value(prefix+"_latitude_deg",Json(nullptr)),lon=summary.value(prefix+"_longitude_deg",Json(nullptr));text+=report_row(label,lat.is_number()&&lon.is_number()?"["+report_number(lat,"",8)+", "+report_number(lon,"",8)+"] [deg]":"N/A");};
     number("Ascent Max Q X+","max_dynamic_pressure_time_s","s");number("Ascent Max Q Altitude","max_dynamic_pressure_altitude_m","m");number("Ascent Max Q","max_dynamic_pressure_pa","Pa");text+='\n';
     number("Ascent Max Airspeed X+","max_velocity_time_s","s");number("Ascent Max Airspeed Altitude","max_velocity_altitude_m","m");number("Ascent Max Airspeed","max_velocity_m_s","m/s");text+='\n';
     number("Ascent Max Mach X+","max_mach_time_s","s");number("Ascent Max Mach Altitude","max_mach_altitude_m","m");number("Ascent Max Mach","max_mach","-");text+='\n';
     number("Apogee X+","apogee_time_s","s");number("Apogee Altitude","apogee_altitude_m","m");point("Apogee Point","apogee");number("Apogee Downrange","apogee_downrange_m","m");number("Apogee Airspeed","apogee_air_velocity_m_s","m/s");if(summary.contains("maximum_observed_altitude_m"))number("Maximum Observed Altitude","maximum_observed_altitude_m","m");
-    for(const auto& branch:std::vector<std::pair<std::string,QString>>{{"hard","Ballistic Landing"},{"soft","Parachute Landing"},{"payload_hard","Payload Ballistic Landing"},{"payload_soft","Payload Parachute Landing"}}){if(branch.first.rfind("payload",0)==0&&!summary.contains(branch.first+"_landing_time_s"))continue;text+='\n';auto prefix=branch.first+"_landing";for(const auto& suffix:std::vector<std::tuple<const char*,const char*,const char*>>{{" X+","_time_s","s"},{" Altitude","_altitude_m","m"},{" Downrange","_downrange_m","m"},{" Ground Speed","_velocity_m_s","m/s"}})number((branch.second+std::get<0>(suffix)).toUtf8().constData(),prefix+std::get<1>(suffix),std::get<2>(suffix));point((branch.second+" Point").toUtf8().constData(),prefix);}
+    for(const auto& branch:std::vector<std::pair<std::string,QString>>{{"hard","Ballistic Landing"},{"soft","Parachute Landing"},{"payload_hard","Payload Ballistic Landing"},{"payload_soft","Payload Parachute Landing"}}){if(branch.first.rfind("payload",0)==0&&!summary.contains(branch.first+"_landing_time_s"))continue;text+='\n';auto prefix=branch.first+"_landing";for(const auto& suffix:std::vector<std::tuple<const char*,const char*,const char*>>{{" X+","_time_s","s"},{" Altitude","_altitude_m","m"},{" Downrange","_downrange_m","m"},{" Ground Speed","_velocity_m_s","m/s"}})number((branch.second+std::get<0>(suffix)).toUtf8().constData(),prefix+std::get<1>(suffix),std::get<2>(suffix));point((branch.second+" Point").toUtf8().constData(),prefix);
+        if(!zones.empty()){const auto lat=summary.value(prefix+"_latitude_deg",Json(nullptr)),lon=summary.value(prefix+"_longitude_deg",Json(nullptr));const auto check=lat.is_number()&&lon.is_number()?check_landing(zones,lat.get<double>(),lon.get<double>()):std::nullopt;
+            text+=report_row(branch.second+" Area",check?QString(check->inside?"Inside":"Outside")+(check->zone.empty()?QString{}:(check->inside?" (":" (nearest: ")+QString::fromStdString(check->zone)+")"):QString("N/A"));if(check)text+=report_row(branch.second+" Area Margin",report_number(check->margin,"m"));}}
     return text;
 }
 std::string OutputColumn::dense_quantity()const{const auto& d=definition(quantity);if(total)return quantity+".norm";if(d.width>1)return quantity+"."+std::string(1,(d.width==4?"xyzw":"xyz")[component]);return quantity;}
@@ -473,7 +484,7 @@ void kml(const OutputContext& ctx,const QString& file,const std::string& scope){
             :code=="APOGEE"||code=="PAYLOAD_SEPARATION"||((code=="HARD_LANDING"||code=="SOFT_LANDING")&&(event.source=="parachute")==(scope=="soft"))||(scope=="soft"&&(code=="PARACHUTE_1_DEPLOY"||code=="PARACHUTE_2_DEPLOY"));
         if(!shown||event.time<begin||event.time>end||!trajectory_event(event,scope,ctx.core.deployment)||!written.insert(code).second)continue;
         placemark(event_caption(ctx.metadata,code),event.time);}
-    xml.writeEndElement();xml.writeEndElement();xml.writeEndDocument();write(file,output);
+    kml_landing_zones(xml,landing_zones(ctx.state));xml.writeEndElement();xml.writeEndElement();xml.writeEndDocument();write(file,output);
 }
 }
 void persist_text_outputs(const QString& directory,const TextOutputs& files,const std::function<bool()>& cancel){if(files.empty())return;if(cancel&&cancel())throw Cancelled();if(!QDir().mkpath(directory))throw std::runtime_error("Cannot create case output directory");std::set<QString> directories{QDir(directory).absolutePath()};for(const auto& [name,text]:files){if(cancel&&cancel())throw Cancelled();auto file=directory+"/"+name;auto parent=QFileInfo(file).absolutePath();if(directories.insert(parent).second&&!QDir().mkpath(parent))throw std::runtime_error("Cannot create output subdirectory");write(file,text);}}
@@ -529,12 +540,13 @@ void write_outputs(const OutputContext& context,const QString& directory,const Q
         else if(filename=="summary.csv")task(file,[&context,&sink,file](){sink(file,summary_csv(context));});
         else if(filename=="events.csv")task(file,[&context,&sink,file](){sink(file,events_csv(context));});
         else if(filename=="landing_point.csv")task(file,[&context,&sink,file](){
-            QString text="trajectory,time[s],latitude[deg],longitude[deg],altitude[m],downrange[m],north[m],east[m],bearing[deg],ground_speed[m/s]\n";auto summary=to_json(context.core.summary);
+            QString text="trajectory,time[s],latitude[deg],longitude[deg],altitude[m],downrange[m],north[m],east[m],bearing[deg],ground_speed[m/s]";auto summary=to_json(context.core.summary);const auto zones=landing_zones(context.state);text+=zones.empty()?"\n":",inside_area,area_margin[m]\n";
             for(const char* branch:{"hard","soft","payload_hard","payload_soft"}){
                 if(std::string(branch).rfind("payload",0)==0&&!context.config.payload_flight)continue;
                 auto number=[&](const char* suffix){auto value=summary.value(std::string(branch)+suffix,Json(nullptr));return value.is_number()?value.get<double>():NAN;};
                 double time=number("_landing_time_s"),north=value_at(context,branch,"pos_NED_x[m]",time),east=value_at(context,branch,"pos_NED_y[m]",time),bearing=std::atan2(east,north)*180/pi;if(bearing<0)bearing+=360;
-                text+=branch_caption(branch)+','+format(time,12);for(double value:{number("_landing_latitude_deg"),number("_landing_longitude_deg"),number("_landing_altitude_m"),number("_landing_downrange_m"),north,east,bearing,number("_landing_velocity_m_s")})text+=','+format(std::abs(value)<1e-7?0.:value,17);text+='\n';
+                text+=branch_caption(branch)+','+format(time,12);for(double value:{number("_landing_latitude_deg"),number("_landing_longitude_deg"),number("_landing_altitude_m"),number("_landing_downrange_m"),north,east,bearing,number("_landing_velocity_m_s")})text+=','+format(std::abs(value)<1e-7?0.:value,17);
+                if(!zones.empty()){const auto check=check_landing(zones,number("_landing_latitude_deg"),number("_landing_longitude_deg"));text+=check?QString(",%1,%2").arg(int(check->inside)).arg(check->margin,0,'g',12):QString(",N/A,N/A");}text+='\n';
             }sink(file,text);
         });
         else if(filename=="thrust.csv")task(file,[&context,&sink,file](){

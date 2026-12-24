@@ -5,6 +5,7 @@
 #include <QCache>
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
+#include <QTimer>
 #include <QPainterPath>
 #include <QWheelEvent>
 #include <QDateTime>
@@ -14,35 +15,57 @@
 namespace polaris::desktop {
 QCache<QString,QImage>& map_images(){static QCache<QString,QImage> images(50*1024*1024);return images;}
 QString map_folder(){return user_directory()+"/maps";}
-namespace {
-class CoordinateMap:public QWidget {
-public:
-    CoordinateMap(QWidget* parent,double latitude,double longitude):QWidget(parent),network_(new QNetworkAccessManager(this)),images_(map_images()){setMinimumSize(ui_pixels(this,300),ui_pixels(this,180));setMouseTracking(true);setPosition(latitude,longitude,true);int index=0;for(int direction:{1,-1}){auto* button=new QToolButton(this);button->setText(direction>0?"+":"−");button->setGeometry(ui_pixels(this,10),ui_pixels(this,10+index++*34),ui_pixels(this,30),ui_pixels(this,30));connect(button,&QToolButton::clicked,this,[this,direction](){zoom(direction);});}}
-    std::function<void(double,double)> selected;
-    void setPosition(double latitude,double longitude,bool center){marker_=project(latitude,longitude);if(center)center_=marker_;update();}
-    void zoom(int amount){auto latlon=unproject(center_);auto marker=unproject(marker_);zoom_=std::clamp(zoom_+amount,1,18);center_=project(latlon.x(),latlon.y());marker_=project(marker.x(),marker.y());update();}
-protected:
-    void paintEvent(QPaintEvent*)override{
-        QPainter p(this);p.fillRect(rect(),palette().color(QPalette::Base));QPointF origin=center_-QPointF(width()/2.,height()/2.);int count=1<<zoom_;double side=256./devicePixelRatioF();
-        for(int y=int(std::floor(origin.y()/side));y<=int(std::floor((origin.y()+height())/side));++y)for(int x=int(std::floor(origin.x()/side));x<=int(std::floor((origin.x()+width())/side));++x){if(y<0||y>=count)continue;int tileX=((x%count)+count)%count;QString key=QString("%1/%2/%3").arg(zoom_).arg(tileX).arg(y);QRectF tile(x*side-origin.x(),y*side-origin.y(),side,side);const auto* image=load(key);if(image)p.drawImage(tile,*image);else{p.setPen(palette().color(QPalette::Mid));p.drawRect(tile);}if(!image||old_.count(key)){if(!pending_.count(key)&&!failed_.count(key)&&!qEnvironmentVariableIsSet("POLARIS_UI_OFFLINE")){pending_.insert(key);QNetworkRequest request(QUrl("https://tile.openstreetmap.org/"+key+".png"));request.setRawHeader("User-Agent",QByteArray("Polaris/")+application_version+" (native coordinate picker)");request.setTransferTimeout(15000);auto* reply=network_->get(request);connect(reply,&QNetworkReply::finished,this,[this,reply,key](){pending_.erase(key);QImage image;const auto bytes=reply->readAll();if(reply->error()==QNetworkReply::NoError&&image.loadFromData(bytes)&&image.size()==QSize(256,256)){images_.insert(key,new QImage(image),int(image.sizeInBytes()));old_.erase(key);keep(key,bytes);}else failed_.insert(key);reply->deleteLater();update();});}}}
-        auto point=marker_-origin;p.save();p.setRenderHint(QPainter::Antialiasing);p.translate(point);p.scale(1/devicePixelRatioF(),1/devicePixelRatioF());QPainterPath pin;pin.moveTo(0,0);pin.cubicTo(-4,-9,-13,-14,-13,-23);pin.cubicTo(-13,-40,13,-40,13,-23);pin.cubicTo(13,-14,4,-9,0,0);p.setBrush(palette().color(QPalette::Highlight));p.setPen(QPen(QColor(0,0,0,160),6,Qt::SolidLine,Qt::RoundCap,Qt::RoundJoin));p.drawPath(pin);p.setPen(QPen(Qt::white,3,Qt::SolidLine,Qt::RoundCap,Qt::RoundJoin));p.drawPath(pin);p.setPen(Qt::NoPen);p.setBrush(Qt::white);p.drawEllipse(QPointF(0,-23),4,4);p.restore();
-    }
-    void mousePressEvent(QMouseEvent* event)override{if(event->button()==Qt::LeftButton){pressed_=event->position();pressCenter_=center_;dragged_=false;}}
-    void mouseMoveEvent(QMouseEvent* event)override{if(event->buttons()&Qt::LeftButton){auto delta=event->position()-pressed_;if(delta.manhattanLength()>4)dragged_=true;if(dragged_){center_=pressCenter_-delta;double world=(1<<zoom_)*256./devicePixelRatioF();center_.setY(std::clamp(center_.y(),0.,world));update();}}}
-    void mouseReleaseEvent(QMouseEvent* event)override{if(event->button()==Qt::LeftButton&&!dragged_){marker_=center_+event->position()-QPointF(width()/2.,height()/2.);auto coords=unproject(marker_);if(selected)selected(coords.x(),coords.y());update();}}
-    void wheelEvent(QWheelEvent* event)override{zoom(event->angleDelta().y()>0?1:-1);event->accept();}
-private:
-    // A map shown once is kept on disk and shown again without a connection. One older than a week is shown and asked for again.
-    const QImage* load(const QString& key){
-        if(auto* image=images_.object(key))return image;const QFileInfo file(map_folder()+"/"+key+".png");if(!file.isFile())return nullptr;
-        auto image=std::make_unique<QImage>(file.filePath());if(image->size()!=QSize(256,256))return nullptr;if(file.lastModified().daysTo(QDateTime::currentDateTime())>=7)old_.insert(key);
-        const int size=int(image->sizeInBytes());images_.insert(key,image.release(),size);return images_.object(key);}
-    static void keep(const QString& key,const QByteArray& bytes){const auto path=map_folder()+"/"+key+".png";try{QDir().mkpath(QFileInfo(path).absolutePath());write_bytes(file_path(path),std::string_view(bytes.constData(),size_t(bytes.size())),FileMode::Replace);}catch(const std::exception&){}}// Without it the map is only asked for again.
-    QNetworkAccessManager* network_;QCache<QString,QImage>& images_;std::set<QString> pending_,failed_,old_;int zoom_=14;QPointF center_,marker_,pressed_,pressCenter_;bool dragged_=false;
-    QPointF project(double lat,double lon)const{double world=(1<<zoom_)*256./devicePixelRatioF();double a=std::clamp(lat,-85.0511287798,85.0511287798)*pi/180;return {(lon+180)/360*world,(1-std::asinh(std::tan(a))/pi)*world/2};}
-    QPointF unproject(QPointF point)const{double world=(1<<zoom_)*256./devicePixelRatioF();double lon=std::fmod(point.x()/world*360,360.);if(lon<0)lon+=360;return {std::atan(std::sinh(pi*(1-2*point.y()/world)))*180/pi,lon-180};}
-};
+CoordinateMap::CoordinateMap(QWidget* parent,double latitude,double longitude):QWidget(parent),network_(new QNetworkAccessManager(this)),images_(map_images()){setMinimumSize(ui_pixels(this,300),ui_pixels(this,180));setMouseTracking(true);setPosition(latitude,longitude,true);int index=0;for(int direction:{1,-1}){auto* button=new QToolButton(this);button->setText(direction>0?"+":"−");button->setGeometry(ui_pixels(this,10),ui_pixels(this,10+index++*34),ui_pixels(this,30),ui_pixels(this,30));connect(button,&QToolButton::clicked,this,[this,direction](){zoom(direction);});}}
+void CoordinateMap::setPosition(double latitude,double longitude,bool center){marker_=project(latitude,longitude);if(center)center_=marker_;update();}
+void CoordinateMap::zoom(int amount){auto latlon=unproject(center_);auto marker=unproject(marker_);zoom_=std::clamp(zoom_+amount,1,18);center_=project(latlon.x(),latlon.y());marker_=project(marker.x(),marker.y());update();}
+void CoordinateMap::setZones(const std::vector<app::LandingZone>& zones,int current){zones_=zones;current_=current;update();}
+std::array<double,2> CoordinateMap::centre()const{const auto at=unproject(center_);return {at.x(),at.y()};}
+void CoordinateMap::fit(){
+    if(!isVisible()||width()<10){fit_=true;return;}fit_=false;const auto pin=unproject(marker_);std::vector<std::array<double,2>> all={{pin.x(),pin.y()}};for(const auto& zone:zones_)for(const auto& q:app::landing_zone_outline(zone))all.push_back(q);
+    // From near to far: the first scale at which everything has room.
+    for(zoom_=17;;--zoom_){marker_=center_=project(pin.x(),pin.y());QPolygonF points;for(const auto& q:all)points<<place(q[0],q[1]);const auto box=points.boundingRect();
+        if(zoom_==1||(box.width()<=width()*.8&&box.height()<=height()*.8)){center_+=box.center()-QPointF(width()/2.,height()/2.);break;}}
+    update();
 }
+void CoordinateMap::reveal(){
+    if(current_<0||current_>=int(zones_.size()))return;QPolygonF points;for(const auto& q:app::landing_zone_outline(zones_[size_t(current_)]))points<<place(q[0],q[1]);
+    if(points.isEmpty()||QRectF(rect()).intersects(points.boundingRect()))return;center_+=points.boundingRect().center()-QPointF(width()/2.,height()/2.);update();
+}
+QPointF CoordinateMap::place(double lat,double lon)const{const double world=(1<<zoom_)*256./devicePixelRatioF();auto at=project(lat,lon)-center_;at.setX(std::remainder(at.x(),world));return at+QPointF(width()/2.,height()/2.);}
+std::vector<std::array<double,2>> CoordinateMap::handles()const{
+    if(current_<0||current_>=int(zones_.size()))return {};const auto& zone=zones_[size_t(current_)];if(zone.circle)return {{zone.latitude,zone.longitude}};return zone.points;}
+int CoordinateMap::handleAt(const QPointF& at)const{const auto all=handles();for(int i=int(all.size())-1;i>=0;--i)if(QLineF(place(all[size_t(i)][0],all[size_t(i)][1]),at).length()<=ui_pixels(this,9))return i;return -1;}
+void CoordinateMap::resizeEvent(QResizeEvent* event){QWidget::resizeEvent(event);if(fit_)QTimer::singleShot(0,this,[this](){if(fit_)fit();});}
+void CoordinateMap::paintEvent(QPaintEvent*){
+    QPainter p(this);p.fillRect(rect(),palette().color(QPalette::Base));QPointF origin=center_-QPointF(width()/2.,height()/2.);int count=1<<zoom_;double side=256./devicePixelRatioF();
+    for(int y=int(std::floor(origin.y()/side));y<=int(std::floor((origin.y()+height())/side));++y)for(int x=int(std::floor(origin.x()/side));x<=int(std::floor((origin.x()+width())/side));++x){if(y<0||y>=count)continue;int tileX=((x%count)+count)%count;QString key=QString("%1/%2/%3").arg(zoom_).arg(tileX).arg(y);QRectF tile(x*side-origin.x(),y*side-origin.y(),side,side);const auto* image=load(key);if(image)p.drawImage(tile,*image);else{p.setPen(palette().color(QPalette::Mid));p.drawRect(tile);}if(!image||old_.count(key)){if(!pending_.count(key)&&!failed_.count(key)&&!qEnvironmentVariableIsSet("POLARIS_UI_OFFLINE")){pending_.insert(key);QNetworkRequest request(QUrl("https://tile.openstreetmap.org/"+key+".png"));request.setRawHeader("User-Agent",QByteArray("Polaris/")+application_version+" (native coordinate picker)");request.setTransferTimeout(15000);auto* reply=network_->get(request);connect(reply,&QNetworkReply::finished,this,[this,reply,key](){pending_.erase(key);QImage image;const auto bytes=reply->readAll();if(reply->error()==QNetworkReply::NoError&&image.loadFromData(bytes)&&image.size()==QSize(256,256)){images_.insert(key,new QImage(image),int(image.sizeInBytes()));old_.erase(key);keep(key,bytes);}else failed_.insert(key);reply->deleteLater();update();});}}}
+    p.setRenderHint(QPainter::Antialiasing);
+    for(int i=0;i<int(zones_.size());++i){QPolygonF line;for(const auto& q:app::landing_zone_outline(zones_[size_t(i)]))line<<place(q[0],q[1]);const QColor ink=i==current_?palette().color(QPalette::Highlight):QColor(70,70,70);auto fill=ink;fill.setAlpha(i==current_?60:35);
+        p.setPen(QPen(ink,i==current_?2.5:1.5));p.setBrush(fill);p.drawPolygon(line);}
+    for(const auto& q:handles()){p.setPen(QPen(palette().color(QPalette::Highlight),2));p.setBrush(Qt::white);p.drawEllipse(place(q[0],q[1]),ui_pixels(this,5),ui_pixels(this,5));}
+    auto point=marker_-origin;p.save();p.setRenderHint(QPainter::Antialiasing);p.translate(point);p.scale(1/devicePixelRatioF(),1/devicePixelRatioF());QPainterPath pin;pin.moveTo(0,0);pin.cubicTo(-4,-9,-13,-14,-13,-23);pin.cubicTo(-13,-40,13,-40,13,-23);pin.cubicTo(13,-14,4,-9,0,0);p.setBrush(palette().color(QPalette::Highlight));p.setPen(QPen(QColor(0,0,0,160),6,Qt::SolidLine,Qt::RoundCap,Qt::RoundJoin));p.drawPath(pin);p.setPen(QPen(Qt::white,3,Qt::SolidLine,Qt::RoundCap,Qt::RoundJoin));p.drawPath(pin);p.setPen(Qt::NoPen);p.setBrush(Qt::white);p.drawEllipse(QPointF(0,-23),4,4);p.restore();
+}
+void CoordinateMap::mousePressEvent(QMouseEvent* event){if(event->button()==Qt::LeftButton){pressed_=event->position();pressCenter_=center_;dragged_=false;handle_=handleAt(pressed_);}}
+void CoordinateMap::mouseMoveEvent(QMouseEvent* event){
+    if(!(event->buttons()&Qt::LeftButton)){setCursor(handleAt(event->position())>=0?Qt::SizeAllCursor:Qt::ArrowCursor);return;}
+    const auto delta=event->position()-pressed_;if(delta.manhattanLength()>4)dragged_=true;if(!dragged_)return;
+    if(handle_>=0&&handle_<int(handles().size())){const auto at=unproject(center_+event->position()-QPointF(width()/2.,height()/2.));auto& zone=zones_[size_t(current_)];if(zone.circle){zone.latitude=at.x();zone.longitude=at.y();}else zone.points[size_t(handle_)]={at.x(),at.y()};update();return;}
+    center_=pressCenter_-delta;double world=(1<<zoom_)*256./devicePixelRatioF();center_.setY(std::clamp(center_.y(),0.,world));update();
+}
+void CoordinateMap::mouseReleaseEvent(QMouseEvent* event){
+    if(event->button()!=Qt::LeftButton)return;const int handle=std::exchange(handle_,-1);const auto at=center_+event->position()-QPointF(width()/2.,height()/2.),coords=unproject(at);
+    if(handle>=0){if(dragged_&&moved)moved(handle,coords.x(),coords.y());return;}if(dragged_)return;
+    if(!pin_fixed_)marker_=at;if(selected)selected(coords.x(),coords.y());update();
+}
+void CoordinateMap::wheelEvent(QWheelEvent* event){zoom(event->angleDelta().y()>0?1:-1);event->accept();}
+// A map shown once is kept on disk and shown again without a connection. One older than a week is shown and asked for again.
+const QImage* CoordinateMap::load(const QString& key){
+    if(auto* image=images_.object(key))return image;const QFileInfo file(map_folder()+"/"+key+".png");if(!file.isFile())return nullptr;
+    auto image=std::make_unique<QImage>(file.filePath());if(image->size()!=QSize(256,256))return nullptr;if(file.lastModified().daysTo(QDateTime::currentDateTime())>=7)old_.insert(key);
+    const int size=int(image->sizeInBytes());images_.insert(key,image.release(),size);return images_.object(key);}
+void CoordinateMap::keep(const QString& key,const QByteArray& bytes){const auto path=map_folder()+"/"+key+".png";try{QDir().mkpath(QFileInfo(path).absolutePath());write_bytes(file_path(path),std::string_view(bytes.constData(),size_t(bytes.size())),FileMode::Replace);}catch(const std::exception&){}}// Without it the map is only asked for again.
+QPointF CoordinateMap::project(double lat,double lon)const{double world=(1<<zoom_)*256./devicePixelRatioF();double a=std::clamp(lat,-85.0511287798,85.0511287798)*pi/180;return {(lon+180)/360*world,(1-std::asinh(std::tan(a))/pi)*world/2};}
+QPointF CoordinateMap::unproject(QPointF point)const{double world=(1<<zoom_)*256./devicePixelRatioF();double lon=std::fmod(point.x()/world*360,360.);if(lon<0)lon+=360;return {std::atan(std::sinh(pi*(1-2*point.y()/world)))*180/pi,lon-180};}
 void Window::coordinate_picker(const QString& latKey,const QString& lonKey){
     QDialog dialog(this);dialog.setWindowTitle(translated(catalog_,"#LOC_CoordPicker_Title"));dialog.resize(ui_pixels(this,760),ui_pixels(this,570));dialog.setMinimumSize(ui_pixels(this,660),ui_pixels(this,450));dialog.setObjectName("coordinate.dialog");auto* layout=new QVBoxLayout(&dialog);layout->setContentsMargins(10,10,10,10);layout->setSpacing(8);
     double lat=0,lon=0;Json shownLat,shownLon;auto use=[&](const std::string& a,const std::string& b,const Json& values){try{lat=schema_.numeric_value(a,values.at(a));lon=schema_.numeric_value(b,values.at(b));}catch(const std::exception&){return false;}shownLat=values.at(a);shownLon=values.at(b);return true;};

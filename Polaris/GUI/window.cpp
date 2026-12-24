@@ -1,5 +1,6 @@
 // The window: start and end, layout, pages, themes and the handling of events.
 #include "GUI/window_parts.hpp"
+#include "GUI/area_page.hpp"
 #include "GUI/messages.hpp"
 #include <QDebug>
 namespace polaris::desktop {
@@ -50,6 +51,7 @@ void Window::apply_state(const Json* previous,QWidget* added){
     if(previous)for(auto it=schema_.fields().begin();it!=schema_.fields().end();++it){if(it.key().rfind("out.content.",0)==0)continue;const auto& field=it.value();auto type=field.at("type").get<std::string>();if((type=="bool"||type=="path"||field.contains("choices"))&&previous->at(it.key())!=state_.at(it.key())){conditionsChanged=true;break;}}
     for(const char* key:{"structure.fins","payload.structure.fins","sil.codes","sil.active"})conditionsChanged|=changed(key);
     for(auto* page:sil_pages_)if(page)page->setState(state_);
+    if(area_page_)area_page_->setState(state_);
     if(conditionsChanged)refresh_enabled();refresh_input_validity();refresh_variation_signs();update_previews();refresh_design_marks();structure_timer_.start(0);
     if(custom_comparisons_&&(changed("out.custom_outputs")||changed("out.custom_compare_outputs")))QTimer::singleShot(0,this,[this](){refresh_custom_comparisons();});
     if(custom_list_&&changed("out.custom_outputs"))QTimer::singleShot(0,this,[this](){custom_list_->refresh();});
