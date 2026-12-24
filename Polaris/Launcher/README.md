@@ -39,7 +39,7 @@ user\                ユーザーデータ（全バージョン共通）
   debugParameters\     その推力・空力・風のCSV
   gsi\ geoid\ sil\     地形、ジオイド、ビルド済みSILプログラム
   maps\                表示した地図（OpenStreetMap）
-polaris_log.txt      アプリのログ（起動するたびに上書き）
+  polaris_log.txt      アプリのログ（起動するたびに上書き）
 ```
 
 環境変数`POLARIS_HOME`（絶対パス）を指定すると、そのフォルダーを使い、レジストリ・ショートカット・アプリの一覧には書かない（試験用）。インストールしていない普段のビルドは、記録された場所、なければ`%LOCALAPPDATA%\Polaris`を使う。
