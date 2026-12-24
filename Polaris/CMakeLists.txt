@@ -138,7 +138,7 @@ qt_deploy_runtime_dependencies(EXECUTABLE \"$<TARGET_FILE:polaris_app>\" BIN_DIR
 ")
   install(SCRIPT ${deploy_script})
   set(polaris_licenses "")
-  foreach(notice IN ITEMS "Polaris|Simulation/NOTICE.md" "Polaris design|Design/NOTICE.md" "Polaris data|Simulation/data/NOTICE.md"
+  foreach(notice IN ITEMS "Polaris|../LICENSE" "Polaris numerical method|Simulation/NOTICE.md" "Polaris design|Design/NOTICE.md" "Polaris data|Simulation/data/NOTICE.md"
       "Qt|ThirdParty/Qt_NOTICE.md" "Qt license texts|ThirdParty/Qt_LICENSES.txt" "assimp|ThirdParty/assimp/LICENSE"
       "nlohmann/json|ThirdParty/nlohmann/LICENSE.MIT" "zstd|ThirdParty/zstd/LICENSE" "zlib|ThirdParty/assimp/contrib/zlib/README")
     string(REPLACE "|" ";" notice "${notice}")

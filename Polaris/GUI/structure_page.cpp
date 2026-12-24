@@ -49,7 +49,8 @@ public:
         const double room=std::max(120*s,room_-left()-right());
         if(!(length_>0)||!(radius_>0)){scale_=0;setFixedSize(int(std::max(200*s,double(room_))),int(190*s));update();return;}
         scale_=std::min(room/length_,150*s/radius_);scale_=std::max(scale_,30*s/diameter);
-        setFixedSize(int(std::ceil(std::max(double(room_),left()+right()+length_*scale_))),int(std::ceil(top()+2*std::max(radius_*scale_,56*s)+42*s)));update();
+        // The margin takes the rounding of room/length*length, which otherwise adds a pixel and a scroll bar.
+        setFixedSize(int(std::ceil(std::max(double(room_),left()+right()+length_*scale_)-1e-6)),int(std::ceil(top()+2*std::max(radius_*scale_,56*s)+42*s)));update();
     }
     void setRoom(int width){if(room_==width)return;room_=width;fit();}
 protected:

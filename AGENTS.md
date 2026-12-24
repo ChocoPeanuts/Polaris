@@ -1,7 +1,7 @@
 # Polaris の変更時の確認事項
 
 - ソースルートは `Polaris/`。実装仕様の正本は `Polaris/Simulation/README.md`。
-- 計算、座標、単位、入力、イベント、積分、モード、保存、出力契約を変更したら、仕様の該当節と変更履歴も更新する。未実装案を実装済みと記載しない。
+- 計算、座標、単位、入力、イベント、積分、モード、保存、出力契約を変更したら、仕様の該当節と変更履歴（`Polaris/Simulation/HISTORY.md`）も更新する。画面や操作を変えたら`Polaris/Polaris_Manual.md`、式を変えたら`Polaris/Polaris_Technical_Specification.md`も直す。未実装案を実装済みと記載しない。
 - アプリの処理はC++、GUIはQt Widgets、ビルドはCMake。Python、pybind11、NumPy、SciPy、Matplotlib、PyInstallerを通常の実行・ビルド・検証に復帰させない。
 - Visual Studioの入口は外側のPolaris.slnx/Polaris.slnと、Polaris/Polaris.vcxproj。専用プロジェクトからbuild_polaris.ps1経由でCMakeへ渡す。生成済みプロジェクトだけを外側ソリューションへ登録する形へ戻さない。通常のF5でGUIを起動できる設定を保持する。
 - 項目、単位、初期値、state_scopeの正本は `Polaris/Native/data/settings_schema.json`。GUIの設定インポートは通常保存と同じsave範囲（機体諸元、風・発射場）に限定し、ケースstate.jsonでもモード・計算・出力・誤差設定を復元しない。計算処理が明示的に読み込むケース状態はstartup/settingsスコープで再フィルターしない。画面・出力の定義は同じdata内のapplication_schema.json、表示辞書はjp.jsonを使う。

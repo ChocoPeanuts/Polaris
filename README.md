@@ -8,8 +8,9 @@ SPARK Platform for Integrated Computational Analysis
 
 ## できること
 
-- 6自由度の飛行計算（ランチャー、推力、空力、風、パラシュート回収、ペイロードの分離）
-- Single / Grid / Monte Carlo の計算、落下分散と感度の解析
+- 6自由度の飛行計算（ランチャー、推力、空力、気象、パラシュート回収、ペイロードの分離）
+- 機体の寸法からの空力係数の計算
+- Single / Grid / Monte Carlo の計算、落下分散と感度の解析、落下区域の内外の判定
 - Barrowman法によるフィンの設計、パラシュートの設計
 - 実機用Arduinoスケッチを動かすSIL（TVC・フィンの制御を含む）
 - 結果のグラフ、CSV、Blenderによるアニメーション
@@ -28,15 +29,18 @@ SPARK Platform for Integrated Computational Analysis
 
 ## ソースからのビルド
 
-Visual Studio（C++によるデスクトップ開発）で`Polaris.sln`を開き、Release・x64でビルドします。手順と配布物の作り方は[Polaris/README.md](Polaris/README.md)を参照してください。
+Visual Studio（C++によるデスクトップ開発）で`Polaris.sln`を開き、Release・x64でビルドします。くわしい手順と配布物の作り方は[Polaris/README.md](Polaris/README.md)を参照してください。
 
 ## 文書
 
-- [技術仕様書](Polaris/Polaris_Technical_Specification.md)
-- [実装仕様書・変更履歴](Polaris/Simulation/README.md)
+- [取扱説明書](Polaris/Polaris_Manual.md)（[PDF](Polaris_Manual.pdf)）: 初めて使うときはここから
+- [技術仕様書](Polaris/Polaris_Technical_Specification.md)（[PDF](Polaris_Technical_Specification.pdf)）: 計算の式と入出力の一覧
+- [実装仕様書](Polaris/Simulation/README.md)、[変更履歴](Polaris/Simulation/HISTORY.md)
 - [SILのコード接続](Polaris/Simulation/SIL.md)
 - [設計（Barrowman最適化）](Polaris/Design/README.md)
 
 ## ライセンス
+
+Polarisは[MIT License](LICENSE)で公開しています。
 
 同梱しているライブラリー（Qtなど）のライセンスは、各バージョンのフォルダーの`LICENSES.txt`と`Polaris/ThirdParty`にあります。

@@ -87,7 +87,14 @@ QMap<QString,QStringList> Window::input_context_errors(){
         }
     }
     less_equal("prop.fuel_inner_diameter","prop.fuel_outer_diameter");less_equal("prop.fuel_outer_diameter","structure.diameter");less_equal("prop.fuel_length","structure.length");less_equal("engine.nozzle_exit_diameter","structure.diameter");
-    for(const char* prefix:{"prop.","payload.prop."})for(const char* kind:{"fuel","oxidizer"}){auto before=std::string(prefix)+kind+"_mass_before_burn",after=std::string(prefix)+kind+"_mass_after_burn";check({before.c_str(),after.c_str()},[&](){if(n(before.c_str())<=n(after.c_str()))mark({before.c_str(),after.c_str()},message("#LOC_Input_Consumption"));});}
+    // A solid motor may put its whole propellant in one of the two; the others burn both.
+    for(const std::string body:{"","payload."}){
+        const std::string fuel=body+"prop.fuel_mass_",oxidizer=body+"prop.oxidizer_mass_",keys[2][2]={{fuel+"before_burn",fuel+"after_burn"},{oxidizer+"before_burn",oxidizer+"after_burn"}};
+        const bool solid=state_[body+"engine.type"]=="Solid";
+        check({keys[0][0].c_str(),keys[0][1].c_str(),keys[1][0].c_str(),keys[1][1].c_str()},[&](){
+            const double used[2]={n(keys[0][0].c_str())-n(keys[0][1].c_str()),n(keys[1][0].c_str())-n(keys[1][1].c_str())};
+            for(int i=0;i<2;++i)if(used[i]<0||(used[i]==0&&(!solid||used[1-i]<=0)))mark({keys[i][0].c_str(),keys[i][1].c_str()},message("#LOC_Input_Consumption"));});
+    }
     for(auto key:{"structure.dry_mass","structure.inertia_pitch","structure.inertia_yaw","structure.inertia_roll","launch.rail_length"})positive(key);
     check({"structure.dry_mass","prop.fuel_mass_before_burn","prop.oxidizer_mass_before_burn"},[&](){
         bool fuel=state_["engine.type"]!="Liquid",oxidizer=state_["engine.type"]=="Solid";

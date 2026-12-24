@@ -131,11 +131,4 @@ QT_PLUGIN_PATH=$(ProjectDir)..\.native-build\qt\plugins</LocalDebuggerEnvironmen
     <ClInclude Include="GUI\custom_output_dialog.hpp" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
-  <Target Name="PackagePolaris">
-    <PropertyGroup>
-      <PolarisPackageArgument Condition="'$(PolarisPackageDirectory)'!=''">-PackageDirectory &quot;$(PolarisPackageDirectory)&quot;</PolarisPackageArgument>
-      <PolarisZipArgument Condition="'$(PolarisCreateZip)'=='true'">-CreateZip</PolarisZipArgument>
-    </PropertyGroup>
-    <Exec WorkingDirectory="$(ProjectDir).." Command="powershell.exe -NoProfile -ExecutionPolicy Bypass -File &quot;$(ProjectDir)..\build_polaris.ps1&quot; -Configuration Release -Action Build -Package $(PolarisPackageArgument) $(PolarisZipArgument)" />
-  </Target>
 </Project>
