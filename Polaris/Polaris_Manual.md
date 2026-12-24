@@ -73,7 +73,7 @@ Polarisは、モデルロケットやハイブリッドロケットの飛行を�
 
 **空力**
 
-「空力」を押し、Cd・CP・CNa・減衰モーメントの4つを、それぞれ「形状」にします。寸法から求めた係数が表示されます。
+「空力」を押し、Cd・CP・CNa・減衰モーメントの4つを、それぞれ「形状」にします。係数は寸法から計算され、値は計算後の`result.txt`の「Vehicle Specifications」に出ます。
 
 ![空力](Manual/aero.png)
 
@@ -146,6 +146,8 @@ Polarisは、モデルロケットやハイブリッドロケットの飛行を�
 |弾道の着地点|Ballistic Landing Downrange|350 m|パラシュートが開かなかった場合|
 |開傘の着地点|Parachute Landing Downrange|515 m|風に流される|
 |着地の速さ|Parachute Landing Ground Speed|9.6 m/s|風に流される速さを含む|
+
+`result.txt`は、計算の状態、警告、飛行の結果、機体諸元、発射条件、イベントの順に並びます。機体諸元（Vehicle Specifications）には、寸法、質量、推進、空力係数、パラシュートをまとめています。
 
 ![高度](Manual/altitude.png)
 

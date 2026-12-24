@@ -14,7 +14,6 @@ using namespace app;
 namespace {
 const QColor cg_dot("#f7d154"),cp_dot("#ff8a8a"),arrow_color("#6fbf8f");
 QString round_text(double value,int decimals){return QString::number(value,'f',decimals);}
-QString figures(double value){return QString::number(value,'g',std::abs(value)>=100?4:3);}
 // The shape as far as it is complete: a fin set that is not finished is left out, and without its other dimensions a body is a cylinder.
 std::optional<BodyShape> drawn_shape(const StateSchema& schema,Json state,bool payload,double front){
     const std::string prefix=input_error_prefix;
@@ -150,10 +149,5 @@ void StructureOutline::showValues(){
     auto coloured=[&](QLabel* label,const char* key,const QString& text,const char* color){const auto shown=translated(catalog_,key)+QString::fromUtf8("　")+text;label->setText(shown);const auto sheet=QString("color:%1;").arg(color);if(label->styleSheet()!=sheet)label->setStyleSheet(sheet);};
     coloured(texts_[1],"#LOC_Structure_CG_Short",value?round_text(value->cg*1000,0)+" mm":none,dark?"#f7d154":"#8a6500");coloured(texts_[2],"#LOC_Structure_CP_Short",value?round_text(value->cp*1000,0)+" mm":none,dark?"#ff8a8a":"#b83232");
     texts_[3]->setText(translated(catalog_,"#LOC_Structure_Margin_Label")+QString::fromUtf8("　")+(value?round_text((value->cg-value->cp)/value->length*100,1)+" %":none));
-}
-QString shape_value_text(const std::string& name,const std::optional<BodySummary>& v){
-    const bool cp=name=="cp",cna=name=="cna";if(!v)return QString::fromUtf8("—");
-    if(cp||cna){const auto& values=cp?v->cp_axis:v->cna;const QString x=cp?round_text(values[0]*1000,0):figures(values[0]),y=cp?round_text(values[1]*1000,0):figures(values[1]),unit=cp?" mm":" 1/rad";return x==y?x+unit:"X "+x+QString::fromUtf8("　")+"Y "+y+unit;}
-    return figures(name=="cd"?v->cd:name=="clp"?v->clp:name=="cmq"?v->cmq:v->cnr);
 }
 }

@@ -50,7 +50,8 @@ QByteArray csv_bytes(const QString&);// UTF-8. Text beyond ASCII gets the byte o
 QString custom_series_label(const Json& metadata,const Json& series);
 Json active_output_metadata(const Json&,const Json& state);
 QString custom_output_filename(const Json&);
-QString flight_summary_text(const Json&,const std::vector<LandingZone>& zones={});
+// `more` gives further rows for a part of the flight: "clear", "ascent", a trajectory, or "before " and a trajectory.
+QString flight_summary_text(const Json&,const std::vector<LandingZone>& zones={},const std::function<QString(const std::string&)>& more={});
 struct OutputContext {
     const Core& core;const RunConfig& config;const Json& state;const Json& metadata;
     // write_outputs generates files on worker threads. Every lazy cache (samples, columns, plot times,

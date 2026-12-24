@@ -380,8 +380,7 @@
                         "Constant",
                         "File"
                       ],
-                      "label_key": "#LOC_Aero_Cd_Source_Label",
-                      "shape_value": "cd"
+                      "label_key": "#LOC_Aero_Cd_Source_Label"
                     },
                     {
                       "layout": "browse_field",
@@ -402,8 +401,7 @@
                         "Constant",
                         "File"
                       ],
-                      "label_key": "#LOC_Aero_CP_Source_Label",
-                      "shape_value": "cp"
+                      "label_key": "#LOC_Aero_CP_Source_Label"
                     },
                     {
                       "layout": "browse_field",
@@ -425,8 +423,7 @@
                         "Constant",
                         "File"
                       ],
-                      "label_key": "#LOC_Aero_CNa_Source_Label",
-                      "shape_value": "cna"
+                      "label_key": "#LOC_Aero_CNa_Source_Label"
                     },
                     {
                       "layout": "browse_field",
@@ -450,23 +447,17 @@
                     {
                       "layout": "field",
                       "key": "aero.clp",
-                      "label_key": "#LOC_Aero_Clp_Label",
-                      "shape_value": "clp",
-                      "shape_by": "aero.damping_source"
+                      "label_key": "#LOC_Aero_Clp_Label"
                     },
                     {
                       "layout": "field",
                       "key": "aero.cmq",
-                      "label_key": "#LOC_Aero_Cmq_Label",
-                      "shape_value": "cmq",
-                      "shape_by": "aero.damping_source"
+                      "label_key": "#LOC_Aero_Cmq_Label"
                     },
                     {
                       "layout": "field",
                       "key": "aero.cnr",
-                      "label_key": "#LOC_Aero_Cnr_Label",
-                      "shape_value": "cnr",
-                      "shape_by": "aero.damping_source"
+                      "label_key": "#LOC_Aero_Cnr_Label"
                     }
                   ]
                 },
@@ -884,8 +875,7 @@
                         "Constant",
                         "File"
                       ],
-                      "label_key": "#LOC_Aero_Cd_Source_Label",
-                      "shape_value": "cd"
+                      "label_key": "#LOC_Aero_Cd_Source_Label"
                     },
                     {
                       "layout": "browse_field",
@@ -906,8 +896,7 @@
                         "Constant",
                         "File"
                       ],
-                      "label_key": "#LOC_Aero_CP_Source_Label",
-                      "shape_value": "cp"
+                      "label_key": "#LOC_Aero_CP_Source_Label"
                     },
                     {
                       "layout": "browse_field",
@@ -929,8 +918,7 @@
                         "Constant",
                         "File"
                       ],
-                      "label_key": "#LOC_Aero_CNa_Source_Label",
-                      "shape_value": "cna"
+                      "label_key": "#LOC_Aero_CNa_Source_Label"
                     },
                     {
                       "layout": "browse_field",
@@ -954,23 +942,17 @@
                     {
                       "layout": "field",
                       "key": "payload.aero.clp",
-                      "label_key": "#LOC_Aero_Clp_Label",
-                      "shape_value": "clp",
-                      "shape_by": "payload.aero.damping_source"
+                      "label_key": "#LOC_Aero_Clp_Label"
                     },
                     {
                       "layout": "field",
                       "key": "payload.aero.cmq",
-                      "label_key": "#LOC_Aero_Cmq_Label",
-                      "shape_value": "cmq",
-                      "shape_by": "payload.aero.damping_source"
+                      "label_key": "#LOC_Aero_Cmq_Label"
                     },
                     {
                       "layout": "field",
                       "key": "payload.aero.cnr",
-                      "label_key": "#LOC_Aero_Cnr_Label",
-                      "shape_value": "cnr",
-                      "shape_by": "payload.aero.damping_source"
+                      "label_key": "#LOC_Aero_Cnr_Label"
                     }
                   ]
                 },

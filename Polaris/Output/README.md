@@ -438,20 +438,22 @@ memory and written directly; existing result directories use the usual suffix sc
 
 ## Text reports
 
-`result.txt` adds the coefficients that are set to 形状 at Mach 0.3 (Cd, CP and CNa per direction, and the damping
-coefficients Clp, Cmq, Cnr with their minus sign) for the vehicle and the payload, and warns when the flight exceeds Mach 0.9.
+`result.txt` lists the specifications of the vehicle and the payload with all coefficients at Mach 0.3 and where each comes from
+(from shape, constant or file; the damping coefficients with their minus sign), and warns when the flight exceeds Mach 0.9.
 `cp[mm]`, `static_stability[%]`, `cg_cp.png` and `static_stability.png` use the least stable direction. TVC and fin angles are not columns of the
 logs or custom outputs; with SIL output they are written to `SIL/control_log.csv`. Without a payload every
 `input.payload.*` identifier except `input.payload.enabled` is N/A.
 
-`result.txt` groups run/environment, flight maxima/apogee/landing, launcher clear,
-recovery/payload and warnings under English headings. Labels are aligned; values
+The Single `result.txt` has these parts in this order (spec 1.371): Run, Warnings / Errors, Flight Summary (launcher clear,
+ascent, apogee, and per trajectory the parachute and the landing), Vehicle Specifications, Payload Specifications, Launch /
+Environment, Events. A trajectory without a landing takes one line, `Parachute Landing : N/A`. The specifications hold the
+body, each fin set, mass, propulsion, aerodynamics and recovery; positions are from the tail. Headings are English. Labels are aligned; values
 use units and three decimal places (coordinates eight). Zero is valid; unavailable
 events use N/A. Flight duration uses SIMULATION_END across all branches. Run metadata
 records an execution identifier, UTC start/completion and measured wall calculation duration
 (flight integration, optional sampled logs and continuous summary; excludes input
-resolution and file output). Magnetic azimuth, wind direction reference/declination
-and terrain provider/URL restore the fields in the retired Python writer.
+resolution and file output). Magnetic azimuth, declination (once for launch and wind; the wind direction is given from
+true north) and terrain provider/URL restore the fields in the retired Python writer.
 Collection reports use the same nominal-flight summary plus readable statistics,
 estimation intervals and failed cases. CSV precision is retained;
 contract 3.71 appends the statistical/status fields documented below. Text reports

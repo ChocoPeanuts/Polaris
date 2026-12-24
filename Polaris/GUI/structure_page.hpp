@@ -24,6 +24,5 @@ private:
     void showValues();
 };
 // A coefficient the outer shape gives ("cd", "cna", "cp", "clp", "cmq", "cnr") as text with its unit; the magnitude of the damping coefficients.
-QString shape_value_text(const std::string& name,const std::optional<app::BodySummary>&);
 bool weak_fin_direction(const app::StateSchema&,const Json& state,bool payload);// Two-fin sets leave a direction in which the entered constant CNa of the body is negative.
 }

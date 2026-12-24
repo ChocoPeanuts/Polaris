@@ -89,15 +89,16 @@ QString report_number(const Json& value,const QString& unit,int decimals=3,doubl
 double state_number(const Json& state,const char* key){auto value=state.value(key,Json());if(value.is_number())return value.get<double>();if(value.is_string()){bool ok=false;auto result=QString::fromStdString(value.get<std::string>()).toDouble(&ok);if(ok)return result;}return NAN;}
 QString launch_clear_text(const Json& summary){QString text;for(const auto& item:std::vector<std::tuple<const char*,const char*,const char*,double>>{{"Launcher Clear X+","launch_clear_time_s","s",1.},{"Launcher Clear Acceleration","launch_clear_acceleration_m_s2","m/s^2",1.},{"Launcher Clear Velocity","launch_clear_velocity_m_s","m/s",1.}})text+=report_row(std::get<0>(item),report_number(summary.value(std::get<1>(item),Json(nullptr)),std::get<2>(item),3,std::get<3>(item)));return text;}
 struct ReportItem {QString label;double value;QString unit;int decimals=3;QString row()const{return report_row(label,report_number(value,unit,decimals));}};
-std::vector<ReportItem> propulsion_items(const OutputContext& ctx){
-    std::vector<ReportItem> items;const auto& engine=*ctx.config.flight->mass->engine;double burnout=event_time(ctx,"BURNOUT"),thrust_start=event_time(ctx,"THRUST_START"),liftoff=event_time(ctx,"LIFTOFF"),impulse=NAN;
-    if(!std::isfinite(thrust_start))thrust_start=0;
-    if(std::isfinite(burnout)&&burnout>thrust_start&&ctx.available("hard")){
+std::vector<ReportItem> propulsion_items(const OutputContext& ctx,bool payload=false){
+    std::vector<ReportItem> items;const auto& engine=*(payload?ctx.config.payload_flight:ctx.config.flight)->mass->engine;const std::string scope=payload?"payload_hard":"hard";
+    double burnout=event_time(ctx,payload?"PAYLOAD_BURNOUT":"BURNOUT"),thrust_start=event_time(ctx,payload?"PAYLOAD_IGNITION":"THRUST_START"),liftoff=payload?thrust_start:event_time(ctx,"LIFTOFF"),impulse=NAN;
+    if(!payload&&!std::isfinite(thrust_start))thrust_start=0;
+    if(std::isfinite(burnout)&&burnout>thrust_start&&ctx.available(scope)){
         State times(engine.times.begin(),engine.times.end());for(size_t i=0;i<=2000;++i)times.push_back(thrust_start+(burnout-thrust_start)*double(i)/2000);times.erase(std::remove_if(times.begin(),times.end(),[&](double t){return t<thrust_start||t>burnout;}),times.end());std::sort(times.begin(),times.end());times.erase(std::unique(times.begin(),times.end()),times.end());
-        const auto& thrust=POLARIS_QUANTITY("thrust");impulse=0;double before=NAN,last=NAN;for(double t:times){auto row=ctx.evaluate_row("hard",t,t==burnout?-1:0,thrust.mask);double value=row.status==Valid?row.sample.at(thrust.offset):0.;if(std::isfinite(before))impulse+=.5*(value+before)*(t-last);before=value;last=t;}
+        const auto& thrust=POLARIS_QUANTITY("thrust");impulse=0;double before=NAN,last=NAN;for(double t:times){auto row=ctx.evaluate_row(scope,t,t==burnout?-1:0,thrust.mask);double value=row.status==Valid?row.sample.at(thrust.offset):0.;if(std::isfinite(before))impulse+=.5*(value+before)*(t-last);before=value;last=t;}
     }
-    double duration=burnout-thrust_start,average=impulse/duration,mass=value_at(ctx,"hard","mass[kg]",liftoff);
-    items.push_back({"Total Impulse",impulse,"N s",1});items.push_back({"Average Thrust",average,"N",1});items.push_back({"Burn Time",duration,"s"});items.push_back({"Liftoff Mass",mass,"kg"});items.push_back({"Burnout Mass",value_at(ctx,"hard","mass[kg]",burnout),"kg"});items.push_back({"Average Thrust-to-Weight Ratio",average/(mass*9.80665),"-",2});return items;
+    double duration=burnout-thrust_start,average=impulse/duration,mass=value_at(ctx,scope,"mass[kg]",liftoff);
+    items.push_back({"Total Impulse",impulse,"N s",1});items.push_back({"Average Thrust",average,"N",1});items.push_back({"Burn Time",duration,"s"});items.push_back({payload?"Mass at Ignition":"Liftoff Mass",mass,"kg"});items.push_back({"Burnout Mass",value_at(ctx,scope,"mass[kg]",burnout),"kg"});items.push_back({"Average Thrust-to-Weight Ratio",average/(mass*9.80665),"-",2});return items;
 }
 double extreme(const OutputContext& ctx,const std::string& scope,const char* quantity,double begin,double end,bool maximum,double* time=nullptr){
     if(!ctx.available(scope)||!std::isfinite(begin)||!std::isfinite(end)||end<=begin)return NAN;auto found=ctx.core.evaluation->registered_extrema(scope,{quantity},begin,end,maximum);if(found.empty()||!found[0].valid)return NAN;if(time)*time=found[0].time;return found[0].value;
@@ -114,7 +115,7 @@ std::vector<ReportItem> flight_items(const OutputContext& ctx){
 std::vector<ReportItem> recovery_items(const OutputContext& ctx){
     std::vector<ReportItem> items;auto branch=[&](const std::string& scope,const QString& name,bool lines){if(!ctx.available(scope))return;auto [begin,end]=ctx.range(scope);if(scope=="soft")begin=ctx.core.deployment;double second=scope=="soft"?ctx.core.second_deployment:event_time(ctx,"PAYLOAD_PARACHUTE_2_DEPLOY");
         if(std::isfinite(second)&&second<end)items.push_back({name+"Descent Rate at 2nd Opening",value_at(ctx,scope,"vel_NED_z[m/s]",second),"m/s"});
-        items.push_back({name+"Landing Descent Rate",value_at(ctx,scope,"vel_NED_z[m/s]",end),"m/s"});
+        if(to_json(ctx.core.summary).value(scope+"_landing_time_s",Json(nullptr)).is_number())items.push_back({name+"Landing Descent Rate",value_at(ctx,scope,"vel_NED_z[m/s]",end),"m/s"});
         if(std::isfinite(begin))items.push_back({name+(lines?"Max Line Tension":"Max Canopy Drag"),extreme(ctx,scope,lines?"line_tension":"canopy_drag",begin,end,true),"N",1});};
     branch("soft","",ctx.config.recovery.enabled);if(!ctx.config.payload_flight)return items;
     double apogee=event_time(ctx,"PAYLOAD_APOGEE");if(std::isfinite(apogee)){items.push_back({"Payload Apogee X+",apogee,"s"});items.push_back({"Payload Apogee Altitude",value_at(ctx,"payload_hard","altitude[m]",apogee),"m"});}
@@ -137,6 +138,49 @@ QString events_csv(const OutputContext& ctx){
     for(const auto& event:ctx.core.events){auto scope=event_scope(ctx,event);text+=number_text(event.time,12)+','+csv_field(event_caption(ctx.metadata,event.code))+','+(event.code.rfind("SIMULATION_E",0)==0||event.code=="SIMULATION_ABORTED"?QString("-"):branch_caption(scope));for(const auto* column:columns){double value=value_at(ctx,scope,column,event.time);if(std::abs(value)<1e-7)value=0;text+=','+format(value,17);}text+='\n';}
     return text;
 }
+// The inputs and derived values of one body.
+QString specification_text(const OutputContext& ctx,bool payload){
+    const auto& state=ctx.state;const auto& flight=*(payload?ctx.config.payload_flight:ctx.config.flight);const auto& mass=*flight.mass;const std::string prefix=payload?"payload.":"";
+    auto text_of=[&](const std::string& key){return state.value(prefix+key,std::string{});};auto value=[&](const std::string& key){return state_number(state,(prefix+key).c_str());};
+    QString text;auto group=[&](const QString& title){text+=(text.isEmpty()?QString{}:QString("\n"))+title+'\n';};auto row=[&](const QString& label,const QString& shown){text+=report_row("  "+label,shown);};
+    auto number=[&](const QString& label,double shown,const char* unit,int decimals=3){row(label,report_number(shown,unit,decimals));};
+    const double length=value("structure.length");auto from_tail=[&](double position,const Json& base){return base=="Nose"?length-position:position;};auto position=[&](const std::string& key){return from_tail(value(key),state.value(prefix+key+"_base",Json("Tail")));};
+    group("Body");number("Total Length",length,"mm",1);number("Diameter",value("structure.diameter"),"mm",1);
+    auto shape=QString::fromStdString(text_of("structure.nose_shape"));if(!shape.isEmpty())shape[0]=shape[0].toUpper();
+    if(value("structure.nose_length")>0){row("Nose Shape",shape);number("Nose Length",value("structure.nose_length"),"mm",1);number("Nose Tip Diameter",value("structure.nose_diameter"),"mm",1);}
+    if(value("structure.tail_length")>0){number("Tail Length",value("structure.tail_length"),"mm",1);number("Tail Diameter",value("structure.tail_diameter"),"mm",1);}
+    const auto sets=app::fin_sets(state,payload);
+    for(const auto& set:*sets){
+        auto fin=[&](const char* key){return app::fin_number(set,key);};const bool angle=app::fin_value(set,"trailing_mode")=="angle";
+        group(set.at("id")=="lower"?"Lower Fins":"Upper Fins");row("Count",QString::number(app::fin_count(set)));number("Thickness",fin("thickness"),"mm",2);number("Position from Tail",from_tail(fin("position"),app::fin_value(set,"position_base")),"mm",1);
+        number("Root Chord",fin("root"),"mm",1);number("Tip Chord",fin("tip"),"mm",1);if(angle)number("Trailing Edge Angle",fin("trailing_angle"),"deg",2);else number("Trailing Edge Offset",fin("trailing"),"mm",1);number("Span",fin("span"),"mm",1);number("Offset Angle",fin("azimuth"),"deg",2);
+        if(app::fin_value(set,"control")==true)row("Control Surface","Yes");
+    }
+    group("Mass");number("Dry Mass",value("structure.dry_mass"),"kg");if(mass.includes_fuel||mass.includes_oxidizer)row("Included in Dry Mass",mass.includes_fuel&&mass.includes_oxidizer?"Fuel, Oxidizer":mass.includes_fuel?"Fuel":"Oxidizer");
+    number("Dry CG from Tail",position("structure.dry_cg"),"mm",1);number("Roll Moment of Inertia (Izz)",value("structure.inertia_roll"),"kg m^2",5);number("Pitch Moment of Inertia (Ixx)",value("structure.inertia_pitch"),"kg m^2",5);number("Yaw Moment of Inertia (Iyy)",value("structure.inertia_yaw"),"kg m^2",5);
+    if(!payload)for(auto [label,key]:{std::pair{"Upper Launch Lug from Tail","structure.upper_lug"},{"Lower Launch Lug from Tail","structure.lower_lug"}})number(label,position(key),"mm",1);
+    const auto& engine=*mass.engine;
+    if(!payload||state.value("payload.engine.enabled",false)){
+        group("Propulsion");row("Engine Type",QString::fromStdString(text_of("engine.type")));for(const auto& item:propulsion_items(ctx,payload))text+=report_row("  "+item.label,report_number(item.value,item.unit,item.decimals));
+        number("Propellant Consumed",engine.initial_fuel-engine.final_fuel+engine.initial_oxidizer-engine.final_oxidizer,"kg");if(state.value(prefix+"control.tvc_enabled",false))row("TVC","Yes");
+        row("Altitude Thrust Correction",engine.altitude_correction?"Enabled":"Disabled");if(engine.altitude_correction){number("Nozzle Exit Diameter",2000*std::sqrt(engine.exit_area/pi),"mm");number("Reference Ambient Pressure",engine.reference_pressure,"Pa");}
+    }
+    group("Aerodynamics (Mach 0.3)");
+    try{
+        const auto b=app::body_summary(settings_schema(),state,payload);auto source=[&](const char* key){const auto chosen=text_of(std::string("aero.")+key+"_source");return QString(chosen=="Shape"?" (from shape)":chosen=="File"?" (file)":" (constant)");};
+        auto axes=[&](const QString& label,const std::array<double,2>& values,const char* unit,int decimals,double scale,const char* key){
+            const auto x=report_number(values[0],unit,decimals,scale),y=report_number(values[1],unit,decimals,scale);if(x==y)row(label,x+source(key));else{row(label+", Direction X",x+source(key));row(label+", Direction Y",y+source(key));}};
+        row("Cd",report_number(b.cd,"-",4)+source("cd"));axes("CP from Tail",b.cp_axis,"mm",1,1000,"cp");axes("CNa",b.cna,"1/rad",3,1,"cna");
+        for(auto [label,shown]:{std::pair{"Clp",b.clp},{"Cmq",b.cmq},{"Cnr",b.cnr}})row(label,report_number(0-shown,"-",4)+source("damping"));
+        number("CG at Launch from Tail",b.cg*1000,"mm",1);number("Static Stability at Launch",(b.cg-b.cp)/b.length*100,"%",2);
+    }catch(const std::exception&){row("Coefficients","N/A");}
+    const auto& recovery=payload?ctx.config.payload_recovery:ctx.config.recovery;
+    if(payload||state.value("para.enabled",false)){
+        group("Recovery");const bool second=state.value(prefix+"para.second_enabled",false);number(second?"1st Parachute CdS":"Parachute CdS",value(payload?"para.cds":"para.first_cds"),"m^2",4);if(second)number("2nd Parachute CdS",value("para.second_cds"),"m^2",4);
+        if(recovery.enabled){number("Line Stiffness",recovery.stiffness,"N/m");number("Line Damping",recovery.damping,"N s/m");}
+    }
+    return text;
+}
 QString result_text(const OutputContext& ctx){
     auto profile=ctx.state.value("__profile",std::string{});
     if(profile=="grid_case"||profile=="monte_carlo_case"){
@@ -148,54 +192,65 @@ QString result_text(const OutputContext& ctx){
     text+=report_row("Polaris Version",QString::fromStdString(version_label()));
     text+=report_row("Model",report_value(ctx.state.value("__output_title",ctx.state.value("out.name",Json(nullptr)))));
     text+=report_row("Mode",report_value(ctx.state.value("sim.mode",Json("Single"))));text+=report_row("Status",QString::fromStdString(ctx.core.status));text+=report_row("Termination",QString::fromStdString(ctx.core.termination));
-    auto run=diagnostics.value("run_metadata",Json::object());text+=report_row("Success",ctx.core.status=="SUCCESS"?"Yes":"No");text+=report_row("Simulation Executed At (UTC)",report_value(run.value("executed_at_utc",Json(nullptr))));text+=report_row("Calculation Duration",report_number(run.value("calculation_duration_s",Json(nullptr)),"s"));
-    text+=report_row("Launch Date / Time",report_value(ctx.state.value("launch.datetime",Json(nullptr))));
+    auto run=diagnostics.value("run_metadata",Json::object());text+=report_row("Simulation Executed At (UTC)",report_value(run.value("executed_at_utc",Json(nullptr))));text+=report_row("Calculation Duration",report_number(run.value("calculation_duration_s",Json(nullptr)),"s"));
     Json duration=nullptr;for(const auto& event:ctx.core.events)if(event.code=="SIMULATION_END")duration=event.time;text+=report_row("Simulated Flight Duration",report_number(duration,"s"));
     // Time grid (spec 1.312): event times are points of the minimum time step.
     text+=report_row("Maximum Time Step",report_number(c.time_step_s,"s",6));
-    {text+=report_row("Minimum Time Step",report_number(c.min_time_step_s,"s",8));size_t cells=0;const auto phases=diagnostics.value("integration_performance",Json::object());
-        for(const auto& phase:phases)if(phase.is_object())cells+=phase.value("event_search",Json::object()).value("refined_cells",size_t(0));
-        text+=report_row("Event Cells Resolved on the Minimum Step",QString::number(qulonglong(cells)));}
-    text+='\n'+section("Launch / Environment");text+=report_row("Initial True Azimuth",report_number(c.azimuth_deg,"deg",2));text+=report_row("Initial Elevation",report_number(c.elevation_deg,"deg",2));
+    text+=report_row("Minimum Time Step",report_number(c.min_time_step_s,"s",8));
+    text+='\n'+section("Warnings / Errors");bool warning=false;for(const char* key:{"model_warnings","invalid_trajectories"})if(diagnostics.contains(key)&&!diagnostics.at(key).empty()){for(const auto& item:diagnostics.at(key))text+="- "+report_value(item)+'\n';warning=true;}
+    if(c.payload_flight&&ctx.core.payload_hard.empty()){text+="Payload separation was not reached: "+report_value(diagnostics.value("payload_separation_reason",Json(nullptr)))+'\n';warning=true;}
+    if(ctx.core.status!="SUCCESS"){text+=QString::fromStdString(ctx.core.status+": "+ctx.core.termination)+'\n';warning=true;}if(!warning)text+="None\n";
+    // Rows of the summary table are placed at the part of the flight they belong to.
+    auto items=flight_items(ctx);for(auto& item:recovery_items(ctx))items.push_back(item);
+    if(c.payload_flight&&std::isfinite(ctx.core.separation))items.push_back({"Payload Separation X+",ctx.core.separation,"s"});
+    if(std::isfinite(ctx.core.deployment))items.push_back({"1st Parachute Opening X+",ctx.core.deployment,"s"});if(std::isfinite(ctx.core.second_deployment))items.push_back({"2nd Parachute Opening X+",ctx.core.second_deployment,"s"});
+    for(auto [label,code]:{std::pair{"Payload Parachute Opening X+","PAYLOAD_PARACHUTE_DEPLOY"},{"Payload 2nd Parachute Opening X+","PAYLOAD_PARACHUTE_2_DEPLOY"}})if(const double time=event_time(ctx,code);std::isfinite(time))items.push_back({label,time,"s"});
+    auto take=[&](std::initializer_list<const char*> labels){QString rows;for(const char* label:labels)for(auto it=items.begin();it!=items.end();++it)if(it->label==label){rows+=it->row();items.erase(it);break;}return rows;};
+    auto more=[&](const std::string& part){
+        if(part=="clear")return take({"Static Stability at Launcher Clear"});
+        if(part=="ascent")return take({"Ascent Max Acceleration X+","Ascent Max Acceleration"})+'\n'+take({"Powered Max Total AoA X+","Powered Max Total AoA"})+'\n'+take({"Ascent Min Static Stability X+","Ascent Min Static Stability"});
+        if(part=="before soft")return (c.parachute_deployment_mode!="off"?report_row("Parachute Mode",QString::fromStdString(c.parachute_deployment_mode)):QString{})+take({"1st Parachute Opening X+","2nd Parachute Opening X+","Descent Rate at 2nd Opening","Max Canopy Drag","Max Line Tension"});
+        if(part.rfind("before payload",0)==0&&!c.payload_flight)return QString{};
+        if(part=="before payload_hard")return take({"Payload Separation X+","Payload Apogee X+","Payload Apogee Altitude"});
+        if(part=="before payload_soft")return c.payload_parachute_mode=="off"?QString{}: report_row("Payload Parachute Mode",QString::fromStdString(c.payload_parachute_mode))+take({"Payload Parachute Opening X+","Payload 2nd Parachute Opening X+","Payload Descent Rate at 2nd Opening","Payload Max Canopy Drag","Payload Max Line Tension"});
+        if(part=="hard")return take({"Ballistic Landing North","Ballistic Landing East","Ballistic Landing Bearing (true)"});
+        if(part=="soft")return take({"Parachute Landing North","Parachute Landing East","Parachute Landing Bearing (true)","Landing Descent Rate"});
+        if(part=="payload_hard")return take({"Payload Ballistic Landing North","Payload Ballistic Landing East","Payload Ballistic Landing Bearing (true)"});
+        if(part=="payload_soft")return take({"Payload Parachute Landing North","Payload Parachute Landing East","Payload Parachute Landing Bearing (true)","Payload Landing Descent Rate"});
+        return QString{};};
+    text+='\n'+section("Flight Summary");text+=flight_summary_text(summary,landing_zones(ctx.state),more);
+    if(!items.empty()){text+='\n';for(const auto& item:items)text+=item.row();}
+    text+='\n'+section("Vehicle Specifications")+specification_text(ctx,false);
+    if(c.payload_flight)text+='\n'+section("Payload Specifications")+specification_text(ctx,true);
+    text+='\n'+section("Launch / Environment");text+=report_row("Launch Date / Time",report_value(ctx.state.value("launch.datetime",Json(nullptr))));
+    text+=report_row("Launch Point","["+report_number(state_number(ctx.state,"launch.latitude"),"",8)+", "+report_number(state_number(ctx.state,"launch.longitude"),"",8)+"] [deg]");text+=report_row("Launch Altitude",report_number(state_number(ctx.state,"launch.altitude"),"m"));text+=report_row("Launch Rail Length",report_number(state_number(ctx.state,"launch.rail_length"),"m"));
+    text+=report_row("Initial True Azimuth",report_number(c.azimuth_deg,"deg",2));text+=report_row("Initial Elevation",report_number(c.elevation_deg,"deg",2));
     double magnetic=state_number(ctx.state,"launch.azimuth"),declination=std::remainder(c.azimuth_deg-magnetic,360.);
     if(std::abs(declination)>1e-9){text+=report_row("Initial Magnetic Azimuth",report_number(magnetic,"deg",2));text+=report_row("Applied Magnetic Declination",report_number(declination,"deg",4));}
     bool wind_enabled=ctx.state.value("wind.enabled",false),uv=ctx.state.value("__wind_uv",false);
     if(wind_enabled&&!uv&&ctx.state.value("wind.model",std::string{})=="File"){QFile input(path_string(input_path(ctx.state.value("wind.file",std::string{}))));if(input.open(QIODevice::ReadOnly)){auto header=QString::fromUtf8(input.readLine()).remove(QChar(0xfeff)).remove('"').trimmed().split(',');uv=header.size()>=3&&header[0].trimmed()=="alt[m]"&&header[1].trimmed()=="u[m/s]"&&header[2].trimmed()=="v[m/s]";}}
-    text+=report_row("Wind Model",wind_enabled?report_value(ctx.state.value("wind.model",Json(nullptr))):"Disabled");if(wind_enabled)text+=report_row("Wind Direction Input Reference",uv?"True North (u/v components)":ctx.state.value("launch.magnetic_declination_mode",std::string("Off"))=="Off"?"True North":"Magnetic North");if(wind_enabled&&!uv&&std::abs(declination)>1e-9)text+=report_row("Wind Magnetic Declination Applied",report_number(declination,"deg",4));
+    text+=report_row("Wind Model",wind_enabled?report_value(ctx.state.value("wind.model",Json(nullptr))):"Disabled");
     if(wind_enabled){double north=value_at(ctx,"hard","vel_NED_x[m/s]",0),speed=NAN,from=NAN;if(std::isfinite(north)){const auto& wind=POLARIS_QUANTITY("wind_ned");auto row=ctx.cached_evaluation("hard",0,0,wind.mask);if(row.status==Valid){double n=row.sample.at(wind.offset),e=row.sample.at(wind.offset+1);speed=std::hypot(n,e);if(speed>0){from=std::atan2(-e,-n)*180/pi;if(from<0)from+=360;}}}text+=report_row("Wind Speed at Launch Point",report_number(speed,"m/s"));text+=report_row("Wind Direction at Launch Point (true)",report_number(from,"deg",2));}
     text+=report_row("Temperature at Launch Point",report_number(state_number(ctx.state,"atmosphere.temperature"),"deg C",2));text+=report_row("Pressure at Launch Point",report_number(state_number(ctx.state,"atmosphere.pressure"),"hPa",2));
     text+=report_row("Surface Model",c.surface->gsi?"GSI terrain":"Constant altitude");QStringList sources;for(const auto& source:c.surface->sources_used)sources<<QString::fromStdString(source);
     if(c.surface->gsi){text+=report_row("Terrain Data Sources",sources.isEmpty()?"N/A":sources.join(", "));text+=report_row("Terrain Data Provider","Geospatial Information Authority of Japan");text+=report_row("Terrain Source URL","https://maps.gsi.go.jp/development/ichiran.html");}
-    bool geoid=bool(c.flight->height_datum);text+=report_row("Geoid Conversion",geoid?"Enabled":"Disabled");text+=report_row("Altitude Reference",geoid?"WGS84 ellipsoid height":"Input height");
-    auto engine=c.flight->mass->engine;text+=report_row("Altitude Thrust Correction",engine->altitude_correction?"Enabled":"Disabled");if(engine->altitude_correction){text+=report_row("Nozzle Exit Diameter",report_number(2*std::sqrt(engine->exit_area/pi),"mm",3,1000));text+=report_row("Reference Ambient Pressure",report_number(engine->reference_pressure,"Pa"));}
-    text+='\n'+section("Propulsion / Mass");for(const auto& item:propulsion_items(ctx))text+=item.row();
-    for(bool payload:{false,true}){const std::string prefix=payload?"payload.":"";const auto shape=app::shape_use(ctx.state,payload);if((payload&&!c.payload_flight)||!shape.any())continue;
-        text+='\n'+section(payload?"Payload Aerodynamics (from shape, Mach 0.3)":"Aerodynamics (from shape, Mach 0.3)");
-        try{const auto b=app::body_summary(settings_schema(),ctx.state,payload);
-            if(shape.cd)text+=report_row("Cd",report_number(b.cd,"-",4));if(shape.cp)for(int i:{0,1})text+=report_row(QString("CP from Tail, Direction ")+"XY"[i],report_number(b.cp_axis[size_t(i)],"mm",1,1000));if(shape.cna)for(int i:{0,1})text+=report_row(QString("CNa, Direction ")+"XY"[i],report_number(b.cna[size_t(i)],"1/rad"));
-            if(shape.damping)for(auto [label,value]:{std::pair{"Clp",b.clp},{"Cmq",b.cmq},{"Cnr",b.cnr}})text+=report_row(label,report_number(0-value,"-",4));}
-        catch(const std::exception&){text+="N/A\n";}}
-    text+='\n'+section("Flight Summary");text+=flight_summary_text(summary,landing_zones(ctx.state));text+='\n';for(const auto& item:flight_items(ctx))text+=item.row();
-    text+='\n'+section("Recovery / Payload");text+=report_row("Vehicle Parachute Mode",QString::fromStdString(c.parachute_deployment_mode));text+=report_row("1st Parachute Opening X+",report_number(ctx.core.deployment,"s"));if(c.second_parachute_enabled)text+=report_row("2nd Parachute Opening X+",report_number(ctx.core.second_deployment,"s"));if(c.payload_flight){text+=report_row("Payload Separation X+",report_number(ctx.core.separation,"s"));text+=report_row("Payload Parachute Mode",QString::fromStdString(c.payload_parachute_mode));for(const auto& event:ctx.core.events)if(event.code=="PAYLOAD_PARACHUTE_DEPLOY")text+=report_row("Payload Parachute Opening X+",report_number(event.time,"s"));else if(event.code=="PAYLOAD_PARACHUTE_2_DEPLOY")text+=report_row("Payload 2nd Parachute Opening X+",report_number(event.time,"s"));}
-    for(const auto& item:recovery_items(ctx))text+=item.row();
-    for(auto [recovery,body]:{std::pair{&c.recovery,""},{&c.payload_recovery,"Payload "}})if(recovery->enabled){text+=report_row(QString(body)+"Recovery Dynamics","Enabled");text+=report_row(QString(body)+"Line Stiffness k",report_number(recovery->stiffness,"N/m"));text+=report_row(QString(body)+"Line Damping c",report_number(recovery->damping,"N s/m"));}
+    text+=report_row("Altitude Reference",c.flight->height_datum?"WGS84 ellipsoid height (geoid conversion)":"Input height");
     text+='\n'+section("Events");
     for(const auto& event:ctx.core.events)text+=QString::number(event.time,'f',3).rightJustified(9)+" s | "+event_caption(ctx.metadata,event.code)+'\n';
     if(ctx.core.events.empty())text+="None\n";
-    text+='\n'+section("Warnings / Errors");bool warning=false;for(const char* key:{"model_warnings","invalid_trajectories"})if(diagnostics.contains(key)&&!diagnostics.at(key).empty()){for(const auto& item:diagnostics.at(key))text+="- "+report_value(item)+'\n';warning=true;}
-    if(c.payload_flight&&ctx.core.payload_hard.empty()){text+="Payload separation was not reached: "+report_value(diagnostics.value("payload_separation_reason",Json(nullptr)))+'\n';warning=true;}
-    if(ctx.core.status!="SUCCESS"){text+=QString::fromStdString(ctx.core.status+": "+ctx.core.termination)+'\n';warning=true;}if(!warning)text+="None\n";
     return text;
 }
 }
-QString flight_summary_text(const Json& summary,const std::vector<LandingZone>& zones){QString text=launch_clear_text(summary)+'\n';auto number=[&](const char* label,const std::string& key,const char* unit,int decimals=3,double scale=1.){text+=report_row(label,report_number(summary.value(key,Json(nullptr)),unit,decimals,scale));};auto point=[&](const char* label,const std::string& prefix){auto lat=summary.value(prefix+"_latitude_deg",Json(nullptr)),lon=summary.value(prefix+"_longitude_deg",Json(nullptr));text+=report_row(label,lat.is_number()&&lon.is_number()?"["+report_number(lat,"",8)+", "+report_number(lon,"",8)+"] [deg]":"N/A");};
+QString flight_summary_text(const Json& summary,const std::vector<LandingZone>& zones,const std::function<QString(const std::string&)>& more){auto rows=[&](const std::string& part){return more?more(part):QString{};};QString text=launch_clear_text(summary)+rows("clear")+'\n';auto number=[&](const char* label,const std::string& key,const char* unit,int decimals=3,double scale=1.){text+=report_row(label,report_number(summary.value(key,Json(nullptr)),unit,decimals,scale));};auto point=[&](const char* label,const std::string& prefix){auto lat=summary.value(prefix+"_latitude_deg",Json(nullptr)),lon=summary.value(prefix+"_longitude_deg",Json(nullptr));text+=report_row(label,lat.is_number()&&lon.is_number()?"["+report_number(lat,"",8)+", "+report_number(lon,"",8)+"] [deg]":"N/A");};
     number("Ascent Max Q X+","max_dynamic_pressure_time_s","s");number("Ascent Max Q Altitude","max_dynamic_pressure_altitude_m","m");number("Ascent Max Q","max_dynamic_pressure_pa","Pa");text+='\n';
     number("Ascent Max Airspeed X+","max_velocity_time_s","s");number("Ascent Max Airspeed Altitude","max_velocity_altitude_m","m");number("Ascent Max Airspeed","max_velocity_m_s","m/s");text+='\n';
-    number("Ascent Max Mach X+","max_mach_time_s","s");number("Ascent Max Mach Altitude","max_mach_altitude_m","m");number("Ascent Max Mach","max_mach","-");text+='\n';
+    number("Ascent Max Mach X+","max_mach_time_s","s");number("Ascent Max Mach Altitude","max_mach_altitude_m","m");number("Ascent Max Mach","max_mach","-");text+='\n';if(const auto ascent=rows("ascent");!ascent.isEmpty())text+=ascent+'\n';
     number("Apogee X+","apogee_time_s","s");number("Apogee Altitude","apogee_altitude_m","m");point("Apogee Point","apogee");number("Apogee Downrange","apogee_downrange_m","m");number("Apogee Airspeed","apogee_air_velocity_m_s","m/s");if(summary.contains("maximum_observed_altitude_m"))number("Maximum Observed Altitude","maximum_observed_altitude_m","m");
-    for(const auto& branch:std::vector<std::pair<std::string,QString>>{{"hard","Ballistic Landing"},{"soft","Parachute Landing"},{"payload_hard","Payload Ballistic Landing"},{"payload_soft","Payload Parachute Landing"}}){if(branch.first.rfind("payload",0)==0&&!summary.contains(branch.first+"_landing_time_s"))continue;text+='\n';auto prefix=branch.first+"_landing";for(const auto& suffix:std::vector<std::tuple<const char*,const char*,const char*>>{{" X+","_time_s","s"},{" Altitude","_altitude_m","m"},{" Downrange","_downrange_m","m"},{" Ground Speed","_velocity_m_s","m/s"}})number((branch.second+std::get<0>(suffix)).toUtf8().constData(),prefix+std::get<1>(suffix),std::get<2>(suffix));point((branch.second+" Point").toUtf8().constData(),prefix);
+    for(const auto& branch:std::vector<std::pair<std::string,QString>>{{"hard","Ballistic Landing"},{"soft","Parachute Landing"},{"payload_hard","Payload Ballistic Landing"},{"payload_soft","Payload Parachute Landing"}}){const auto before=rows("before "+branch.first);if(before.isEmpty()&&branch.first.rfind("payload",0)==0&&!summary.contains(branch.first+"_landing_time_s"))continue;if(!before.isEmpty())text+='\n'+before;text+='\n';auto prefix=branch.first+"_landing";
+        if(!summary.value(prefix+"_time_s",Json(nullptr)).is_number()){text+=report_row(branch.second,"N/A");continue;}for(const auto& suffix:std::vector<std::tuple<const char*,const char*,const char*>>{{" X+","_time_s","s"},{" Altitude","_altitude_m","m"},{" Downrange","_downrange_m","m"},{" Ground Speed","_velocity_m_s","m/s"}})number((branch.second+std::get<0>(suffix)).toUtf8().constData(),prefix+std::get<1>(suffix),std::get<2>(suffix));point((branch.second+" Point").toUtf8().constData(),prefix);
         if(!zones.empty()){const auto lat=summary.value(prefix+"_latitude_deg",Json(nullptr)),lon=summary.value(prefix+"_longitude_deg",Json(nullptr));const auto check=lat.is_number()&&lon.is_number()?check_landing(zones,lat.get<double>(),lon.get<double>()):std::nullopt;
-            text+=report_row(branch.second+" Area",check?QString(check->inside?"Inside":"Outside")+(check->zone.empty()?QString{}:(check->inside?" (":" (nearest: ")+QString::fromStdString(check->zone)+")"):QString("N/A"));if(check)text+=report_row(branch.second+" Area Margin",report_number(check->margin,"m"));}}
+            text+=report_row(branch.second+" Area",check?QString(check->inside?"Inside":"Outside")+(check->zone.empty()?QString{}:(check->inside?" (":" (nearest: ")+QString::fromStdString(check->zone)+")"):QString("N/A"));if(check)text+=report_row(branch.second+" Area Margin",report_number(check->margin,"m"));}
+        text+=rows(branch.first);}
     return text;
 }
 std::string OutputColumn::dense_quantity()const{const auto& d=definition(quantity);if(total)return quantity+".norm";if(d.width>1)return quantity+"."+std::string(1,(d.width==4?"xyzw":"xyz")[component]);return quantity;}

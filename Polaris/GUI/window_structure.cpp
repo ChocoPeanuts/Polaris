@@ -78,11 +78,6 @@ void Window::show_outline(){
 void Window::refresh_structure(){
     if(!outline_)return;std::array<std::optional<BodySummary>,2> values;for(int i:{0,1})try{values[size_t(i)]=body_summary(schema_,state_,i==1);}catch(const std::exception&){}
     outline_->setState(state_,values);show_outline();
-    // What the shape gives is shown also while a constant or a file of another coefficient is not complete.
-    for(int i:{0,1}){
-        const auto use=shape_use(state_,i==1);if(!use.any())continue;auto given=values[size_t(i)];
-        if(!given)try{auto trial=state_;for(const char* kind:{"cd","cna","cp","damping"})trial[std::string(i?"payload.aero.":"aero.")+kind+"_source"]="Shape";given=body_summary(schema_,trial,i==1);}catch(const std::exception&){}
-        for(const auto& [label,name]:shape_values_[i])label->setText(shape_value_text(name,given));}
 }
 void Window::show_sil(bool payload){
     select_page("control");if(auto* bodies=findChild<QTabWidget*>("control.bodies"))bodies->setCurrentIndex(payload);if(auto* sections=dynamic_cast<ComponentSections*>(findChild<QWidget*>(payload?"control.bodies.payload":"control.bodies.vehicle"));sections&&sil_pages_[payload])sections->reveal(sil_pages_[payload]);
