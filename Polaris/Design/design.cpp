@@ -156,16 +156,16 @@ Json barrowman_upper_fin_values(const Json& result,const Json& current){
         {"bw.upper_root_chord",millimetres(fin.at("root_chord_m"))},{"bw.upper_tip_chord",millimetres(fin.at("tip_chord_m"))},{"bw.upper_trailing_edge",millimetres(fin.at("trailing_edge_axial_m"))},{"bw.upper_span",millimetres(fin.at("span_m"))}};
 }
 namespace {
-// Dimensions of a designed set as a fin set of the structure page; the rest (name, angle, control inputs) stays with the set.
+// Dimensions of a designed set as a fin set of the structure page; the rest (angle, control inputs) stays with the set.
 Json fin_dimensions(const Json& fin,const Json& count,double thickness,double position){
     return {{"count",count},{"thickness",millimetres(thickness)},{"position",millimetres(position)},{"position_base","Tail"},{"root",millimetres(fin.at("root_chord_m"))},{"tip",millimetres(fin.at("tip_chord_m"))},
         {"trailing_mode","length"},{"trailing",millimetres(fin.at("trailing_edge_axial_m"))},{"span",millimetres(fin.at("span_m"))}};
 }
-void place(Json& sets,const char* id,const std::string& name,const Json& dimensions){
-    for(auto& set:sets)if(set.at("id")==id){set.update(dimensions);return;}Json set={{"id",id},{"name",name}};set.update(dimensions);sets.push_back(std::move(set));
+void place(Json& sets,const std::string& id,const Json& dimensions){
+    for(auto& set:sets)if(set.at("id")==id){set.update(dimensions);return;}Json set={{"id",id}};set.update(dimensions);sets.push_back(std::move(set));
 }
 }
-Json barrowman_shape_values(const Json& result,const Json& current,bool payload,const std::string& name,const std::string& upper_name){
+Json barrowman_shape_values(const Json& result,const Json& current,bool payload){
     require_current(result,current);const auto& g=result.at("geometry");const auto& fin=result.at("best").at("fin");const std::string prefix=payload?"payload.":"";Json values=Json::object();
     // The payload that is the front of the vehicle carries the nose and the fins there; the vehicle inputs describe the part below it.
     double mount=INFINITY,length=0;if(!payload&&current.at("payload.enabled").get<bool>())try{
@@ -173,19 +173,19 @@ Json barrowman_shape_values(const Json& result,const Json& current,bool payload,
         if(position_reference(current.at("payload.mount_position_base"),"payload.mount_position")=="Nose")at=g.at("length").get<double>()-at;if(at+length>=g.at("length").get<double>()*.99)mount=at;}catch(const std::exception&){}
     if(!std::isfinite(mount)){values[prefix+"structure.nose_shape"]=g.at("nose_shape");values[prefix+"structure.nose_diameter"]=0;values[prefix+"structure.nose_length"]=millimetres(g.at("nose_length"));}
     values[prefix+"structure.tail_length"]=millimetres(g.at("tail_length"));values[prefix+"structure.tail_diameter"]=millimetres(g.at("tail_diameter"));
-    // The design describes every fin of the body: other sets do not remain beside it. Sets it made before keep their name and control inputs.
-    auto kept=[&](bool of_payload){Json sets=Json::array();const auto given=fin_sets(current,of_payload);for(const auto& set:*given)if(set.at("id")=="barrowman"||set.at("id")=="barrowman-upper")sets.push_back(set);return sets;};
-    auto sets=kept(payload);const double thickness=fin.at("thickness_m");place(sets,"barrowman",name,fin_dimensions(fin,g.at("fin_count"),thickness,fin.at("offset_tail_m")));
+    // The design describes every fin of the body: an upper set it does not have is switched off.
+    auto sets=*fin_sets(current,payload);const double thickness=fin.at("thickness_m");place(sets,"lower",fin_dimensions(fin,g.at("fin_count"),thickness,fin.at("offset_tail_m")));
     const bool upper=result.contains("upper_fins");const double at=upper?result.at("upper_fins").at("offset_tail_m").get<double>():0;const bool above=upper&&at>=mount-1e-9;
-    if(!upper||above){Json rest=Json::array();for(const auto& set:sets)if(set.at("id")!="barrowman-upper")rest.push_back(set);sets=std::move(rest);}
-    else place(sets,"barrowman-upper",upper_name,fin_dimensions(result.at("upper_fins"),result.at("upper_fins").at("fin_count"),thickness,at));
-    values[prefix+"structure.fins"]=sets.dump();
-    if(above){auto own=kept(true);place(own,"barrowman-upper",upper_name,fin_dimensions(result.at("upper_fins"),result.at("upper_fins").at("fin_count"),thickness,std::max(0.,at-mount)));values["payload.structure.fins"]=own.dump();}
+    auto dimensions=[&](double offset){return fin_dimensions(result.at("upper_fins"),result.at("upper_fins").at("fin_count"),thickness,offset);};
+    if(upper&&!above)place(sets,"upper",dimensions(at));else{Json lower=Json::array();for(const auto& set:sets)if(set.at("id")!="upper")lower.push_back(set);sets=std::move(lower);}
+    values.update(fin_changes(current,payload,sets));
+    // On the payload the upper fins of the vehicle are its own lower fins.
+    if(above){Json own=Json::array();const auto held=fin_sets(current,true);for(const auto& set:*held)if(set.at("id")=="lower")own.push_back(set);place(own,"lower",dimensions(std::max(0.,at-mount)));values.update(fin_changes(current,true,own));}
     return values;
 }
 Json barrowman_fin_set_values(const Json& result,const Json& current,bool payload,const std::string& id){
     require_current(result,current);const auto& fin=result.at("best").at("fin");auto sets=*fin_sets(current,payload);
-    place(sets,id.c_str(),{},fin_dimensions(fin,result.at("geometry").at("fin_count"),fin.at("thickness_m"),fin.at("offset_tail_m")));return {{fin_list_key(payload),sets.dump()}};
+    place(sets,id,fin_dimensions(fin,result.at("geometry").at("fin_count"),fin.at("thickness_m"),fin.at("offset_tail_m")));return {{fin_list_key(payload),sets.dump()}};
 }
 Json barrowman_simulation_values(const Json& result,const Json& current){require_current(result,current);auto g=result.at("geometry"),a=result.at("best").at("aerodynamics"),c=result.at("best").at("configuration");double length=g["length"],diameter=g["diameter"],cp=a["cp_tail_m"],cna=a["cna_total"];if(cna<=0||cp<0||cp>length)throw std::invalid_argument("#LOC_DesignError_Transfer");double clp=a["clp"].get<double>();return {{"structure.length",1000*length},{"structure.diameter",1000*diameter},{"structure.dry_mass",c["mass_kg"]},{"structure.dry_cg",1000*c["cg_tail_m"].get<double>()},{"structure.dry_cg_base","Tail"},{"aero.cna_source","Constant"},{"aero.const_cna",cna},{"aero.cp_source","Constant"},{"aero.const_cp",1000*cp},{"aero.const_cp_base","Tail"},{"aero.clp",std::abs(clp)},{"aero.cmq",std::abs(a["cmq"].get<double>())},{"aero.cnr",std::abs(a["cnr"].get<double>())}};}
 }

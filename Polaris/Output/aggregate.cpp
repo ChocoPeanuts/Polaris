@@ -95,6 +95,7 @@ const std::map<std::string,QString>& sampled_input_axes(){
         {"payload_thrust_percent_of_nominal","Payload thrust scale [% of nominal]"},{"payload_thrust_offset_n","Payload thrust offset [N]"},{"payload_burn_time_percent_of_nominal","Payload burn time scale [% of nominal]"},{"payload_burn_time_offset_s","Payload burn duration offset [s]"},
         {"payload_thrust_tilt_x_deg","Payload thrust tilt X [deg]"},{"payload_thrust_tilt_y_deg","Payload thrust tilt Y [deg]"},{"payload_thrust_offset_x_mm","Payload thrust offset X [mm]"},{"payload_thrust_offset_y_mm","Payload thrust offset Y [mm]"},
         {"payload_parachute_cds_m2","Payload parachute CdS [m²]"},{"payload_parachute_timing_offset_s","Payload parachute timing offset [s]"},{"payload_parachute_inflation_time_s","Payload parachute inflation time [s]"},
+        {"payload_second_parachute_cds_m2","Payload second parachute CdS [m²]"},{"payload_second_parachute_timing_offset_s","Payload second parachute timing offset [s]"},{"payload_second_parachute_inflation_time_s","Payload second parachute inflation time [s]"},
         {"tvc_x_deg","TVC X [deg]"},{"tvc_y_deg","TVC Y [deg]"},
         {"payload_tvc_x_deg","Payload TVC X [deg]"},{"payload_tvc_y_deg","Payload TVC Y [deg]"}};
     return labels;

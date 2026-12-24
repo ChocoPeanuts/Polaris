@@ -124,25 +124,15 @@
           "title_key": "#LOC_Atmosphere_Section_Title",
           "children": [
             {
-              "layout": "segmented_row",
-              "key": "atmosphere.model",
-              "choices": [
-                "Standard",
-                "Ground"
-              ],
-              "row": 0,
-              "label_key": "#LOC_Wind_Model_Label"
-            },
-            {
               "layout": "field",
               "key": "atmosphere.temperature",
-              "row": 1,
+              "row": 0,
               "label_key": "#LOC_Atmosphere_Temperature_Label"
             },
             {
               "layout": "field",
               "key": "atmosphere.pressure",
-              "row": 2,
+              "row": 1,
               "label_key": "#LOC_Atmosphere_Pressure_Label"
             }
           ]
@@ -374,14 +364,8 @@
                       ]
                     },
                     {
-                      "layout": "section",
-                      "title_key": "#LOC_Structure_Fins_Title",
-                      "children": [
-                        {
-                          "layout": "fin_sets",
-                          "body": "vehicle"
-                        }
-                      ]
+                      "layout": "fin_sets",
+                      "body": "vehicle"
                     }
                   ]
                 },
@@ -890,14 +874,8 @@
                       ]
                     },
                     {
-                      "layout": "section",
-                      "title_key": "#LOC_Structure_Fins_Title",
-                      "children": [
-                        {
-                          "layout": "fin_sets",
-                          "body": "payload"
-                        }
-                      ]
+                      "layout": "fin_sets",
+                      "body": "payload"
                     }
                   ]
                 },
@@ -1202,39 +1180,139 @@
                   "title_key": "#LOC_Common_Parachute_Label",
                   "children": [
                     {
-                      "layout": "toggle_button_row",
-                      "key": "payload.para.enabled",
-                      "row": 0
+                      "layout": "section",
+                      "title_key": "#LOC_Parachute_Section_MainParachute_Title",
+                      "children": [
+                        {
+                          "layout": "toggle_button_row",
+                          "key": "payload.para.enabled",
+                          "row": 0
+                        },
+                        {
+                          "layout": "segmented_row",
+                          "key": "payload.para.mode",
+                          "choices": [
+                            "Timer",
+                            "Apogee",
+                            "Altitude"
+                          ],
+                          "row": 1
+                        },
+                        {
+                          "layout": "field",
+                          "key": "payload.para.open_altitude",
+                          "row": 2
+                        },
+                        {
+                          "layout": "field",
+                          "key": "payload.para.cds",
+                          "row": 3
+                        },
+                        {
+                          "layout": "field",
+                          "key": "payload.para.timer_after_separation",
+                          "row": 4
+                        },
+                        {
+                          "layout": "field",
+                          "key": "payload.para.inflation_time",
+                          "row": 5
+                        },
+                        {
+                          "layout": "toggle_section",
+                          "key": "payload.para.detailed_enabled",
+                          "children": [
+                            {
+                              "layout": "field",
+                              "key": "payload.para.canopy_mass",
+                              "row": 0
+                            },
+                            {
+                              "layout": "field",
+                              "key": "payload.para.canopy_diameter",
+                              "row": 1
+                            },
+                            {
+                              "layout": "field",
+                              "key": "payload.para.line_length",
+                              "row": 2
+                            },
+                            {
+                              "layout": "field",
+                              "key": "payload.para.line_stiffness",
+                              "row": 3
+                            },
+                            {
+                              "layout": "field",
+                              "key": "payload.para.line_damping",
+                              "row": 4
+                            },
+                            {
+                              "layout": "components_row",
+                              "label_key": "#LOC_Recovery_Attachment_Label",
+                              "tooltip_key": "#LOC_Recovery_Attachment_Tooltip",
+                              "row": 5,
+                              "items": [
+                                {
+                                  "key": "payload.para.attachment_x",
+                                  "label_key": "#LOC_Output_Custom_Insert_X",
+                                  "width": 8
+                                },
+                                {
+                                  "key": "payload.para.attachment_y",
+                                  "label_key": "#LOC_Output_Custom_Insert_Y",
+                                  "width": 8
+                                },
+                                {
+                                  "key": "payload.para.attachment_z",
+                                  "label_key": "#LOC_Output_Custom_Insert_Z",
+                                  "width": 8
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
                     },
                     {
-                      "layout": "segmented_row",
-                      "key": "payload.para.mode",
-                      "choices": [
-                        "Timer",
-                        "Apogee",
-                        "Altitude"
-                      ],
-                      "row": 1
-                    },
-                    {
-                      "layout": "field",
-                      "key": "payload.para.open_altitude",
-                      "row": 2
-                    },
-                    {
-                      "layout": "field",
-                      "key": "payload.para.cds",
-                      "row": 3
-                    },
-                    {
-                      "layout": "field",
-                      "key": "payload.para.timer_after_separation",
-                      "row": 4
-                    },
-                    {
-                      "layout": "field",
-                      "key": "payload.para.inflation_time",
-                      "row": 5
+                      "layout": "section",
+                      "title_key": "#LOC_Common_SecondParachute_Label",
+                      "children": [
+                        {
+                          "layout": "toggle_button_row",
+                          "key": "payload.para.second_enabled",
+                          "row": 0
+                        },
+                        {
+                          "layout": "segmented_row",
+                          "key": "payload.para.second_mode",
+                          "choices": [
+                            "Timer",
+                            "Altitude"
+                          ],
+                          "row": 1
+                        },
+                        {
+                          "layout": "field",
+                          "key": "payload.para.second_cds",
+                          "row": 2
+                        },
+                        {
+                          "layout": "field",
+                          "key": "payload.para.second_timer_after_first_deploy",
+                          "row": 3
+                        },
+                        {
+                          "layout": "field",
+                          "key": "payload.para.second_open_altitude",
+                          "row": 4
+                        },
+                        {
+                          "layout": "field",
+                          "key": "payload.para.second_inflation_time",
+                          "row": 5
+                        }
+                      ]
                     }
                   ]
                 },
@@ -1303,87 +1381,77 @@
                   "title_key": "#LOC_Control_TVCFins_Label",
                   "children": [
                     {
-                      "layout": "section",
-                      "title_key": "#LOC_Control_TVC_Title",
+                      "layout": "toggle_section",
+                      "key": "control.tvc_enabled",
                       "children": [
                         {
-                          "layout": "toggle_button_row",
-                          "key": "control.tvc_enabled"
+                          "layout": "base_toggle_field",
+                          "key": "control.tvc_pivot",
+                          "base_key": "control.tvc_pivot_base"
+                        },
+                        {
+                          "layout": "components_row",
+                          "label_key": "#LOC_Control_TVCAngle_Label",
+                          "tooltip_key": "#LOC_Control_TVCAngle_Tooltip",
+                          "items": [
+                            {
+                              "key": "control.tvc_x",
+                              "label_key": "#LOC_Output_Custom_Insert_X",
+                              "width": 8
+                            },
+                            {
+                              "key": "control.tvc_y",
+                              "label_key": "#LOC_Output_Custom_Insert_Y",
+                              "width": 8
+                            }
+                          ],
+                          "sil_mark": true
                         },
                         {
                           "layout": "field_group",
-                          "visible_by": "control.tvc_enabled",
+                          "title_key": "#LOC_Control_Servo_Title",
                           "children": [
                             {
-                              "layout": "base_toggle_field",
-                              "key": "control.tvc_pivot",
-                              "base_key": "control.tvc_pivot_base"
-                            },
-                            {
                               "layout": "components_row",
-                              "label_key": "#LOC_Control_TVCAngle_Label",
-                              "tooltip_key": "#LOC_Control_TVCAngle_Tooltip",
+                              "label_key": "#LOC_Control_ServoNeutral_Label",
+                              "tooltip_key": "#LOC_Control_TVCServoNeutral_Tooltip",
                               "items": [
                                 {
-                                  "key": "control.tvc_x",
+                                  "key": "control.tvc_servo_neutral_x",
                                   "label_key": "#LOC_Output_Custom_Insert_X",
                                   "width": 8
                                 },
                                 {
-                                  "key": "control.tvc_y",
+                                  "key": "control.tvc_servo_neutral_y",
                                   "label_key": "#LOC_Output_Custom_Insert_Y",
                                   "width": 8
                                 }
-                              ],
-                              "sil_mark": true
+                              ]
                             },
                             {
-                              "layout": "field_group",
-                              "title_key": "#LOC_Control_Servo_Title",
-                              "children": [
+                              "layout": "components_row",
+                              "label_key": "#LOC_Control_TVCServoRatio_Label",
+                              "tooltip_key": "#LOC_Control_TVCServoRatio_Tooltip",
+                              "items": [
                                 {
-                                  "layout": "components_row",
-                                  "label_key": "#LOC_Control_ServoNeutral_Label",
-                                  "tooltip_key": "#LOC_Control_TVCServoNeutral_Tooltip",
-                                  "items": [
-                                    {
-                                      "key": "control.tvc_servo_neutral_x",
-                                      "label_key": "#LOC_Output_Custom_Insert_X",
-                                      "width": 8
-                                    },
-                                    {
-                                      "key": "control.tvc_servo_neutral_y",
-                                      "label_key": "#LOC_Output_Custom_Insert_Y",
-                                      "width": 8
-                                    }
-                                  ]
+                                  "key": "control.tvc_servo_ratio_x",
+                                  "label_key": "#LOC_Output_Custom_Insert_X",
+                                  "width": 8
                                 },
                                 {
-                                  "layout": "components_row",
-                                  "label_key": "#LOC_Control_TVCServoRatio_Label",
-                                  "tooltip_key": "#LOC_Control_TVCServoRatio_Tooltip",
-                                  "items": [
-                                    {
-                                      "key": "control.tvc_servo_ratio_x",
-                                      "label_key": "#LOC_Output_Custom_Insert_X",
-                                      "width": 8
-                                    },
-                                    {
-                                      "key": "control.tvc_servo_ratio_y",
-                                      "label_key": "#LOC_Output_Custom_Insert_Y",
-                                      "width": 8
-                                    }
-                                  ]
-                                },
-                                {
-                                  "layout": "field",
-                                  "key": "control.tvc_max_angle"
-                                },
-                                {
-                                  "layout": "field",
-                                  "key": "control.tvc_max_rate"
+                                  "key": "control.tvc_servo_ratio_y",
+                                  "label_key": "#LOC_Output_Custom_Insert_Y",
+                                  "width": 8
                                 }
                               ]
+                            },
+                            {
+                              "layout": "field",
+                              "key": "control.tvc_max_angle"
+                            },
+                            {
+                              "layout": "field",
+                              "key": "control.tvc_max_rate"
                             }
                           ]
                         }
@@ -1414,87 +1482,77 @@
                   "title_key": "#LOC_Control_TVCFins_Label",
                   "children": [
                     {
-                      "layout": "section",
-                      "title_key": "#LOC_Control_TVC_Title",
+                      "layout": "toggle_section",
+                      "key": "payload.control.tvc_enabled",
                       "children": [
                         {
-                          "layout": "toggle_button_row",
-                          "key": "payload.control.tvc_enabled"
+                          "layout": "base_toggle_field",
+                          "key": "payload.control.tvc_pivot",
+                          "base_key": "payload.control.tvc_pivot_base"
+                        },
+                        {
+                          "layout": "components_row",
+                          "label_key": "#LOC_Control_TVCAngle_Label",
+                          "tooltip_key": "#LOC_Control_TVCAngle_Tooltip",
+                          "items": [
+                            {
+                              "key": "payload.control.tvc_x",
+                              "label_key": "#LOC_Output_Custom_Insert_X",
+                              "width": 8
+                            },
+                            {
+                              "key": "payload.control.tvc_y",
+                              "label_key": "#LOC_Output_Custom_Insert_Y",
+                              "width": 8
+                            }
+                          ],
+                          "sil_mark": true
                         },
                         {
                           "layout": "field_group",
-                          "visible_by": "payload.control.tvc_enabled",
+                          "title_key": "#LOC_Control_Servo_Title",
                           "children": [
                             {
-                              "layout": "base_toggle_field",
-                              "key": "payload.control.tvc_pivot",
-                              "base_key": "payload.control.tvc_pivot_base"
-                            },
-                            {
                               "layout": "components_row",
-                              "label_key": "#LOC_Control_TVCAngle_Label",
-                              "tooltip_key": "#LOC_Control_TVCAngle_Tooltip",
+                              "label_key": "#LOC_Control_ServoNeutral_Label",
+                              "tooltip_key": "#LOC_Control_TVCServoNeutral_Tooltip",
                               "items": [
                                 {
-                                  "key": "payload.control.tvc_x",
+                                  "key": "payload.control.tvc_servo_neutral_x",
                                   "label_key": "#LOC_Output_Custom_Insert_X",
                                   "width": 8
                                 },
                                 {
-                                  "key": "payload.control.tvc_y",
+                                  "key": "payload.control.tvc_servo_neutral_y",
                                   "label_key": "#LOC_Output_Custom_Insert_Y",
                                   "width": 8
                                 }
-                              ],
-                              "sil_mark": true
+                              ]
                             },
                             {
-                              "layout": "field_group",
-                              "title_key": "#LOC_Control_Servo_Title",
-                              "children": [
+                              "layout": "components_row",
+                              "label_key": "#LOC_Control_TVCServoRatio_Label",
+                              "tooltip_key": "#LOC_Control_TVCServoRatio_Tooltip",
+                              "items": [
                                 {
-                                  "layout": "components_row",
-                                  "label_key": "#LOC_Control_ServoNeutral_Label",
-                                  "tooltip_key": "#LOC_Control_TVCServoNeutral_Tooltip",
-                                  "items": [
-                                    {
-                                      "key": "payload.control.tvc_servo_neutral_x",
-                                      "label_key": "#LOC_Output_Custom_Insert_X",
-                                      "width": 8
-                                    },
-                                    {
-                                      "key": "payload.control.tvc_servo_neutral_y",
-                                      "label_key": "#LOC_Output_Custom_Insert_Y",
-                                      "width": 8
-                                    }
-                                  ]
+                                  "key": "payload.control.tvc_servo_ratio_x",
+                                  "label_key": "#LOC_Output_Custom_Insert_X",
+                                  "width": 8
                                 },
                                 {
-                                  "layout": "components_row",
-                                  "label_key": "#LOC_Control_TVCServoRatio_Label",
-                                  "tooltip_key": "#LOC_Control_TVCServoRatio_Tooltip",
-                                  "items": [
-                                    {
-                                      "key": "payload.control.tvc_servo_ratio_x",
-                                      "label_key": "#LOC_Output_Custom_Insert_X",
-                                      "width": 8
-                                    },
-                                    {
-                                      "key": "payload.control.tvc_servo_ratio_y",
-                                      "label_key": "#LOC_Output_Custom_Insert_Y",
-                                      "width": 8
-                                    }
-                                  ]
-                                },
-                                {
-                                  "layout": "field",
-                                  "key": "payload.control.tvc_max_angle"
-                                },
-                                {
-                                  "layout": "field",
-                                  "key": "payload.control.tvc_max_rate"
+                                  "key": "payload.control.tvc_servo_ratio_y",
+                                  "label_key": "#LOC_Output_Custom_Insert_Y",
+                                  "width": 8
                                 }
                               ]
+                            },
+                            {
+                              "layout": "field",
+                              "key": "payload.control.tvc_max_angle"
+                            },
+                            {
+                              "layout": "field",
+                              "key": "payload.control.tvc_max_rate"
                             }
                           ]
                         }
@@ -2180,6 +2238,18 @@
                 {
                   "layout": "uncertainty_row",
                   "key": "uncertainty.payload_parachute_inflation_width"
+                },
+                {
+                  "layout": "uncertainty_row",
+                  "key": "uncertainty.payload_second_parachute_cds_width"
+                },
+                {
+                  "layout": "uncertainty_row",
+                  "key": "uncertainty.payload_second_parachute_timing_width"
+                },
+                {
+                  "layout": "uncertainty_row",
+                  "key": "uncertainty.payload_second_parachute_inflation_width"
                 }
               ]
             }
@@ -3879,7 +3949,20 @@
       "compare_payload_parachute_acceleration_body.png": "payload_parachute_acceleration_body.png",
       "compare_payload_parachute_angle_of_attack.png": "payload_parachute_angle_of_attack.png",
       "compare_payload_parachute_attitude.png": "payload_parachute_attitude.png"
-    }
+    },
+    "shared_files": [
+      "landing_point.csv",
+      "events.csv",
+      "summary.csv",
+      "multi_summary.csv",
+      "cases.csv",
+      "statistics.csv",
+      "convergence.csv",
+      "sensitivity.csv",
+      "landing_ellipses.csv",
+      "landing_map.png",
+      "wind_profile.png"
+    ]
   },
   "design_results": {
     "parachute_result_items": [
@@ -7631,6 +7714,118 @@
       "column": null,
       "scope": null
     },
+    "input.payload.para.detailed_enabled": {
+      "identifier": "input.payload.para.detailed_enabled",
+      "kind": "boolean",
+      "label_key": "#LOC_Recovery_Detailed_Label",
+      "column": null,
+      "scope": null
+    },
+    "input.payload.para.canopy_mass": {
+      "identifier": "input.payload.para.canopy_mass",
+      "kind": "number",
+      "label_key": "#LOC_Recovery_canopy_mass_Label",
+      "column": null,
+      "scope": null
+    },
+    "input.payload.para.canopy_diameter": {
+      "identifier": "input.payload.para.canopy_diameter",
+      "kind": "number",
+      "label_key": "#LOC_Recovery_canopy_diameter_Label",
+      "column": null,
+      "scope": null
+    },
+    "input.payload.para.line_length": {
+      "identifier": "input.payload.para.line_length",
+      "kind": "number",
+      "label_key": "#LOC_Recovery_line_length_Label",
+      "column": null,
+      "scope": null
+    },
+    "input.payload.para.line_stiffness": {
+      "identifier": "input.payload.para.line_stiffness",
+      "kind": "number",
+      "label_key": "#LOC_Recovery_line_stiffness_Label",
+      "column": null,
+      "scope": null
+    },
+    "input.payload.para.line_damping": {
+      "identifier": "input.payload.para.line_damping",
+      "kind": "number",
+      "label_key": "#LOC_Recovery_line_damping_Label",
+      "column": null,
+      "scope": null
+    },
+    "input.payload.para.attachment_x": {
+      "identifier": "input.payload.para.attachment_x",
+      "kind": "number",
+      "label_key": "#LOC_Recovery_attach_x_Label",
+      "column": null,
+      "scope": null
+    },
+    "input.payload.para.attachment_y": {
+      "identifier": "input.payload.para.attachment_y",
+      "kind": "number",
+      "label_key": "#LOC_Recovery_attach_y_Label",
+      "column": null,
+      "scope": null
+    },
+    "input.payload.para.attachment_z": {
+      "identifier": "input.payload.para.attachment_z",
+      "kind": "number",
+      "label_key": "#LOC_Recovery_attach_z_Label",
+      "column": null,
+      "scope": null
+    },
+    "input.payload.para.second_enabled": {
+      "identifier": "input.payload.para.second_enabled",
+      "kind": "boolean",
+      "label_key": "#LOC_Common_SecondParachute_Label",
+      "column": null,
+      "scope": null
+    },
+    "input.payload.para.second_mode": {
+      "identifier": "input.payload.para.second_mode",
+      "kind": "text",
+      "label_key": "#LOC_Parachute_2nd_Mode_Label",
+      "column": null,
+      "scope": null
+    },
+    "input.payload.para.second_cds": {
+      "identifier": "input.payload.para.second_cds",
+      "kind": "number",
+      "label_key": "#LOC_Parachute_2nd_CdS_Label",
+      "column": null,
+      "scope": null
+    },
+    "input.payload.para.second_timer_after_first_deploy": {
+      "identifier": "input.payload.para.second_timer_after_first_deploy",
+      "kind": "number",
+      "label_key": "#LOC_Parachute_2nd_Timer_After_First_Deploy_Label",
+      "column": null,
+      "scope": null
+    },
+    "input.payload.para.second_open_altitude": {
+      "identifier": "input.payload.para.second_open_altitude",
+      "kind": "number",
+      "label_key": "#LOC_Parachute_2nd_Open_Altitude_Label",
+      "column": null,
+      "scope": null
+    },
+    "input.payload.para.second_inflation_time": {
+      "identifier": "input.payload.para.second_inflation_time",
+      "kind": "number",
+      "label_key": "#LOC_Parachute_2nd_Inflation_Time_Label",
+      "column": null,
+      "scope": null
+    },
+    "input.payload.para.second_deployment_timing_offset": {
+      "identifier": "input.payload.para.second_deployment_timing_offset",
+      "kind": "number",
+      "label_key": "#LOC_Uncertainty_SecondParachuteTiming_Label",
+      "column": null,
+      "scope": null
+    },
     "input.payload.structure.dry_cg_base": {
       "identifier": "input.payload.structure.dry_cg_base",
       "kind": "text",
@@ -9229,6 +9424,8 @@
     "PAYLOAD_SEPARATION": "Payload Separation",
     "PAYLOAD_PARACHUTE_DEPLOY": "Payload Parachute Deploy",
     "PAYLOAD_PARACHUTE_FULL_OPEN": "Payload Parachute Full Open",
+    "PAYLOAD_PARACHUTE_2_DEPLOY": "Payload Parachute 2 Deploy",
+    "PAYLOAD_PARACHUTE_2_FULL_OPEN": "Payload Parachute 2 Full Open",
     "PAYLOAD_HARD_LANDING": "Payload Ballistic Landing",
     "PAYLOAD_SOFT_LANDING": "Payload Parachute Landing",
     "SIMULATION_END_TIME_REACHED": "Simulation End Time Reached",
@@ -9258,6 +9455,8 @@
     "PAYLOAD_APOGEE",
     "PAYLOAD_PARACHUTE_DEPLOY",
     "PAYLOAD_PARACHUTE_FULL_OPEN",
+    "PAYLOAD_PARACHUTE_2_DEPLOY",
+    "PAYLOAD_PARACHUTE_2_FULL_OPEN",
     "PAYLOAD_SOFT_APOGEE",
     "HARD_LANDING",
     "SOFT_LANDING",
@@ -9542,6 +9741,22 @@
       "label_key": "#LOC_Output_Custom_Event_PAYLOAD_PARACHUTE_FULL_OPEN",
       "boundary": ""
     },
+    "payload_soft.payload_parachute_2_deploy": {
+      "identifier": "payload_soft.payload_parachute_2_deploy",
+      "codes": [
+        "PAYLOAD_PARACHUTE_2_DEPLOY"
+      ],
+      "label_key": "#LOC_Output_Custom_Event_PAYLOAD_PARACHUTE_2_DEPLOY",
+      "boundary": ""
+    },
+    "payload_soft.payload_parachute_2_full_open": {
+      "identifier": "payload_soft.payload_parachute_2_full_open",
+      "codes": [
+        "PAYLOAD_PARACHUTE_2_FULL_OPEN"
+      ],
+      "label_key": "#LOC_Output_Custom_Event_PAYLOAD_PARACHUTE_2_FULL_OPEN",
+      "boundary": ""
+    },
     "payload_soft.landing": {
       "identifier": "payload_soft.landing",
       "codes": [
@@ -9808,6 +10023,14 @@
       [
         "payload_parachute_full_open",
         "#LOC_Output_Custom_Event_PAYLOAD_PARACHUTE_FULL_OPEN"
+      ],
+      [
+        "payload_parachute_2_deploy",
+        "#LOC_Output_Custom_Event_PAYLOAD_PARACHUTE_2_DEPLOY"
+      ],
+      [
+        "payload_parachute_2_full_open",
+        "#LOC_Output_Custom_Event_PAYLOAD_PARACHUTE_2_FULL_OPEN"
       ],
       [
         "ignition",
@@ -12123,6 +12346,182 @@
           "variants": [
             {
               "identifier": "input.payload.para.inflation_time",
+              "frame": "",
+              "component": ""
+            }
+          ]
+        },
+        {
+          "name": "input.payload.para.detailed_enabled",
+          "label": "#LOC_Recovery_Detailed_Label",
+          "variants": [
+            {
+              "identifier": "input.payload.para.detailed_enabled",
+              "frame": "",
+              "component": ""
+            }
+          ]
+        },
+        {
+          "name": "input.payload.para.canopy_mass",
+          "label": "#LOC_Recovery_canopy_mass_Label",
+          "variants": [
+            {
+              "identifier": "input.payload.para.canopy_mass",
+              "frame": "",
+              "component": ""
+            }
+          ]
+        },
+        {
+          "name": "input.payload.para.canopy_diameter",
+          "label": "#LOC_Recovery_canopy_diameter_Label",
+          "variants": [
+            {
+              "identifier": "input.payload.para.canopy_diameter",
+              "frame": "",
+              "component": ""
+            }
+          ]
+        },
+        {
+          "name": "input.payload.para.line_length",
+          "label": "#LOC_Recovery_line_length_Label",
+          "variants": [
+            {
+              "identifier": "input.payload.para.line_length",
+              "frame": "",
+              "component": ""
+            }
+          ]
+        },
+        {
+          "name": "input.payload.para.line_stiffness",
+          "label": "#LOC_Recovery_line_stiffness_Label",
+          "variants": [
+            {
+              "identifier": "input.payload.para.line_stiffness",
+              "frame": "",
+              "component": ""
+            }
+          ]
+        },
+        {
+          "name": "input.payload.para.line_damping",
+          "label": "#LOC_Recovery_line_damping_Label",
+          "variants": [
+            {
+              "identifier": "input.payload.para.line_damping",
+              "frame": "",
+              "component": ""
+            }
+          ]
+        },
+        {
+          "name": "input.payload.para.attachment_x",
+          "label": "#LOC_Recovery_attach_x_Label",
+          "variants": [
+            {
+              "identifier": "input.payload.para.attachment_x",
+              "frame": "",
+              "component": ""
+            }
+          ]
+        },
+        {
+          "name": "input.payload.para.attachment_y",
+          "label": "#LOC_Recovery_attach_y_Label",
+          "variants": [
+            {
+              "identifier": "input.payload.para.attachment_y",
+              "frame": "",
+              "component": ""
+            }
+          ]
+        },
+        {
+          "name": "input.payload.para.attachment_z",
+          "label": "#LOC_Recovery_attach_z_Label",
+          "variants": [
+            {
+              "identifier": "input.payload.para.attachment_z",
+              "frame": "",
+              "component": ""
+            }
+          ]
+        },
+        {
+          "name": "input.payload.para.second_enabled",
+          "label": "#LOC_Common_SecondParachute_Label",
+          "variants": [
+            {
+              "identifier": "input.payload.para.second_enabled",
+              "frame": "",
+              "component": ""
+            }
+          ]
+        },
+        {
+          "name": "input.payload.para.second_mode",
+          "label": "#LOC_Parachute_2nd_Mode_Label",
+          "variants": [
+            {
+              "identifier": "input.payload.para.second_mode",
+              "frame": "",
+              "component": ""
+            }
+          ]
+        },
+        {
+          "name": "input.payload.para.second_cds",
+          "label": "#LOC_Parachute_2nd_CdS_Label",
+          "variants": [
+            {
+              "identifier": "input.payload.para.second_cds",
+              "frame": "",
+              "component": ""
+            }
+          ]
+        },
+        {
+          "name": "input.payload.para.second_timer_after_first_deploy",
+          "label": "#LOC_Parachute_2nd_Timer_After_First_Deploy_Label",
+          "variants": [
+            {
+              "identifier": "input.payload.para.second_timer_after_first_deploy",
+              "frame": "",
+              "component": ""
+            }
+          ]
+        },
+        {
+          "name": "input.payload.para.second_open_altitude",
+          "label": "#LOC_Parachute_2nd_Open_Altitude_Label",
+          "variants": [
+            {
+              "identifier": "input.payload.para.second_open_altitude",
+              "frame": "",
+              "component": ""
+            }
+          ]
+        },
+        {
+          "name": "input.payload.para.second_inflation_time",
+          "label": "#LOC_Parachute_2nd_Inflation_Time_Label",
+          "variants": [
+            {
+              "identifier": "input.payload.para.second_inflation_time",
+              "frame": "",
+              "component": ""
+            }
+          ]
+        },
+        {
+          "name": "input.payload.para.second_deployment_timing_offset",
+          "label": "#LOC_Uncertainty_SecondParachuteTiming_Label",
+          "variants": [
+            {
+              "identifier": "input.payload.para.second_deployment_timing_offset",
               "frame": "",
               "component": ""
             }

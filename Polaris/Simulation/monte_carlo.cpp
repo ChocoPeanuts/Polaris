@@ -53,9 +53,13 @@ const std::vector<Parameter>& fixed_parameters(){static const std::vector<Parame
     {"uncertainty.tvc_x_width","control.tvc_x","tvc_x_deg",false,NAN},
     {"uncertainty.tvc_y_width","control.tvc_y","tvc_y_deg",false,NAN},
     {"uncertainty.payload_tvc_x_width","payload.control.tvc_x","payload_tvc_x_deg",false,NAN},
-    {"uncertainty.payload_tvc_y_width","payload.control.tvc_y","payload_tvc_y_deg",false,NAN}};return p;}
+    {"uncertainty.payload_tvc_y_width","payload.control.tvc_y","payload_tvc_y_deg",false,NAN},
+    // Second payload canopy: last, also after the fins (uncertainty_parameters).
+    {"uncertainty.payload_second_parachute_cds_width","payload.para.second_cds","payload_second_parachute_cds_m2",true,NAN,"m^2"},
+    {"uncertainty.payload_second_parachute_timing_width","payload.para.second_deployment_timing_offset","payload_second_parachute_timing_offset_s",false,NAN},
+    {"uncertainty.payload_second_parachute_inflation_width","payload.para.second_inflation_time","payload_second_parachute_inflation_time_s",false,NAN,"s"}};return p;}
 }
-std::vector<Parameter> uncertainty_parameters(const Json& state){auto result=fixed_parameters();for(const auto& fin:fin_angles(state))result.push_back({fin.width,fin.key,fin.sample,false,NAN});return result;}
+std::vector<Parameter> uncertainty_parameters(const Json& state){auto result=fixed_parameters();auto at=result.end()-3;for(const auto& fin:fin_angles(state))at=result.insert(at,{fin.width,fin.key,fin.sample,false,NAN})+1;return result;}
 bool uncertainty_active(const Parameter& parameter,const Json& state){auto name=std::string_view(parameter.name);
     if(auto* angle=control_angle(parameter.target))return control_angle_active(*angle,state);
     if(auto fin=fin_key(parameter.target))return !sil_use(state).drives(fin->payload,fin->id,fin->field.back()-'0');
@@ -63,6 +67,7 @@ bool uncertainty_active(const Parameter& parameter,const Json& state){auto name=
     if(name.find("payload_")==0){if(!state.value("payload.enabled",false))return false;auto rest=name.substr(8);
         if((rest.find("thrust")==0||rest.find("burn_time")==0)&&!state.value("payload.engine.enabled",false))return false;
         if(rest.find("parachute")==0&&(!state.value("payload.para.enabled",false)||(rest.find("timing_offset")!=std::string_view::npos&&parachute_deployment_modes(state).at("payload")=="SIL")))return false;
+        if(rest.find("second_parachute")==0&&!(state.value("payload.para.enabled",false)&&state.value("payload.para.second_enabled",false)))return false;
         return true;}if(name.find("wind_")==0&&!state.value("wind.enabled",false))return false;bool first=name.find("first_parachute")==0,second=name.find("second_parachute")==0;if(!first&&!second)return true;if(!state.value("para.enabled",false)||(second&&!state.value("para.second_enabled",false)))return false;return name.find("timing_offset")==std::string_view::npos||parachute_deployment_modes(state).at(second?"second":"main")!="SIL";}
 std::string uncertainty_unit_key(const Parameter& p){return p.width+"_unit";}
 bool uncertainty_relative(const Parameter& p,const Json& state){if(!p.absolute_unit)return p.relative;auto unit=state.value(uncertainty_unit_key(p),std::string(p.relative?"percent":"absolute"));if(unit!="percent"&&unit!="absolute")throw std::invalid_argument("#LOC_Uncertainty_Unit_Invalid");return unit=="percent";}
@@ -102,14 +107,14 @@ SamplingDomain::SamplingDomain(const StateSchema& schema,const Json& state,const
     const auto& engine=resolved.at("launcher").at("mass").at("engine");const auto& weights=engine.contains("mass_flow_weight")&&engine.value("mass_flow_source",std::string("thrust"))!="mdot"?engine.at("mass_flow_weight"):engine.at("thrust");double thrustPeak=-INFINITY,weightPeak=-INFINITY;for(const auto& f:engine.at("thrust"))thrustPeak=std::max(thrustPeak,f.get<double>());for(const auto& f:weights)weightPeak=std::max(weightPeak,f.get<double>());thrust_max_=std::min(thrustPeak,weightPeak);burn_time_=engine.at("times").back().get<double>();
     const auto& w=resolved.at("flight").at("wind");if(!w.is_null())for(size_t i=0;i<w.at("north").size();++i){double speed=std::hypot(w["north"][i].get<double>(),w["east"][i].get<double>());wind_min_=std::min(wind_min_,speed);wind_max_=std::max(wind_max_,speed);}if(!std::isfinite(wind_min_))wind_min_=0;
     // The payload is bounded by the vehicle rules applied to a payload view: payload.X read as X, its widths as the vehicle widths,
-    // payload_flight as the flight. The view has no payload and no main parachute (no canopy mass in the payload's dry mass).
+    // payload_flight as the flight. The view has no payload.
     bool payload_widths=false;for(const auto& p:uncertainty_parameters(state_))if(p.name.find("payload_")==0&&uncertainty_active(p,state_)&&setting_number(schema_,state_,p.width)>0)payload_widths=true;
     if(payload_widths&&resolved.contains("payload_flight")&&!resolved.at("payload_flight").is_null()){
         Json view=state_;
         for(auto it=state_.begin();it!=state_.end();++it){const auto& key=it.key();
             if(key.rfind("payload.",0)==0&&schema_.has_field(key.substr(8)))view[key.substr(8)]=it.value();
             if(key.rfind("uncertainty.payload_",0)==0&&schema_.has_field("uncertainty."+key.substr(20)))view["uncertainty."+key.substr(20)]=it.value();}
-        view["payload.enabled"]=false;view["para.enabled"]=false;if(!state_.value("payload.engine.enabled",false))view["engine.type"]="Liquid";
+        view["payload.enabled"]=false;view["para.enabled"]=state_.value("payload.para.enabled",false);if(!state_.value("payload.engine.enabled",false))view["engine.type"]="Liquid";
         Json flight=resolved;flight["flight"]=resolved.at("payload_flight");flight["launcher"]["mass"]=resolved.at("payload_flight").at("mass");flight.erase("stage");
         payload_=std::make_shared<SamplingDomain>(schema_,view,flight);
     }
@@ -291,6 +296,8 @@ Json apply_samples(const StateSchema& schema,const Json& state,const Json& sourc
         related(pf,"payload_");curve(pf["cd"],value("payload_cd_percent_of_nominal",100)/100,value("payload_cd_offset",0));curve(pf["cna"],value("payload_cna_percent_of_nominal",100)/100,value("payload_cna_offset",0));curve(pf["cp"],value("payload_lcp_percent_of_nominal",100)/100,value("payload_lcp_offset_mm",0)*.001);
         solver["payload_parachute_cds_m2"]=value("payload_parachute_cds_m2",solver["payload_parachute_cds_m2"]);solver["payload_parachute_inflation_time_s"]=value("payload_parachute_inflation_time_s",solver["payload_parachute_inflation_time_s"]);
         model["payload_parachute_timing_offset_s"]=value("payload_parachute_timing_offset_s",model.value("payload_parachute_timing_offset_s",0.));
+        solver["payload_second_parachute_cds_m2"]=value("payload_second_parachute_cds_m2",solver["payload_second_parachute_cds_m2"]);solver["payload_second_parachute_inflation_time_s"]=value("payload_second_parachute_inflation_time_s",solver["payload_second_parachute_inflation_time_s"]);
+        solver["payload_second_parachute_deployment_timing_offset_s"]=value("payload_second_parachute_timing_offset_s",solver["payload_second_parachute_deployment_timing_offset_s"]);
         derive_first_stage(model);
     }
     return model;

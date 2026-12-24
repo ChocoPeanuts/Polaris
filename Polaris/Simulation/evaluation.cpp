@@ -250,8 +250,10 @@ std::vector<Extremum> EvaluationContext::registered_extrema(const std::string& s
     try{auto best=search_registered(scope,fields,mask,start,end,maximum,absolute,options);promise.set_value(best);return best;}
     catch(...){{std::lock_guard<std::mutex> lock(extrema_mutex);extrema_memo.erase(key);}promise.set_exception(std::current_exception());throw;}
 }
-std::vector<Extremum> EvaluationContext::search_registered(const std::string& scope,const std::vector<size_t>& fields,unsigned mask,double start,double end,bool maximum,bool absolute,const SearchOptions& options) const {
+std::vector<Extremum> EvaluationContext::search_registered(const std::string& scope,const std::vector<size_t>& fields,unsigned mask,double start,double end,bool maximum,bool absolute,const SearchOptions& requested) const {
     std::vector<Extremum> best(fields.size());size_t count=0,actual=0;++queries;
+    // The budget grows with the steps to search, like that of the integration: a long descent is not cut short by a fixed count.
+    SearchOptions options=requested;{size_t steps=0;for(const auto& phase:phases)if(selected(phase,scope,deployment,payload_deployment))steps+=phase.segment->pieces.size();options.budget=std::max(options.budget,256*steps*fields.size());}
     for(const auto& phase:phases){if(cancel&&cancel())throw Cancelled();if(!selected(phase,scope,deployment,payload_deployment))continue;auto& s=*phase.segment;double first=std::max(start,s.times.front()),last=std::min(end,phase_end(phase,scope,deployment,payload_deployment));if(last<first)continue;
         struct Join {double a,t,b;EvaluationSample va,vc,vb;bool have_a=false,have_c=false,have_b=false,valid=false;};
         std::vector<Join> joins(s.pieces.size());

@@ -13,7 +13,6 @@ void Window::refresh_enabled(){auto b=[&](const char* key){auto v=state_.value(k
     enable("engine.const_thrust",!engineFile);enable("engine.burn_time",!engineFile);enable("engine.altitude_correction",engineFile);enable("engine.reference_pressure",engineFile&&b("engine.altitude_correction"));enable("uncertainty.seed",b("uncertainty.fixed_seed_enabled"));
     enable("wind.single_direction",!windFile);enable("wind.single_speed",!windFile);// The power law also drives the Grid wind profile, so its inputs stay editable with a wind file.
     enable("uncertainty.distribution",state_["comparison.mode"]!="Input");
-    for(const char* key:{"atmosphere.temperature","atmosphere.pressure"})enable(key,state_["atmosphere.model"]=="Ground");
     enable("launch.magnetic_declination",state_["launch.magnetic_declination_mode"]=="Manual");
     for(const std::string kind:{"cd","cna","cp"}){const bool constant=state_["aero."+kind+"_source"]!="File";rules["aero.const_"+kind]=constant;if(kind=="cp")enable("aero.const_cp_base",constant);}
     // A program that moves an axis or a fin sets its angle: the fixed one is not used.
@@ -35,6 +34,8 @@ void Window::refresh_enabled(){auto b=[&](const char* key){auto v=state_.value(k
         if(k=="payload.engine.reference_pressure")available=payloadFile&&b("payload.engine.altitude_correction");
         if(k=="payload.para.open_altitude")available=state_["payload.para.mode"]=="Altitude";
         if(k=="payload.para.timer_after_separation")available=state_["payload.para.mode"]=="Timer";
+        if(k=="payload.para.second_timer_after_first_deploy")available=state_["payload.para.second_mode"]=="Timer";
+        if(k=="payload.para.second_open_altitude")available=state_["payload.para.second_mode"]=="Altitude";
         for(const std::string kind:{"cd","cna","cp"})if(k=="payload.aero.const_"+kind||k=="payload.aero.const_"+kind+"_base")available=state_["payload.aero."+kind+"_source"]!="File";
         rules[k]=available&&rules.value(k,true);
     }

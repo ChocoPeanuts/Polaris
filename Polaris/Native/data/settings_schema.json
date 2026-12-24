@@ -920,32 +920,6 @@
       ],
       "section_key": "#LOC_Common_Wind_Label"
     },
-    "atmosphere.model": {
-      "type": "choice",
-      "ui": "segmented",
-      "label_key": "#LOC_Wind_Model_Label",
-      "tooltip_key": "#LOC_Atmosphere_Model_Tooltip",
-      "page": "wind",
-      "default": "Standard",
-      "choices": [
-        "Standard",
-        "Ground"
-      ],
-      "state_scope": [
-        "startup",
-        "save",
-        "export",
-        "history",
-        "single",
-        "grid",
-        "montecarlo"
-      ],
-      "section_key": "#LOC_Atmosphere_Section_Title",
-      "choice_keys": {
-        "Standard": "#LOC_Atmosphere_Choice_Standard",
-        "Ground": "#LOC_Atmosphere_Choice_Ground"
-      }
-    },
     "atmosphere.temperature": {
       "type": "float",
       "ui": "numeric",
@@ -4425,7 +4399,7 @@
     "bw.upper_fins_enabled": {
       "type": "bool",
       "ui": "toggle",
-      "label_key": "#LOC_Barrowman_UpperFin_Title",
+      "label_key": "#LOC_Common_UpperFins_Title",
       "tooltip_key": "#LOC_Barrowman_UpperFin_Tooltip",
       "page": "barrowman",
       "default": false,
@@ -4435,7 +4409,7 @@
         "export",
         "history"
       ],
-      "section_key": "#LOC_Barrowman_UpperFin_Title"
+      "section_key": "#LOC_Common_UpperFins_Title"
     },
     "bw.upper_fin_count": {
       "type": "int",
@@ -4454,7 +4428,7 @@
         "export",
         "history"
       ],
-      "section_key": "#LOC_Barrowman_UpperFin_Title"
+      "section_key": "#LOC_Common_UpperFins_Title"
     },
     "bw.upper_fin_position": {
       "type": "float",
@@ -4474,7 +4448,7 @@
         "export",
         "history"
       ],
-      "section_key": "#LOC_Barrowman_UpperFin_Title"
+      "section_key": "#LOC_Common_UpperFins_Title"
     },
     "bw.upper_fin_position_base": {
       "type": "str",
@@ -4509,7 +4483,7 @@
         "export",
         "history"
       ],
-      "section_key": "#LOC_Barrowman_UpperFin_Title"
+      "section_key": "#LOC_Common_UpperFins_Title"
     },
     "bw.upper_tip_chord": {
       "type": "float",
@@ -4529,7 +4503,7 @@
         "export",
         "history"
       ],
-      "section_key": "#LOC_Barrowman_UpperFin_Title"
+      "section_key": "#LOC_Common_UpperFins_Title"
     },
     "bw.upper_trailing_edge": {
       "type": "float",
@@ -4549,7 +4523,7 @@
         "export",
         "history"
       ],
-      "section_key": "#LOC_Barrowman_UpperFin_Title"
+      "section_key": "#LOC_Common_UpperFins_Title"
     },
     "bw.upper_span": {
       "type": "float",
@@ -4569,7 +4543,7 @@
         "export",
         "history"
       ],
-      "section_key": "#LOC_Barrowman_UpperFin_Title"
+      "section_key": "#LOC_Common_UpperFins_Title"
     },
     "out.content.single.sil": {
       "type": "bool",
@@ -7624,6 +7598,114 @@
       "variation_unit_key": "uncertainty.payload_parachute_inflation_width_unit",
       "variation_absolute_unit": "s"
     },
+    "uncertainty.payload_second_parachute_cds_width_unit": {
+      "type": "choice",
+      "ui": "reference",
+      "label_key": "#LOC_Uncertainty_SecondParachuteCdS_Unit_Label",
+      "tooltip_key": "#LOC_Uncertainty_Unit_Switch_Tooltip",
+      "page": "uncertainty",
+      "section_key": "#LOC_Common_Payload_Label",
+      "default": "percent",
+      "choices": [
+        "percent",
+        "absolute"
+      ],
+      "choice_keys": {
+        "percent": "%",
+        "absolute": "m²"
+      },
+      "choice_tooltips": {
+        "percent": "#LOC_Uncertainty_Unit_Percent_Tooltip",
+        "absolute": "#LOC_Uncertainty_Unit_Absolute_Tooltip"
+      },
+      "state_scope": [
+        "startup",
+        "history"
+      ]
+    },
+    "uncertainty.payload_second_parachute_inflation_width_unit": {
+      "type": "choice",
+      "ui": "reference",
+      "label_key": "#LOC_Uncertainty_SecondParachuteInflation_Unit_Label",
+      "tooltip_key": "#LOC_Uncertainty_Unit_Switch_Tooltip",
+      "page": "uncertainty",
+      "section_key": "#LOC_Common_Payload_Label",
+      "default": "absolute",
+      "choices": [
+        "percent",
+        "absolute"
+      ],
+      "choice_keys": {
+        "percent": "%",
+        "absolute": "s"
+      },
+      "choice_tooltips": {
+        "percent": "#LOC_Uncertainty_Unit_Percent_Tooltip",
+        "absolute": "#LOC_Uncertainty_Unit_Absolute_Tooltip"
+      },
+      "state_scope": [
+        "startup",
+        "history"
+      ]
+    },
+    "uncertainty.payload_second_parachute_cds_width": {
+      "type": "float",
+      "ui": "numeric",
+      "label_key": "#LOC_Uncertainty_SecondParachuteCdS_Label",
+      "tooltip_key": "#LOC_Uncertainty_SecondParachuteCdS_Tooltip",
+      "page": "uncertainty",
+      "default": "0",
+      "unit": "%",
+      "min": 0,
+      "max": 1000000000,
+      "decimals": 4,
+      "entry_max_width": 10,
+      "state_scope": [
+        "startup",
+        "history"
+      ],
+      "section_key": "#LOC_Common_Payload_Label",
+      "variation_unit_key": "uncertainty.payload_second_parachute_cds_width_unit",
+      "variation_absolute_unit": "m²"
+    },
+    "uncertainty.payload_second_parachute_timing_width": {
+      "type": "float",
+      "ui": "numeric",
+      "label_key": "#LOC_Uncertainty_SecondParachuteTiming_Label",
+      "tooltip_key": "#LOC_Uncertainty_SecondParachuteTiming_Tooltip",
+      "page": "uncertainty",
+      "default": "0",
+      "unit": "s",
+      "min": 0,
+      "max": 1000,
+      "decimals": 4,
+      "entry_max_width": 10,
+      "state_scope": [
+        "startup",
+        "history"
+      ],
+      "section_key": "#LOC_Common_Payload_Label"
+    },
+    "uncertainty.payload_second_parachute_inflation_width": {
+      "type": "float",
+      "ui": "numeric",
+      "label_key": "#LOC_Uncertainty_SecondParachuteInflation_Label",
+      "tooltip_key": "#LOC_Uncertainty_SecondParachuteInflation_Tooltip",
+      "page": "uncertainty",
+      "default": "0",
+      "unit": "s",
+      "min": 0,
+      "max": 1000000000,
+      "decimals": 4,
+      "entry_max_width": 10,
+      "state_scope": [
+        "startup",
+        "history"
+      ],
+      "section_key": "#LOC_Common_Payload_Label",
+      "variation_unit_key": "uncertainty.payload_second_parachute_inflation_width_unit",
+      "variation_absolute_unit": "s"
+    },
     "comparison.mode": {
       "type": "choice",
       "ui": "segmented",
@@ -9144,6 +9226,369 @@
       ],
       "section_key": "#LOC_Common_Parachute_Label"
     },
+    "payload.para.detailed_enabled": {
+      "type": "bool",
+      "ui": "toggle",
+      "label_key": "#LOC_Recovery_Detailed_Label",
+      "tooltip_key": "#LOC_Recovery_Detailed_Tooltip",
+      "page": "structure",
+      "default": false,
+      "unit": "",
+      "state_scope": [
+        "startup",
+        "save",
+        "export",
+        "history",
+        "single",
+        "grid",
+        "montecarlo"
+      ],
+      "section_key": "#LOC_Common_Parachute_Label"
+    },
+    "payload.para.canopy_mass": {
+      "type": "float",
+      "ui": "numeric",
+      "label_key": "#LOC_Recovery_canopy_mass_Label",
+      "tooltip_key": "#LOC_Recovery_canopy_mass_Tooltip",
+      "page": "structure",
+      "default": "0",
+      "unit": "kg",
+      "state_scope": [
+        "startup",
+        "save",
+        "export",
+        "history",
+        "single",
+        "grid",
+        "montecarlo"
+      ],
+      "section_key": "#LOC_Common_Parachute_Label",
+      "min": 0,
+      "max": 100000000,
+      "decimals": 6,
+      "entry_max_width": 12
+    },
+    "payload.para.canopy_diameter": {
+      "type": "float",
+      "ui": "numeric",
+      "label_key": "#LOC_Recovery_canopy_diameter_Label",
+      "tooltip_key": "#LOC_Recovery_canopy_diameter_Tooltip",
+      "page": "structure",
+      "default": "0",
+      "unit": "mm",
+      "state_scope": [
+        "startup",
+        "save",
+        "export",
+        "history",
+        "single",
+        "grid",
+        "montecarlo"
+      ],
+      "section_key": "#LOC_Common_Parachute_Label",
+      "min": 0,
+      "max": 100000000,
+      "decimals": 6,
+      "entry_max_width": 12
+    },
+    "payload.para.line_length": {
+      "type": "float",
+      "ui": "numeric",
+      "label_key": "#LOC_Recovery_line_length_Label",
+      "tooltip_key": "#LOC_Recovery_line_length_Tooltip",
+      "page": "structure",
+      "default": "0",
+      "unit": "mm",
+      "state_scope": [
+        "startup",
+        "save",
+        "export",
+        "history",
+        "single",
+        "grid",
+        "montecarlo"
+      ],
+      "section_key": "#LOC_Common_Parachute_Label",
+      "min": 0,
+      "max": 100000000,
+      "decimals": 6,
+      "entry_max_width": 12
+    },
+    "payload.para.line_stiffness": {
+      "type": "float",
+      "ui": "numeric",
+      "label_key": "#LOC_Recovery_line_stiffness_Label",
+      "tooltip_key": "#LOC_Recovery_line_stiffness_Tooltip",
+      "page": "structure",
+      "default": "0",
+      "unit": "N/m",
+      "state_scope": [
+        "startup",
+        "save",
+        "export",
+        "history",
+        "single",
+        "grid",
+        "montecarlo"
+      ],
+      "section_key": "#LOC_Common_Parachute_Label",
+      "min": 0,
+      "max": 100000000,
+      "decimals": 6,
+      "entry_max_width": 12
+    },
+    "payload.para.line_damping": {
+      "type": "float",
+      "ui": "numeric",
+      "label_key": "#LOC_Recovery_line_damping_Label",
+      "tooltip_key": "#LOC_Recovery_line_damping_Tooltip",
+      "page": "structure",
+      "default": "0",
+      "unit": "N s/m",
+      "state_scope": [
+        "startup",
+        "save",
+        "export",
+        "history",
+        "single",
+        "grid",
+        "montecarlo"
+      ],
+      "section_key": "#LOC_Common_Parachute_Label",
+      "min": 0,
+      "max": 100000000,
+      "decimals": 6,
+      "entry_max_width": 12
+    },
+    "payload.para.attachment_x": {
+      "type": "float",
+      "ui": "numeric",
+      "label_key": "#LOC_Recovery_attach_x_Label",
+      "tooltip_key": "#LOC_Recovery_attach_x_Tooltip",
+      "page": "structure",
+      "default": "0",
+      "unit": "mm",
+      "state_scope": [
+        "startup",
+        "save",
+        "export",
+        "history",
+        "single",
+        "grid",
+        "montecarlo"
+      ],
+      "section_key": "#LOC_Common_Parachute_Label",
+      "min": -100000,
+      "max": 100000000,
+      "decimals": 6,
+      "entry_max_width": 12
+    },
+    "payload.para.attachment_y": {
+      "type": "float",
+      "ui": "numeric",
+      "label_key": "#LOC_Recovery_attach_y_Label",
+      "tooltip_key": "#LOC_Recovery_attach_y_Tooltip",
+      "page": "structure",
+      "default": "0",
+      "unit": "mm",
+      "state_scope": [
+        "startup",
+        "save",
+        "export",
+        "history",
+        "single",
+        "grid",
+        "montecarlo"
+      ],
+      "section_key": "#LOC_Common_Parachute_Label",
+      "min": -100000,
+      "max": 100000000,
+      "decimals": 6,
+      "entry_max_width": 12
+    },
+    "payload.para.attachment_z": {
+      "type": "float",
+      "ui": "numeric",
+      "label_key": "#LOC_Recovery_attach_z_Label",
+      "tooltip_key": "#LOC_Recovery_attach_z_Tooltip",
+      "page": "structure",
+      "default": "0",
+      "unit": "mm",
+      "state_scope": [
+        "startup",
+        "save",
+        "export",
+        "history",
+        "single",
+        "grid",
+        "montecarlo"
+      ],
+      "section_key": "#LOC_Common_Parachute_Label",
+      "min": -100000,
+      "max": 100000000,
+      "decimals": 6,
+      "entry_max_width": 12
+    },
+    "payload.para.second_enabled": {
+      "type": "bool",
+      "ui": "toggle",
+      "label_key": "#LOC_Common_SecondParachute_Label",
+      "tooltip_key": "#LOC_Parachute_2nd_Enable_Tooltip",
+      "page": "structure",
+      "default": false,
+      "state_scope": [
+        "startup",
+        "save",
+        "export",
+        "history",
+        "single",
+        "grid",
+        "montecarlo"
+      ],
+      "section_key": "#LOC_Common_SecondParachuteName_Label"
+    },
+    "payload.para.second_mode": {
+      "type": "choice",
+      "ui": "segmented",
+      "label_key": "#LOC_Parachute_2nd_Mode_Label",
+      "tooltip_key": "",
+      "page": "structure",
+      "default": "Timer",
+      "choices": [
+        "Timer",
+        "Altitude"
+      ],
+      "choice_keys": {
+        "Timer": "#LOC_Common_Choice_Timer",
+        "Altitude": "#LOC_Common_Choice_Altitude"
+      },
+      "choice_tooltips": {
+        "Timer": "",
+        "Altitude": ""
+      },
+      "state_scope": [
+        "startup",
+        "save",
+        "export",
+        "history",
+        "single",
+        "grid",
+        "montecarlo"
+      ],
+      "section_key": "#LOC_Common_SecondParachuteName_Label"
+    },
+    "payload.para.second_cds": {
+      "type": "float",
+      "ui": "numeric",
+      "label_key": "#LOC_Parachute_2nd_CdS_Label",
+      "tooltip_key": "#LOC_Parachute_2nd_CdS_Tooltip",
+      "page": "structure",
+      "default": "0",
+      "unit": "m²",
+      "min": 0,
+      "max": 1000000,
+      "decimals": 6,
+      "entry_max_width": 12,
+      "state_scope": [
+        "startup",
+        "save",
+        "export",
+        "history",
+        "single",
+        "grid",
+        "montecarlo"
+      ],
+      "section_key": "#LOC_Common_SecondParachuteName_Label"
+    },
+    "payload.para.second_timer_after_first_deploy": {
+      "type": "float",
+      "ui": "numeric",
+      "label_key": "#LOC_Parachute_2nd_Timer_After_First_Deploy_Label",
+      "tooltip_key": "#LOC_Parachute_2nd_Timer_After_First_Deploy_Tooltip",
+      "page": "structure",
+      "default": "0",
+      "unit": "s",
+      "min": 0,
+      "max": 1000000,
+      "decimals": 6,
+      "entry_max_width": 12,
+      "state_scope": [
+        "startup",
+        "save",
+        "export",
+        "history",
+        "single",
+        "grid",
+        "montecarlo"
+      ],
+      "section_key": "#LOC_Common_SecondParachuteName_Label"
+    },
+    "payload.para.second_open_altitude": {
+      "type": "float",
+      "ui": "numeric",
+      "label_key": "#LOC_Parachute_2nd_Open_Altitude_Label",
+      "tooltip_key": "#LOC_Parachute_2nd_Open_Altitude_Tooltip",
+      "page": "structure",
+      "default": "0",
+      "unit": "m",
+      "min": 0,
+      "max": 1000000,
+      "decimals": 6,
+      "entry_max_width": 12,
+      "state_scope": [
+        "startup",
+        "save",
+        "export",
+        "history",
+        "single",
+        "grid",
+        "montecarlo"
+      ],
+      "section_key": "#LOC_Common_SecondParachuteName_Label"
+    },
+    "payload.para.second_inflation_time": {
+      "type": "float",
+      "ui": "numeric",
+      "label_key": "#LOC_Parachute_2nd_Inflation_Time_Label",
+      "tooltip_key": "#LOC_Parachute_2nd_Inflation_Time_Tooltip",
+      "page": "structure",
+      "default": "0",
+      "unit": "s",
+      "min": 0,
+      "max": 1000000,
+      "decimals": 6,
+      "entry_max_width": 12,
+      "state_scope": [
+        "startup",
+        "save",
+        "export",
+        "history",
+        "single",
+        "grid",
+        "montecarlo"
+      ],
+      "section_key": "#LOC_Common_SecondParachuteName_Label"
+    },
+    "payload.para.second_deployment_timing_offset": {
+      "type": "float",
+      "ui": "numeric",
+      "label_key": "#LOC_Uncertainty_SecondParachuteTiming_Label",
+      "tooltip_key": "#LOC_Parachute_2nd_Deployment_Timing_Offset_Tooltip",
+      "page": "structure",
+      "default": "0",
+      "unit": "s",
+      "min": -1000,
+      "max": 1000,
+      "decimals": 6,
+      "entry_max_width": 12,
+      "state_scope": [
+        "history",
+        "single",
+        "grid",
+        "montecarlo"
+      ],
+      "section_key": "#LOC_Common_SecondParachuteName_Label"
+    },
     "payload.structure.dry_cg_base": {
       "type": "str",
       "ui": "text",
@@ -10236,6 +10681,20 @@
         "montecarlo"
       ]
     },
+    "structure.fins_off": {
+      "type": "str",
+      "ui": "text",
+      "default": "[]",
+      "label_key": "#LOC_Structure_Fins_Title",
+      "tooltip_key": "",
+      "page": "structure",
+      "state_scope": [
+        "startup",
+        "save",
+        "export",
+        "history"
+      ]
+    },
     "aero.model": {
       "type": "choice",
       "ui": "segmented",
@@ -10400,6 +10859,20 @@
         "single",
         "grid",
         "montecarlo"
+      ]
+    },
+    "payload.structure.fins_off": {
+      "type": "str",
+      "ui": "text",
+      "default": "[]",
+      "label_key": "#LOC_Structure_Fins_Title",
+      "tooltip_key": "",
+      "page": "structure",
+      "state_scope": [
+        "startup",
+        "save",
+        "export",
+        "history"
       ]
     },
     "payload.aero.model": {

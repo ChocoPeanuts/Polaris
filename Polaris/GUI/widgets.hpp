@@ -28,6 +28,7 @@ QString translated(const Json& catalog,const std::string& key);
 QString numeric_text(const Json& value);
 int automatic_input_decimals(const Json& settings);
 QString automatic_input_number(double value,int decimals);
+QString coordinate_number(double degrees);// Latitude and longitude: six decimals.
 // -1: no history command, 0: Ctrl+Z, 1: Ctrl+Y.
 int history_command(const QKeyEvent&);
 int ui_pixels(const QWidget*,int);

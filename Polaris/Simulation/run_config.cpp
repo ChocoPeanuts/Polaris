@@ -71,6 +71,7 @@ RunConfig read_run_config(const Json& j,const TileLoader& tiles){
     NUMBER(end_time_s);NUMBER(hard_landing_speed_m_s);NUMBER(parachute_cds_m2);NUMBER(parachute_inflation_time_s);NUMBER(parachute_timer_after_ignition_s);NUMBER(parachute_deployment_timing_offset_s);STRING(parachute_deployment_mode);
     BOOLEAN(second_parachute_enabled);NUMBER(second_parachute_cds_m2);NUMBER(second_parachute_timer_after_first_s);NUMBER(second_parachute_inflation_time_s);NUMBER(second_parachute_open_altitude_m);NUMBER(second_parachute_deployment_timing_offset_s);STRING(second_parachute_mode);
     STRING(payload_separation_mode);STRING(payload_parachute_mode);BOOLEAN(payload_parachute_enabled);NUMBER(payload_separation_timer_after_ignition_s);NUMBER(payload_parachute_cds_m2);NUMBER(payload_parachute_inflation_time_s);NUMBER(payload_parachute_timer_after_separation_s);NUMBER(payload_parachute_open_altitude_m);
+    BOOLEAN(payload_second_parachute_enabled);NUMBER(payload_second_parachute_cds_m2);NUMBER(payload_second_parachute_timer_after_first_s);NUMBER(payload_second_parachute_inflation_time_s);NUMBER(payload_second_parachute_open_altitude_m);NUMBER(payload_second_parachute_deployment_timing_offset_s);STRING(payload_second_parachute_mode);
 #undef NUMBER
 #undef BOOLEAN
 #undef STRING
@@ -78,19 +79,20 @@ RunConfig read_run_config(const Json& j,const TileLoader& tiles){
     if(c.elevation_deg<0||c.elevation_deg>90)throw std::invalid_argument("Elevation outside [0,90]");
     if(!(c.min_time_step_s>0&&c.min_time_step_s<=c.time_step_s))throw std::invalid_argument("Minimum time step outside (0, time step]");
     for(double v:{c.time_step_s,c.output_step_s,c.relative_tolerance,c.position_absolute_tolerance_m,c.velocity_absolute_tolerance_m_s,c.angular_rate_absolute_tolerance_rad_s,c.quaternion_absolute_tolerance,c.tipoff_position_absolute_tolerance_m,c.tipoff_velocity_absolute_tolerance_m_s,c.end_time_s,c.hard_landing_speed_m_s})positive(v,"solver positive value");
-    for(double v:{c.parachute_cds_m2,c.parachute_inflation_time_s,c.parachute_timer_after_ignition_s,c.second_parachute_cds_m2,c.second_parachute_timer_after_first_s,c.second_parachute_inflation_time_s,c.second_parachute_open_altitude_m,c.payload_separation_timer_after_ignition_s,c.payload_parachute_cds_m2,c.payload_parachute_inflation_time_s,c.payload_parachute_timer_after_separation_s,c.payload_parachute_open_altitude_m})positive(v,"solver nonnegative value",true);
-    mode(c.parachute_deployment_mode,{"off","apogee","timer","sil"},"parachute_deployment");mode(c.second_parachute_mode,{"timer","altitude","absolute_altitude","sil"},"second_parachute");mode(c.payload_separation_mode,{"apogee","timer"},"payload_separation");mode(c.payload_parachute_mode,{"off","apogee","timer","altitude","absolute_altitude","sil"},"payload_parachute");
+    for(double v:{c.parachute_cds_m2,c.parachute_inflation_time_s,c.parachute_timer_after_ignition_s,c.second_parachute_cds_m2,c.second_parachute_timer_after_first_s,c.second_parachute_inflation_time_s,c.second_parachute_open_altitude_m,c.payload_separation_timer_after_ignition_s,c.payload_parachute_cds_m2,c.payload_parachute_inflation_time_s,c.payload_parachute_timer_after_separation_s,c.payload_parachute_open_altitude_m,c.payload_second_parachute_cds_m2,c.payload_second_parachute_timer_after_first_s,c.payload_second_parachute_inflation_time_s,c.payload_second_parachute_open_altitude_m})positive(v,"solver nonnegative value",true);
+    mode(c.parachute_deployment_mode,{"off","apogee","timer","sil"},"parachute_deployment");mode(c.second_parachute_mode,{"timer","altitude","absolute_altitude","sil"},"second_parachute");mode(c.payload_separation_mode,{"apogee","timer"},"payload_separation");mode(c.payload_parachute_mode,{"off","apogee","timer","altitude","absolute_altitude","sil"},"payload_parachute");mode(c.payload_second_parachute_mode,{"timer","altitude","absolute_altitude"},"payload_second_parachute");
     std::shared_ptr<HeightDatum> datum;
     if(j.contains("height_datum")&&!j.at("height_datum").is_null()){const auto& d=j.at("height_datum");datum=std::make_shared<HeightDatum>(grid(d.at("geoid")),grid(d.at("correction")));}
     c.flight=flight(j.at("flight"),datum);c.detached_flight=flight(j.at("detached_flight"),datum);
-    if(j.contains("recovery")){const auto& r=j.at("recovery");object(r,"recovery");c.recovery.enabled=boolean(r,"enabled");if(c.recovery.enabled){
-        c.recovery.canopy_mass=number(r,"canopy_mass");c.recovery.canopy_diameter=number(r,"canopy_diameter");c.recovery.line_length=number(r,"line_length");c.recovery.stiffness=number(r,"stiffness");c.recovery.damping=number(r,"damping");c.recovery.attachment=vector(r,"attachment");
-        for(double v:{c.recovery.canopy_mass,c.recovery.canopy_diameter,c.recovery.line_length,c.recovery.stiffness})if(v<=0)throw std::invalid_argument("#LOC_Recovery_Error_Positive");if(c.recovery.damping<0)throw std::invalid_argument("#LOC_Recovery_Error_Damping");
-        if(c.parachute_deployment_mode=="off"||c.parachute_cds_m2<=0)throw std::invalid_argument("#LOC_Recovery_Error_MainRequired");
-        if(c.recovery.attachment[2]<0||c.recovery.attachment[2]>c.flight->length)throw std::invalid_argument("#LOC_Recovery_Error_Attachment");
-        for(const auto& f:{c.flight,c.detached_flight}){auto m=f->mass;double structural=m->dry_mass-(m->includes_fuel?m->engine->initial_fuel:0)-(m->includes_oxidizer?m->engine->initial_oxidizer:0);if(c.recovery.canopy_mass>=structural)throw std::invalid_argument("#LOC_Recovery_Error_Mass");}
-        for(const auto& f:{c.flight,c.detached_flight})for(double t:f->mass->engine->times)for(int side:{-1,1})recovery_mass_properties(*f,c.recovery,t,side);
-    }}
+    auto recovery=[](const Json& r,RecoverySettings& s,const std::string& mode,double cds,std::initializer_list<std::shared_ptr<Flight>> bodies){
+        object(r,"recovery");s.enabled=boolean(r,"enabled");if(!s.enabled)return;
+        s.canopy_mass=number(r,"canopy_mass");s.canopy_diameter=number(r,"canopy_diameter");s.line_length=number(r,"line_length");s.stiffness=number(r,"stiffness");s.damping=number(r,"damping");s.attachment=vector(r,"attachment");
+        for(double v:{s.canopy_mass,s.canopy_diameter,s.line_length,s.stiffness})if(v<=0)throw std::invalid_argument("#LOC_Recovery_Error_Positive");if(s.damping<0)throw std::invalid_argument("#LOC_Recovery_Error_Damping");
+        if(mode=="off"||cds<=0)throw std::invalid_argument("#LOC_Recovery_Error_MainRequired");
+        if(s.attachment[2]<0||s.attachment[2]>(*bodies.begin())->length)throw std::invalid_argument("#LOC_Recovery_Error_Attachment");
+        for(const auto& f:bodies){auto m=f->mass;double structural=m->dry_mass-(m->includes_fuel?m->engine->initial_fuel:0)-(m->includes_oxidizer?m->engine->initial_oxidizer:0);if(s.canopy_mass>=structural)throw std::invalid_argument("#LOC_Recovery_Error_Mass");}
+        for(const auto& f:bodies)for(double t:f->mass->engine->times)for(int side:{-1,1})recovery_mass_properties(*f,s,t,side);};
+    if(j.contains("recovery"))recovery(j.at("recovery"),c.recovery,c.parachute_deployment_mode,c.parachute_cds_m2,{c.flight,c.detached_flight});
     const auto& l=j.at("launcher");object(l,"launcher");auto axis=vector(l,"axis");if(std::abs(norm(axis)-1)>1e-10)throw std::invalid_argument("Resolved rail axis must be a unit vector");
     double az=c.azimuth_deg*pi/180,el=c.elevation_deg*pi/180;Vec3 expected_axis={std::cos(az)*std::cos(el),std::sin(az)*std::cos(el),-std::sin(el)};
     if(norm(sub(axis,expected_axis))>1e-10)throw std::invalid_argument("Rail axis does not match solver angles");
@@ -108,6 +110,7 @@ RunConfig read_run_config(const Json& j,const TileLoader& tiles){
         c.payload_ignition_delay_s=number(j,"payload_ignition_delay_s");positive(c.payload_ignition_delay_s,"payload ignition delay",true);
         if(j.contains("payload_parachute_timing_offset_s"))c.payload_parachute_timing_offset_s=number(j,"payload_parachute_timing_offset_s");
         c.payload_separation_velocity_m_s=vector(j,"payload_separation_velocity_m_s");
+        if(j.contains("payload_recovery"))recovery(j.at("payload_recovery"),c.payload_recovery,c.payload_parachute_mode,c.payload_parachute_cds_m2,{c.payload_flight});
     }
     if(c.payload_parachute_enabled&&!c.payload_flight)throw std::invalid_argument("Payload recovery requires a payload");
     return c;

@@ -78,22 +78,22 @@
      "pin": 7
     },
     {
-     "target": "fin/c/1",
+     "target": "fin/upper/1",
      "method": "servo",
      "pin": 8
     },
     {
-     "target": "fin/c/2",
+     "target": "fin/upper/2",
      "method": "servo",
      "pin": 9
     },
     {
-     "target": "fin/c/3",
+     "target": "fin/upper/3",
      "method": "servo",
      "pin": 10
     },
     {
-     "target": "fin/c/4",
+     "target": "fin/upper/4",
      "method": "servo",
      "pin": 11
     }

@@ -4,14 +4,36 @@
 namespace polaris::app {
 const StateSchema& fin_schema(){static const StateSchema schema(resource_json("settings_schema.json").at("fin_set"));return schema;}
 const char* fin_list_key(bool payload){return payload?"payload.structure.fins":"structure.fins";}
+namespace {
+Json fin_list(const std::string& text){
+    auto value=Json::parse(text);if(!value.is_array())throw std::invalid_argument("Invalid fin sets");
+    for(const auto& set:value)if(!set.is_object()||!set.contains("id")||!set.at("id").is_string())throw std::invalid_argument("Invalid fin sets");return value;
+}
+const Json* find_set(const Json& sets,const std::string& id){for(const auto& set:sets)if(set.at("id")==id)return &set;return nullptr;}
+}
+const char* fin_off_key(bool payload){return payload?"payload.structure.fins_off":"structure.fins_off";}
+const std::vector<std::string>& fin_set_ids(){static const std::vector<std::string> ids={"lower","upper"};return ids;}
+const char* fin_set_title(const std::string& id){return id=="lower"?"#LOC_Common_LowerFins_Title":"#LOC_Common_UpperFins_Title";}
 std::shared_ptr<const Json> fin_sets(const Json& state,bool payload){
     // Every case of a collection reads the same text again.
     static thread_local std::pair<std::string,std::shared_ptr<const Json>> last[2];static const auto none=std::make_shared<const Json>(Json::array());
     auto found=state.find(fin_list_key(payload));if(found==state.end()||!found->is_string()||found->get_ref<const std::string&>().empty())return none;
     const auto& text=found->get_ref<const std::string&>();auto& entry=last[payload];if(entry.second&&entry.first==text)return entry.second;
-    auto value=Json::parse(text);if(!value.is_array())throw std::invalid_argument("Invalid fin sets");
-    for(const auto& set:value)if(!set.is_object()||!set.contains("id")||!set.at("id").is_string())throw std::invalid_argument("Invalid fin sets");
-    entry={text,std::make_shared<const Json>(std::move(value))};return entry.second;
+    const auto given=fin_list(text);Json sets=Json::array();for(const auto& id:fin_set_ids())if(auto* set=find_set(given,id))sets.push_back(*set);
+    entry={text,std::make_shared<const Json>(std::move(sets))};return entry.second;
+}
+bool fin_sets_unread(const Json& state,bool payload){auto found=state.find(fin_list_key(payload));if(found==state.end()||!found->is_string())return false;try{return Json::parse(found->get<std::string>()).size()!=fin_sets(state,payload)->size();}catch(const std::exception&){return true;}}
+Json fin_changes(const Json& state,bool payload,const Json& sets){
+    Json waiting=Json::array(),off=Json::array();if(auto found=state.find(fin_off_key(payload));found!=state.end()&&found->is_string())try{waiting=fin_list(found->get<std::string>());}catch(const std::exception&){}
+    const auto on=fin_sets(state,payload);for(const auto& id:fin_set_ids()){if(find_set(sets,id))continue;auto* set=find_set(*on,id);if(!set)set=find_set(waiting,id);if(set)off.push_back(*set);}
+    return {{fin_list_key(payload),sets.dump()},{fin_off_key(payload),off.dump()}};
+}
+Json fin_switch(const Json& state,bool payload,const std::string& id,bool on){
+    const auto held=fin_sets(state,payload);Json sets=Json::array();for(const auto& each:fin_set_ids()){
+        if(each!=id){if(auto* set=find_set(*held,each))sets.push_back(*set);continue;}if(!on)continue;
+        Json added={{"id",id}};if(auto found=state.find(fin_off_key(payload));found!=state.end()&&found->is_string())try{const auto waiting=fin_list(found->get<std::string>());if(auto* set=find_set(waiting,id))added=*set;}catch(const std::exception&){}
+        if(auto* set=find_set(*held,id))added=*set;sets.push_back(std::move(added));}
+    return fin_changes(state,payload,sets);
 }
 Json fin_value(const Json& set,const std::string& field){auto found=set.find(field);return found==set.end()?fin_schema().field(field).at("default"):*found;}
 double fin_number(const Json& set,const std::string& field){return fin_schema().numeric_value(field,fin_value(set,field));}
@@ -21,18 +43,8 @@ std::optional<FinKey> fin_key(const std::string& key){
         const auto end=key.rfind('/');if(end<list.size())return {};return FinKey{payload,key.substr(list.size(),end-list.size()),key.substr(end+1)};}return {};
 }
 std::string fin_key(bool payload,const std::string& id,const std::string& field){return std::string(fin_list_key(payload))+"/"+id+"/"+field;}
-namespace {
-const Json* find_set(const Json& sets,const std::string& id){for(const auto& set:sets)if(set.at("id")==id)return &set;return nullptr;}
-}
 bool has_setting(const Json& state,const std::string& key){auto fin=fin_key(key);return fin?fin_schema().has_field(fin->field)&&find_set(*fin_sets(state,fin->payload),fin->id):state.contains(key);}
 bool setting_defined(const StateSchema& schema,const std::string& key){auto fin=fin_key(key);return fin?fin_schema().has_field(fin->field):schema.has_field(key);}
-std::string fin_set_name(const Json& sets,const Json& set){
-    auto name=[](const Json& s){return s.value("name",s.at("id").get<std::string>());};int same=0;for(const auto& other:sets){if(name(other)==name(set))++same;if(other.at("id")==set.at("id"))break;}
-    return same>1?name(set)+" ("+std::to_string(same)+")":name(set);
-}
-std::string setting_name(const Json& state,const std::string& key){
-    auto fin=fin_key(key);if(!fin)return key;auto sets=fin_sets(state,fin->payload);auto* set=find_set(*sets,fin->id);return set?fin_key(fin->payload,fin_set_name(*sets,*set),fin->field):key;
-}
 const Json& setting_field(const StateSchema& schema,const std::string& key){auto fin=fin_key(key);return fin?fin_schema().field(fin->field):schema.field(key);}
 Json setting_value(const Json& state,const std::string& key){
     auto fin=fin_key(key);if(!fin)return state.at(key);auto sets=fin_sets(state,fin->payload);auto* set=find_set(*sets,fin->id);if(!set)throw std::invalid_argument("Unknown fin set: "+key);return fin_value(*set,fin->field);

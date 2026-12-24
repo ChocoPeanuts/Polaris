@@ -22,7 +22,7 @@ void Window::import_state(){auto path=QFileDialog::getOpenFileName(this,translat
 void Window::load_state(const QString& path){try{auto input=schema_.extract(read_json(file_path(path)),file_path(path));if(!ui_confirm(this,catalog_,translated(catalog_,"#LOC_Dialog_Confirm_Title"),translated(catalog_,"#LOC_Dialog_LoadSave_Message")+"\n"+QFileInfo(path).fileName()))return;design_applied_.clear();apply_values(schema_.complete(input,"settings",defaults()));show_unread(input);}catch(const std::exception& e){QMessageBox::warning(this,translated(catalog_,"#LOC_Error_LoadFailed"),error_text(catalog_,e.what()));}}
 // The items of this version that the loaded data does not have, by page.
 void Window::show_unread(const Json& saved){
-    const auto keys=schema_.missing(saved,"settings");application_log("load",QString("%1 items at their initial values").arg(keys.size()));if(keys.empty())return;
+    auto keys=schema_.missing(saved,"settings");const auto read=schema_.readable(saved,"settings");for(bool payload:{false,true})if(fin_sets_unread(read,payload))keys.push_back(fin_list_key(payload));application_log("load",QString("%1 items at their initial values").arg(keys.size()));if(keys.empty())return;
     std::map<std::string,std::vector<std::string>> pages;for(const auto& key:keys)pages[schema_.field(key).value("page",std::string{})].push_back(key);QStringList lines;
     for(auto it=output_.at("pages").begin();it!=output_.at("pages").end();++it)if(auto found=pages.find(it.key());found!=pages.end())lines<<"<b>"+translated(catalog_,it.value().at("title_key")).toHtmlEscaped()+"</b><br>"+input_error_names(found->second).join(translated(catalog_,"#LOC_Common_ListSeparator")).toHtmlEscaped();
     QDialog dialog(this);dialog.setObjectName("unread.dialog");dialog.setWindowTitle(translated(catalog_,"#LOC_Dialog_Unread_Title"));dialog.resize(ui_pixels(this,520),ui_pixels(this,380));auto* layout=new QVBoxLayout(&dialog);layout->setContentsMargins(14,14,14,14);layout->setSpacing(10);
@@ -46,13 +46,14 @@ void Window::replay_history(bool redo){
     apply_state(&before);request_cache_save();reveal_history(*value);
 }
 void Window::reveal_history(const HistoryEntry& entry){
-    if(entry.after.size()!=1)return; // Bulk actions preserve the current page and scroll position.
+    if(entry.after.size()!=1&&!(entry.after.size()==2&&(entry.after.contains(fin_off_key(false))||entry.after.contains(fin_off_key(true)))))return; // Bulk actions preserve the current page and scroll position.
     QString key=QString::fromStdString(entry.target);
     if(key.startsWith("sil.")||(key.isEmpty()&&QString::fromStdString(entry.after.begin().key()).startsWith("sil."))){if(auto* sil=changed_sil_page())show_sil(sil==sil_pages_[1]);return;}
-    if(const auto list=entry.after.begin().key();list==fin_list_key(false)||list==fin_list_key(true)){// One changed field of one set, otherwise the row of sets.
+    if(const auto list=entry.after.begin().key();list==fin_list_key(false)||list==fin_list_key(true)){// One changed field of one set, otherwise the switch of the set.
         const bool payload=list==fin_list_key(true);key=QString::fromStdString(list);Json one,other;one[list]=entry.before.at(list);other[list]=entry.after.at(list);const auto a=fin_sets(one,payload),b=fin_sets(other,payload);int count=0;std::string found;
-        if(a->size()==b->size())for(size_t i=0;i<a->size();++i){if((*a)[i].at("id")!=(*b)[i].at("id")||(*a)[i].value("name",Json())!=(*b)[i].value("name",Json())){count=9;break;}
-            for(auto it=fin_schema().fields().begin();it!=fin_schema().fields().end();++it)if(fin_value((*a)[i],it.key())!=fin_value((*b)[i],it.key())){++count;found=fin_key(payload,(*a)[i].at("id").get<std::string>(),it.key());}}
+        auto held=[](const Json& sets,const std::string& id)->const Json*{for(const auto& set:sets)if(set.at("id")==id)return &set;return nullptr;};
+        for(const auto& id:fin_set_ids()){auto *old=held(*a,id),*now=held(*b,id);if(!old!=!now){++count;found=fin_key(payload,id,"count");}
+            if(old&&now)for(auto it=fin_schema().fields().begin();it!=fin_schema().fields().end();++it)if(fin_value(*old,it.key())!=fin_value(*now,it.key())){++count;found=fin_key(payload,id,it.key());}}
         if(count==1)key=QString::fromStdString(found);}
     if(key.isEmpty()||!setting_defined(schema_,key.toStdString()))for(auto it=entry.after.begin();it!=entry.after.end();++it){auto candidate=QString::fromStdString(it.key());if(schema_.has_field(candidate.toStdString())){key=candidate;break;}}
     auto pageName=setting_defined(schema_,key.toStdString())?QString::fromStdString(setting_field(schema_,key.toStdString()).value("page",std::string{})):QString{};if(key.endsWith("/angle_width"))pageName="uncertainty";if(!page_widgets_.contains(pageName))return;select_page(pageName);auto generation=++history_reveal_generation_;
@@ -60,7 +61,7 @@ void Window::reveal_history(const HistoryEntry& entry){
         if(generation!=history_reveal_generation_||pages_->currentWidget()!=page_widgets_.value(pageName))return;
         auto* page=page_widgets_.value(pageName);QWidget* target=nullptr;
         for(auto* field:fields_.values(key))if(page->isAncestorOf(field)){target=field;break;}
-        if(!target)target=page->findChild<QWidget*>("fins."+key);
+        if(const auto fin=fin_key(key.toStdString());!target&&fin)target=page->findChild<QWidget*>(QString::fromStdString(fin_key(fin->payload,fin->id,"on")));
         if(!target)return;
         for(auto* ancestor=target->parentWidget();ancestor;ancestor=ancestor->parentWidget())if(auto* sections=dynamic_cast<ComponentSections*>(ancestor))sections->reveal(target);
             else if(auto* tabs=qobject_cast<QTabWidget*>(ancestor))for(int i=0;i<tabs->count();++i)if(tabs->widget(i)->isAncestorOf(target))tabs->setCurrentIndex(i);

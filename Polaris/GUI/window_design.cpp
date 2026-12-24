@@ -50,9 +50,9 @@ void Window::refresh_design(bool barrowman){
     for(auto pair:std::array<std::pair<const char*,const char*>,7>{{{"drag_coefficient","cd_mean"},{"friction_drag","cd_friction"},{"induced_drag","cd_induced_mean"},{"drag_force","drag_force_mean_n"},{"drag_coefficient_max","cd_max"},{"drag_force_max","drag_force_max_n"},{"drag_mach","mach"}}})put(pair.first,pair.first==std::string("drag_mach")?v.result.value("drag_conditions",Json::object()):drag,pair.second,std::string(pair.first).find("force")!=std::string::npos?"N":"");
 }
 // The lines of the list of changes for the fins of a body.
-static QString fin_changes(const Json& catalog,const Json& before,const Json& after){
-    QString text;auto name=[](const Json& set){return "\n"+QString::fromStdString(set.at("name"));};auto find=[](const Json& sets,const Json& id){return std::find_if(sets.begin(),sets.end(),[&](const Json& set){return set.at("id")==id;});};
-    for(const auto& set:before)if(find(after,set.at("id"))==after.end())text+=name(set)+": "+translated(catalog,"#LOC_Button_Delete");
+static QString fin_change_text(const Json& catalog,const Json& before,const Json& after){
+    QString text;auto name=[&](const Json& set){return "\n"+translated(catalog,fin_set_title(set.at("id")));};auto find=[](const Json& sets,const Json& id){return std::find_if(sets.begin(),sets.end(),[&](const Json& set){return set.at("id")==id;});};
+    for(const auto& set:before)if(find(after,set.at("id"))==after.end())text+=name(set)+": "+translated(catalog,"#LOC_Common_Off");
     for(const auto& set:after){auto old=find(before,set.at("id"));
         for(const char* key:{"count","thickness","position","root","tip","trailing_mode","trailing","trailing_angle","span","azimuth"}){
             const auto value=fin_value(set,key),given=old==before.end()?Json():fin_value(*old,key);if(value==given||(std::string(key)=="trailing_angle"&&fin_value(set,"trailing_mode")!="angle")||(std::string(key)=="trailing"&&fin_value(set,"trailing_mode")=="angle"))continue;
@@ -63,17 +63,18 @@ static QString fin_changes(const Json& catalog,const Json& before,const Json& af
 void Window::design_apply(bool barrowman){try{
     // Choose the target, then list only the values that change, as text (current -> design).
     auto& v=designs_[barrowman?0:1];std::vector<std::pair<QString,Json>> targets;
-    if(barrowman){const auto name=translated(catalog_,"#LOC_Structure_Fins_Title").toStdString(),upper=translated(catalog_,"#LOC_Barrowman_UpperFin_Title").toStdString();
-        auto vehicle=barrowman_simulation_values(v.result,state_);Json payload=Json::object();for(auto it=vehicle.begin();it!=vehicle.end();++it)payload["payload."+it.key()]=it.value();
-        vehicle.update(barrowman_shape_values(v.result,state_,false,name,upper));payload.update(barrowman_shape_values(v.result,state_,true,name,upper));
-        targets={{translated(catalog_,"#LOC_Common_Vehicle_Label"),vehicle},{translated(catalog_,"#LOC_Common_Payload_Label"),payload},{translated(catalog_,"#LOC_Barrowman_UpperFin_Title"),barrowman_upper_fin_values(v.result,state_)}};
+    if(barrowman){auto vehicle=barrowman_simulation_values(v.result,state_);Json payload=Json::object();for(auto it=vehicle.begin();it!=vehicle.end();++it)payload["payload."+it.key()]=it.value();
+        vehicle.update(barrowman_shape_values(v.result,state_,false));payload.update(barrowman_shape_values(v.result,state_,true));
+        targets={{translated(catalog_,"#LOC_Common_Vehicle_Label"),vehicle},{translated(catalog_,"#LOC_Common_Payload_Label"),payload},{translated(catalog_,"#LOC_Barrowman_Page_Title")+" / "+translated(catalog_,"#LOC_Common_UpperFins_Title"),barrowman_upper_fin_values(v.result,state_)}};
         for(bool of_payload:{false,true}){const auto sets=fin_sets(state_,of_payload);for(const auto& set:*sets)
-            targets.push_back({(of_payload?translated(catalog_,"#LOC_Common_Payload_Label")+" / ":QString{})+QString::fromStdString(set.at("name")),barrowman_fin_set_values(v.result,state_,of_payload,set.at("id"))});}}
+            targets.push_back({translated(catalog_,of_payload?"#LOC_Common_Payload_Label":"#LOC_Common_Vehicle_Label")+" / "+translated(catalog_,fin_set_title(set.at("id"))),barrowman_fin_set_values(v.result,state_,of_payload,set.at("id"))});}}
     else{const auto& cds=v.result.at("simulator_cds_m2");Json main={{"para.first_cds",cds}};
         // With the detailed main-parachute model on, the design also gives its canopy (inflated) diameter and effective line length.
-        if(state_.value("para.detailed_enabled",Json(false))==true){main["para.canopy_diameter"]=v.result.at("projected_diameter_m").get<double>()*1000;main["para.line_length"]=v.result.at("line_length_m").get<double>()*1000;}
+        Json payload={{"payload.para.cds",cds}};
+        for(auto [values,body]:{std::pair<Json*,std::string>{&main,"para."},{&payload,"payload.para."}})if(state_.value(body+"detailed_enabled",Json(false))==true){
+            (*values)[body+"canopy_diameter"]=v.result.at("projected_diameter_m").get<double>()*1000;(*values)[body+"line_length"]=v.result.at("line_length_m").get<double>()*1000;}
         targets={{translated(catalog_,"#LOC_Common_MainParachute_Label"),main},
-        {translated(catalog_,"#LOC_Common_SecondParachuteName_Label"),Json{{"para.second_cds",cds}}},{translated(catalog_,"#LOC_Common_Payload_Label"),Json{{"payload.para.cds",cds}}}};}
+        {translated(catalog_,"#LOC_Common_SecondParachuteName_Label"),Json{{"para.second_cds",cds}}},{translated(catalog_,"#LOC_Common_Payload_Label"),payload},{translated(catalog_,"#LOC_Common_Payload_Label")+" / "+translated(catalog_,"#LOC_Common_SecondParachuteName_Label"),Json{{"payload.para.second_cds",cds}}}};}
     int decimals=automatic_input_decimals(ui_settings());
     auto rounded=[&](Json values){if(decimals>=0)for(auto it=values.begin();it!=values.end();++it)if(it.value().is_number()&&schema_.field(it.key()).at("type")=="float"){auto text=automatic_input_number(it.value().get<double>(),decimals);
         try{schema_.numeric_value(it.key(),text.toStdString());}catch(const std::exception&){throw std::invalid_argument(translated(catalog_,"#LOC_Settings_AutoInputDecimals_RangeError").replace("<<1>>",translated(catalog_,schema_.field(it.key()).at("label_key"))).toUtf8().toStdString());}it.value()=text.toStdString();}return values;};
@@ -87,8 +88,8 @@ void Window::design_apply(bool barrowman){try{
     Json chosen;auto refresh=[&](){chosen=Json::object();
         Json values;try{values=rounded(targets.at(size_t(std::max(0,target->currentIndex()))).second);}catch(const std::exception& e){message->setText(error_text(catalog_,e.what()));ok->setEnabled(false);dialog.adjustSize();return;}
         QString text=translated(catalog_,"#LOC_Dialog_ImportDesign_Message");
-        for(auto it=values.begin();it!=values.end();++it){if(same(it.key(),it.value()))continue;chosen[it.key()]=it.value();
-            if(it.key()==fin_list_key(false)||it.key()==fin_list_key(true)){auto lines=fin_changes(catalog_,*fin_sets(state_,it.key()==fin_list_key(true)),Json::parse(it.value().get<std::string>()));if(it.key()==fin_list_key(true)&&values.contains(fin_list_key(false)))lines.replace("\n","\n"+translated(catalog_,"#LOC_Common_Payload_Label")+" / ");text+=lines;continue;}
+        for(auto it=values.begin();it!=values.end();++it){if(same(it.key(),it.value()))continue;chosen[it.key()]=it.value();if(it.key()==fin_off_key(false)||it.key()==fin_off_key(true))continue;
+            if(it.key()==fin_list_key(false)||it.key()==fin_list_key(true)){auto lines=fin_change_text(catalog_,*fin_sets(state_,it.key()==fin_list_key(true)),Json::parse(it.value().get<std::string>()));if(it.key()==fin_list_key(true)&&values.contains(fin_list_key(false)))lines.replace("\n","\n"+translated(catalog_,"#LOC_Common_Payload_Label")+" / ");text+=lines;continue;}
             const auto& field=schema_.field(it.key());auto unit=QString::fromStdString(field.value("unit",std::string{}));
             auto show=[&](const Json& x){if(x.is_boolean())return translated(catalog_,x.get<bool>()?"#LOC_Common_On":"#LOC_Common_Off");if(field.value("base_selector",false)&&x.is_string())return translated(catalog_,x=="Nose"?"#LOC_UI_NoseBase":"#LOC_UI_TailBase");if(field.contains("choice_keys")&&x.is_string()&&field.at("choice_keys").contains(x.get<std::string>()))return translated(catalog_,field.at("choice_keys").at(x.get<std::string>()));return numeric_text(x);};
             text+="\n"+translated(catalog_,field.at("label_key"))+": "+show(state_.at(it.key()))+" → "+show(it.value())+(unit.isEmpty()||unit=="-"||!(field.at("type")=="float"||field.at("type")=="int")?QString{}:" "+unit);}

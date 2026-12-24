@@ -3,12 +3,19 @@
 #include "Simulation/shape_aero.hpp"
 #include <optional>
 namespace polaris::app {
-// The fin sets of a body (state fields structure.fins and payload.structure.fins): JSON text, a list of {id, name, and the fields of fin_schema()}.
+// The fin sets of a body (state fields structure.fins and payload.structure.fins): JSON text, a list of {id, and the fields of fin_schema()}.
+// A body has up to two sets, "lower" and "upper"; a set that is switched off waits in structure.fins_off with its inputs.
 // A field that is missing has its default; unfinished input is kept as text.
 const StateSchema& fin_schema();
 // Keep the pointer in a variable while reading: another call may replace the list held inside.
 std::shared_ptr<const Json> fin_sets(const Json& state,bool payload);
 const char* fin_list_key(bool payload);
+const char* fin_off_key(bool payload);
+const std::vector<std::string>& fin_set_ids();                    // lower, upper
+const char* fin_set_title(const std::string& id);                 // dictionary key of its name
+bool fin_sets_unread(const Json& state,bool payload);             // The list holds sets of another kind.
+Json fin_changes(const Json& state,bool payload,const Json& sets);// The settings for these sets; a set that is left out is switched off.
+Json fin_switch(const Json& state,bool payload,const std::string& id,bool on);
 Json fin_value(const Json& set,const std::string& field);          // or the default
 double fin_number(const Json& set,const std::string& field);
 int fin_count(const Json& set);                                   // 0 while the entry is unfinished
@@ -18,8 +25,6 @@ std::optional<FinKey> fin_key(const std::string& key);
 std::string fin_key(bool payload,const std::string& id,const std::string& field);
 bool has_setting(const Json& state,const std::string& key);
 bool setting_defined(const StateSchema&,const std::string& key);  // whether or not the set exists
-std::string fin_set_name(const Json& sets,const Json& set);// The name of a set for a column; a number tells sets of the same name apart.
-std::string setting_name(const Json& state,const std::string& key);// with the name of the set in place of its id
 const Json& setting_field(const StateSchema&,const std::string& key);
 Json setting_value(const Json& state,const std::string& key);
 double setting_number(const StateSchema&,const Json& state,const std::string& key);

@@ -32,7 +32,7 @@ TrajectoryPlot trajectory_plot_data(const OutputContext& ctx,const std::string& 
     std::map<double,TrajectoryMarker> markers;const std::set<std::string> ignored={"SIMULATION_START","IGNITION","THRUST_START","SIMULATION_END","UPPER_LUG_CLEAR"};
     for(const auto& event:ctx.core.events){const auto& code=event.code;if(event.time<result.path.front().time-1e-9||event.time>result.path.back().time+1e-9)continue;
         if((code=="APOGEE"&&soft&&event.time>ctx.core.deployment+1e-12)||(code=="SOFT_APOGEE"&&!soft))continue;
-        if(result.payload){if(code!="PAYLOAD_SEPARATION"&&code!="PAYLOAD_PARACHUTE_DEPLOY"&&code!="PAYLOAD_PARACHUTE_FULL_OPEN"&&code!=(soft?"PAYLOAD_SOFT_LANDING":"PAYLOAD_HARD_LANDING"))continue;}
+        if(result.payload){if(code!="PAYLOAD_SEPARATION"&&code!="PAYLOAD_PARACHUTE_DEPLOY"&&code!="PAYLOAD_PARACHUTE_FULL_OPEN"&&code!="PAYLOAD_PARACHUTE_2_DEPLOY"&&code!="PAYLOAD_PARACHUTE_2_FULL_OPEN"&&code!=(soft?"PAYLOAD_SOFT_LANDING":"PAYLOAD_HARD_LANDING"))continue;}
         else if(code.rfind("PAYLOAD_",0)==0||ignored.count(code)||(soft?code=="HARD_LANDING":code=="SOFT_LANDING"||code.rfind("PARACHUTE_",0)==0))continue;
         double key=std::round(event.time*1e9)/1e9;auto& marker=markers[key];marker.time=event.time;marker.position=position(scope,event.time);auto text=QString::fromStdString(code);if(!marker.codes.contains(text))marker.codes<<text;
     }
@@ -73,7 +73,7 @@ StandardPlot standard_plot_data(const OutputContext& ctx,const QString& file,con
     auto [begin,end]=ctx.range(scope);bool payload=scope.rfind("payload_",0)==0;if(file=="parachute_velocity_ned.png")begin=ctx.core.deployment;else if(!payload){double liftoff=event_time(ctx,"LIFTOFF");if(liftoff>begin&&liftoff<end)begin=liftoff;}
     const Json interval={{"start",{{"kind","time"},{"value",begin}}},{"end",{{"kind","time"},{"value",end}}}};
     for(const auto& event:ctx.core.events){const auto& code=event.code;if(event.time<begin||event.time>end)continue;bool parachute=scope=="soft"||scope=="payload_soft";
-        bool shown=payload?code=="PAYLOAD_APOGEE"||code=="PAYLOAD_IGNITION"||code=="PAYLOAD_BURNOUT"||(parachute&&code=="PAYLOAD_PARACHUTE_DEPLOY"):code=="LAUNCH_CLEAR"||code=="BURNOUT"||(code=="APOGEE"&&!(parachute&&event.time>ctx.core.deployment+1e-12))||code=="PAYLOAD_SEPARATION"||(parachute&&(code=="PARACHUTE_1_DEPLOY"||code=="PARACHUTE_2_DEPLOY"));
+        bool shown=payload?code=="PAYLOAD_APOGEE"||code=="PAYLOAD_IGNITION"||code=="PAYLOAD_BURNOUT"||(parachute&&(code=="PAYLOAD_PARACHUTE_DEPLOY"||code=="PAYLOAD_PARACHUTE_2_DEPLOY")):code=="LAUNCH_CLEAR"||code=="BURNOUT"||(code=="APOGEE"&&!(parachute&&event.time>ctx.core.deployment+1e-12))||code=="PAYLOAD_SEPARATION"||(parachute&&(code=="PARACHUTE_1_DEPLOY"||code=="PARACHUTE_2_DEPLOY"));
         if(shown)result.options.lines.push_back({event.time,event_name(ctx,code)});}
     auto scalar=[&](const char* id,const QString& label,const QString& unit,double scale=1){curves.push_back(registered(ctx,scope,"time",id,label,scale,0,&interval));ylabel=unit;};
     auto vector=[&](const std::string& id,const QString& unit,const QStringList& labels=QStringList{"X","Y","Z"}){const char* axes[]={"x","y","z"};for(int i=0;i<3;++i)curves.push_back(registered(ctx,scope,"time",id+"."+axes[i],labels[i],1,0,&interval));ylabel=unit;};

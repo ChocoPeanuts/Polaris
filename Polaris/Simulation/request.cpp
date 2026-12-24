@@ -135,10 +135,10 @@ Json wind_field(const Input& in,double declination){
     }else throw std::invalid_argument("Unsupported wind source");
     return {{"heights",array(height)},{"north",array(north)},{"east",array(east)},{"calm_direction_deg",directions}};
 }
-// The air of the flight: the wind, and the temperature [K] and pressure [Pa] of the launch point when they are given.
+// The air of the flight: the wind, and the temperature [K] and pressure [Pa] of the launch point.
 Json wind(const Input& in,double declination){
     auto result=wind_field(in,declination);
-    if(in.text("atmosphere.model")=="Ground")result["air"]={{"altitude",in.n("launch.altitude")},{"temperature",in.n("atmosphere.temperature")+273.15},{"pressure",in.n("atmosphere.pressure")*100}};
+    result["air"]={{"altitude",in.n("launch.altitude")},{"temperature",in.n("atmosphere.temperature")+273.15},{"pressure",in.n("atmosphere.pressure")*100}};
     return result;
 }
 Json mass(const Input& in,const Json& eng,double length){
@@ -297,9 +297,9 @@ bool control_angle_active(const ControlAngle& angle,const Json& state){
 const ControlAngle* control_angle(const std::string& key){for(const auto& angle:control_angles())if(key==angle.key)return &angle;return nullptr;}
 std::vector<FinAngle> fin_angles(const Json& state){
     std::vector<FinAngle> result;
-    for(bool payload:{false,true}){if(payload&&!state.value("payload.enabled",false))continue;int place=0;const auto sets=fin_sets(state,payload);
-        for(const auto& set:*sets){++place;if(!fin_value(set,"control").get<bool>())continue;const auto id=set.at("id").get<std::string>();
-            for(int i=1;i<=fin_count(set);++i){const auto n=std::to_string(i);result.push_back({payload,id,set.value("name",std::string{}),i,fin_key(payload,id,"angle_"+n),fin_key(payload,id,"angle_width"),std::string(payload?"payload_":"")+"fin_"+std::to_string(place)+"_"+n+"_deg"});}}}
+    for(bool payload:{false,true}){if(payload&&!state.value("payload.enabled",false))continue;const auto sets=fin_sets(state,payload);
+        for(const auto& set:*sets){if(!fin_value(set,"control").get<bool>())continue;const auto id=set.at("id").get<std::string>();
+            for(int i=1;i<=fin_count(set);++i){const auto n=std::to_string(i);result.push_back({payload,id,i,fin_key(payload,id,"angle_"+n),fin_key(payload,id,"angle_width"),std::string(payload?"payload_":"")+id+"_fin_"+n+"_deg"});}}}
     return result;
 }
 bool fin_angle_active(const FinAngle& fin,const Json& state){return !sil_use(state).drives(fin.payload,fin.set,fin.index);}
@@ -341,7 +341,6 @@ Json effective_simulation_state(const StateSchema& schema,const Json& state){
     if(value("sim.mode")=="Grid"){result["wind.enabled"]=true;result["wind.model"]="Power Law";}
     if(!enabled("wind.enabled"))resetPrefix("wind.","wind.enabled");
     else if(value("wind.model")=="File")for(const char* k:{"wind.reference_height","wind.exponent","wind.max_altitude","wind.single_direction","wind.single_speed"})reset(k);
-    if(value("atmosphere.model")=="Standard")resetPrefix("atmosphere.","atmosphere.model");
     if(!enabled("sim.forced_end_enabled"))reset("sim.end_time");
     if(!enabled("uncertainty.fixed_seed_enabled"))reset("uncertainty.seed");
     const auto use=sil_use(result);if(!use.any)resetPrefix("sil.","");
@@ -351,12 +350,13 @@ Json effective_simulation_state(const StateSchema& schema,const Json& state){
         if(!enabled(prefix+"engine.altitude_correction"))reset(prefix+"engine.reference_pressure");
     };
     propulsion("");
+    auto plain_canopy=[&](const std::string& body){if(!enabled(body+"para.detailed_enabled"))for(const char* k:{"canopy_mass","canopy_diameter","line_length","line_stiffness","line_damping","attachment_x","attachment_y","attachment_z"})reset(body+"para."+k);};
     if(!enabled("para.enabled"))resetPrefix("para.","para.enabled");
     else {
         auto modes=parachute_deployment_modes(result);
         if(modes.at("main")!="Timer")reset("para.first_timer_after_ignition");
         if(modes.at("main")=="SIL")reset("para.first_deployment_timing_offset");
-        if(!enabled("para.detailed_enabled"))for(const char* k:{"canopy_mass","canopy_diameter","line_length","line_stiffness","line_damping","attachment_x","attachment_y","attachment_z"})reset(std::string("para.")+k);
+        plain_canopy("");
         if(!enabled("para.second_enabled"))resetPrefix("para.second_","para.second_enabled");
         else if(modes.at("second")=="SIL"){reset("para.second_timer_after_first_deploy");reset("para.second_open_altitude");reset("para.second_deployment_timing_offset");}
         else if(value("para.second_mode")=="Timer")reset("para.second_open_altitude");
@@ -399,6 +399,9 @@ Json effective_simulation_state(const StateSchema& schema,const Json& state){
             if(payload_sil||value("payload.para.mode")!="Timer")reset("payload.para.timer_after_separation");
             if(payload_sil||(value("payload.para.mode")!="Altitude"&&value("payload.para.mode")!="Absolute Altitude"))reset("payload.para.open_altitude");
             if(payload_sil)reset("payload.para.deployment_timing_offset");
+            plain_canopy("payload.");
+            if(!enabled("payload.para.second_enabled"))resetPrefix("payload.para.second_","payload.para.second_enabled");
+            else reset(value("payload.para.second_mode")=="Timer"?"payload.para.second_open_altitude":"payload.para.second_timer_after_first_deploy");
         }
     }
     return result;
@@ -498,11 +501,14 @@ Json resolve_gui_state(const StateSchema& schema,const Json& state,const Json& e
         {"launcher",{{"mass",m},{"wind",w},{"origin",State{lat,lon,alt+offset}},{"axis",State{std::cos(a)*std::cos(e),std::sin(a)*std::cos(e),-std::sin(e)}},
             {"rail",in.n("launch.rail_length")},{"upper_lug",in.position("structure.upper_lug",length)},{"lower_lug",in.position("structure.lower_lug",length)},{"area",f["area"]},{"cd",f["cd"]},{"reference_altitude",alt}}},
         {"surface",{{"mode",terrain=="GSI DEM"?"gsi":"flat"},{"altitude",ground}}},{"tipoff",tipoff?Json{{"frequency",40.},{"damping",1.}}:Json(nullptr)}};
-    if(in.b("para.enabled")&&in.b("para.detailed_enabled"))result["recovery"]={{"enabled",true},{"canopy_mass",in.n("para.canopy_mass")},{"canopy_diameter",in.n("para.canopy_diameter")*.001},{"line_length",in.n("para.line_length")*.001},{"stiffness",in.n("para.line_stiffness")},{"damping",in.n("para.line_damping")},{"attachment",State{in.n("para.attachment_x")*.001,in.n("para.attachment_y")*.001,in.n("para.attachment_z")*.001}}};
+    auto recovery=[&](const std::string& body){auto n=[&](const char* key){return in.n(body+"para."+key);};
+        return Json{{"enabled",true},{"canopy_mass",n("canopy_mass")},{"canopy_diameter",n("canopy_diameter")*.001},{"line_length",n("line_length")*.001},{"stiffness",n("line_stiffness")},{"damping",n("line_damping")},{"attachment",State{n("attachment_x")*.001,n("attachment_y")*.001,n("attachment_z")*.001}}};};
+    if(in.b("para.enabled")&&in.b("para.detailed_enabled"))result["recovery"]=recovery("");
     if(payload){
         result["payload_flight"]=component_flight;result["stage"]=stage;derive_first_stage(result);
         result["payload_ignition_delay_s"]=in.n("payload.ignition_delay");result["payload_separation_velocity_m_s"]=State{in.n("payload.separation_velocity_x"),in.n("payload.separation_velocity_y"),in.n("payload.separation_velocity_z")};
         result["payload_parachute_timing_offset_s"]=in.n("payload.para.deployment_timing_offset");
+        if(in.b("payload.para.enabled")&&in.b("payload.para.detailed_enabled"))result["payload_recovery"]=recovery("payload.");
         auto& payload_solver=result["solver"];// after the last new key of result: adding one moves its members
         payload_solver["payload_parachute_enabled"]=in.b("payload.para.enabled");
         auto pm=in.text("payload.para.mode");
@@ -510,6 +516,10 @@ Json resolve_gui_state(const StateSchema& schema,const Json& state,const Json& e
         payload_solver["payload_parachute_cds_m2"]=in.n("payload.para.cds");payload_solver["payload_parachute_inflation_time_s"]=in.n("payload.para.inflation_time");
         payload_solver["payload_parachute_timer_after_separation_s"]=in.n("payload.para.timer_after_separation");
         payload_solver["payload_parachute_open_altitude_m"]=in.n("payload.para.open_altitude");
+        payload_solver["payload_second_parachute_enabled"]=in.b("payload.para.enabled")&&in.b("payload.para.second_enabled");
+        payload_solver["payload_second_parachute_mode"]=altitude_mode(in.text("payload.para.second_mode"));
+        for(auto [name,key]:{std::pair{"cds_m2","cds"},{"timer_after_first_s","timer_after_first_deploy"},{"open_altitude_m","open_altitude"},{"inflation_time_s","inflation_time"},{"deployment_timing_offset_s","deployment_timing_offset"}})
+            payload_solver[std::string("payload_second_parachute_")+name]=in.n(std::string("payload.para.second_")+key);
     }
     if(f.contains("jet_relief"))result["launcher"]["jet_relief"]=f.at("jet_relief");
     set_control(schema,merged,Json::object(),result);read_run_config(result,tiles);return result;

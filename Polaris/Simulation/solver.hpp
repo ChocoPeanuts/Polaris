@@ -79,6 +79,12 @@ struct RunConfig {
     double payload_separation_timer_after_ignition_s=0,payload_parachute_cds_m2=0,
            payload_parachute_inflation_time_s=0,payload_parachute_timer_after_separation_s=0,
            payload_parachute_open_altitude_m=0;
+    // The payload parachute takes the same model and second canopy as the vehicle.
+    RecoverySettings payload_recovery;
+    bool payload_second_parachute_enabled=false;
+    double payload_second_parachute_cds_m2=0,payload_second_parachute_timer_after_first_s=0,payload_second_parachute_inflation_time_s=0,
+           payload_second_parachute_open_altitude_m=0,payload_second_parachute_deployment_timing_offset_s=0;
+    std::string payload_second_parachute_mode="timer";
     std::function<bool()> cancel;
     std::function<void(double)> progress;
     std::function<void(const std::string&,double)> status;

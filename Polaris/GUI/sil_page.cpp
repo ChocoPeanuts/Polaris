@@ -344,7 +344,7 @@ QList<QPair<QString,QString>> SilPage::targets(const Json& state)const{
     auto surfaces=[&](bool payload){
         if(payload)add({"payload_tvc_x","payload_tvc_y"});else add({"tvc_x","tvc_y"});
         const auto body=payload==payload_?QString{}:text(payload?"#LOC_Common_Payload_Label":"#LOC_Common_Vehicle_Label")+" ";
-        const auto sets=fin_sets(state,payload);for(const auto& set:*sets)for(int i=1;i<=fin_count(set);++i)result.push_back({body+qt(set.value("name",std::string{}))+" "+text(("#LOC_Control_Fin_"+std::to_string(i)+"_Short").c_str()),qt(sil_fin_target(payload,set.at("id").get<std::string>(),i))});};
+        const auto sets=fin_sets(state,payload);for(const auto& set:*sets)for(int i=1;i<=fin_count(set);++i)result.push_back({body+text(fin_set_title(set.at("id")))+" "+text(("#LOC_Control_Fin_"+std::to_string(i)+"_Short").c_str()),qt(sil_fin_target(payload,set.at("id").get<std::string>(),i))});};
     if(payload_)add({"ignition","payload_parachute"});else{add({"main","second","separation","ignition","payload_parachute"});}
     surfaces(payload_);if(payload_)add({"main","second","separation"});surfaces(!payload_);return result;
 }

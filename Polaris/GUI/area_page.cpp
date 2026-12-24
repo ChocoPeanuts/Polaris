@@ -11,7 +11,7 @@ AreaPage::AreaPage(const Json& catalog,QWidget* parent):QWidget(parent),catalog_
     map_=new CoordinateMap(this,0,0);map_->setObjectName("area.map");map_->setPinFixed(true);map_->setFixedHeight(ui_pixels(this,360));map_->setToolTip(translated(catalog_,"#LOC_Area_Map_Tooltip"));layout->addWidget(map_);
     auto* credits=new QLabel(QString::fromUtf8("<a href=\"https://www.openstreetmap.org/copyright\">© OpenStreetMap contributors</a>"),this);credits->setOpenExternalLinks(true);credits->setProperty("muted",true);credits->setFont(QFont("Yu Gothic UI",8));credits->setAlignment(Qt::AlignRight);layout->addWidget(credits);
     tabs_=new SilTabs(this,catalog_,170,false,"#LOC_SIL_Add");tabs_->setObjectName("area.zones");layout->addWidget(tabs_);
-    tabs_->created=[this](){const auto id=sil_new_id();edit([&](Json& zones){zones.push_back({{"id",id},{"name",sil_new_name(zones,translated(catalog_,"#LOC_Area_NewName")).toStdString()},{"shape","Circle"},{"latitude",number(launch_[0]).toStdString()},{"longitude",number(launch_[1]).toStdString()},{"radius",landing_zone_schema().field("radius").at("default")},{"points",Json::array()}});});tabs_->select(QString::fromStdString(id));};
+    tabs_->created=[this](){const auto id=sil_new_id();edit([&](Json& zones){zones.push_back({{"id",id},{"name",sil_new_name(zones,translated(catalog_,"#LOC_Area_NewName")).toStdString()},{"shape","Circle"},{"latitude",coordinate_number(launch_[0]).toStdString()},{"longitude",coordinate_number(launch_[1]).toStdString()},{"radius",landing_zone_schema().field("radius").at("default")},{"points",Json::array()}});});tabs_->select(QString::fromStdString(id));};
     tabs_->renamed=[this](const QString& id,const QString& name){edit([&](Json& zones){(*sil_item(zones,id))["name"]=name.toStdString();});};
     tabs_->copied=[this](const QString& id){const auto added=sil_new_id();edit([&](Json& zones){Json copy=*sil_item(zones,id);copy["id"]=added;copy["name"]=sil_new_name(zones,QString::fromStdString(copy.at("name"))).toStdString();zones.push_back(std::move(copy));});tabs_->select(QString::fromStdString(added));};
     tabs_->removed=[this](const QString& id){edit([&](Json& zones){sil_erase(zones,id);});};tabs_->moved=[this](const QStringList& ids){edit([&](Json& zones){sil_reorder(zones,ids);});};
@@ -24,7 +24,7 @@ void AreaPage::edit(const std::function<void(Json&)>& change){
 }
 // index -1: a new corner; a circle has only its centre.
 void AreaPage::point(const QString& id,int index,double latitude,double longitude){
-    const Json at={number(latitude).toStdString(),number(longitude).toStdString()};
+    const Json at={coordinate_number(latitude).toStdString(),coordinate_number(longitude).toStdString()};
     edit([&](Json& zones){auto* zone=sil_item(zones,id);if(!zone)return;if(zone->value("shape",std::string("Circle"))=="Circle"){(*zone)["latitude"]=at[0];(*zone)["longitude"]=at[1];return;}
         auto& points=(*zone)["points"];if(!points.is_array())points=Json::array();if(index<0)points.push_back(at);else if(size_t(index)<points.size())points[size_t(index)]=at;});
 }
@@ -56,7 +56,7 @@ void AreaPage::fill(const Json& zone){
     auto* box=new QWidget(pane);auto* grid=new QGridLayout(box);grid->setContentsMargins(0,0,0,0);grid->setHorizontalSpacing(8);grid->setVerticalSpacing(8);
     auto label=[&](const std::string& key){return new QLabel(translated(catalog_,key),box);};const auto& schema=landing_zone_schema();
     auto entry=[&](const char* field,const QString& name,const Json& value,const std::function<void(Json&,const std::string&)>& store){
-        auto* input=new NumericEntry(box,schema.field(field),catalog_);input->setObjectName(name);input->preserve_precision=true;input->setFixedWidth(ui_pixels(this,130));input->setValue(value);
+        auto* input=new NumericEntry(box,schema.field(field),catalog_);input->setObjectName(name);input->setFixedWidth(ui_pixels(this,130));input->setValue(value);
         connect(input,&QLineEdit::editingFinished,this,[this,id,input,store](){const auto value=input->text().trimmed().toStdString();auto zones=zones_;auto* zone=sil_item(zones,id);if(!zone)return;store(*zone,value);if(zones!=zones_&&changed)changed(QString::fromStdString(zones.dump()));});
         return sil_with_unit(box,input,QString::fromStdString(schema.field(field).value("unit",std::string{})));};
     QList<QPair<QString,QString>> choices;for(const auto& choice:schema.field("shape").at("choices"))choices<<qMakePair(translated(catalog_,schema.field("shape").at("choice_keys").at(choice.get<std::string>()).get<std::string>()),QString::fromStdString(choice));

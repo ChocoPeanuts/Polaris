@@ -1,11 +1,13 @@
 #include "GUI/sil_widgets.hpp"
 #include <QHBoxLayout>
-#include <QInputDialog>
+#include <QKeyEvent>
+#include <QLineEdit>
 #include <QMouseEvent>
 #include <QPainter>
 #include <QPushButton>
 #include <QSignalBlocker>
 #include <QTabBar>
+#include <QTimer>
 #include <QUuid>
 #include <QVBoxLayout>
 #include <QWheelEvent>
@@ -26,9 +28,27 @@ public:
     // The arrow buttons of Qt move the row of tabs by one tab and leave the chosen one; they are not shown themselves.
     QToolButton* arrow(bool right)const{return findChild<QToolButton*>(right?"ScrollRightButton":"ScrollLeftButton");}
     void turn(QWheelEvent* event){// The wheel moves the row of tabs, as in a drop-down list.
+        if(auto* name=findChild<QLineEdit*>("sil.tab.name"))name->clearFocus();
         const auto turned=event->angleDelta();turned_+=turned.y()?turned.y():turned.x();for(;std::abs(turned_)>=120;turned_+=turned_>0?-120:120)if(auto* button=arrow(turned_<0);button->isVisible())button->click();event->accept();
     }
 private:int width_,turned_=0;
+};
+// The name of a tab, edited in its place: Enter or leaving takes it, Esc does not.
+class TabName final:public QLineEdit {
+public:
+    TabName(const QString& name,QTabBar* bar,int index):QLineEdit(name,bar){
+        setObjectName("sil.tab.name");setProperty("history_ignore",true);auto area=bar->tabRect(index);if(auto* left=bar->tabButton(index,QTabBar::LeftSide))area.setLeft(left->geometry().right());if(auto* right=bar->tabButton(index,QTabBar::RightSide))area.setRight(right->geometry().left());
+        area.setWidth(std::max(area.width(),ui_pixels(bar,110)));area.moveRight(std::min(area.right(),bar->width()));const int height=std::min(area.height(),ui_control_height(bar));setGeometry(area.left()+2,area.top()+(area.height()-height)/2,area.width()-4,height);
+        connect(this,&QLineEdit::editingFinished,this,[this](){finish(true);});selectAll();show();raise();setFocus();
+    }
+    std::function<void(const QString&)> taken;
+protected:
+    bool event(QEvent* event)override{if(event->type()==QEvent::ShortcutOverride&&static_cast<QKeyEvent*>(event)->key()==Qt::Key_Escape){event->accept();return true;}return QLineEdit::event(event);}
+    void keyPressEvent(QKeyEvent* event)override{
+        if(event->key()==Qt::Key_Escape||event->key()==Qt::Key_Return||event->key()==Qt::Key_Enter){event->accept();finish(event->key()!=Qt::Key_Escape);}else QLineEdit::keyPressEvent(event);}
+private:
+    bool done_=false;
+    void finish(bool take){if(done_)return;done_=true;hide();deleteLater();const auto name=text().trimmed();if(take&&!name.isEmpty()&&taken)taken(name);}
 };
 // One end of a row of tabs: moves it by one tab, dimmed while there is nothing further on this side.
 class TabArrow final:public QAbstractButton {
@@ -157,7 +177,7 @@ void SilTabs::setItems(const QList<Item>& items){
         for(const auto& item:items){
             ids<<item.id;auto*& pane=panes_[item.id];if(!pane){pane=new QWidget(this);pane->setProperty("item",item.id);auto* layout=new QVBoxLayout(pane);layout->setContentsMargins(0,0,0,0);}
             int at=addTab(pane,item.name);auto* more=more_button(this,catalog_);more->setObjectName("sil.tab.more");connect(more,&QToolButton::clicked,this,[this,id=item.id,more](){
-                auto* menu=popup_menu(this);menu->addAction(translated(catalog_,"#LOC_Button_Rename"),this,[this,id](){rename(index(id));});if(copied)menu->addAction(translated(catalog_,"#LOC_Button_Duplicate"),this,[this,id](){copied(id);});
+                auto* menu=popup_menu(this);menu->addAction(translated(catalog_,"#LOC_Button_Rename"),this,[this,id](){QTimer::singleShot(0,this,[this,id](){rename(index(id));});});if(copied)menu->addAction(translated(catalog_,"#LOC_Button_Duplicate"),this,[this,id](){copied(id);});
                 menu->addAction(translated(catalog_,"#LOC_Button_Delete"),this,[this,id](){if(removed)removed(id);});popup_below(menu,more);});tabBar()->setTabButton(at,QTabBar::RightSide,more);
             if(toggles_){auto* toggle=new Toggle(this,true);toggle->setObjectName("sil.tab.toggle");toggle->setAccessibleName(item.name);connect(toggle,&QToolButton::toggled,this,[this,id=item.id](bool on){if(toggled)toggled(id,on);});tabBar()->setTabButton(at,QTabBar::LeftSide,toggle);}
         }
@@ -167,7 +187,8 @@ void SilTabs::setItems(const QList<Item>& items){
     for(int i=0;i<items.size();++i){setTabText(i,items[i].name);tabBar()->setTabToolTip(i,items[i].error.isEmpty()?items[i].name:items[i].name+"\n"+items[i].error);tabBar()->setTabTextColor(i,items[i].error.isEmpty()?QColor():sil_color("bad"));if(auto* toggle=qobject_cast<QToolButton*>(tabBar()->tabButton(i,QTabBar::LeftSide))){QSignalBlocker block(toggle);toggle->setChecked(items[i].on);}}
 }
 void SilTabs::rename(int index){
-    if(index<0||!renamed)return;auto id=widget(index)->property("item").toString(),previous=tabText(index);bool ok=false;auto name=QInputDialog::getText(this,translated(catalog_,"#LOC_Button_Rename"),translated(catalog_,"#LOC_Common_Name_Label"),QLineEdit::Normal,previous,&ok).trimmed();if(ok&&!name.isEmpty()&&name!=previous)renamed(id,name);
+    if(index<0||!renamed||tabBar()->findChild<QLineEdit*>("sil.tab.name"))return;setCurrentIndex(index);const auto id=widget(index)->property("item").toString(),previous=tabText(index);
+    auto* name=new TabName(previous,tabBar(),index);name->taken=[this,id,previous](const QString& text){if(text!=previous)renamed(id,text);};
 }
 void SilCheckMenu::mouseReleaseEvent(QMouseEvent* event){if(auto* action=actionAt(event->position().toPoint());action&&action->isCheckable()){action->trigger();return;}QMenu::mouseReleaseEvent(event);}
 QToolButton* sil_delete_button(QWidget* parent,const Json& catalog,const std::function<void()>& remove){

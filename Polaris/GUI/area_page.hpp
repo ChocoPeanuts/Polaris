@@ -8,7 +8,7 @@ class AreaPage final:public QWidget {
 public:
     AreaPage(const Json& catalog,QWidget* parent);
     void setState(const Json& state);
-    std::function<void(const QString& zones)> changed;std::function<QString(double)> number;// number: a map coordinate as an input.
+    std::function<void(const QString& zones)> changed;
 private:
     const Json& catalog_;Json zones_=Json::array();std::string text_;std::array<double,2> launch_{};bool shown_=false;CoordinateMap* map_;SilTabs* tabs_;
     void edit(const std::function<void(Json&)>& change);void draw();void fill(const Json& zone);void point(const QString& id,int index,double latitude,double longitude);

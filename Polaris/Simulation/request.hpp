@@ -17,7 +17,7 @@ bool control_angle_fitted(const ControlAngle&,const Json& state);// The gimbal e
 bool control_angle_active(const ControlAngle&,const Json& state);// It exists and keeps the angle of the settings: a SIL program does not move it.
 const ControlAngle* control_angle(const std::string& key); // null for any other key
 // The deflection of one fin of a control fin set: the keys of its angle and of the Monte Carlo width of its set (fin_sets.hpp), and the name of the sample.
-struct FinAngle{bool payload;std::string set,name;int index;std::string key,width,sample;};
+struct FinAngle{bool payload;std::string set;int index;std::string key,width,sample;};
 std::vector<FinAngle> fin_angles(const Json& state);
 bool fin_angle_active(const FinAngle&,const Json& state);// No SIL program moves it.
 // Sets the thrust axis, the thrust line and the fin angles of a resolved run; a sample replaces the value of the state.
