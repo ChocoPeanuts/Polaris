@@ -88,6 +88,10 @@ private:
     void build_design_page(QVBoxLayout*,bool);void invalidate_design(const QString&);void design_apply(bool);void design_export(bool);void refresh_design(bool);bool design_current(bool)const;
     void build_settings_page(QVBoxLayout*);void coordinate_picker(const QString&,const QString&);
     QWidget* custom_list(QWidget*);QWidget* output_files(QWidget*);
+    // The output switches and their presets: the built-in ones, and those the user registered (shared by all vehicles).
+    Json output_presets_;QString output_preset_name_;QList<QPointer<QComboBox>> output_choices_;
+    QWidget* output_preset_choice(QWidget*,bool compact);void set_output_switches(const std::set<std::string>&,const std::string& target={});void refresh_output_presets();
+    void register_output_preset(const QString& renamed={});void edit_output_presets(const std::function<void(Json&)>&);
     ReorderTable* custom_jobs_=nullptr;QLabel* custom_jobs_empty_=nullptr;
     QWidget* custom_jobs_panel(QWidget*);void refresh_custom_jobs();void edit_custom_job(int=-1);void custom_job_menu(int,const QPoint&);
     void design(bool barrowman);

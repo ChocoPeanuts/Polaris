@@ -35,6 +35,7 @@ user\                ユーザーデータ（全バージョン共通）
   input.json           現在の入力、計算・出力・不確かさの設定
   window.json          パネルの表示
   slots\<ID>.json      セーブデータ（1件1ファイル）
+  output_presets.json  登録した出力プリセット
   debug_slot.json      デバッグ用諸元（開発版だけが使う）
   debugParameters\     その推力・空力・風のCSV
   gsi\ geoid\ sil\     地形、ジオイド、ビルド済みSILプログラム

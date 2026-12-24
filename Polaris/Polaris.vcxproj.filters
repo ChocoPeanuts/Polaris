@@ -77,6 +77,9 @@
     <ClCompile Include="GUI\window_custom.cpp">
       <Filter>GUI</Filter>
     </ClCompile>
+    <ClCompile Include="GUI\window_output.cpp">
+      <Filter>GUI</Filter>
+    </ClCompile>
     <ClCompile Include="GUI\window_design.cpp">
       <Filter>GUI</Filter>
     </ClCompile>

@@ -137,7 +137,7 @@ void Window::build_settings_page(QVBoxLayout* layout){
                 history_.reset(state_);
             }
             if(switches[1]->isChecked()){storage_.remove_inputs();state_=defaults();history_.reset(state_);apply_state();}
-            if(switches[2]->isChecked()){auto slots=store_.slots();for(const auto& item:slots)store_.remove(item.at("id"));selected_save_.clear();refresh_saves();}
+            if(switches[2]->isChecked()){auto slots=store_.slots();for(const auto& item:slots)store_.remove(item.at("id"));selected_save_.clear();refresh_saves();if(!output_presets_.empty())edit_output_presets([](Json& presets){presets.clear();});}
             if(switches[3]->isChecked()){
                 storage_.remove_settings();ui_cache_["ui_settings"]={{"language",property("language").toString().toStdString()}};
                 {QSignalBlocker blocked(decimals);decimals->setCurrentIndex(decimals->findData("-1"));}apply_theme("light");ui_cache_["sidebar_visible"]=ui_cache_["quick_visible"]=true;sidebar_overlay_=quick_overlay_=false;layout_sidebar();

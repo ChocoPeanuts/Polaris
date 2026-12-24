@@ -1,6 +1,7 @@
 #pragma once
 #include "GUI/state.hpp"
 #include <QString>
+#include <functional>
 #include <QStringList>
 #include <map>
 #include <set>
@@ -20,11 +21,13 @@ void add_debug_programs(Json& values,const Json& state);
 class Storage{
 public:
     explicit Storage(const StateSchema& schema);
-    // {"state","design_applied","settings","window","slots"} as read at start.
+    // {"state","design_applied","settings","window","slots","output_presets"} as read at start.
     Json data=Json::object();
     QStringList recovered;// Damaged files, moved aside.
     // Writes what changed since the last call.
     void save(const Json& state,const Json& design_applied,const Json& settings,const Json& window,const Json& slots);
+    // Changes the registered output presets, [{"name","on":[switches]}], on the file as it is now (another window may have changed it), and returns them.
+    Json edit_output_presets(const std::function<void(Json& presets)>& edit);
     // Forgets the saved file, so fields of other versions go as well.
     void remove_inputs();void remove_settings();
     // Files left by an interrupted write. Returns how many were removed.

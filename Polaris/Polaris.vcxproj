@@ -69,6 +69,7 @@ QT_PLUGIN_PATH=$(ProjectDir)..\.native-build\qt\plugins</LocalDebuggerEnvironmen
     <ClCompile Include="GUI\window.cpp" />
     <ClCompile Include="GUI\window_check.cpp" />
     <ClCompile Include="GUI\window_custom.cpp" />
+    <ClCompile Include="GUI\window_output.cpp" />
     <ClCompile Include="GUI\window_design.cpp" />
     <ClCompile Include="GUI\window_form.cpp" />
     <ClCompile Include="GUI\messages.cpp" />

@@ -99,6 +99,10 @@ using TextOutputs=std::map<QString,QString>;
 void write_outputs(const OutputContext&,const QString& directory,const QStringList& selected,const std::function<void(const QString&)>& status={},TextOutputs* staged=nullptr);
 void persist_text_outputs(const QString&,const TextOutputs&,const std::function<bool()>& cancel={});
 QStringList selected_files(const Json& state,const Json& application_metadata,const std::string& mode);
+// The output switches (out.content.*) that are on: those of the chosen preset, or the ones set one by one (out.preset Custom).
+std::set<std::string> output_switches(const Json& state,const Json& metadata);
+// The built-in preset with exactly these switches, or an empty text.
+std::string output_preset(const std::set<std::string>& switches,const Json& metadata);
 bool sil_output_selected(const Json& state,const Json& application_metadata,const std::string& mode={});
 bool output_applicable(const OutputContext&,const QString& filename);
 struct TrajectoryPoint {double time;Vec3 position;};

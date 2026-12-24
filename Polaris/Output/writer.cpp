@@ -483,6 +483,23 @@ QStringList selected_files(const Json& state,const Json& metadata,const std::str
     for(auto it=metadata.at("output").at("file_map").begin();it!=metadata.at("output").at("file_map").end();++it)if((it.key().rfind("out.content.common.",0)==0||it.key().rfind("out.content."+slug+".",0)==0)&&state.value(it.key(),false))for(const auto& name:it.value())if(name!="SIL")result.push_back(QString::fromStdString(name));result.removeDuplicates();return result;
 }
 namespace {
+std::set<std::string> preset_switches(const std::string& preset,const Json& output){
+    std::set<std::string> result;
+    for(const auto& [mode,slug]:output.at("mode_slugs").items()){
+        const auto prefix="out.content."+slug.get<std::string>()+".";const auto& files=output.at("mode_preset_files").at(mode).at(preset);
+        for(const auto& [key,names]:output.at("file_map").items())if(key.rfind(prefix,0)==0||key.rfind("out.content.common.",0)==0)
+            if(std::any_of(names.begin(),names.end(),[&](const Json& name){return std::find(files.begin(),files.end(),name)!=files.end();}))result.insert(key);}
+    return result;
+}
+}
+std::set<std::string> output_switches(const Json& state,const Json& metadata){
+    const auto& output=metadata.at("output");const auto preset=state.value("out.preset",std::string("Standard"));if(preset!="Custom")return preset_switches(preset,output);
+    std::set<std::string> result;for(const auto& item:output.at("file_map").items())if(state.value(item.key(),false))result.insert(item.key());return result;
+}
+std::string output_preset(const std::set<std::string>& switches,const Json& metadata){
+    for(const char* preset:{"Minimum","Standard","Full"})if(preset_switches(preset,metadata.at("output"))==switches)return preset;return {};
+}
+namespace {
 QByteArray csv_table(const OutputContext& context,const std::string& scope,const Json& columns){
     struct Entry{OutputColumn column;const QuantityDefinition* quantity=nullptr;bool event=false,time=false;};std::vector<Entry> entries;entries.reserve(columns.size());unsigned mask=0;QStringList header;header.reserve(qsizetype(columns.size()));
     for(const auto& c:columns){auto name=c.get<std::string>();header<<csv_field(name=="Events"?"event":name=="FST[%]"?"static_stability[%]":QString::fromStdString(name));if(name=="Events")entries.push_back({{},nullptr,true});else {auto col=context.resolved_column(name);auto& q=definition(col.dense_quantity());entries.push_back({col,&q,false,name=="time[s]"});mask|=q.mask;}}

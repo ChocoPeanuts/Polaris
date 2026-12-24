@@ -343,7 +343,7 @@ ChoiceButtons::ChoiceButtons(QWidget* parent,const QList<QPair<QString,QString>>
     int width=ui_pixels(this,UiMetrics::button_width);for(auto* button:group_->buttons())width=std::max(width,button->fontMetrics().horizontalAdvance(button->text())+ui_pixels(this,16));for(auto* button:group_->buttons())button->setFixedWidth(width);row->setSpacing(6);ui_spacing(this);setFixedWidth(width*values_.size()+ui_pixels(this,6)*(values_.size()-1));
 }
 QString ChoiceButtons::value()const{int id=group_->checkedId();return id>=0?values_.at(id):QString{};}
-void ChoiceButtons::setValue(const QString& value){int id=values_.indexOf(value);if(id>=0)group_->button(id)->setChecked(true);}
+void ChoiceButtons::setValue(const QString& value){int id=values_.indexOf(value);if(id>=0)group_->button(id)->setChecked(true);else if(auto* checked=group_->checkedButton()){group_->setExclusive(false);checked->setChecked(false);group_->setExclusive(true);}}
 void ChoiceButtons::setChoiceToolTip(const QString& value,const QString& tip){int id=values_.indexOf(value);if(id>=0)group_->button(id)->setToolTip(tip);}
 void ChoiceButtons::setChoiceEnabled(const QString& value,bool enabled){int id=values_.indexOf(value);if(id>=0)group_->button(id)->setEnabled(enabled);}
 ReferenceButton::ReferenceButton(QWidget* parent,const QList<QPair<QString,QString>>& choices,bool compact):QToolButton(parent),choices_(choices),compact_(compact){setFont(QFont("Yu Gothic UI",9));setProperty("reference",true);setFixedSize(sizeHint());setCursor(Qt::PointingHandCursor);connect(this,&QToolButton::clicked,this,[this](){setValue(choices_[(index_+1)%choices_.size()].second);if(changed)changed(value());});setValue(choices_[0].second);}

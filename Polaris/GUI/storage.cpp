@@ -20,8 +20,14 @@ constexpr int file_format=1;
 QString input_file(){return user_directory()+"/input.json";}
 QString settings_file(){return user_directory()+"/settings.json";}
 QString window_file(){return user_directory()+"/window.json";}
+QString presets_file(){return user_directory()+"/output_presets.json";}
 QString slots_directory(){return user_directory()+"/slots";}
 Json updated(const Json& saved,const Json& value){auto result=saved.is_object()?saved:Json::object();for(auto it=value.begin();it!=value.end();++it){auto& item=result[it.key()];if(item.is_object()&&it.value().is_object())item=updated(item,it.value());else item=it.value();}return result;}
+Json checked_presets(const Json& file){
+    const auto& presets=file.at("presets");if(!presets.is_array())throw std::invalid_argument("Invalid output presets");
+    for(const auto& preset:presets){if(!preset.at("name").is_string()||!preset.at("on").is_array())throw std::invalid_argument("Invalid output preset");for(const auto& key:preset.at("on"))if(!key.is_string())throw std::invalid_argument("Invalid output preset");}
+    return presets;
+}
 // The debug specs that come with a development version; a build that is not installed takes them from the sources.
 QString debug_source(){const QString own=developer_folder()+"/debugParameters";if(QFile::exists(own+"/slot.json")||!*development_resources)return own;return QDir::cleanPath(QString::fromUtf8(development_resources)+"/../../../dev/debugParameters");}
 // The debug specs of a development version (dev/debugParameters/): the files go to user/debugParameters/, where they outlive the version, and "<debug>/" in the
@@ -46,13 +52,14 @@ void add_debug_programs(Json& values,const Json& state)try{
     if(changed)values["sil.codes"]=codes.dump();
 }catch(const std::exception& error){qWarning()<<"Debug programs not added:"<<error.what();}
 Storage::Storage(const StateSchema& schema):schema_(schema){
-    data={{"state",Json::object()},{"design_applied",Json::object()},{"settings",Json::object()},{"window",Json::object()},{"slots",Json::array()}};
+    data={{"state",Json::object()},{"design_applied",Json::object()},{"settings",Json::object()},{"window",Json::object()},{"slots",Json::array()},{"output_presets",Json::array()}};
     auto load=[this](const QString& path,const std::function<void(const Json&)>& use){if(!QFile::exists(path))return;try{use(read(path));}catch(const std::exception& error){set_aside(path,error.what());}};
     load(input_file(),[this](const Json& file){auto state=schema_.readable(file.at("state"),"cache");auto marks=file.value("design_applied",Json::object());if(!marks.is_object())throw std::invalid_argument("Invalid design marks");data["state"]=std::move(state);data["design_applied"]=std::move(marks);});
     load(settings_file(),[this](const Json& file){
         if(!file.value("ui_settings",Json::object()).is_object()||(file.contains("theme")&&!file.at("theme").is_string())||!file.value("slot_order",Json::array()).is_array())throw std::invalid_argument("Invalid settings");data["settings"]=file;});
     load(window_file(),[this](const Json& file){
         for(const char* key:{"sidebar_visible","quick_visible"})if(file.contains(key)&&!file.at(key).is_boolean())throw std::invalid_argument("Invalid panel visibility");if(file.contains("selected_slot")&&!file.at("selected_slot").is_string())throw std::invalid_argument("Invalid selection");data["window"]=file;});
+    load(presets_file(),[this](const Json& file){data["output_presets"]=checked_presets(file);});
     // The order is a list of names: a slot it does not know follows at the end.
     std::map<std::string,Json> slots;std::vector<std::string> order;
     auto slot=[&](const std::string& id){load(slot_path(id),[&](const Json& file){(void)schema_.readable(file.at("state"),"settings");if(!file.at("name").is_string()||(file.contains("version")&&!file.at("version").is_string()))throw std::invalid_argument("Invalid slot");Json value={{"id",id},{"name",file.at("name")},{"version",file.value("version",std::string{})},{"state",file.at("state")}};written_[slot_path(id)]=value.dump();slots.emplace(id,std::move(value));slot_files_.insert(id);});};
@@ -92,6 +99,11 @@ void Storage::save(const Json& state,const Json& design_applied,const Json& sett
     for(auto it=slot_files_.begin();it!=slot_files_.end();){if(present.count(*it)){++it;continue;}auto path=slot_path(*it);if(QFile::exists(path)&&!QFile::remove(path))throw std::runtime_error("Cannot remove the saved slot: "+path.toStdString());written_.erase(path);it=slot_files_.erase(it);}
     auto shared=settings;shared["slot_order"]=std::move(order);write(settings_file(),shared,[&](const Json& saved){auto file=updated(saved,shared);file["format"]=file_format;return file;});
     write(window_file(),window,[&](const Json& saved){auto file=updated(saved,window);file["format"]=file_format;return file;});
+}
+Json Storage::edit_output_presets(const std::function<void(Json&)>& edit){
+    const auto path=presets_file();if(locked_.count(path))throw std::runtime_error("The output presets were saved in a later format");
+    auto file=QFile::exists(path)?read(path):Json::object();auto presets=file.empty()?Json::array():checked_presets(file);edit(presets);
+    file["format"]=file_format;file["presets"]=presets;QDir().mkpath(user_directory());package::replace_file(file_path(path),file.dump(1)+'\n');return presets;
 }
 void Storage::remove_inputs(){if(!locked_.count(input_file()))QFile::remove(input_file());}
 void Storage::remove_settings(){if(!locked_.count(settings_file()))QFile::remove(settings_file());}

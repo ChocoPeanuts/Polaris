@@ -61,7 +61,7 @@ class ChoiceButtons:public QWidget {
 public:
     ChoiceButtons(QWidget* parent,const QList<QPair<QString,QString>>& choices);
     QString value()const;
-    void setValue(const QString&);
+    void setValue(const QString&);// None is chosen for a value that is not one of the choices.
     void setChoiceToolTip(const QString&,const QString&);
     void setChoiceEnabled(const QString&,bool);
     std::function<void(const QString&)> changed;
