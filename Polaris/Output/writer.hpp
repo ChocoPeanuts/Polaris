@@ -103,7 +103,7 @@ StandardPlot standard_plot_data(const OutputContext&,const QString&,const std::s
 std::function<QImage()> standard_plot(const OutputContext&,const QString& filename,const std::string& scope);
 QImage trajectory_comparison_image(const std::vector<std::pair<QString,TrajectoryPlot>>&);
 double student_t_975(size_t degrees_of_freedom);
-Json collection_statistics(const Json& records,const Json& nominal,const Json& metadata);
+Json collection_statistics(const Json& records,const Json& metadata);
 Json collection_convergence(const Json& records,const Json& metadata);
 Json landing_ellipses(const Json& records);
 struct MonteCarloComparisonGroup{QString name;const Json* cases;const Json* ellipses;};

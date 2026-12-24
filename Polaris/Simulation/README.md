@@ -1,6 +1,6 @@
 # Polaris シミュレーター実装仕様書
 
-仕様書版: 1.364 / 更新日: 2026-12-24 / 対象アプリ: Polaris v0.1.1
+仕様書版: 1.365 / 更新日: 2026-12-24 / 対象アプリ: Polaris v0.1.2
 
 利用者・解析者向けの体系的な説明は [Polaris技術仕様書](../Polaris_Technical_Specification.md) を参照する。
 本ファイルは詳細な保守仕様・変更履歴の正本として維持する。
@@ -11,6 +11,16 @@
 旧版の詳細節・過去記録には現在と異なる画面/公開手順がある。現行構成は第1節と
 [現行構成と制限](../README.md)を優先し、全面的な同等性を主張しない。
 Barrowman最適化の詳細は [Design/README.md](../Design/README.md) を参照。
+
+### 試験用ファイルとウィンドウのソースの整理（2026-12-24、仕様1.365、v0.1.2）
+
+計算、入力、出力の変更はない。
+
+- 試験用のファイルを外側の`dev/`にまとめた: `debugParameters/`（デバッグ用諸元）、`SIL_SKETCH/`、`SIL_TEST.cpp/.hpp`、`README.txt`（開発版の説明）。`dev/`がなくてもビルドと公開版の配布物の作成はできる。
+- `GUI/GUI.cpp`を役割ごとに分けた。クラスは`Window`のままで、宣言は`GUI/window.hpp`、共通の部品は`GUI/window_parts.hpp`。`window.cpp`（起動・終了・配置・イベント）、`window_check.cpp`（入力の確認）、`window_form.cpp`（入力欄）、`window_structure.cpp`（構造・制御）、`window_saves.cpp`（セーブ・履歴）、`window_run.cpp`（実行）、`window_custom.cpp`（カスタム）、`window_design.cpp`（設計）、`window_settings.cpp`（設定・更新）、`map.cpp`（地図）、`log.cpp`（アプリのログ）。
+- 集計に残っていた、使われていない基準値（nominal）の列と処理を消した。
+
+**確認**（作業領域外）: 変更前の`v0.1.1`と、2段式デバッグ諸元の「入力」「形状」のSingle、Grid、モンテカルロ60件・24件の全出力（1,258ファイル）を比べ、実行時刻の行以外は一致。画面は全ページの表示と、無作為な操作60回×3でエラーなし。
 
 ### v0.1.1の公開（2026-12-24、仕様1.364、v0.1.1）
 
@@ -1743,7 +1753,7 @@ Customも子のモードに従い、Singleはジョブ/SIL、Grid・Monte Carlo�
 |---|---|
 |`Native/data/settings_schema.json`|設定454項目（実行条件用の仮想センサー16項目を含む）、単位、初期値、保存・復元スコープの正本|
 |`Native/data/application_schema.json` / `jp.json` / `en.json`|画面構成、出力契約、数量・列順・軌道別の取得範囲、日本語・英語の表示辞書|
-|`GUI/main.cpp` / `GUI.cpp` / `widgets.cpp` / `custom_output_dialog.cpp`|Qt Widgetsによる起動、入力、保存スロット、履歴、カスタム出力|
+|`GUI/main.cpp` / `window*.cpp` / `map.cpp` / `log.cpp` / `widgets.cpp` / `custom_output_dialog.cpp`|Qt Widgetsによる起動、入力、保存スロット、履歴、カスタム出力|
 |`GUI/state.cpp`|入力状態契約3.1、状態抽出、単位、編集履歴、スロット管理、メモリ退避を伴う直接保存|
 |`Simulation/request.cpp` / `run_config.cpp`|GUI値とCSVからSIモデルを構築し検証|
 |`Output/io.cpp`|モデル入出力、共有資源の検索、数値比較、計算結果の構築|

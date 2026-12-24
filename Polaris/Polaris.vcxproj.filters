@@ -62,10 +62,49 @@
     <ClInclude Include="GUI\widgets.hpp">
       <Filter>GUI</Filter>
     </ClInclude>
-    <ClCompile Include="GUI\GUI.cpp">
+    <ClCompile Include="GUI\log.cpp">
       <Filter>GUI</Filter>
     </ClCompile>
-    <ClInclude Include="GUI\GUI.hpp">
+    <ClCompile Include="GUI\map.cpp">
+      <Filter>GUI</Filter>
+    </ClCompile>
+    <ClCompile Include="GUI\window.cpp">
+      <Filter>GUI</Filter>
+    </ClCompile>
+    <ClCompile Include="GUI\window_check.cpp">
+      <Filter>GUI</Filter>
+    </ClCompile>
+    <ClCompile Include="GUI\window_custom.cpp">
+      <Filter>GUI</Filter>
+    </ClCompile>
+    <ClCompile Include="GUI\window_design.cpp">
+      <Filter>GUI</Filter>
+    </ClCompile>
+    <ClCompile Include="GUI\window_form.cpp">
+      <Filter>GUI</Filter>
+    </ClCompile>
+    <ClCompile Include="GUI\window_run.cpp">
+      <Filter>GUI</Filter>
+    </ClCompile>
+    <ClCompile Include="GUI\window_saves.cpp">
+      <Filter>GUI</Filter>
+    </ClCompile>
+    <ClCompile Include="GUI\window_settings.cpp">
+      <Filter>GUI</Filter>
+    </ClCompile>
+    <ClCompile Include="GUI\window_structure.cpp">
+      <Filter>GUI</Filter>
+    </ClCompile>
+    <ClInclude Include="GUI\log.hpp">
+      <Filter>GUI</Filter>
+    </ClInclude>
+    <ClInclude Include="GUI\map.hpp">
+      <Filter>GUI</Filter>
+    </ClInclude>
+    <ClInclude Include="GUI\window.hpp">
+      <Filter>GUI</Filter>
+    </ClInclude>
+    <ClInclude Include="GUI\window_parts.hpp">
       <Filter>GUI</Filter>
     </ClInclude>
     <ClCompile Include="Design\design.cpp">

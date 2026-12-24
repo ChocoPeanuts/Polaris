@@ -44,7 +44,7 @@ Polarisは、ランチャー上の運動、離脱後の剛体運動、弾道落�
 
 |領域|責務|主な実装|
 |---|---|---|
-|GUI|入力、保存条件、履歴、進捗、カスタム出力設定|GUI/GUI.cpp、widgets.cpp|
+|GUI|入力、保存条件、履歴、進捗、カスタム出力設定|GUI/window*.cpp、widgets.cpp|
 |Simulation|入力解決、環境、力学、積分、イベント、集合計算|Simulation/*.cpp|
 |Output|共通評価、TXT/CSV/PNG/KML/Blender出力|Output/*.cpp|
 |Design|バロウマン、候補探索、パラシュート設計、設計出力|Design/*.cpp|
@@ -918,7 +918,7 @@ Release/RelWithDebInfoを構築した。Windows 11 25H2・Qt 6.8.3で、日本�
 |P01|Native/data/settings_schema.json|主設定545項目、SILの配線10項目、型・単位・上下限・保存範囲|
 |P02|Simulation/README.md|保守上の詳細仕様・実測比較の範囲|
 |P03|Native/data/application_schema.json、jp.json、en.json|画面・出力・数量・単位・日本語/英語辞書|
-|P04|GUI/GUI.cpp、GUI/widgets.cpp、GUI/state.cpp|入力確定、履歴、保存、終了・デバッグ|
+|P04|GUI/window*.cpp、GUI/widgets.cpp、GUI/state.cpp|入力確定、履歴、保存、終了・デバッグ|
 |P05|GUI/main.cpp|起動・Qtアプリケーション・ワーカー終了|
 |P06|CMakeLists.txt|アプリ版、コンパイル・配置・資源|
 |P07|Native/main.cpp|CLIの入口|

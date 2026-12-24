@@ -1,7 +1,7 @@
 # Polaris 設計機能（C++版）
 
 入力・探索・反映は `Design/design.cpp`、空力と幾何の式は `Design/barrowman.cpp/.hpp`、
-画面は `GUI/GUI.cpp`、画像・レポートは `Design/export.cpp` を正本とする。
+画面は `GUI/window_design.cpp`、画像・レポートは `Design/export.cpp` を正本とする。
 Pythonや別プロセスの設計ワーカーを起動しない。計算とファイル出力はQtのバックグラウンド処理で実行する。
 
 「補助 ▼」から設計を開き、現在の設計入力で計算する。結果を反映するまで飛行入力は変更しない。

@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.27)
 # Ordinary builds are development builds of this version; build_polaris.ps1 -Version names the version of a package
 # and -Kind whether it is a release or a development version (Launcher/README.md).
-project(Polaris VERSION 0.1.1 LANGUAGES C CXX)
+project(Polaris VERSION 0.1.2 LANGUAGES C CXX)
 set(POLARIS_PACKAGE_VERSION "" CACHE STRING "Version of the package being built (empty: an ordinary build)")
 if(POLARIS_PACKAGE_VERSION)
   set(polaris_version ${POLARIS_PACKAGE_VERSION})
@@ -90,7 +90,7 @@ if(POLARIS_BUILD_DESKTOP)
   target_compile_definitions(polaris_zstd PRIVATE ZSTD_DISABLE_ASM)
   find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui Widgets Network Concurrent)
   get_filename_component(polaris_qt_prefix "${Qt6_DIR}/../../.." ABSOLUTE)
-  add_library(polaris_desktop_services STATIC Simulation/environment.cpp Simulation/sil.cpp GUI/widgets.cpp GUI/storage.cpp GUI/update.cpp Output/writer.cpp Output/custom_text.cpp GUI/GUI.cpp GUI/sil_page.cpp GUI/structure_page.cpp GUI/sil_widgets.cpp GUI/sil_presets.cpp GUI/sil_editor.cpp GUI/sil_files.cpp GUI/sil_libraries.cpp GUI/custom_output_dialog.cpp GUI/custom_run_dialog.cpp Simulation/run_simulation.cpp Simulation/custom_run.cpp Output/aggregate.cpp Design/export.cpp Output/animation.cpp Output/plots.cpp)
+  add_library(polaris_desktop_services STATIC Simulation/environment.cpp Simulation/sil.cpp GUI/widgets.cpp GUI/storage.cpp GUI/update.cpp Output/writer.cpp Output/custom_text.cpp GUI/log.cpp GUI/map.cpp GUI/window.cpp GUI/window_check.cpp GUI/window_form.cpp GUI/window_structure.cpp GUI/window_saves.cpp GUI/window_run.cpp GUI/window_custom.cpp GUI/window_design.cpp GUI/window_settings.cpp GUI/sil_page.cpp GUI/structure_page.cpp GUI/sil_widgets.cpp GUI/sil_presets.cpp GUI/sil_editor.cpp GUI/sil_files.cpp GUI/sil_libraries.cpp GUI/custom_output_dialog.cpp GUI/custom_run_dialog.cpp Simulation/run_simulation.cpp Simulation/custom_run.cpp Output/aggregate.cpp Design/export.cpp Output/animation.cpp Output/plots.cpp)
   target_compile_definitions(polaris_desktop_services PUBLIC QT_NO_KEYWORDS)
   target_link_libraries(polaris_desktop_services PUBLIC polaris_application Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Network Qt6::Concurrent PRIVATE Qt6::CorePrivate)
   target_link_libraries(polaris_desktop_services PRIVATE assimp polaris_zstd zlibstatic bcrypt shell32 ole32 uuid propsys)

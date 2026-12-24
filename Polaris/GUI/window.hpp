@@ -1,6 +1,7 @@
 #pragma once
 #include "GUI/custom_output_dialog.hpp"
 #include "Simulation/run_simulation.hpp"
+#include "GUI/log.hpp"
 #include "GUI/storage.hpp"
 #include "GUI/update.hpp"
 #include <QMainWindow>
@@ -20,10 +21,6 @@ class SilPage;
 class SilTabs;
 class StructureOutline;
 class ShapeCoefficients;
-// The diagnostic log of the developer version: dev/debug_log.txt.
-bool set_application_debug(bool enabled);
-void application_debug(const QString& stage,const QString& message={});
-
 class Window:public QMainWindow{
 public:
     explicit Window(Storage storage,QWidget* parent=nullptr);

@@ -62,8 +62,8 @@ try{
         # dev\ makes a development version: removing it from a copy makes the same build a release.
         if($Kind -eq 'dev'){
             New-Item -ItemType Directory -Path (Join-Path $app 'dev') | Out-Null
-            Copy-Item -LiteralPath (Join-Path $sourceRoot 'Launcher/dev_README.txt') -Destination (Join-Path $app 'dev/README.txt')
-            Copy-Item -LiteralPath (Join-Path $sourceRoot 'Launcher/debugParameters') -Destination (Join-Path $app 'dev/debugParameters') -Recurse
+            Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'dev/README.txt') -Destination (Join-Path $app 'dev/README.txt')
+            Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'dev/debugParameters') -Destination (Join-Path $app 'dev/debugParameters') -Recurse
         }
         # A version holds only what runs: polaris.dll, its DLLs, Qt plugin folders, data and LICENSES.txt.
         $top=@('polaris.dll','Qt6Core.dll','Qt6Gui.dll','Qt6Network.dll','Qt6Widgets.dll','msvcp140.dll','msvcp140_1.dll','msvcp140_2.dll','vcruntime140.dll','vcruntime140_1.dll','platforms','tls','data','LICENSES.txt')

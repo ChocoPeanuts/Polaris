@@ -1,4 +1,4 @@
-#include "GUI/GUI.hpp"
+#include "GUI/window.hpp"
 #include "GUI/update.hpp"
 #include "Simulation/environment.hpp"
 #include "Output/io.hpp"

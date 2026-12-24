@@ -23,7 +23,7 @@ QString window_file(){return user_directory()+"/window.json";}
 QString slots_directory(){return user_directory()+"/slots";}
 Json updated(const Json& saved,const Json& value){auto result=saved.is_object()?saved:Json::object();for(auto it=value.begin();it!=value.end();++it){auto& item=result[it.key()];if(item.is_object()&&it.value().is_object())item=updated(item,it.value());else item=it.value();}return result;}
 // The debug specs that come with a development version; a build that is not installed takes them from the sources.
-QString debug_source(){const QString own=developer_folder()+"/debugParameters";if(QFile::exists(own+"/slot.json")||!*development_resources)return own;return QDir::cleanPath(QString::fromUtf8(development_resources)+"/../../Launcher/debugParameters");}
+QString debug_source(){const QString own=developer_folder()+"/debugParameters";if(QFile::exists(own+"/slot.json")||!*development_resources)return own;return QDir::cleanPath(QString::fromUtf8(development_resources)+"/../../../dev/debugParameters");}
 // The debug specs of a development version (dev/debugParameters/): the files go to user/debugParameters/, where they outlive the version, and "<debug>/" in the
 // inputs becomes that folder. Files already there are kept.
 void seed_debug_specs(const QString& path){
