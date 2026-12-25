@@ -174,7 +174,7 @@ Json custom_jobs(const Json& state){auto jobs=Json::parse(state.value("sim.custo
 namespace {bool setting_is(const Json& state,const std::string& key,const char* value){return has_setting(state,key)&&setting_value(state,key)==value;}}
 Json custom_effective_state(const StateSchema& schema,const Json& baseline,const Json& job){
     auto mode=job.at("mode").get<std::string>();if(mode!="Single"&&mode!="Grid"&&mode!="Monte Carlo")throw std::invalid_argument("#LOC_CustomRun_InvalidMode");
-    Json out=baseline;out.erase("__barrowman");out.erase("__output_directory");out["sim.mode"]=mode;std::set<std::string> keys;
+    Json out=baseline;out.erase("__output_directory");out["sim.mode"]=mode;std::set<std::string> keys;
     if(!job.at("overrides").is_array())throw std::invalid_argument("#LOC_CustomRun_InvalidJobs");
     auto normalized=normalize_custom_job(schema,job);
     auto overrides=normalized.at("overrides");

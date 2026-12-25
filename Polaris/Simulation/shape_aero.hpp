@@ -23,6 +23,8 @@ struct ShapeError:std::invalid_argument {std::string field;int fin;ShapeError(st
 void check_shape(const BodyShape&);
 double nose_radius(const BodyShape&,double u); // u: 0 at the rear end of the nose, 1 at the front end
 FinSlope fin_slope(const BodyShape&,size_t index);
+FinSlope fin_slope(const BodyShape&,const FinShape&,double density=0); // a set the body need not have; the density [kg/m^3] gives its mass
+BodyGeometry body_geometry(const BodyShape&,int fin_count=4);
 struct SlopePart {double cna,cp;};           // CP from the tail
 std::vector<SlopePart> body_slopes(const BodyShape&); // nose and tail section
 double shape_roll_damping(const BodyShape&,const FinSlope&,double length); // at rest; grows with the slope of the fins

@@ -29,7 +29,8 @@ void derive_first_stage(Json& model);
 // Mass and aerodynamics of a body as entered, for the structure page: CG at launch, coefficients at Mach 0.3, positions from its tail [m].
 // The vehicle is the whole vehicle. Throws while its inputs are not complete.
 struct BodySummary{static constexpr double mach=.3;double length,cg,cp,cd,clp,cmq,cnr;std::array<double,2> cna,cp_axis;};// cp: of the less stable direction; the arrays: X and Y
-BodySummary body_summary(const StateSchema&,const Json& state,bool payload);
+// With `shape` every coefficient comes from the outer shape, whatever source is chosen; the moments of inertia are not needed then.
+BodySummary body_summary(const StateSchema&,const Json& state,bool payload,bool shape=false);
 Json resolve_wind(const StateSchema&,const Json& state,double declination);
 Json read_gui_state(const StateSchema&,const Json& input,const std::filesystem::path& source={});
 std::string local_datetime();

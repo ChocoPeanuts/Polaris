@@ -152,7 +152,7 @@ QString specification_text(const OutputContext& ctx,bool payload){
     const auto sets=app::fin_sets(state,payload);
     for(const auto& set:*sets){
         auto fin=[&](const char* key){return app::fin_number(set,key);};const bool angle=app::fin_value(set,"trailing_mode")=="angle";
-        group(set.at("id")=="lower"?"Lower Fins":"Upper Fins");row("Count",QString::number(app::fin_count(set)));number("Thickness",fin("thickness"),"mm",2);number("Position from Tail",from_tail(fin("position"),app::fin_value(set,"position_base")),"mm",1);
+        group(set.at("id")=="lower"?"Fin 1":"Fin 2");row("Count",QString::number(app::fin_count(set)));number("Thickness",fin("thickness"),"mm",2);number("Position from Tail",from_tail(fin("position"),app::fin_value(set,"position_base")),"mm",1);
         number("Root Chord",fin("root"),"mm",1);number("Tip Chord",fin("tip"),"mm",1);if(angle)number("Trailing Edge Angle",fin("trailing_angle"),"deg",2);else number("Trailing Edge Offset",fin("trailing"),"mm",1);number("Span",fin("span"),"mm",1);number("Offset Angle",fin("azimuth"),"deg",2);
         if(app::fin_value(set,"control")==true)row("Control Surface","Yes");
     }

@@ -2,13 +2,13 @@
 #include <algorithm>
 #include <cmath>
 namespace polaris {
+BodyGeometry body_geometry(const BodyShape& b,int count){return {b.length,b.diameter,std::max(b.nose_length,1e-9),b.tail_length,b.tail_diameter,double(count),double(b.nose_shape)};}
 namespace {
 constexpr double roughness=60e-6; // painted surface [m]
-BodyGeometry geometry(const BodyShape& b,int count=4){return {b.length,b.diameter,std::max(b.nose_length,1e-9),b.tail_length,b.tail_diameter,double(count),double(b.nose_shape)};}
 // Radius along the nose, u=0 at its rear end and 1 at the front end: the nose shape between the two diameters.
 struct Nose {
     BodyGeometry scaled;double front,step,length;
-    explicit Nose(const BodyShape& b):front(b.nose_diameter/2),step((b.diameter-b.nose_diameter)/2),length(b.nose_length){scaled=geometry(b);scaled[1]=std::max(2*step,1e-12);}
+    explicit Nose(const BodyShape& b):front(b.nose_diameter/2),step((b.diameter-b.nose_diameter)/2),length(b.nose_length){scaled=body_geometry(b);scaled[1]=std::max(2*step,1e-12);}
     double radius(double u) const {return front+step*nose_fraction(scaled,u);}
 };
 struct NoseIntegral {double volume,wetted;};
@@ -51,13 +51,14 @@ void check_shape(const BodyShape& b){
     need(b.nose_length>=0&&b.nose_length<=b.length&&(b.nose_length>0||b.nose_diameter==b.diameter)&&(b.nose_shape!=1||b.nose_length>=(b.diameter-b.nose_diameter)/2*(1-1e-12)),"nose_length");
     need(b.tail_length>=0&&b.tail_length+b.nose_length<=b.length,"tail_length");need(b.tail_length<=0||(b.tail_diameter>=0&&b.tail_diameter<=b.diameter),"tail_diameter");
     for(size_t i=0;i<b.fins.size();++i){const auto& f=b.fins[i];const int at=int(i);need(f.count>=2&&f.count<=8,"count",at);need(f.thickness>0,"thickness",at);need(f.root>0,"root",at);need(f.tip>=0,"tip",at);need(f.span>0,"span",at);need(f.offset>=0,"position",at);
-        const auto g=geometry(b,f.count);const double front=root_attachment(g,f.root,f.offset)[0];need(front<=(b.length-b.nose_length)*(1+1e-9),"position",at);
+        const auto g=body_geometry(b,f.count);const double front=root_attachment(g,f.root,f.offset)[0];need(front<=(b.length-b.nose_length)*(1+1e-9),"position",at);
         try{const auto n=fin_slope(b,i).numbers.values;need(std::isfinite(n[18])&&n[11]>0,"span",at);}catch(const BarrowmanError&){need(false,"trailing",at);}
         need(fin_slope(b,i).numbers.values[2]+f.tip>=0,"trailing",at);}
 }
-FinSlope fin_slope(const BodyShape& b,size_t index){
-    const auto& f=b.fins.at(index);const auto g=geometry(b,f.count);const double projected=root_attachment(g,f.root,f.offset)[0]-f.offset;
-    FinSlope r;r.numbers=calculate_fin(g,{f.root,f.tip,f.trailing-f.tip+projected,f.span,f.offset},f.thickness,0);r.azimuth=f.azimuth;r.count=f.count;
+FinSlope fin_slope(const BodyShape& b,size_t index){return fin_slope(b,b.fins.at(index));}
+FinSlope fin_slope(const BodyShape& b,const FinShape& f,double density){
+    const auto g=body_geometry(b,f.count);const double projected=root_attachment(g,f.root,f.offset)[0]-f.offset;
+    FinSlope r;r.numbers=calculate_fin(g,{f.root,f.tip,f.trailing-f.tip+projected,f.span,f.offset},f.thickness,density);r.azimuth=f.azimuth;r.count=f.count;
     const auto& n=r.numbers.values;r.aspect=2*std::hypot(n[10],n[2]+(f.tip-projected)/2)/(projected+f.tip);return r;
 }
 double FinSlope::cna(double mach) const {

@@ -528,7 +528,7 @@ Json resolve_gui_state(const StateSchema& schema,const Json& state,const Json& e
     if(f.contains("jet_relief"))result["launcher"]["jet_relief"]=f.at("jet_relief");
     set_control(schema,merged,Json::object(),result);read_run_config(result,tiles);return result;
 }
-BodySummary body_summary(const StateSchema& schema,const Json& state,bool payload){
+BodySummary body_summary(const StateSchema& schema,const Json& state,bool payload,bool shape){
     // Only what the mass and the aerodynamics of the body need; the other inputs keep their defaults.
     Json input=schema.defaults(local_datetime(),"");auto body=[](const std::string& key){for(const char* prefix:{"structure.","aero.","engine.","prop."})if(key.rfind(prefix,0)==0)return true;return false;};
     const bool stack=!payload&&state.at("payload.enabled")==true;
@@ -542,6 +542,7 @@ BodySummary body_summary(const StateSchema& schema,const Json& state,bool payloa
         const bool off=(payload||!prefix.empty())&&state.at("payload.engine.enabled")!=true;double used=0;if(!off)for(const char* kind:{"fuel","oxidizer"})used+=schema.numeric_value(prefix+"prop."+kind+"_mass_before_burn",input.at(prefix+"prop."+kind+"_mass_before_burn"))-schema.numeric_value(prefix+"prop."+kind+"_mass_after_burn",input.at(prefix+"prop."+kind+"_mass_after_burn"));
         if(prefix.empty()&&!(used>0)){for(auto it=schema.fields().begin();it!=schema.fields().end();++it)if(it.key().rfind("prop.",0)==0)input[it.key()]=it.value().at("default");input["engine.type"]="Liquid";input["prop.fuel_mass_before_burn"]=1e-9;}}
     if(payload)input["payload.enabled"]=false;
+    if(shape)for(const std::string prefix:{"","payload."}){for(const char* key:{"cd","cna","cp","damping"})input[prefix+"aero."+key+"_source"]="Shape";for(const char* key:{"pitch","yaw","roll"})input[prefix+"structure.inertia_"+key]=prefix.empty()?1e5:1e-3;}
     const auto config=read_run_config(resolve_gui_state(schema,input,{{"format","polaris.environment/1"},{"height_datum",nullptr}}));const auto& flight=*config.flight;constexpr double mach=BodySummary::mach;
     BodySummary r;r.length=flight.length;r.cg=flight.mass->at(-1.).cg;r.cp=flight.reported_cp(mach);r.cd=flight.cd.at(mach);r.clp=-flight.clp.at(mach);r.cmq=-flight.cmq.at(mach);r.cnr=-flight.cnr.at(mach);
     const double cna=flight.cna.at(mach),moment=cna*flight.cp.at(mach);double dx=0,mx=0;for(const auto& set:flight.asymmetry){dx+=set.xx(mach);mx+=set.xx(mach)*set.cp;}

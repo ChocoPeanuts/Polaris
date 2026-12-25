@@ -8,7 +8,7 @@ void write_blend(const OutputContext&,const QString& destination,const std::stri
 
 namespace polaris::desktop {
 struct ModelMesh{std::vector<Vec3> vertices;std::vector<std::vector<uint32_t>> faces;std::vector<int> materials;};
-ModelMesh generated_model(double length,double diameter,const Json& design=Json::object());
+ModelMesh generated_model(double length,double diameter);
 ModelMesh generated_payload_model(double length,double diameter);
 ModelMesh shaped_model(const BodyShape&);
 }

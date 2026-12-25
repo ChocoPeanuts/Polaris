@@ -1605,265 +1605,6 @@
         }
       ]
     },
-    "barrowman": {
-      "title_key": "#LOC_Barrowman_Page_Title",
-      "children": [
-        {
-          "layout": "section",
-          "children": [
-            {
-              "layout": "section",
-              "children": [
-                {
-                  "layout": "field",
-                  "key": "bw.length",
-                  "row": 0,
-                  "label_key": "#LOC_Common_Length_Label"
-                },
-                {
-                  "layout": "field",
-                  "key": "bw.diameter",
-                  "row": 1,
-                  "label_key": "#LOC_Barrowman_Diameter_Label"
-                },
-                {
-                  "layout": "field",
-                  "key": "bw.dry_mass",
-                  "row": 2,
-                  "label_key": "#LOC_Common_DryMass_Label"
-                },
-                {
-                  "layout": "base_toggle_field",
-                  "key": "bw.dry_cg",
-                  "base_key": "bw.dry_cg_base",
-                  "row": 3,
-                  "label_key": "#LOC_Common_DryCG_Label"
-                },
-                {
-                  "layout": "toggle_button_row",
-                  "key": "bw.mass_includes_fins",
-                  "row": 4,
-                  "label_key": "#LOC_Barrowman_FinsIncluded_Label"
-                }
-              ],
-              "title_key": "#LOC_Barrowman_Vehicle_Title"
-            },
-            {
-              "layout": "section",
-              "children": [
-                {
-                  "layout": "segmented_row",
-                  "key": "bw.nose_shape",
-                  "choices": [
-                    "ogive",
-                    "cone",
-                    "parabolic",
-                    "ellipse"
-                  ],
-                  "row": 0,
-                  "label_key": "#LOC_Barrowman_Nose_Shape_Label"
-                },
-                {
-                  "layout": "field",
-                  "key": "bw.nose_length",
-                  "row": 1,
-                  "label_key": "#LOC_Barrowman_Nose_Length_Label"
-                },
-                {
-                  "layout": "field",
-                  "key": "bw.tail_diameter",
-                  "row": 2,
-                  "label_key": "#LOC_Barrowman_Tail_Diameter_Label"
-                },
-                {
-                  "layout": "field",
-                  "key": "bw.tail_length",
-                  "row": 3,
-                  "label_key": "#LOC_Barrowman_Tail_Length_Label"
-                }
-              ],
-              "title_key": "#LOC_Barrowman_Section_NoseTail_Title"
-            },
-            {
-              "layout": "toggle_section",
-              "key": "bw.upper_fins_enabled",
-              "children": [
-                {
-                  "layout": "field",
-                  "key": "bw.upper_fin_count",
-                  "row": 0
-                },
-                {
-                  "layout": "base_toggle_field",
-                  "key": "bw.upper_fin_position",
-                  "base_key": "bw.upper_fin_position_base",
-                  "row": 1
-                },
-                {
-                  "layout": "field",
-                  "key": "bw.upper_root_chord",
-                  "row": 2
-                },
-                {
-                  "layout": "field",
-                  "key": "bw.upper_tip_chord",
-                  "row": 3
-                },
-                {
-                  "layout": "field",
-                  "key": "bw.upper_trailing_edge",
-                  "row": 4
-                },
-                {
-                  "layout": "field",
-                  "key": "bw.upper_span",
-                  "row": 5
-                }
-              ]
-            }
-          ],
-          "title_key": "#LOC_Structure_Page_Title"
-        },
-        {
-          "layout": "section",
-          "children": [
-            {
-              "layout": "section",
-              "children": [
-                {
-                  "layout": "slider_entry_row",
-                  "key": "bw.fin_count",
-                  "row": 0,
-                  "from_": 3,
-                  "to": 8,
-                  "resolution": 1,
-                  "integer": true,
-                  "width": 4,
-                  "label_key": "#LOC_Common_FinCount_Label"
-                },
-                {
-                  "layout": "field",
-                  "key": "bw.fin_thickness",
-                  "row": 1,
-                  "label_key": "#LOC_Common_FinThickness_Label"
-                },
-                {
-                  "layout": "field",
-                  "key": "bw.young_modulus",
-                  "row": 2,
-                  "label_key": "#LOC_Barrowman_Young_Modulus_Label"
-                },
-                {
-                  "layout": "field",
-                  "key": "bw.poisson_ratio",
-                  "row": 3,
-                  "label_key": "#LOC_Barrowman_Poisson_Ratio_Label"
-                },
-                {
-                  "layout": "field",
-                  "key": "bw.material_density",
-                  "row": 4,
-                  "label_key": "#LOC_Barrowman_Material_Density_Label"
-                }
-              ],
-              "title_key": "#LOC_Barrowman_Section_FinProps_Title"
-            },
-            {
-              "layout": "section",
-              "children": [
-                {
-                  "layout": "minmax_row",
-                  "key_min": "bw.root_chord_min",
-                  "key_max": "bw.root_chord_max",
-                  "row": 0,
-                  "unit": "mm",
-                  "label_key": "#LOC_Barrowman_Root_Chord_Min_Label"
-                },
-                {
-                  "layout": "minmax_row",
-                  "key_min": "bw.tip_chord_min",
-                  "key_max": "bw.tip_chord_max",
-                  "row": 1,
-                  "unit": "mm",
-                  "label_key": "#LOC_Barrowman_Tip_Chord_Min_Label"
-                },
-                {
-                  "layout": "range_toggle_row",
-                  "edge": "trailing",
-                  "key_min": "bw.trailing_edge_length_min",
-                  "key_max": "bw.trailing_edge_length_max",
-                  "row": 2,
-                  "label_key": "#LOC_Barrowman_TrailingRange_Label"
-                },
-                {
-                  "layout": "minmax_row",
-                  "key_min": "bw.span_min",
-                  "key_max": "bw.span_max",
-                  "row": 3,
-                  "unit": "mm",
-                  "label_key": "#LOC_Barrowman_Span_Min_Label"
-                },
-                {
-                  "layout": "minmax_row",
-                  "key_min": "bw.offset_min",
-                  "key_max": "bw.offset_max",
-                  "row": 4,
-                  "unit": "mm",
-                  "label_key": "#LOC_Barrowman_Offset_Min_Label"
-                }
-              ],
-              "title_key": "#LOC_Barrowman_Section_FinGeometry_Title"
-            }
-          ],
-          "title_key": "#LOC_Barrowman_FinDesign_Title"
-        },
-        {
-          "layout": "section",
-          "children": [
-            {
-              "layout": "field",
-              "key": "bw.operational_altitude",
-              "row": 0,
-              "label_key": "#LOC_Barrowman_Operational_Altitude_Label"
-            },
-            {
-              "layout": "field",
-              "key": "bw.evaluation_speed",
-              "row": 1,
-              "label_key": "#LOC_Barrowman_Evaluation_Speed_Label"
-            },
-            {
-              "layout": "fst_minmax_row",
-              "label_key": "#LOC_Common_FST_Label",
-              "row": 2,
-              "items": [
-                {
-                  "label_key": "#LOC_Common_Min",
-                  "key": "bw.fst_min"
-                },
-                {
-                  "label_key": "#LOC_Common_Max",
-                  "key": "bw.fst_max"
-                }
-              ]
-            },
-            {
-              "layout": "field",
-              "key": "bw.fst_target",
-              "row": 3,
-              "label_key": "#LOC_Barrowman_FST_Target_Label"
-            },
-            {
-              "layout": "field",
-              "key": "bw.rounding",
-              "row": 4,
-              "label_key": "#LOC_Barrowman_Rounding_Label"
-            }
-          ],
-          "title_key": "#LOC_Barrowman_Section_Environment_Title"
-        }
-      ]
-    },
     "solver": {
       "title_key": "#LOC_Solver_Page_Title",
       "children": [
@@ -3935,6 +3676,218 @@
     ]
   },
   "design_results": {
+    "fin_inputs": [
+      {
+        "layout": "section",
+        "children": [
+          {
+            "layout": "slider_entry_row",
+            "key": "bw.fin_count",
+            "from_": 3,
+            "to": 8,
+            "resolution": 1,
+            "integer": true,
+            "width": 4,
+            "label_key": "#LOC_Common_FinCount_Label"
+          },
+          {
+            "layout": "field",
+            "key": "bw.fin_thickness",
+            "label_key": "#LOC_Common_FinThickness_Label"
+          },
+          {
+            "layout": "field",
+            "key": "bw.young_modulus",
+            "label_key": "#LOC_Barrowman_Young_Modulus_Label"
+          },
+          {
+            "layout": "field",
+            "key": "bw.poisson_ratio",
+            "label_key": "#LOC_Barrowman_Poisson_Ratio_Label"
+          },
+          {
+            "layout": "field",
+            "key": "bw.material_density",
+            "label_key": "#LOC_Barrowman_Material_Density_Label"
+          }
+        ],
+        "title_key": "#LOC_Barrowman_Section_FinProps_Title"
+      },
+      {
+        "layout": "section",
+        "children": [
+          {
+            "layout": "range_header"
+          },
+          {
+            "layout": "minmax_row",
+            "key_min": "bw.root_chord_min",
+            "key_max": "bw.root_chord_max",
+            "unit": "mm",
+            "label_key": "#LOC_Barrowman_Root_Chord_Min_Label",
+            "result": "root_chord_m"
+          },
+          {
+            "layout": "minmax_row",
+            "key_min": "bw.tip_chord_min",
+            "key_max": "bw.tip_chord_max",
+            "unit": "mm",
+            "label_key": "#LOC_Barrowman_Tip_Chord_Min_Label",
+            "result": "tip_chord_m"
+          },
+          {
+            "layout": "range_toggle_row",
+            "key_min": "bw.trailing_edge_length_min",
+            "key_max": "bw.trailing_edge_length_max",
+            "label_key": "#LOC_Barrowman_TrailingRange_Label",
+            "result": "trailing_edge_axial_m"
+          },
+          {
+            "layout": "minmax_row",
+            "key_min": "bw.span_min",
+            "key_max": "bw.span_max",
+            "unit": "mm",
+            "label_key": "#LOC_Barrowman_Span_Min_Label",
+            "result": "span_m"
+          },
+          {
+            "layout": "minmax_row",
+            "key_min": "bw.offset_min",
+            "key_max": "bw.offset_max",
+            "unit": "mm",
+            "label_key": "#LOC_FinDesign_Offset_Label",
+            "result": "offset_tail_m"
+          }
+        ],
+        "title_key": "#LOC_Barrowman_Section_FinGeometry_Title"
+      },
+      {
+        "layout": "section",
+        "children": [
+          {
+            "layout": "field",
+            "key": "bw.operational_altitude",
+            "label_key": "#LOC_Barrowman_Operational_Altitude_Label"
+          },
+          {
+            "layout": "field",
+            "key": "bw.evaluation_speed",
+            "label_key": "#LOC_Barrowman_Evaluation_Speed_Label"
+          },
+          {
+            "layout": "fst_minmax_row",
+            "label_key": "#LOC_Common_FST_Label",
+            "items": [
+              {
+                "label_key": "#LOC_Common_Min",
+                "key": "bw.fst_min"
+              },
+              {
+                "label_key": "#LOC_Common_Max",
+                "key": "bw.fst_max"
+              }
+            ]
+          },
+          {
+            "layout": "field",
+            "key": "bw.fst_target",
+            "label_key": "#LOC_Barrowman_FST_Target_Label"
+          },
+          {
+            "layout": "field",
+            "key": "bw.rounding",
+            "label_key": "#LOC_Barrowman_Rounding_Label"
+          }
+        ],
+        "title_key": "#LOC_Barrowman_Section_Environment_Title"
+      }
+    ],
+    "fin_items": [
+      {
+        "label": "#LOC_FinDesign_Margin",
+        "path": "/configuration/stability_margin_percent",
+        "unit": "%",
+        "scale": 1,
+        "decimals": 2
+      },
+      {
+        "label": "#LOC_Barrowman_Result_CP",
+        "path": "/aerodynamics/cp_tail_m",
+        "unit": "mm",
+        "scale": 1000,
+        "decimals": 1
+      },
+      {
+        "label": "#LOC_FinDesign_LaunchCG",
+        "path": "/configuration/launch_cg_tail_m",
+        "unit": "mm",
+        "scale": 1000,
+        "decimals": 1
+      },
+      {
+        "label": "#LOC_FinDesign_CNa",
+        "path": "/aerodynamics/cna_total",
+        "unit": "1/rad",
+        "scale": 1,
+        "decimals": 3
+      },
+      {
+        "label": "#LOC_Common_DryMass_Label",
+        "path": "/configuration/dry_mass_kg",
+        "unit": "kg",
+        "scale": 1,
+        "decimals": 3
+      },
+      {
+        "label": "#LOC_FinDesign_DryCG",
+        "path": "/configuration/dry_cg_tail_m",
+        "unit": "mm",
+        "scale": 1000,
+        "decimals": 1
+      },
+      {
+        "label": "#LOC_Common_FinCount_Label",
+        "path": "/fin/count",
+        "unit": "",
+        "scale": 1,
+        "decimals": 0
+      },
+      {
+        "label": "#LOC_Common_FinThickness_Label",
+        "path": "/fin/thickness_m",
+        "unit": "mm",
+        "scale": 1000,
+        "decimals": 2
+      },
+      {
+        "label": "#LOC_Barrowman_Result_FinMass",
+        "path": "/fin/mass_one_kg",
+        "unit": "kg",
+        "scale": 1,
+        "decimals": 3
+      },
+      {
+        "label": "#LOC_Barrowman_Result_FinTotalMass",
+        "path": "/fin/mass_kg",
+        "unit": "kg",
+        "scale": 1,
+        "decimals": 3
+      },
+      {
+        "label": "#LOC_FinDesign_Drag",
+        "path": "/fin_drag/cd_mean",
+        "unit": "",
+        "scale": 1,
+        "decimals": 4
+      },
+      {
+        "label": "#LOC_Barrowman_Result_Flutter",
+        "path": "/aerodynamics/flutter_velocity_m_s",
+        "unit": "m/s",
+        "scale": 1,
+        "decimals": 1
+      }
+    ],
     "parachute_result_items": [
       {
         "key": "cd",
@@ -4108,168 +4061,6 @@
         "unit": "m/s",
         "value": "descent_speed_min_m_s",
         "tooltip": "#LOC_ParachuteDesign_Result_SpeedSlow_Tooltip"
-      }
-    ],
-    "barrowman_result_groups": [
-      {
-        "column": 0,
-        "title": "#LOC_Barrowman_Result_Geometry_Title",
-        "row": 0,
-        "items": [
-          {
-            "label": "#LOC_Barrowman_Result_Root",
-            "key": "root"
-          },
-          {
-            "label": "#LOC_Barrowman_Result_Tip",
-            "key": "tip"
-          },
-          {
-            "label": "#LOC_Barrowman_Result_Leading",
-            "key": "leading"
-          },
-          {
-            "label": "#LOC_Barrowman_Result_Trailing",
-            "key": "trailing"
-          },
-          {
-            "label": "#LOC_Barrowman_Result_Span",
-            "key": "span"
-          },
-          {
-            "label": "#LOC_Barrowman_Result_Offset",
-            "key": "offset"
-          },
-          {
-            "label": "#LOC_Barrowman_Result_Sweep",
-            "key": "sweep"
-          },
-          {
-            "label": "#LOC_Common_FinThickness_Label",
-            "key": "thickness"
-          }
-        ]
-      },
-      {
-        "column": 1,
-        "title": "#LOC_Barrowman_Result_PerFin_Title",
-        "row": 0,
-        "items": [
-          {
-            "label": "#LOC_Barrowman_Result_FinArea",
-            "key": "fin_area_one"
-          },
-          {
-            "label": "#LOC_Barrowman_Result_FinMass",
-            "key": "fin_mass"
-          },
-          {
-            "label": "#LOC_Barrowman_Result_FinCG",
-            "key": "fin_cg"
-          },
-          {
-            "label": "#LOC_Barrowman_Result_FinCP",
-            "key": "fin_cp"
-          },
-          {
-            "label": "#LOC_Barrowman_Result_FinCNaOne",
-            "key": "fin_cna_one"
-          },
-          {
-            "label": "#LOC_Barrowman_Result_Flutter",
-            "key": "flutter"
-          }
-        ]
-      },
-      {
-        "column": 0,
-        "title": "#LOC_Barrowman_Result_Vehicle_Title",
-        "row": 1,
-        "items": [
-          {
-            "label": "#LOC_Barrowman_Result_Mass",
-            "key": "mass"
-          },
-          {
-            "label": "#LOC_Barrowman_Result_CG",
-            "key": "cg"
-          },
-          {
-            "label": "#LOC_Barrowman_Result_CP",
-            "key": "cp"
-          },
-          {
-            "label": "#LOC_Common_FST_Label",
-            "key": "fst"
-          },
-          {
-            "label": "#LOC_Barrowman_Result_CNa",
-            "key": "cna"
-          },
-          {
-            "label": "#LOC_Aero_Cmq_Label",
-            "key": "cmq"
-          },
-          {
-            "label": "#LOC_Aero_Clp_Label",
-            "key": "clp"
-          }
-        ]
-      },
-      {
-        "column": 1,
-        "title": "#LOC_Barrowman_Result_AllFins_Title",
-        "row": 1,
-        "items": [
-          {
-            "label": "#LOC_Common_FinCount_Label",
-            "key": "fin_count"
-          },
-          {
-            "label": "#LOC_Barrowman_Result_FinTotalArea",
-            "key": "fin_area_total"
-          },
-          {
-            "label": "#LOC_Barrowman_Result_FinTotalMass",
-            "key": "fin_mass_total"
-          },
-          {
-            "label": "#LOC_Barrowman_Result_FinCNa",
-            "key": "fin_cna"
-          },
-          {
-            "label": "#LOC_Barrowman_Result_Drag_Title",
-            "key": null
-          },
-          {
-            "label": "#LOC_Barrowman_Result_DragCoefficient",
-            "key": "drag_coefficient"
-          },
-          {
-            "label": "#LOC_Barrowman_Result_FrictionDrag",
-            "key": "friction_drag"
-          },
-          {
-            "label": "#LOC_Barrowman_Result_InducedDrag",
-            "key": "induced_drag"
-          },
-          {
-            "label": "#LOC_Barrowman_Result_DragForce",
-            "key": "drag_force"
-          },
-          {
-            "label": "#LOC_Barrowman_Result_DragCoefficientMax",
-            "key": "drag_coefficient_max"
-          },
-          {
-            "label": "#LOC_Barrowman_Result_DragForceMax",
-            "key": "drag_force_max"
-          },
-          {
-            "label": "#LOC_Barrowman_Result_DragMach",
-            "key": "drag_mach"
-          }
-        ]
       }
     ],
     "source": "GUI.py 2026-10-13 14:30:04"
@@ -16976,7 +16767,6 @@
     {
       "title_key": "#LOC_Topbar_Auxiliary",
       "pages": [
-        "barrowman",
         "parachute_design"
       ]
     }

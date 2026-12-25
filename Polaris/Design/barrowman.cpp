@@ -40,16 +40,7 @@ double fin_count_interference(double count){if(count<=4)return 1;if(count==5)ret
 double flutter_velocity(double root,double tip,double span,double thickness,double young_gpa,double poisson,double altitude){
  double ar=2*span/(root+tip),shear=young_gpa*1e9/(2*(1+poisson));auto atm=atmosphere(altitude);
  return atm[3]*std::sqrt(shear/(1.337*std::pow(ar,3)*atm[1]*(tip/root+1)/(2*(ar+2)*std::pow(thickness/root,3))));}
-void validate_geometry(const BodyGeometry& g){for(double x:g)if(!std::isfinite(x))error("FiniteGeometry","Body dimensions must be finite.");
- if(g[0]<=0||g[1]<=0||g[2]<=0||g[2]>=g[0])error("GeometryDimensions","Length, diameter and nose length must be positive; the nose must be shorter than the body.");
- if(g[3]<0||g[3]>=g[0]-g[2])error("TailLength","Tail length is included in total length and must not overlap the nose.");
- if(g[3]&&(g[4]<0||g[4]>g[1]))error("TailDiameter","Tail exit diameter must be between zero and body diameter.");
- if(g[6]<0||g[6]>3||g[6]!=int(g[6]))error("NoseShape","Unsupported nose shape.");
- if(g[6]==1&&g[2]<g[1]/2)error("Ogive","Tangent ogive length must be at least the body radius.");
- if(g[5]<3||g[5]>8||g[5]!=int(g[5]))error("FinCount","Fin count must be an integer from 3 to 8.");
-}
 double nose_fraction(const BodyGeometry& g,double u){return double(fraction(g,u));}
-double nose_volume(const BodyGeometry& g){if(g[6]==0)return g[2]/3;if(g[6]==3)return g[2]*2/3;if(g[6]==2)return g[2]*8/15;return double(g[2]*adaptive(g,0,1,0));}
 std::array<double,6> root_attachment(const BodyGeometry& g,double root,double rear){double shoulder=g[3],slope=shoulder?(g[1]-g[4])/(2*shoulder):0,factor=std::hypot(1.,slope);
  double cone=std::min(root,std::max(0.,shoulder-rear)*factor),x=rear+cone/factor+(root-cone);
  return {x,g[1]/2-slope*std::max(0.,shoulder-x),rear,g[1]/2-slope*std::max(0.,shoulder-rear),shoulder,slope};}
@@ -79,38 +70,6 @@ Data::Object fin_data(const FinNumbers& f){const char* names[]={"root_chord_m","
  Data::Object r;for(size_t i=0;i<19;++i)r[names[i]]=f.values[i];Data::Array poly;for(auto p:f.polygon)poly.emplace_back(Data::Array{p[0],p[1]});r["polygon_tail_m"]=poly;
  r["sweep_reference"]="trailing_edge_from_forward_horizontal";r["trailing_edge_sweep_deg"]=f.values[6];r["aero_method"]="equal_area_barrowman_with_strip_cp";return r;}
 double fin_cp_radius(const FinNumbers& f){const auto& q=f.polygon;double twice=0,moment=0;for(size_t i=0;i<q.size();++i){auto a=q[i],b=q[(i+1)%q.size()];double c=a[0]*b[1]-b[0]*a[1];twice+=c;moment+=(a[1]+b[1])*c;}return moment/(3*twice);}
-Data::Object fin_properties(const BodyGeometry& g,const FinParameters& p,double t,double rho){return fin_data(calculate_fin(g,p,t,rho));}
-
-Data::Array body_components(const BodyGeometry& g){Data::Array parts;parts.emplace_back(Data::Array{"nose",2.,g[0]-g[2]+nose_volume(g)});
- if(g[3])parts.emplace_back(Data::Array{"tail",2*((g[4]/g[1])*(g[4]/g[1])-1),g[3]-g[3]/3*(1+g[4]/(g[1]+g[4]))});return parts;}
-namespace {
-void total_parts(const Data::Array& parts,double& cna,double& moment){std::vector<double> ns,ms;for(auto& part:parts){auto& a=std::get<Data::Array>(part.value);ns.push_back(number(a[1]));ms.push_back(number(a[1])*number(a[2]));}cna=sum(ns);moment=sum(ms);}
-// BarrowmanFlow's four-fin estimate uses the tip radius to the fourth power, not a finite-wing lift slope times the
-// exposed-chord strip integral. The original four-fin expression is scaled linearly with the configured fin count.
-double roll_damping(const BodyGeometry& g,double count,double tip_radius){return -2*count*std::pow(tip_radius,4)/(pi*(pi*g[1]*g[1]/4)*g[0]*g[0]);}
-}
-Barrowman::Barrowman(BodyGeometry g,double m,double cg0,double t,double d,double y,double p,double h,bool inc):geometry(g),mass(m),cg(cg0),thickness(t),density(d),young(y),poisson(p),altitude(h),included(inc){
- validate_geometry(g);if(!std::isfinite(m)||m<=0||!std::isfinite(cg0)||cg0<0||cg0>g[0])error("MassCG","Positive body mass and a CG inside the body are required.");
- if(!std::isfinite(y)||!std::isfinite(p)||!std::isfinite(h))error("MaterialFinite","Material and altitude values must be finite.");
- if(y<=0||p<=-1||p>=.5||h<0||h>86000)error("MaterialRange","Invalid Young modulus, Poisson ratio or operating altitude.");
- parts=body_components(g);total_parts(parts,body_cna,body_moment);
-}
-void Barrowman::add_fixed_fins(const FinNumbers& f,double count){parts.emplace_back(Data::Array{"upper_fins",f.values[18],f.values[17]});total_parts(parts,body_cna,body_moment);fixed_clp+=roll_damping(geometry,count,f.polygon[3][1]+f.values[4]);}
-FinNumbers Barrowman::screen_fast(const FinParameters& p) const {auto f=calculate_fin(geometry,p,thickness,density);auto& v=f.values;
- double cna=sum({body_cna,v[18]});if(!std::isfinite(cna)||cna<=1e-10)error("CNa","Total CNa is not positive; the center of pressure is undefined.");
- double cp=sum({body_moment,v[18]*v[17]})/cna,total=included?mass:mass+v[13],cg1=included?cg:(mass*cg+v[13]*v[16])/total;
- v[19]=cp;v[20]=cna;v[21]=total;v[22]=cg1;v[23]=100*(cg1-cp)/geometry[0];return f;
-}
-Data::Object Barrowman::screen(const FinParameters& p) const {auto f=screen_fast(p);auto& v=f.values;return {{"fin",fin_data(f)},
- {"aerodynamics",Data::Object{{"cp_tail_m",v[19]},{"cna_total",v[20]}}},{"configuration",Data::Object{{"mass_kg",v[21]},{"cg_tail_m",v[22]},{"fst_percent",v[23]}}}};}
-Data::Object Barrowman::completion(const FinParameters& p,double cg1) const {auto f=fin_properties(geometry,p,thickness,density);Data::Array list=parts;list.insert(list.begin()+1,Data::Array{"fins",at(f,"cna"),at(f,"cp_tail_m")});
- Data::Array components;std::vector<double> terms;for(auto& part:list){auto& a=std::get<Data::Array>(part.value);double n=number(a[1]),cp=number(a[2]);components.emplace_back(Data::Object{{"name",a[0]},{"cna",n},{"cp_tail_m",cp}});terms.push_back(n*std::pow((cp-cg1)/geometry[0],2));}
- double vf=flutter_velocity(at(f,"root_axial_m"),at(f,"tip_chord_m"),at(f,"effective_span_m"),thickness,young,poisson,altitude);
- // Use the actual attachment radius for fins on a tapered body.
- double tip_radius=root_attachment(geometry,p[0],p[4])[3]+p[3];
- double cmq=-2*sum(terms),clp=roll_damping(geometry,geometry[5],tip_radius)+fixed_clp;
- return {{"components",components},{"aerodynamics",Data::Object{{"cmq",cmq},{"cnr",cmq},{"clp",clp},{"flutter_velocity_m_s",vf},{"roll_damping_method","barrowmanflow_tip_radius_fourth_power"},{"roll_tip_radius_m",tip_radius}}}};
-}
 double fin_skin_friction(double re,double mach){constexpr double tr=500000.;if(re<=tr)return 1.328/std::sqrt(re);double correction=tr*(1/std::pow(3.46*std::log10(tr)-5.6,2)-1.328/std::sqrt(tr));
  return (1/std::pow(3.46*std::log10(re)-5.6,2)-correction/re)*(1-.09*mach*mach)+1.328/std::sqrt(tr)*.09*mach*mach*tr/re;}
 namespace {

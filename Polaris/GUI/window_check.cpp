@@ -110,41 +110,19 @@ QMap<QString,QStringList> Window::input_context_errors(){
     if(state_["engine.thrust_source"]=="Constant"){positive("engine.const_thrust");positive("engine.burn_time");}
     // Editable inputs are always checked (power law and grid ranges stay editable with any model or mode).
     less_equal("wind.reference_height","wind.max_altitude");
-    within("bw.dry_cg","bw.length");within("bw.upper_fin_position","bw.length");for(auto key:{"bw.upper_root_chord","bw.upper_span"})positive(key);
-    for(auto key:{"bw.length","bw.diameter","bw.nose_length","bw.dry_mass","bw.fin_thickness","bw.young_modulus"})positive(key);
-    for(auto key:{"bw.fin_count","bw.upper_fin_count","pd.gore_count"})check({key},[&](){if(std::floor(n(key))!=n(key))mark({key},message("#LOC_Input_Integer"));});
-    check({"bw.poisson_ratio"},[&](){if(n("bw.poisson_ratio")>=.5)mark({"bw.poisson_ratio"},message("#LOC_Input_Poisson"));});
-    check({"bw.nose_length","bw.tail_length","bw.length"},[&](){if(n("bw.nose_length")+n("bw.tail_length")>=n("bw.length"))mark({"bw.nose_length","bw.tail_length","bw.length"},message("#LOC_Input_BodySections"));});
-    if(state_["bw.nose_shape"]=="ogive")check({"bw.nose_length","bw.diameter"},[&](){if(n("bw.nose_length")<n("bw.diameter")/2)mark({"bw.nose_length","bw.diameter"},message("#LOC_Input_Ogive"));});
-    check({"bw.tail_length"},[&](){if(n("bw.tail_length")>0)less_equal("bw.tail_diameter","bw.diameter");});
-    for(auto range:{std::pair{"bw.root_chord_min","bw.root_chord_max"},{"bw.tip_chord_min","bw.tip_chord_max"},{"bw.span_min","bw.span_max"},{"bw.offset_min","bw.offset_max"},{"bw.fst_min","bw.fst_max"}})ordered(range.first,range.second);
-    check({"bw.fst_min","bw.fst_max","bw.fst_target"},[&](){if(n("bw.fst_min")<=n("bw.fst_max")&&(n("bw.fst_target")<n("bw.fst_min")||n("bw.fst_target")>n("bw.fst_max")))mark({"bw.fst_target"},message("#LOC_DesignError_FSTTargetRange").replace("<<1>>",numeric_text(n("bw.fst_target"))).replace("<<2>>",numeric_text(n("bw.fst_min"))).replace("<<3>>",numeric_text(n("bw.fst_max"))));});
-    if(state_["bw.trailing_edge_mode"]=="angle"){
-        ordered("bw.trailing_edge_angle_min","bw.trailing_edge_angle_max");
-        check({"bw.trailing_edge_angle_min","bw.trailing_edge_angle_max"},[&](){double lo=n("bw.trailing_edge_angle_min"),hi=n("bw.trailing_edge_angle_max");if(lo==hi&&(lo==0||lo==180))mark({"bw.trailing_edge_angle_min","bw.trailing_edge_angle_max"},message("#LOC_DesignError_TrailingAngle"));});
-    }else ordered("bw.trailing_edge_length_min","bw.trailing_edge_length_max");
-    for(auto range:{std::pair{"bw.root_chord_min","bw.root_chord_max"},{"bw.tip_chord_min","bw.tip_chord_max"},{"bw.span_min","bw.span_max"},{"bw.offset_min","bw.offset_max"},{"bw.trailing_edge_length_min","bw.trailing_edge_length_max"}}){
-        if(std::string(range.first)=="bw.trailing_edge_length_min"&&state_["bw.trailing_edge_mode"]=="angle")continue;
-        check({range.first,range.second,"bw.rounding"},[&](){
-            double step=n("bw.rounding"),lo=n(range.first),hi=n(range.second);auto key=std::string(range.first);
-            if(key=="bw.root_chord_min"||key=="bw.span_min")lo=std::max(lo,step);
-            bool geometry_valid=true;
-            if(key=="bw.root_chord_min"||key=="bw.offset_min"){
-                geometry_valid=false;
-                check({"bw.length","bw.nose_length","bw.tail_length","bw.diameter","bw.tail_diameter"},[&](){
-                    double length=n("bw.length"),nose=n("bw.nose_length"),tail=n("bw.tail_length");
-                    if(length<=nose+tail||nose<=0||n("bw.diameter")<=0||(tail>0&&n("bw.tail_diameter")>n("bw.diameter")))return;
-                    geometry_valid=true;double limit=length-nose;
-                    if(key=="bw.root_chord_min")limit-=tail-(tail>0?std::hypot(tail,(n("bw.diameter")-n("bw.tail_diameter"))/2):0);
-                    hi=std::min(hi,limit);
-                });
-            }
-            if(!geometry_valid)return;
-            if(lo>hi)mark({range.first,range.second},message("#LOC_DesignError_Bounds"));
-            else if(std::ceil(lo/step-1e-10)>std::floor(hi/step+1e-10))mark({range.first,range.second,"bw.rounding"},message("#LOC_DesignError_NoManufacturing"));
-        });
+    check({"pd.gore_count"},[&](){if(std::floor(n("pd.gore_count"))!=n("pd.gore_count"))mark({"pd.gore_count"},message("#LOC_Input_Integer"));});
+    for(bool payload:{false,true}){// The fin optimisation of each body. Whether the ranges fit the body is found when it runs.
+        static std::set<std::string> names;auto k=[&](const char* name){return names.insert(std::string(fin_design_prefix(payload))+name).first->c_str();};
+        const auto count=k("fin_count"),poisson=k("poisson_ratio"),low=k("fst_min"),high=k("fst_max"),target=k("fst_target"),rounding=k("rounding"),speed=k("evaluation_speed"),altitude=k("operational_altitude");const bool angle=state_[k("trailing_edge_mode")]=="angle";
+        for(const char* name:{"fin_thickness","young_modulus","material_density"})positive(k(name));check({count},[&](){if(std::floor(n(count))!=n(count))mark({count},message("#LOC_Input_Integer"));});
+        check({poisson},[&](){if(n(poisson)>=.5)mark({poisson},message("#LOC_Input_Poisson"));});ordered(low,high);
+        check({low,high,target},[&](){if(n(low)<=n(high)&&(n(target)<n(low)||n(target)>n(high)))mark({target},message("#LOC_DesignError_FSTTargetRange"));});
+        if(angle){const auto least=k("trailing_edge_angle_min"),most=k("trailing_edge_angle_max");ordered(least,most);check({least,most},[&](){if(n(least)==n(most)&&(n(least)==0||n(least)==180))mark({least,most},message("#LOC_DesignError_TrailingAngle"));});}
+        for(const char* name:{"root_chord","tip_chord","span","offset","trailing_edge_length"}){
+            const std::string part=name;if(part=="trailing_edge_length"&&angle)continue;const auto least=k((part+"_min").c_str()),most=k((part+"_max").c_str());ordered(least,most);
+            check({least,most,rounding},[&](){const double step=n(rounding),lo=part=="root_chord"||part=="span"?std::max(n(least),step):n(least),hi=n(most);if(n(least)>hi)return;if(lo>hi)mark({least,most},message("#LOC_DesignError_Bounds"));else if(std::ceil(lo/step-1e-10)>std::floor(hi/step+1e-10))mark({least,most,rounding},message("#LOC_DesignError_NoManufacturing"));});}
+        check({altitude,speed},[&](){if(n(speed)/atmosphere(n(altitude))[3]>.8)mark({speed,altitude},message("#LOC_DesignError_DragMach"));});
     }
-    check({"bw.operational_altitude","bw.evaluation_speed"},[&](){if(n("bw.evaluation_speed")/atmosphere(n("bw.operational_altitude"))[3]>.8)mark({"bw.evaluation_speed","bw.operational_altitude"},message("#LOC_DesignError_DragMach"));});
     {
         // Speed is a minimum and a maximum; direction is a Start and a clockwise Span, which may cross north (spec 1.310).
         ordered("wind.grid_speed_min","wind.grid_speed_max");
@@ -173,7 +151,7 @@ QStringList Window::run_input_errors(QStringList* lost){
     const std::string scope=mode=="Single"?"single":mode=="Grid"?"grid":"montecarlo";
     auto used=[&](const std::string& key,const Json& field){
         auto starts=[&](const char* prefix){return key.rfind(prefix,0)==0;};
-        if(starts("bw.")||starts("pd."))return false;
+        if(starts("bw.")||starts("payload.bw.")||starts("pd."))return false;
         if(starts("sim.")||starts("out."))return true;
         if(starts("uncertainty."))return collection;
         if(starts("comparison."))return collection&&state_.value("comparison.mode",std::string("Off"))!="Off";

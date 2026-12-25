@@ -11,6 +11,8 @@ protected:bool eventFilter(QObject*,QEvent* event)override{if(event->type()==QEv
 private:QScrollArea* scroll_;QList<SilPage*> pages_;QTimer timer_;
     void fit(){for(auto* page:pages_)if(page->isVisible()){const int above=page->mapTo(scroll_->widget(),QPoint()).y(),height=std::max({ui_pixels(page,560),page->neededHeight(),scroll_->viewport()->height()-above-ui_pixels(page,44)});if(page->height()!=height||page->minimumHeight()!=height)page->setFixedHeight(height);}}
 };
+// Tabs ask only for the room of the page shown.
+void fit_tabs(QTabWidget* tabs){for(int i=0;i<tabs->count();++i){static_cast<TabPage*>(tabs->widget(i))->current=i==tabs->currentIndex();tabs->widget(i)->updateGeometry();}tabs->updateGeometry();}
 void hold_page(QWidget* inner){for(auto* parent=inner->parentWidget();parent;parent=parent->parentWidget())if(auto* scroll=dynamic_cast<SectionScroll*>(parent)){scroll->hold();return;}}
 }
 void Window::fill_height(QScrollArea* scroll){new FillHeight(scroll,{sil_pages_[0],sil_pages_[1]});}
@@ -27,16 +29,18 @@ void Window::body_node(QVBoxLayout* layout,const Json& node,const std::string& k
             QList<QPair<QString,QString>> choices;for(const auto& section:entry.at("sections"))choices.push_back({translated(catalog_,section.at("title_key")),QString::number(choices.size())});
             auto* sections=new ComponentSections(pane,choices);sections->setObjectName(id+"."+QString::fromStdString(entry.at("body")));
             for(const auto& section:entry.at("sections")){auto* widget=new QWidget(sections);auto* rows=new QVBoxLayout(widget);rows->setContentsMargins(0,0,0,0);rows->setSpacing(12);render_nodes(rows,section.at("children"));rows->addStretch();sections->addSection(widget);}
-            sections->shown=[this,tabs](int){hold_page(tabs);tabs->updateGeometry();show_outline();};content->addWidget(sections);content->addStretch();tabs->addTab(pane,translated(catalog_,entry.at("title_key")));}
-        auto fit=[tabs](int current){for(int i=0;i<tabs->count();++i){static_cast<TabPage*>(tabs->widget(i))->current=i==current;tabs->widget(i)->updateGeometry();}tabs->updateGeometry();};
-        connect(tabs,&QTabWidget::currentChanged,this,[this,tabs,fit](int current){hold_page(tabs);fit(current);show_outline();});fit(0);tabs->setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Fixed);layout->addWidget(tabs);return;}
+            sections->shown=[this,tabs](int){hold_page(tabs);tabs->updateGeometry();refresh_outline();};content->addWidget(sections);content->addStretch();tabs->addTab(pane,translated(catalog_,entry.at("title_key")));}
+        connect(tabs,&QTabWidget::currentChanged,this,[this,tabs](int){hold_page(tabs);fit_tabs(tabs);refresh_outline();});fit_tabs(tabs);tabs->setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Fixed);layout->addWidget(tabs);return;}
     if(kind=="fin_sets"){
+        // One tab per set, and the optimisation beside them; it designs the set that was open last.
+        auto* tabs=new SilViews(parent);tabs->setObjectName("structure.fins."+body);auto page=[&](const QString& title){auto* pane=new TabPage(tabs);auto* rows=new QVBoxLayout(pane);rows->setContentsMargins(10,12,10,10);rows->setSpacing(12);tabs->addTab(pane,title);return rows;};
         for(const auto& id:fin_set_ids()){
-            auto* section=new ToggleSection(parent);section->group->hide();const auto name=translated(catalog_,fin_set_title(id));auto* text=new QLabel(name,section->head);section->head->layout()->addWidget(text);
+            const auto name=translated(catalog_,fin_set_title(id));auto* own=page(name);auto* section=new ToggleSection(own->parentWidget());section->group->hide();auto* text=new QLabel(name,section->head);section->head->layout()->addWidget(text);
             auto* toggle=new Toggle(section->head);toggle->setFixedSize(ui_pixels(this,52),ui_pixels(this,28));toggle->setObjectName(QString::fromStdString(fin_key(payload,id,"on")));toggle->setAccessibleName(name);section->head->layout()->addWidget(toggle);
             connect(toggle,&QToolButton::toggled,this,[this,payload,id](bool on){apply_values(fin_switch(state_,payload,id,on));});
-            auto* rows=new QVBoxLayout(section->group);rows->setContentsMargins(8,18,8,8);rows->setSpacing(0);section->place();layout->addWidget(section);fin_sections_[payload][id]=section;}
-        return;}
+            auto* rows=new QVBoxLayout(section->group);rows->setContentsMargins(8,18,8,8);rows->setSpacing(0);section->place();own->addWidget(section);own->addStretch();fin_sections_[payload][id]=section;}
+        auto* last=page(translated(catalog_,"#LOC_FinDesign_Title"));build_fin_design(last,payload);last->addStretch();
+        connect(tabs,&QTabWidget::currentChanged,this,[this,tabs,payload](int current){hold_page(tabs);fit_tabs(tabs);if(current<int(fin_set_ids().size()))choose_fin(payload,fin_set_ids()[size_t(current)]);refresh_outline();});fit_tabs(tabs);tabs->setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Fixed);layout->addWidget(tabs);return;}
     // The groups of the control fins and the widths of their angles follow the sets: refresh_fins fills them.
     auto* box=new QWidget(parent);box->setObjectName(QString::fromStdString(kind)+"."+body);box->setProperty("fin_rows",QString::fromStdString(kind));box->setProperty("body",body);auto* rows=new QVBoxLayout(box);rows->setContentsMargins(0,0,0,0);rows->setSpacing(kind=="fin_widths"?0:12);layout->addWidget(box);
 }
@@ -77,8 +81,9 @@ void Window::show_outline(){
 // The drawing and the values of the structure page follow the inputs; a body whose inputs are not complete has no values.
 void Window::refresh_structure(){
     if(!outline_)return;std::array<std::optional<BodySummary>,2> values;for(int i:{0,1})try{values[size_t(i)]=body_summary(schema_,state_,i==1);}catch(const std::exception&){}
-    outline_->setState(state_,values);show_outline();
+    summaries_=values;for(bool payload:{false,true})refresh_fin_design(payload);refresh_outline();
 }
+void Window::refresh_outline(){if(!outline_)return;outline_->setState(state_,summaries_,fin_overlay());show_outline();}
 void Window::show_sil(bool payload){
     select_page("control");if(auto* bodies=findChild<QTabWidget*>("control.bodies"))bodies->setCurrentIndex(payload);if(auto* sections=dynamic_cast<ComponentSections*>(findChild<QWidget*>(payload?"control.bodies.payload":"control.bodies.vehicle"));sections&&sil_pages_[payload])sections->reveal(sil_pages_[payload]);
 }

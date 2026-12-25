@@ -36,17 +36,20 @@ class OutlineView final:public QWidget {
 public:
     std::function<void(bool)> chosen;QString names[2];double cg=NAN,cp=NAN;bool payload=false,alone=false,separation=false;
     explicit OutlineView(QWidget* parent):QWidget(parent){setMouseTracking(true);}
-    void setState(const StateSchema& schema,const Json& state){
+    void setState(const StateSchema& schema,const Json& state,const std::optional<FinOverlay>& designed){
         shapes_[0]=shapes_[1]={};mount_=0;length_=0;exposed_=false;if(auto front=body_front(schema,state,false)){
             length_=front->length;exposed_=front->exposed;shapes_[0]=drawn_shape(schema,state,false,front->end);
             if(front->mount){mount_=*front->mount;if(auto top=body_front(schema,state,true)){shapes_[1]=drawn_shape(schema,state,true,top->end);length_=std::max(length_,mount_+top->length);}}}
+        old_.reset();design_=-1;if(designed)if(auto& shape=shapes_[designed->payload]){// The entered set gives way to the designed one.
+            const auto sets=fin_sets(state,designed->payload);for(auto it=shape->fins.begin();it!=shape->fins.end();++it)if(it->entry<sets->size()&&(*sets)[it->entry].at("id")==designed->id){old_=*it;shape->fins.erase(it);break;}
+            shape->fins.push_back(designed->fin);design_=designed->payload;}
         for(int i=0;i<3;++i)try{const std::string key=std::string("payload.separation_velocity_")+"xyz"[i];velocity_[i]=schema.numeric_value(key,state.at(key));}catch(const std::exception&){velocity_[i]=0;}
         fit();
     }
     // The height never changes, so that the inputs below keep their place. The drawing fills it as far as the whole vehicle fits in the
     // width; a very slender one keeps a readable diameter and scrolls sideways.
     void fit(){
-        const double s=unit();radius_=0;double diameter=0;for(const auto& shape:shapes_)if(shape){diameter=std::max(diameter,shape->diameter);radius_=std::max(radius_,shape->diameter/2);for(const auto& fin:shape->fins)for(int i=0;i<fin.count;++i)radius_=std::max(radius_,(shape->diameter/2+fin.span)*std::abs(std::sin(fin.azimuth+2*pi*i/fin.count)));}
+        const double s=unit();radius_=0;double diameter=0;for(const auto& shape:shapes_)if(shape){diameter=std::max(diameter,shape->diameter);radius_=std::max(radius_,shape->diameter/2);auto reach=[&](const FinShape& fin){for(int i=0;i<fin.count;++i)radius_=std::max(radius_,(shape->diameter/2+fin.span)*std::abs(std::sin(fin.azimuth+2*pi*i/fin.count)));};for(const auto& fin:shape->fins)reach(fin);if(old_&&&shape==&shapes_[design_])reach(*old_);}
         const double room=std::max(120*s,room_-left()-right());const int height=int(std::ceil(top()+2*half()+42*s));
         if(!(length_>0)||!(radius_>0)){scale_=0;setFixedSize(int(std::max(200*s,double(room_))),height);update();return;}
         scale_=std::min(std::max(room/length_,30*s/diameter),half()/radius_);
@@ -62,13 +65,15 @@ protected:
         QPainter painter(this);painter.setRenderHint(QPainter::Antialiasing);const double s=unit();const bool dark=palette().color(QPalette::Window).lightness()<128;
         const QColor text=palette().color(QPalette::WindowText),muted=palette().color(QPalette::PlaceholderText);
         auto small=font();small.setPointSizeF(small.pointSizeF()*.9);painter.setFont(small);const QFontMetricsF metrics(small);
+        const QColor design_fill(dark?"#2f8f6b":"#4fae88"),design_line(dark?"#8fe0bf":"#1f6b4e");
         if(scale_>0){
             for(int body:{0,1})if(shapes_[body]){
                 const bool shown=lit(body),inside=body==1&&!exposed_;const QColor fill=shown?QColor("#4a78a4"):QColor(dark?"#4b4f51":"#d9dcde"),line=shown?QColor(dark?"#8fb8de":"#2c5577"):muted;
                 for(bool front:{false,true}){
-                    for(const auto& fin:fins_[body]=fin_paths(body))if(fin.front==front){painter.setPen(QPen(line,fin.edge?2*s:1.2*s));painter.setBrush(fill);painter.drawPath(fin.path);}
+                    for(const auto& fin:fins_[body]=fin_paths(body))if(fin.front==front){painter.setPen(QPen(fin.designed?design_line:line,fin.edge?2*s:1.2*s));painter.setBrush(fin.designed?design_fill:fill);painter.drawPath(fin.path);}
                     if(!front){QPen pen(line,1.2*s,inside&&!payload?Qt::DashLine:Qt::SolidLine);painter.setPen(pen);painter.setBrush(inside&&!payload?QBrush(Qt::NoBrush):QBrush(fill));painter.drawPath(bodies_[body]=body_path(body));}}
             }else{bodies_[body]={};fins_[body].clear();}
+            if(old_)for(const auto& fin:fin_paths(design_,*old_)){painter.setPen(QPen(text,1.4*s,Qt::DashLine));painter.setBrush(Qt::NoBrush);painter.drawPath(fin.path);}
             // Names under the axis, clear of the dots on it.
             for(int body:{0,1})if(shapes_[body]){const auto& shape=*shapes_[body];const double from=body?mount_:0,at=x(from+shape.length*(body?.42:.36)),half=shape.diameter/2*scale_;const bool fits=half>metrics.height()*1.25;
                 const double y=body&&!exposed_&&!payload?axis()-half-metrics.height()*.2:fits?axis()+half*.5+metrics.height()*.35:axis()+half+metrics.height();
@@ -87,7 +92,7 @@ protected:
         axes(painter,metrics,s,text);
     }
 private:
-    struct Fin {QPainterPath path;bool front,edge;};
+    struct Fin {QPainterPath path;bool front,edge,designed;};std::optional<FinShape> old_;int design_=-1;// the set the design replaces, and its body
     std::optional<BodyShape> shapes_[2];double mount_=0,length_=0,radius_=0,scale_=0;bool exposed_=false;std::array<double,3> velocity_{};int room_=600;
     QPainterPath bodies_[2];std::vector<Fin> fins_[2];
     double unit()const{return ui_pixels(this,100)/100.;}
@@ -106,11 +111,14 @@ private:
         for(auto it=edge.rbegin();it!=edge.rend();++it)path.lineTo(x(from+it->first),axis()+it->second*scale_);path.closeSubpath();return path;
     }
     std::vector<Fin> fin_paths(int body)const{
-        std::vector<Fin> result;const auto& b=*shapes_[body];const double from=body?mount_:0,r=b.diameter/2;
-        for(const auto& fin:b.fins)for(int i=0;i<fin.count;++i){
+        std::vector<Fin> result;const auto& fins=shapes_[body]->fins;for(size_t i=0;i<fins.size();++i)for(auto& fin:fin_paths(body,fins[i])){fin.designed=body==design_&&i+1==fins.size();result.push_back(std::move(fin));}return result;
+    }
+    std::vector<Fin> fin_paths(int body,const FinShape& fin)const{
+        std::vector<Fin> result;const double from=body?mount_:0,r=shapes_[body]->diameter/2;
+        for(int i=0;i<fin.count;++i){
             const double angle=fin.azimuth+2*pi*i/fin.count,down=std::sin(angle);const bool edge=std::abs(down)<.02,front=std::cos(angle)>1e-9;if(edge&&!front)continue;
             const double root=axis()+r*down*scale_,tip=axis()+(r+fin.span)*down*scale_,end=from+fin.offset;QPainterPath path;
-            path.moveTo(x(end),root);path.lineTo(x(end+fin.root),root);path.lineTo(x(end-fin.trailing+fin.tip),tip);path.lineTo(x(end-fin.trailing),tip);path.closeSubpath();result.push_back({path,front,edge});}
+            path.moveTo(x(end),root);path.lineTo(x(end+fin.root),root);path.lineTo(x(end-fin.trailing+fin.tip),tip);path.lineTo(x(end-fin.trailing),tip);path.closeSubpath();result.push_back({path,front,edge,false});}
         return result;
     }
     int hit(const QPointF& at)const{for(int body:{1,0}){if(bodies_[body].contains(at))return body;for(const auto& fin:fins_[body])if(fin.path.contains(at))return body;}return -1;}
@@ -141,13 +149,16 @@ StructureOutline::StructureOutline(QWidget* parent,const StateSchema& schema,con
     setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Fixed);showValues();
 }
 void StructureOutline::changeEvent(QEvent* event){QWidget::changeEvent(event);if(event->type()==QEvent::PaletteChange)showValues();}
-void StructureOutline::setState(const Json& state,const std::array<std::optional<BodySummary>,2>& summaries){summaries_=summaries;view_->setState(schema_,state);static_cast<OutlineScroll*>(scroll_)->fit();showValues();}
+void StructureOutline::setState(const Json& state,const std::array<std::optional<BodySummary>,2>& summaries,const std::optional<FinOverlay>& designed){summaries_=summaries;designed_=designed;view_->setState(schema_,state,designed);static_cast<OutlineScroll*>(scroll_)->fit();showValues();}
 void StructureOutline::choose(bool payload,bool alone,bool separation){payload_=payload;view_->payload=payload;view_->alone=alone;view_->separation=separation;showValues();}
 void StructureOutline::showValues(){
     const auto& value=summaries_[payload_];const bool dark=palette().color(QPalette::Window).lightness()<128;const auto none=QString::fromUtf8("—");
-    view_->cg=value?value->cg:NAN;view_->cp=value?value->cp:NAN;view_->update();texts_[0]->setText(translated(catalog_,payload_?"#LOC_Common_Payload_Label":"#LOC_Common_Vehicle_Label"));
+    const bool after=designed_&&designed_->payload==payload_;view_->cg=after?designed_->cg:value?value->cg:NAN;view_->cp=after?designed_->cp:value?value->cp:NAN;view_->update();
+    // With a design: what is entered, then what the design gives.
+    auto then=[&](double designed,int decimals,const char* unit){return after&&std::isfinite(designed)?QString::fromUtf8(" → ")+round_text(designed,decimals)+unit:QString{};};
+    texts_[0]->setText(translated(catalog_,payload_?"#LOC_Common_Payload_Label":"#LOC_Common_Vehicle_Label"));
     auto coloured=[&](QLabel* label,const char* key,const QString& text,const char* color){const auto shown=translated(catalog_,key)+QString::fromUtf8("　")+text;label->setText(shown);const auto sheet=QString("color:%1;").arg(color);if(label->styleSheet()!=sheet)label->setStyleSheet(sheet);};
-    coloured(texts_[1],"#LOC_Structure_CG_Short",value?round_text(value->cg*1000,0)+" mm":none,dark?"#f7d154":"#8a6500");coloured(texts_[2],"#LOC_Structure_CP_Short",value?round_text(value->cp*1000,0)+" mm":none,dark?"#ff8a8a":"#b83232");
-    texts_[3]->setText(translated(catalog_,"#LOC_Structure_Margin_Label")+QString::fromUtf8("　")+(value?round_text((value->cg-value->cp)/value->length*100,1)+" %":none));
+    coloured(texts_[1],"#LOC_Structure_CG_Short",value?round_text(value->cg*1000,0)+" mm"+then(designed_?designed_->cg*1000:NAN,0," mm"):none,dark?"#f7d154":"#8a6500");coloured(texts_[2],"#LOC_Structure_CP_Short",value?round_text(value->cp*1000,0)+" mm"+then(designed_?designed_->cp*1000:NAN,0," mm"):none,dark?"#ff8a8a":"#b83232");
+    texts_[3]->setText(translated(catalog_,"#LOC_Structure_Margin_Label")+QString::fromUtf8("　")+(value?round_text((value->cg-value->cp)/value->length*100,1)+" %"+then(designed_?designed_->margin:NAN,1," %"):none));
 }
 }

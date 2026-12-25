@@ -2807,200 +2807,12 @@
         "history"
       ]
     },
-    "bw.length": {
-      "type": "float",
-      "ui": "numeric",
-      "label_key": "#LOC_Common_Length_Label",
-      "tooltip_key": "#LOC_Barrowman_Length_Tooltip",
-      "page": "barrowman",
-      "default": "0",
-      "unit": "mm",
-      "min": 0,
-      "max": 1000000,
-      "decimals": 6,
-      "entry_max_width": 12,
-      "state_scope": [
-        "startup",
-        "save",
-        "export",
-        "history"
-      ],
-      "section_key": "#LOC_Barrowman_Vehicle_Title"
-    },
-    "bw.diameter": {
-      "type": "float",
-      "ui": "numeric",
-      "label_key": "#LOC_Barrowman_Diameter_Label",
-      "tooltip_key": "#LOC_Barrowman_Diameter_Tooltip",
-      "page": "barrowman",
-      "default": "0",
-      "unit": "mm",
-      "min": 0,
-      "max": 100000,
-      "decimals": 6,
-      "entry_max_width": 12,
-      "state_scope": [
-        "startup",
-        "save",
-        "export",
-        "history"
-      ],
-      "section_key": "#LOC_Barrowman_Vehicle_Title"
-    },
-    "bw.dry_mass": {
-      "type": "float",
-      "ui": "numeric",
-      "label_key": "#LOC_Common_DryMass_Label",
-      "tooltip_key": "#LOC_Barrowman_DryMass_Tooltip",
-      "page": "barrowman",
-      "default": "0",
-      "unit": "kg",
-      "min": 0,
-      "max": 100000,
-      "decimals": 6,
-      "entry_max_width": 12,
-      "state_scope": [
-        "startup",
-        "save",
-        "export",
-        "history"
-      ],
-      "section_key": "#LOC_Barrowman_Vehicle_Title"
-    },
-    "bw.dry_cg": {
-      "type": "float",
-      "ui": "numeric",
-      "label_key": "#LOC_Common_DryCG_Label",
-      "tooltip_key": "#LOC_Barrowman_DryCG_Tooltip",
-      "page": "barrowman",
-      "default": "0",
-      "unit": "mm",
-      "min": 0,
-      "max": 1000000,
-      "decimals": 6,
-      "entry_max_width": 12,
-      "state_scope": [
-        "startup",
-        "save",
-        "export",
-        "history"
-      ],
-      "section_key": "#LOC_Barrowman_Vehicle_Title"
-    },
-    "bw.mass_includes_fins": {
-      "type": "bool",
-      "ui": "toggle",
-      "label_key": "#LOC_Barrowman_FinsIncluded_Label",
-      "tooltip_key": "#LOC_Barrowman_FinsIncluded_Tooltip",
-      "page": "barrowman",
-      "default": false,
-      "state_scope": [
-        "startup",
-        "save",
-        "export",
-        "history"
-      ],
-      "section_key": "#LOC_Barrowman_Vehicle_Title"
-    },
-    "bw.nose_shape": {
-      "type": "choice",
-      "ui": "segmented",
-      "label_key": "#LOC_Barrowman_Nose_Shape_Label",
-      "tooltip_key": "#LOC_Barrowman_Nose_Shape_Tooltip",
-      "page": "barrowman",
-      "default": "ogive",
-      "choices": [
-        "ogive",
-        "cone",
-        "parabolic",
-        "ellipse"
-      ],
-      "choice_tooltips": {
-        "ogive": "",
-        "cone": "",
-        "parabolic": "",
-        "ellipse": ""
-      },
-      "state_scope": [
-        "startup",
-        "save",
-        "export",
-        "history"
-      ],
-      "section_key": "#LOC_Barrowman_Section_NoseTail_Title",
-      "choice_keys": {
-        "ogive": "#LOC_Barrowman_Choice_Nose_Ogive",
-        "cone": "#LOC_Barrowman_Choice_Nose_Cone",
-        "parabolic": "#LOC_Barrowman_Choice_Nose_Parabolic",
-        "ellipse": "#LOC_Barrowman_Choice_Nose_Ellipse"
-      }
-    },
-    "bw.nose_length": {
-      "type": "float",
-      "ui": "numeric",
-      "label_key": "#LOC_Barrowman_Nose_Length_Label",
-      "tooltip_key": "#LOC_Barrowman_Nose_Length_Tooltip",
-      "page": "barrowman",
-      "default": "0",
-      "unit": "mm",
-      "min": 0,
-      "max": 1000000,
-      "decimals": 6,
-      "entry_max_width": 12,
-      "state_scope": [
-        "startup",
-        "save",
-        "export",
-        "history"
-      ],
-      "section_key": "#LOC_Barrowman_Section_NoseTail_Title"
-    },
-    "bw.tail_diameter": {
-      "type": "float",
-      "ui": "numeric",
-      "label_key": "#LOC_Barrowman_Tail_Diameter_Label",
-      "tooltip_key": "#LOC_Barrowman_Tail_Diameter_Tooltip",
-      "page": "barrowman",
-      "default": "0",
-      "unit": "mm",
-      "min": 0,
-      "max": 100000,
-      "decimals": 6,
-      "entry_max_width": 12,
-      "state_scope": [
-        "startup",
-        "save",
-        "export",
-        "history"
-      ],
-      "section_key": "#LOC_Barrowman_Section_NoseTail_Title"
-    },
-    "bw.tail_length": {
-      "type": "float",
-      "ui": "numeric",
-      "label_key": "#LOC_Barrowman_Tail_Length_Label",
-      "tooltip_key": "#LOC_Barrowman_Tail_Length_Tooltip",
-      "page": "barrowman",
-      "default": "0",
-      "unit": "mm",
-      "min": 0,
-      "max": 1000000,
-      "decimals": 6,
-      "entry_max_width": 12,
-      "state_scope": [
-        "startup",
-        "save",
-        "export",
-        "history"
-      ],
-      "section_key": "#LOC_Barrowman_Section_NoseTail_Title"
-    },
     "bw.fin_count": {
       "type": "int",
       "ui": "numeric",
       "label_key": "#LOC_Common_FinCount_Label",
       "tooltip_key": "#LOC_Barrowman_Fin_Count_Tooltip",
-      "page": "barrowman",
+      "page": "structure",
       "default": "4",
       "min": 3,
       "max": 8,
@@ -3012,14 +2824,14 @@
         "export",
         "history"
       ],
-      "section_key": "#LOC_Barrowman_Section_FinProps_Title"
+      "section_key": "#LOC_FinDesign_Title"
     },
     "bw.fin_thickness": {
       "type": "float",
       "ui": "numeric",
       "label_key": "#LOC_Common_FinThickness_Label",
       "tooltip_key": "#LOC_Barrowman_Fin_Thickness_Tooltip",
-      "page": "barrowman",
+      "page": "structure",
       "default": "0",
       "unit": "mm",
       "min": 0,
@@ -3032,14 +2844,14 @@
         "export",
         "history"
       ],
-      "section_key": "#LOC_Barrowman_Section_FinProps_Title"
+      "section_key": "#LOC_FinDesign_Title"
     },
     "bw.young_modulus": {
       "type": "float",
       "ui": "numeric",
       "label_key": "#LOC_Barrowman_Young_Modulus_Label",
       "tooltip_key": "#LOC_Barrowman_Young_Modulus_Tooltip",
-      "page": "barrowman",
+      "page": "structure",
       "default": "0",
       "unit": "GPa",
       "min": 0,
@@ -3052,14 +2864,14 @@
         "export",
         "history"
       ],
-      "section_key": "#LOC_Barrowman_Section_FinProps_Title"
+      "section_key": "#LOC_FinDesign_Title"
     },
     "bw.poisson_ratio": {
       "type": "float",
       "ui": "numeric",
       "label_key": "#LOC_Barrowman_Poisson_Ratio_Label",
       "tooltip_key": "#LOC_Barrowman_Poisson_Ratio_Tooltip",
-      "page": "barrowman",
+      "page": "structure",
       "default": "0",
       "min": 0,
       "max": 0.5,
@@ -3071,14 +2883,14 @@
         "export",
         "history"
       ],
-      "section_key": "#LOC_Barrowman_Section_FinProps_Title"
+      "section_key": "#LOC_FinDesign_Title"
     },
     "bw.material_density": {
       "type": "float",
       "ui": "numeric",
       "label_key": "#LOC_Barrowman_Material_Density_Label",
       "tooltip_key": "#LOC_Barrowman_Material_Density_Tooltip",
-      "page": "barrowman",
+      "page": "structure",
       "default": "0",
       "unit": "kg/m³",
       "min": 0,
@@ -3091,14 +2903,14 @@
         "export",
         "history"
       ],
-      "section_key": "#LOC_Barrowman_Section_FinProps_Title"
+      "section_key": "#LOC_FinDesign_Title"
     },
     "bw.root_chord_min": {
       "type": "float",
       "ui": "numeric",
       "label_key": "#LOC_Barrowman_Root_Chord_Min_Label",
       "tooltip_key": "#LOC_Barrowman_Root_Chord_Min_Tooltip",
-      "page": "barrowman",
+      "page": "structure",
       "default": "0",
       "unit": "mm",
       "min": 0,
@@ -3111,14 +2923,14 @@
         "export",
         "history"
       ],
-      "section_key": "#LOC_Barrowman_Section_FinGeometry_Title"
+      "section_key": "#LOC_FinDesign_Title"
     },
     "bw.root_chord_max": {
       "type": "float",
       "ui": "numeric",
       "label_key": "#LOC_Barrowman_Root_Chord_Max_Label",
       "tooltip_key": "#LOC_Barrowman_Root_Chord_Max_Tooltip",
-      "page": "barrowman",
+      "page": "structure",
       "default": "0",
       "unit": "mm",
       "min": 0,
@@ -3131,14 +2943,14 @@
         "export",
         "history"
       ],
-      "section_key": "#LOC_Barrowman_Section_FinGeometry_Title"
+      "section_key": "#LOC_FinDesign_Title"
     },
     "bw.tip_chord_min": {
       "type": "float",
       "ui": "numeric",
       "label_key": "#LOC_Barrowman_Tip_Chord_Min_Label",
       "tooltip_key": "#LOC_Barrowman_Tip_Chord_Min_Tooltip",
-      "page": "barrowman",
+      "page": "structure",
       "default": "0",
       "unit": "mm",
       "min": 0,
@@ -3151,14 +2963,14 @@
         "export",
         "history"
       ],
-      "section_key": "#LOC_Barrowman_Section_FinGeometry_Title"
+      "section_key": "#LOC_FinDesign_Title"
     },
     "bw.tip_chord_max": {
       "type": "float",
       "ui": "numeric",
       "label_key": "#LOC_Barrowman_Tip_Chord_Max_Label",
       "tooltip_key": "#LOC_Barrowman_Tip_Chord_Max_Tooltip",
-      "page": "barrowman",
+      "page": "structure",
       "default": "0.0",
       "unit": "mm",
       "min": 0,
@@ -3171,14 +2983,14 @@
         "export",
         "history"
       ],
-      "section_key": "#LOC_Barrowman_Section_FinGeometry_Title"
+      "section_key": "#LOC_FinDesign_Title"
     },
     "bw.span_min": {
       "type": "float",
       "ui": "numeric",
       "label_key": "#LOC_Barrowman_Span_Min_Label",
       "tooltip_key": "#LOC_Barrowman_Span_Min_Tooltip",
-      "page": "barrowman",
+      "page": "structure",
       "default": "0.0",
       "unit": "mm",
       "min": 0,
@@ -3191,14 +3003,14 @@
         "export",
         "history"
       ],
-      "section_key": "#LOC_Barrowman_Section_FinGeometry_Title"
+      "section_key": "#LOC_FinDesign_Title"
     },
     "bw.span_max": {
       "type": "float",
       "ui": "numeric",
       "label_key": "#LOC_Barrowman_Span_Max_Label",
       "tooltip_key": "#LOC_Barrowman_Span_Max_Tooltip",
-      "page": "barrowman",
+      "page": "structure",
       "default": "0.0",
       "unit": "mm",
       "min": 0,
@@ -3211,14 +3023,14 @@
         "export",
         "history"
       ],
-      "section_key": "#LOC_Barrowman_Section_FinGeometry_Title"
+      "section_key": "#LOC_FinDesign_Title"
     },
     "bw.offset_min": {
       "type": "float",
       "ui": "numeric",
       "label_key": "#LOC_Barrowman_Offset_Min_Label",
       "tooltip_key": "#LOC_Barrowman_Offset_Min_Tooltip",
-      "page": "barrowman",
+      "page": "structure",
       "default": "0",
       "unit": "mm",
       "min": 0,
@@ -3231,14 +3043,14 @@
         "export",
         "history"
       ],
-      "section_key": "#LOC_Barrowman_Section_FinGeometry_Title"
+      "section_key": "#LOC_FinDesign_Title"
     },
     "bw.offset_max": {
       "type": "float",
       "ui": "numeric",
       "label_key": "#LOC_Barrowman_Offset_Max_Label",
       "tooltip_key": "#LOC_Barrowman_Offset_Max_Tooltip",
-      "page": "barrowman",
+      "page": "structure",
       "default": "0",
       "unit": "mm",
       "min": 0,
@@ -3251,14 +3063,14 @@
         "export",
         "history"
       ],
-      "section_key": "#LOC_Barrowman_Section_FinGeometry_Title"
+      "section_key": "#LOC_FinDesign_Title"
     },
     "bw.operational_altitude": {
       "type": "float",
       "ui": "numeric",
       "label_key": "#LOC_Barrowman_Operational_Altitude_Label",
       "tooltip_key": "#LOC_Barrowman_Operational_Altitude_Tooltip",
-      "page": "barrowman",
+      "page": "structure",
       "default": "0",
       "unit": "m",
       "min": 0,
@@ -3271,14 +3083,14 @@
         "export",
         "history"
       ],
-      "section_key": "#LOC_Barrowman_Section_Environment_Title"
+      "section_key": "#LOC_FinDesign_Title"
     },
     "bw.evaluation_speed": {
       "type": "float",
       "ui": "numeric",
       "label_key": "#LOC_Barrowman_Evaluation_Speed_Label",
       "tooltip_key": "#LOC_Barrowman_Evaluation_Speed_Tooltip",
-      "page": "barrowman",
+      "page": "structure",
       "default": "100",
       "unit": "m/s",
       "min": 0.001,
@@ -3291,14 +3103,14 @@
         "export",
         "history"
       ],
-      "section_key": "#LOC_Barrowman_Section_Environment_Title"
+      "section_key": "#LOC_FinDesign_Title"
     },
     "bw.fst_min": {
       "type": "float",
       "ui": "numeric",
       "label_key": "#LOC_Common_FST_Label",
       "tooltip_key": "#LOC_Barrowman_Fst_Min_Tooltip",
-      "page": "barrowman",
+      "page": "structure",
       "default": "0",
       "min": 0,
       "max": 100000,
@@ -3310,14 +3122,14 @@
         "export",
         "history"
       ],
-      "section_key": "#LOC_Barrowman_Page_Title"
+      "section_key": "#LOC_FinDesign_Title"
     },
     "bw.fst_max": {
       "type": "float",
       "ui": "numeric",
       "label_key": "#LOC_Barrowman_Fst_Max_Label",
       "tooltip_key": "#LOC_Barrowman_Fst_Max_Tooltip",
-      "page": "barrowman",
+      "page": "structure",
       "default": "0",
       "min": 0,
       "max": 100000,
@@ -3329,14 +3141,14 @@
         "export",
         "history"
       ],
-      "section_key": "#LOC_Barrowman_Page_Title"
+      "section_key": "#LOC_FinDesign_Title"
     },
     "bw.fst_target": {
       "type": "float",
       "ui": "numeric",
       "label_key": "#LOC_Barrowman_FST_Target_Label",
       "tooltip_key": "#LOC_Barrowman_FST_Target_Tooltip",
-      "page": "barrowman",
+      "page": "structure",
       "default": "16",
       "min": 0,
       "max": 100,
@@ -3348,14 +3160,14 @@
         "export",
         "history"
       ],
-      "section_key": "#LOC_Barrowman_Page_Title"
+      "section_key": "#LOC_FinDesign_Title"
     },
     "bw.rounding": {
       "type": "float",
       "ui": "numeric",
       "label_key": "#LOC_Barrowman_Rounding_Label",
       "tooltip_key": "#LOC_Barrowman_Rounding_Tooltip",
-      "page": "barrowman",
+      "page": "structure",
       "default": "1",
       "unit": "mm",
       "min": 0.001,
@@ -3368,7 +3180,7 @@
         "export",
         "history"
       ],
-      "section_key": "#LOC_Barrowman_Section_Environment_Title"
+      "section_key": "#LOC_FinDesign_Title"
     },
     "sim.mode": {
       "type": "choice",
@@ -4113,21 +3925,6 @@
         "montecarlo"
       ]
     },
-    "bw.dry_cg_base": {
-      "type": "str",
-      "ui": "text",
-      "label_key": "#LOC_Common_DryCG_Label",
-      "tooltip_key": "#LOC_Barrowman_DryCG_Tooltip",
-      "page": "barrowman",
-      "default": "Nose",
-      "base_selector": true,
-      "state_scope": [
-        "startup",
-        "save",
-        "export",
-        "history"
-      ]
-    },
     "aero.const_cp_base": {
       "type": "str",
       "ui": "text",
@@ -4174,7 +3971,7 @@
       "ui": "numeric",
       "label_key": "#LOC_Barrowman_TrailingRange_Label",
       "tooltip_key": "#LOC_Barrowman_TrailingRange_Tooltip",
-      "page": "barrowman",
+      "page": "structure",
       "default": "-100000",
       "unit": "mm",
       "min": -100000,
@@ -4187,14 +3984,14 @@
         "export",
         "history"
       ],
-      "section_key": "#LOC_Barrowman_Section_FinGeometry_Title"
+      "section_key": "#LOC_FinDesign_Title"
     },
     "bw.trailing_edge_angle_min": {
       "type": "float",
       "ui": "numeric",
       "label_key": "#LOC_Barrowman_TrailingRange_Label",
       "tooltip_key": "#LOC_Barrowman_TrailingRange_Tooltip",
-      "page": "barrowman",
+      "page": "structure",
       "default": "0",
       "unit": "deg",
       "min": 0,
@@ -4207,14 +4004,14 @@
         "export",
         "history"
       ],
-      "section_key": "#LOC_Barrowman_Section_FinGeometry_Title"
+      "section_key": "#LOC_FinDesign_Title"
     },
     "bw.trailing_edge_length_max": {
       "type": "float",
       "ui": "numeric",
       "label_key": "#LOC_Barrowman_TrailingRange_Label",
       "tooltip_key": "#LOC_Barrowman_TrailingRange_Tooltip",
-      "page": "barrowman",
+      "page": "structure",
       "default": "100000",
       "unit": "mm",
       "min": -100000,
@@ -4227,14 +4024,14 @@
         "export",
         "history"
       ],
-      "section_key": "#LOC_Barrowman_Section_FinGeometry_Title"
+      "section_key": "#LOC_FinDesign_Title"
     },
     "bw.trailing_edge_angle_max": {
       "type": "float",
       "ui": "numeric",
       "label_key": "#LOC_Barrowman_TrailingRange_Label",
       "tooltip_key": "#LOC_Barrowman_TrailingRange_Tooltip",
-      "page": "barrowman",
+      "page": "structure",
       "default": "180",
       "unit": "deg",
       "min": 0,
@@ -4247,7 +4044,7 @@
         "export",
         "history"
       ],
-      "section_key": "#LOC_Barrowman_Section_FinGeometry_Title"
+      "section_key": "#LOC_FinDesign_Title"
     },
     "bw.trailing_edge_mode": {
       "type": "str",
@@ -4263,162 +4060,14 @@
       },
       "label_key": "#LOC_Barrowman_TrailingRange_Label",
       "tooltip_key": "#LOC_Barrowman_TrailingRange_Tooltip",
-      "page": "barrowman",
-      "state_scope": [
-        "startup",
-        "save",
-        "export",
-        "history"
-      ]
-    },
-    "bw.upper_fins_enabled": {
-      "type": "bool",
-      "ui": "toggle",
-      "label_key": "#LOC_Common_UpperFins_Title",
-      "tooltip_key": "#LOC_Barrowman_UpperFin_Tooltip",
-      "page": "barrowman",
-      "default": false,
+      "page": "structure",
       "state_scope": [
         "startup",
         "save",
         "export",
         "history"
       ],
-      "section_key": "#LOC_Common_UpperFins_Title"
-    },
-    "bw.upper_fin_count": {
-      "type": "int",
-      "ui": "numeric",
-      "label_key": "#LOC_Common_FinCount_Label",
-      "tooltip_key": "",
-      "page": "barrowman",
-      "default": "4",
-      "min": 2,
-      "max": 8,
-      "decimals": 0,
-      "entry_max_width": 12,
-      "state_scope": [
-        "startup",
-        "save",
-        "export",
-        "history"
-      ],
-      "section_key": "#LOC_Common_UpperFins_Title"
-    },
-    "bw.upper_fin_position": {
-      "type": "float",
-      "ui": "numeric",
-      "label_key": "#LOC_Barrowman_UpperFin_Position_Label",
-      "tooltip_key": "#LOC_Barrowman_UpperFin_Position_Tooltip",
-      "page": "barrowman",
-      "default": "0",
-      "unit": "mm",
-      "min": 0,
-      "max": 1000000,
-      "decimals": 3,
-      "entry_max_width": 12,
-      "state_scope": [
-        "startup",
-        "save",
-        "export",
-        "history"
-      ],
-      "section_key": "#LOC_Common_UpperFins_Title"
-    },
-    "bw.upper_fin_position_base": {
-      "type": "str",
-      "ui": "text",
-      "label_key": "#LOC_Barrowman_UpperFin_PositionBase_Label",
-      "tooltip_key": "#LOC_Aero_Constant_CP_Base_Tooltip",
-      "page": "barrowman",
-      "default": "Nose",
-      "base_selector": true,
-      "state_scope": [
-        "startup",
-        "save",
-        "export",
-        "history"
-      ]
-    },
-    "bw.upper_root_chord": {
-      "type": "float",
-      "ui": "numeric",
-      "label_key": "#LOC_Barrowman_Root_Chord_Min_Label",
-      "tooltip_key": "#LOC_Barrowman_Root_Chord_Min_Tooltip",
-      "page": "barrowman",
-      "default": "0",
-      "unit": "mm",
-      "min": 0,
-      "max": 100000,
-      "decimals": 3,
-      "entry_max_width": 12,
-      "state_scope": [
-        "startup",
-        "save",
-        "export",
-        "history"
-      ],
-      "section_key": "#LOC_Common_UpperFins_Title"
-    },
-    "bw.upper_tip_chord": {
-      "type": "float",
-      "ui": "numeric",
-      "label_key": "#LOC_Barrowman_Tip_Chord_Min_Label",
-      "tooltip_key": "",
-      "page": "barrowman",
-      "default": "0",
-      "unit": "mm",
-      "min": 0,
-      "max": 100000,
-      "decimals": 3,
-      "entry_max_width": 12,
-      "state_scope": [
-        "startup",
-        "save",
-        "export",
-        "history"
-      ],
-      "section_key": "#LOC_Common_UpperFins_Title"
-    },
-    "bw.upper_trailing_edge": {
-      "type": "float",
-      "ui": "numeric",
-      "label_key": "#LOC_Barrowman_TrailingRange_Label",
-      "tooltip_key": "#LOC_Barrowman_UpperFin_Trailing_Tooltip",
-      "page": "barrowman",
-      "default": "0",
-      "unit": "mm",
-      "min": -100000,
-      "max": 100000,
-      "decimals": 3,
-      "entry_max_width": 12,
-      "state_scope": [
-        "startup",
-        "save",
-        "export",
-        "history"
-      ],
-      "section_key": "#LOC_Common_UpperFins_Title"
-    },
-    "bw.upper_span": {
-      "type": "float",
-      "ui": "numeric",
-      "label_key": "#LOC_Barrowman_Span_Min_Label",
-      "tooltip_key": "#LOC_Barrowman_Span_Min_Tooltip",
-      "page": "barrowman",
-      "default": "0",
-      "unit": "mm",
-      "min": 0,
-      "max": 100000,
-      "decimals": 3,
-      "entry_max_width": 12,
-      "state_scope": [
-        "startup",
-        "save",
-        "export",
-        "history"
-      ],
-      "section_key": "#LOC_Common_UpperFins_Title"
+      "section_key": "#LOC_FinDesign_Title"
     },
     "out.content.single.sil": {
       "type": "bool",
@@ -10665,6 +10314,484 @@
         "grid",
         "montecarlo"
       ]
+    },
+    "payload.bw.fin_count": {
+      "type": "int",
+      "ui": "numeric",
+      "label_key": "#LOC_Common_FinCount_Label",
+      "tooltip_key": "#LOC_Barrowman_Fin_Count_Tooltip",
+      "page": "structure",
+      "default": "4",
+      "min": 3,
+      "max": 8,
+      "decimals": 0,
+      "entry_max_width": 12,
+      "state_scope": [
+        "startup",
+        "save",
+        "export",
+        "history"
+      ],
+      "section_key": "#LOC_FinDesign_Title"
+    },
+    "payload.bw.fin_thickness": {
+      "type": "float",
+      "ui": "numeric",
+      "label_key": "#LOC_Common_FinThickness_Label",
+      "tooltip_key": "#LOC_Barrowman_Fin_Thickness_Tooltip",
+      "page": "structure",
+      "default": "0",
+      "unit": "mm",
+      "min": 0,
+      "max": 1000,
+      "decimals": 3,
+      "entry_max_width": 12,
+      "state_scope": [
+        "startup",
+        "save",
+        "export",
+        "history"
+      ],
+      "section_key": "#LOC_FinDesign_Title"
+    },
+    "payload.bw.young_modulus": {
+      "type": "float",
+      "ui": "numeric",
+      "label_key": "#LOC_Barrowman_Young_Modulus_Label",
+      "tooltip_key": "#LOC_Barrowman_Young_Modulus_Tooltip",
+      "page": "structure",
+      "default": "0",
+      "unit": "GPa",
+      "min": 0,
+      "max": 10000,
+      "decimals": 3,
+      "entry_max_width": 12,
+      "state_scope": [
+        "startup",
+        "save",
+        "export",
+        "history"
+      ],
+      "section_key": "#LOC_FinDesign_Title"
+    },
+    "payload.bw.poisson_ratio": {
+      "type": "float",
+      "ui": "numeric",
+      "label_key": "#LOC_Barrowman_Poisson_Ratio_Label",
+      "tooltip_key": "#LOC_Barrowman_Poisson_Ratio_Tooltip",
+      "page": "structure",
+      "default": "0",
+      "min": 0,
+      "max": 0.5,
+      "decimals": 6,
+      "entry_max_width": 12,
+      "state_scope": [
+        "startup",
+        "save",
+        "export",
+        "history"
+      ],
+      "section_key": "#LOC_FinDesign_Title"
+    },
+    "payload.bw.material_density": {
+      "type": "float",
+      "ui": "numeric",
+      "label_key": "#LOC_Barrowman_Material_Density_Label",
+      "tooltip_key": "#LOC_Barrowman_Material_Density_Tooltip",
+      "page": "structure",
+      "default": "0",
+      "unit": "kg/m³",
+      "min": 0,
+      "max": 100000,
+      "decimals": 3,
+      "entry_max_width": 12,
+      "state_scope": [
+        "startup",
+        "save",
+        "export",
+        "history"
+      ],
+      "section_key": "#LOC_FinDesign_Title"
+    },
+    "payload.bw.root_chord_min": {
+      "type": "float",
+      "ui": "numeric",
+      "label_key": "#LOC_Barrowman_Root_Chord_Min_Label",
+      "tooltip_key": "#LOC_Barrowman_Root_Chord_Min_Tooltip",
+      "page": "structure",
+      "default": "0",
+      "unit": "mm",
+      "min": 0,
+      "max": 100000,
+      "decimals": 3,
+      "entry_max_width": 12,
+      "state_scope": [
+        "startup",
+        "save",
+        "export",
+        "history"
+      ],
+      "section_key": "#LOC_FinDesign_Title"
+    },
+    "payload.bw.root_chord_max": {
+      "type": "float",
+      "ui": "numeric",
+      "label_key": "#LOC_Barrowman_Root_Chord_Max_Label",
+      "tooltip_key": "#LOC_Barrowman_Root_Chord_Max_Tooltip",
+      "page": "structure",
+      "default": "0",
+      "unit": "mm",
+      "min": 0,
+      "max": 100000,
+      "decimals": 3,
+      "entry_max_width": 12,
+      "state_scope": [
+        "startup",
+        "save",
+        "export",
+        "history"
+      ],
+      "section_key": "#LOC_FinDesign_Title"
+    },
+    "payload.bw.tip_chord_min": {
+      "type": "float",
+      "ui": "numeric",
+      "label_key": "#LOC_Barrowman_Tip_Chord_Min_Label",
+      "tooltip_key": "#LOC_Barrowman_Tip_Chord_Min_Tooltip",
+      "page": "structure",
+      "default": "0",
+      "unit": "mm",
+      "min": 0,
+      "max": 100000,
+      "decimals": 3,
+      "entry_max_width": 12,
+      "state_scope": [
+        "startup",
+        "save",
+        "export",
+        "history"
+      ],
+      "section_key": "#LOC_FinDesign_Title"
+    },
+    "payload.bw.tip_chord_max": {
+      "type": "float",
+      "ui": "numeric",
+      "label_key": "#LOC_Barrowman_Tip_Chord_Max_Label",
+      "tooltip_key": "#LOC_Barrowman_Tip_Chord_Max_Tooltip",
+      "page": "structure",
+      "default": "0.0",
+      "unit": "mm",
+      "min": 0,
+      "max": 100000,
+      "decimals": 3,
+      "entry_max_width": 12,
+      "state_scope": [
+        "startup",
+        "save",
+        "export",
+        "history"
+      ],
+      "section_key": "#LOC_FinDesign_Title"
+    },
+    "payload.bw.span_min": {
+      "type": "float",
+      "ui": "numeric",
+      "label_key": "#LOC_Barrowman_Span_Min_Label",
+      "tooltip_key": "#LOC_Barrowman_Span_Min_Tooltip",
+      "page": "structure",
+      "default": "0.0",
+      "unit": "mm",
+      "min": 0,
+      "max": 100000,
+      "decimals": 3,
+      "entry_max_width": 12,
+      "state_scope": [
+        "startup",
+        "save",
+        "export",
+        "history"
+      ],
+      "section_key": "#LOC_FinDesign_Title"
+    },
+    "payload.bw.span_max": {
+      "type": "float",
+      "ui": "numeric",
+      "label_key": "#LOC_Barrowman_Span_Max_Label",
+      "tooltip_key": "#LOC_Barrowman_Span_Max_Tooltip",
+      "page": "structure",
+      "default": "0.0",
+      "unit": "mm",
+      "min": 0,
+      "max": 100000,
+      "decimals": 3,
+      "entry_max_width": 12,
+      "state_scope": [
+        "startup",
+        "save",
+        "export",
+        "history"
+      ],
+      "section_key": "#LOC_FinDesign_Title"
+    },
+    "payload.bw.offset_min": {
+      "type": "float",
+      "ui": "numeric",
+      "label_key": "#LOC_Barrowman_Offset_Min_Label",
+      "tooltip_key": "#LOC_Barrowman_Offset_Min_Tooltip",
+      "page": "structure",
+      "default": "0",
+      "unit": "mm",
+      "min": 0,
+      "max": 100000,
+      "decimals": 3,
+      "entry_max_width": 12,
+      "state_scope": [
+        "startup",
+        "save",
+        "export",
+        "history"
+      ],
+      "section_key": "#LOC_FinDesign_Title"
+    },
+    "payload.bw.offset_max": {
+      "type": "float",
+      "ui": "numeric",
+      "label_key": "#LOC_Barrowman_Offset_Max_Label",
+      "tooltip_key": "#LOC_Barrowman_Offset_Max_Tooltip",
+      "page": "structure",
+      "default": "0",
+      "unit": "mm",
+      "min": 0,
+      "max": 100000,
+      "decimals": 3,
+      "entry_max_width": 12,
+      "state_scope": [
+        "startup",
+        "save",
+        "export",
+        "history"
+      ],
+      "section_key": "#LOC_FinDesign_Title"
+    },
+    "payload.bw.operational_altitude": {
+      "type": "float",
+      "ui": "numeric",
+      "label_key": "#LOC_Barrowman_Operational_Altitude_Label",
+      "tooltip_key": "#LOC_Barrowman_Operational_Altitude_Tooltip",
+      "page": "structure",
+      "default": "0",
+      "unit": "m",
+      "min": 0,
+      "max": 86000,
+      "decimals": 3,
+      "entry_max_width": 12,
+      "state_scope": [
+        "startup",
+        "save",
+        "export",
+        "history"
+      ],
+      "section_key": "#LOC_FinDesign_Title"
+    },
+    "payload.bw.evaluation_speed": {
+      "type": "float",
+      "ui": "numeric",
+      "label_key": "#LOC_Barrowman_Evaluation_Speed_Label",
+      "tooltip_key": "#LOC_Barrowman_Evaluation_Speed_Tooltip",
+      "page": "structure",
+      "default": "100",
+      "unit": "m/s",
+      "min": 0.001,
+      "max": 300,
+      "decimals": 3,
+      "entry_max_width": 12,
+      "state_scope": [
+        "startup",
+        "save",
+        "export",
+        "history"
+      ],
+      "section_key": "#LOC_FinDesign_Title"
+    },
+    "payload.bw.fst_min": {
+      "type": "float",
+      "ui": "numeric",
+      "label_key": "#LOC_Common_FST_Label",
+      "tooltip_key": "#LOC_Barrowman_Fst_Min_Tooltip",
+      "page": "structure",
+      "default": "0",
+      "min": 0,
+      "max": 100000,
+      "decimals": 3,
+      "entry_max_width": 12,
+      "state_scope": [
+        "startup",
+        "save",
+        "export",
+        "history"
+      ],
+      "section_key": "#LOC_FinDesign_Title"
+    },
+    "payload.bw.fst_max": {
+      "type": "float",
+      "ui": "numeric",
+      "label_key": "#LOC_Barrowman_Fst_Max_Label",
+      "tooltip_key": "#LOC_Barrowman_Fst_Max_Tooltip",
+      "page": "structure",
+      "default": "0",
+      "min": 0,
+      "max": 100000,
+      "decimals": 3,
+      "entry_max_width": 12,
+      "state_scope": [
+        "startup",
+        "save",
+        "export",
+        "history"
+      ],
+      "section_key": "#LOC_FinDesign_Title"
+    },
+    "payload.bw.fst_target": {
+      "type": "float",
+      "ui": "numeric",
+      "label_key": "#LOC_Barrowman_FST_Target_Label",
+      "tooltip_key": "#LOC_Barrowman_FST_Target_Tooltip",
+      "page": "structure",
+      "default": "16",
+      "min": 0,
+      "max": 100,
+      "decimals": 3,
+      "entry_max_width": 12,
+      "state_scope": [
+        "startup",
+        "save",
+        "export",
+        "history"
+      ],
+      "section_key": "#LOC_FinDesign_Title"
+    },
+    "payload.bw.rounding": {
+      "type": "float",
+      "ui": "numeric",
+      "label_key": "#LOC_Barrowman_Rounding_Label",
+      "tooltip_key": "#LOC_Barrowman_Rounding_Tooltip",
+      "page": "structure",
+      "default": "1",
+      "unit": "mm",
+      "min": 0.001,
+      "max": 100,
+      "decimals": 3,
+      "entry_max_width": 12,
+      "state_scope": [
+        "startup",
+        "save",
+        "export",
+        "history"
+      ],
+      "section_key": "#LOC_FinDesign_Title"
+    },
+    "payload.bw.trailing_edge_length_min": {
+      "type": "float",
+      "ui": "numeric",
+      "label_key": "#LOC_Barrowman_TrailingRange_Label",
+      "tooltip_key": "#LOC_Barrowman_TrailingRange_Tooltip",
+      "page": "structure",
+      "default": "-100000",
+      "unit": "mm",
+      "min": -100000,
+      "max": 100000,
+      "decimals": 3,
+      "entry_max_width": 12,
+      "state_scope": [
+        "startup",
+        "save",
+        "export",
+        "history"
+      ],
+      "section_key": "#LOC_FinDesign_Title"
+    },
+    "payload.bw.trailing_edge_angle_min": {
+      "type": "float",
+      "ui": "numeric",
+      "label_key": "#LOC_Barrowman_TrailingRange_Label",
+      "tooltip_key": "#LOC_Barrowman_TrailingRange_Tooltip",
+      "page": "structure",
+      "default": "0",
+      "unit": "deg",
+      "min": 0,
+      "max": 180,
+      "decimals": 3,
+      "entry_max_width": 12,
+      "state_scope": [
+        "startup",
+        "save",
+        "export",
+        "history"
+      ],
+      "section_key": "#LOC_FinDesign_Title"
+    },
+    "payload.bw.trailing_edge_length_max": {
+      "type": "float",
+      "ui": "numeric",
+      "label_key": "#LOC_Barrowman_TrailingRange_Label",
+      "tooltip_key": "#LOC_Barrowman_TrailingRange_Tooltip",
+      "page": "structure",
+      "default": "100000",
+      "unit": "mm",
+      "min": -100000,
+      "max": 100000,
+      "decimals": 3,
+      "entry_max_width": 12,
+      "state_scope": [
+        "startup",
+        "save",
+        "export",
+        "history"
+      ],
+      "section_key": "#LOC_FinDesign_Title"
+    },
+    "payload.bw.trailing_edge_angle_max": {
+      "type": "float",
+      "ui": "numeric",
+      "label_key": "#LOC_Barrowman_TrailingRange_Label",
+      "tooltip_key": "#LOC_Barrowman_TrailingRange_Tooltip",
+      "page": "structure",
+      "default": "180",
+      "unit": "deg",
+      "min": 0,
+      "max": 180,
+      "decimals": 3,
+      "entry_max_width": 12,
+      "state_scope": [
+        "startup",
+        "save",
+        "export",
+        "history"
+      ],
+      "section_key": "#LOC_FinDesign_Title"
+    },
+    "payload.bw.trailing_edge_mode": {
+      "type": "str",
+      "ui": "segmented_row",
+      "default": "length",
+      "choices": [
+        "length",
+        "angle"
+      ],
+      "choice_keys": {
+        "length": "#LOC_Barrowman_EdgeLength",
+        "angle": "#LOC_Barrowman_EdgeAngle"
+      },
+      "label_key": "#LOC_Barrowman_TrailingRange_Label",
+      "tooltip_key": "#LOC_Barrowman_TrailingRange_Tooltip",
+      "page": "structure",
+      "state_scope": [
+        "startup",
+        "save",
+        "export",
+        "history"
+      ],
+      "section_key": "#LOC_FinDesign_Title"
     }
   }
 }

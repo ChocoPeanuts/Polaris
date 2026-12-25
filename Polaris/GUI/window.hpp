@@ -20,6 +20,7 @@ namespace polaris::desktop {
 class SilPage;
 class ToggleSection;
 class StructureOutline;
+struct FinOverlay;
 class AreaPage;
 class Window:public QMainWindow{
 public:
@@ -61,15 +62,16 @@ private:
     void normalize_file_source(const QString&);QStringList normalize_file_sources();void show_file_fallback(const QStringList& keys,bool run=false);
     void apply_reference_file(const QString&,const QString&);
     size_t progress_job_=0;int progress_phase_=0;size_t progress_cases_completed_=0;quint64 run_generation_=0;
-    Json design_result_=Json::object();
     // Values written by a design result, framed in blue until edited or changed. Kept in the user cache; loading settings clears them.
     std::map<std::string,Json> design_applied_;void refresh_design_marks();void clear_design_mark(const QString&);
-    struct DesignView {Json result=Json::object(),input=Json::object();QPushButton *run=nullptr,*apply=nullptr,*export_button=nullptr;QLabel* status=nullptr;QProgressBar* progress=nullptr;QMap<QString,QLabel*> values;std::array<QWidget*,2> previews{};QFutureWatcher<Json> *worker=nullptr,*export_worker=nullptr;std::shared_ptr<std::atomic<bool>> cancel;};
-    DesignView designs_[2];CustomOutputList* custom_list_=nullptr;
+    enum Design {VehicleFins,Parachute,PayloadFins,DesignCount};static bool fin_page(int design){return design!=Parachute;}
+    // input: the state the result belongs to; applied: the one after it was taken over.
+    struct DesignView {Json result=Json::object(),input=Json::object(),applied=Json::object();std::string fin="lower";ChoiceButtons* set=nullptr;QLabel* note=nullptr;QMap<QString,QLabel*> before;QPushButton *run=nullptr,*apply=nullptr,*export_button=nullptr;QLabel* status=nullptr;QProgressBar* progress=nullptr;QMap<QString,QLabel*> values;std::array<QWidget*,2> previews{};QFutureWatcher<Json> *worker=nullptr,*export_worker=nullptr;std::shared_ptr<std::atomic<bool>> cancel;};
+    DesignView designs_[DesignCount];CustomOutputList* custom_list_=nullptr;
     SilPage* sil_pages_[2]={};// Of the vehicle and of the payload.
     // Structure and control pages: what follows the bodies and their fin sets.
     StructureOutline* outline_=nullptr;std::map<std::string,ToggleSection*> fin_sections_[2];QTimer structure_timer_;
-    void body_node(QVBoxLayout*,const Json& node,const std::string& kind);void refresh_fins();void refresh_structure();void show_outline();void show_sil(bool payload);SilPage* changed_sil_page();
+    void body_node(QVBoxLayout*,const Json& node,const std::string& kind);void refresh_fins();void refresh_structure();void refresh_outline();std::array<std::optional<BodySummary>,2> summaries_;void show_outline();void show_sil(bool payload);SilPage* changed_sil_page();
     void drop_fields(QWidget* owner);void align_labels(QWidget* root);void fill_height(QScrollArea*);QString fin_label(const std::string& key)const;
     QWidget* custom_comparisons_=nullptr;
     void refresh_custom_comparisons();
@@ -85,7 +87,7 @@ private:
     // The sign label before an uncertainty width: "±", or "+" for a width drawn on the positive side only.
     QMultiMap<QString,QPointer<QLabel>> variation_signs_;void refresh_variation_signs();
     std::function<void(int,const QPoint&)> save_menu_;
-    void build_design_page(QVBoxLayout*,bool);void invalidate_design(const QString&);void design_apply(bool);void design_export(bool);void refresh_design(bool);bool design_current(bool)const;
+    void build_design_page(QVBoxLayout*,int);void build_fin_design(QVBoxLayout*,bool payload);void choose_fin(bool payload,const std::string& id);void invalidate_design(const QString&);void design_apply(int);void design_export(int);void refresh_design(int);void refresh_fin_design(bool payload);bool design_current(int)const;bool design_matches(int,const Json& input)const;std::optional<FinOverlay> fin_overlay()const;
     void build_settings_page(QVBoxLayout*);void coordinate_picker(const QString&,const QString&);
     QWidget* custom_list(QWidget*);QWidget* output_files(QWidget*);
     // The output switches and their presets: the built-in ones, and those the user registered (shared by all vehicles).
@@ -94,7 +96,7 @@ private:
     void register_output_preset(const QString& renamed={});void edit_output_presets(const std::function<void(Json&)>&);
     ReorderTable* custom_jobs_=nullptr;QLabel* custom_jobs_empty_=nullptr;
     QWidget* custom_jobs_panel(QWidget*);void refresh_custom_jobs();void edit_custom_job(int=-1);void custom_job_menu(int,const QPoint&);
-    void design(bool barrowman);
+    void design(int);
     QWidget* make_field(const QString&,QWidget*,const Json& node=Json::object(),bool compact=false);
     void render_nodes(QVBoxLayout*,const Json&,bool compact=false);
     void load_page(const QString&);void select_page(const QString&);void update_previews();void refresh_uncertainty();void sync_field(const QString&,QWidget* except=nullptr);

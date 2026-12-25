@@ -2,7 +2,7 @@
 
 SPARK Platform for Integrated Computational Analysis
 
-文書版: 1.149 / 対象アプリ: v0.1.2 / 更新日: 2026-12-24
+文書版: 1.150 / 対象アプリ: v0.1.2 / 更新日: 2026-12-25
 
 対象: Windows x64 / C++17 / Qt Widgets
 
@@ -24,7 +24,7 @@ Polarisは、ランチャー上の運動、離脱後の剛体運動、弾道落�
 |Grid|指定した風速・風向の直積条件を計算|
 |Monte Carlo|有効な入力範囲から一様または正規で抽選し、失敗も含めて集計|
 |Custom|実行時の入力に項目別上書きを適用し、複数モードを一括実行・比較・統合|
-|バロウマン|機体・フィンの幾何、静安定、減衰とフィン候補を概算|
+|フィン最適化|入力した機体に対し、目標の安定余裕になるフィンの寸法を探し、最適化の前後を比較|
 |パラシュート設計|傘の形式とS0基準のCD0から定常降下の釣合いで公称面積を求め、型紙寸法・吊索を算出|
 |アニメーション|計算済みの位置・姿勢をBlenderファイルへ出力|
 
@@ -43,7 +43,7 @@ Polarisは、ランチャー上の運動、離脱後の剛体運動、弾道落�
 |GUI|入力、保存条件、履歴、進捗、カスタム出力設定|GUI/window*.cpp、widgets.cpp|
 |Simulation|入力解決、環境、力学、積分、イベント、集合計算|Simulation/*.cpp|
 |Output|共通評価、TXT/CSV/PNG/KML/Blender出力|Output/*.cpp|
-|Design|バロウマン、候補探索、パラシュート設計、設計出力|Design/*.cpp|
+|Design|フィンの空力と候補探索、パラシュート設計、設計出力|Design/*.cpp|
 |Native/data|入力スキーマ、出力定義、辞書、計算・アニメーション資源|JSON、WMM.COF、GTX、BLEND|
 |Native|コマンドライン入口|Native/main.cpp|
 
@@ -69,7 +69,7 @@ Grid/Monte Carloは共通の入力ファイルを一度読み込み、ケース�
 
 内部単位はm、kg、s、N、Pa、radを基本とする。GUIでは長さ・機軸上の位置を主にmm、角度をdegで入力する。変換は入力境界で一度行い、出力時に定義された単位へ変換する。
 機体寸法、重心・圧力中心の長さ表示はmmに統一する。標準/カスタムのTXT・CSV・PNG、
-バロウマンの結果レポートも対象とし、SIの計算値に対して出力時に1000倍する。
+フィン最適化の結果レポートも対象とし、SIの計算値に対して出力時に1000倍する。
 cp.csvの出力はMach[-],CP_tail[mm]。入力ではCP_tail/CP_noseと[mm]/[m]をヘッダーで指定する。
 旧[m]のCG/CP列を保存したカスタムCSV/PNGは、[mm]の項目へ選び直す。
 
@@ -252,7 +252,7 @@ dF = -(rho*S_ref/2)*V*N2 * [ -cos(2θ)*u - sin(2θ)*v,  -sin(2θ)*u + cos(2θ)*v
 
 3枚以上の組は向きによらない。CNaが「定数」「ファイル」のときは、CNa・CPを全方向の平均の値とみなし、差だけを形状から加える。Cmq・Cnrは入力した軸ごとの値を使う。出力のCP・FSTは安定が最も低い向きの値。
 
-**制御フィン。** 下部フィン・上部フィンごとに設定する。機体の空力係数は、舵角0のこのフィンを含む。計算では、舵角を付けたときと舵角0のときのフィンの力の差だけを機体の空力へ加える。舵角0ならフィンを無効にした計算と一致する。各フィンを、CPの1点に力を受ける平面とする。取付方位角φ（BODYのX軸からY軸への角度）、舵角δ（前縁がφの増える向きへ動く向きを正）、機体軸からCPまでの距離R、テールからのCP位置zfに対し、
+**制御フィン。** フィン1・フィン2ごとに設定する。機体の空力係数は、舵角0のこのフィンを含む。計算では、舵角を付けたときと舵角0のときのフィンの力の差だけを機体の空力へ加える。舵角0ならフィンを無効にした計算と一致する。各フィンを、CPの1点に力を受ける平面とする。取付方位角φ（BODYのX軸からY軸への角度）、舵角δ（前縁がφの増える向きへ動く向きを正）、機体軸からCPまでの距離R、テールからのCP位置zfに対し、
 
 ```text
 n = [-sin(phi), cos(phi), 0]
@@ -805,7 +805,7 @@ Polarisの履歴ショートカットは、文字入力・検索を含めCtrl+Z�
 
 エクスポート（サイドバーの書出し）は保存範囲（V）からファイルパスを除いた範囲（E）を書き出し、state_profileにexportを記録する。ファイルパスは別のPCにはほとんど存在しないためで、エクスポートを読み込むとパスは空欄になり、ファイルを選んでいた入力は選び直すまで入力値エラーとなる。設定一覧への保存（同じPC内）と、エクスポート以前のファイルの読み込みは従来どおりパスを含む。
 
-設定の読み込み、上書き、設計結果反映は確認を伴う。バロウマンの反映先は機体・ペイロード・上部フィンと構造でオンにした下部・上部フィンから選び、一操作で取り消せる。一般設定の「自動入力の小数桁」は、設計結果反映と地図から取得した高度に適用する。緯度・経度は常に小数第6位までとする。制限なしが既定で、0～15桁を選ぶと入力値を四捨五入し、範囲外の設計値は反映前にエラーとする。手入力や保存設定の読み込みには適用しない。保存条件、起動設定、履歴、実行ケースの保存範囲は同一ではなく、スキーマのstate_scopeで区分する。[P01、P04]
+設定の読み込み、上書き、設計結果反映は確認を伴う。フィン最適化の結果は選んだフィンと質量特性へ反映し、一操作で取り消せる。一般設定の「自動入力の小数桁」は、設計結果反映と地図から取得した高度に適用する。緯度・経度は常に小数第6位までとする。制限なしが既定で、0～15桁を選ぶと入力値を四捨五入し、範囲外の設計値は反映前にエラーとする。手入力や保存設定の読み込みには適用しない。保存条件、起動設定、履歴、実行ケースの保存範囲は同一ではなく、スキーマのstate_scopeで区分する。[P01、P04]
 
 ## 12. 標準出力とファイル契約
 
@@ -959,31 +959,44 @@ Undo/Redoする。未完成・型不一致・負の数値時刻・逆順の数�
 
 ## 14. 設計支援
 
-### 14.1 バロウマン
+### 14.1 フィン最適化
 
-ノーズ、胴体、ボートテール、フィンの幾何と空力寄与からCP・CNa等を概算する。フィン込みトグルがオフなら候補フィンの質量・一次モーメントを入力乾燥諸元へ加え、オンなら入力質量・CGを固定する。どちらもフィン空力を評価する。
+「構造」の機体に対して、目標の安定余裕（FST）になるフィン1かフィン2の寸法を探す。機体の寸法、質量、重心、慣性モーメント、推進剤、もう片方のフィン、ペイロードは「構造」の入力を使う。CNaとCPは、飛行計算で「形状」を選んだときと同じ式（バロウマンの式、6.1.1節）による。
 
-各形状の寄与・干渉補正を評価した後、全機CNaは各構成の寄与の合計、CPはCNaによる一次モーメントから求める。形状の体積・重心・フィンの板厚による質量も幾何から計算する。ロール減衰は先端半径の4乗の式 `Clp=-2*N*R_tip^4/(π*S_ref*L^2)` を全長基準で使う。円筒取付の4枚フィンで参照実装と一致し、設定枚数への比例と傾斜取付の実先端半径へ拡張する。上部フィンがある場合は両方の組の値を足す。翼弦・後退角・零スパン極限を表す精密モデルではなく、拡張条件の実測検証も行っていない。詳細なノーズ・ボートテール・フィンの幾何式と適用条件はDesign/barrowman.cppを根拠とし、汎用の全Mach空力推算器とは扱わない。
-
-「上部フィン」をオンにすると、形状を固定した2組目のフィン（2～8枚、胴体またはボートテールに取付）を同じ式で計算し、CNa・CP・Clp・Cmq・Cnrに含める。候補を探すのは下部のフィンだけである。上部フィンの質量は入力の乾燥質量・重心に含め、フィン込みトグルの対象にしない。上部フィンの後流が下部のフィンへ与える影響は扱わない。
-
-製造刻みへ切り捨てた候補寸法から形状・質量・FSTを再計算し、制約を再検査する。25,000形状以下で全数比較できる格子では全候補を評価し、大きい範囲・一般角度では固定seedの差分進化と近傍探索を用いる。大域最適性は保証しない。
+**質量特性。** フィンは一様な薄い板とする。面積Sとその重心は輪郭の多角形から求め、密度をrho、厚さをtとすると、1枚の質量は`m1 = rho*t*S`となる。機体軸方向の座標をx、機体軸からの距離をrとし、板の厚さ方向の寄与`m1*t^2/12`は省く。
 
 ```text
-z_mass = 100*m_fin/M_input
-z_FST  = abs(FST - FST_target)
-z_drag = 100*Q*S_ref*Cd_mean / (M_input*9.80665)
-J = sqrt(z_mass^2 + z_FST^2 + z_drag^2)
+Ia        = rho*t*∫(x - xc)^2 dS                  1枚、フィンの重心位置xcまわり
+Ir        = rho*t*∫r^2 dS                         1枚、機体軸まわり
+I_roll    = N*Ir
+I_pitch   = Σ(Ia + Ir*sin^2(phi_i))               phi_i: i枚目の取付方位角
+I_yaw     = Σ(Ia + Ir*cos^2(phi_i))
+m         = m_base + N*m1
+x_cg      = (m_base*x_base + N*m1*xc)/m
+I_pitch,yaw(全体) = I_base + I_fin + m_base*(x_base - x_cg)^2 + N*m1*(xc - x_cg)^2
 ```
 
-比較尺度は候補群の最小・最大や入力範囲幅で正規化しない。フィン抗力は指定高度・対気速度、固定の-10～+10度の均等平均による概算で、全機Cdへ自動反映しない。薄板・小迎角・Mach0.8以下という適用条件を持つ。
+`base`は設計するフィンを除いた機体で、そのフィンがオンなら、入力した値から今のフィンを同じ式で引いて求める。オフなら入力した値をそのまま使う。今のフィンの密度は、設計するフィンの材料密度と等しいとする。引いた後の質量か慣性モーメントが0以下になる入力は拒否する。
 
-反映対象は全長、直径、フィン込み質量・CG、CP、CNa、全長基準の減衰係数である。Cdや慣性を自動更新しない。設計入力が結果生成後に変わっていれば反映を拒否する。fin_blueprint.pngとgeometry.pngはGUIと同じ描画を使う。[P22-P23]
+**安定余裕。** `FST = 100*(x_cg - x_cp)/L`。x_cgは推進剤とペイロードを含む発射時の重心、x_cpはマッハ0.3の圧力中心で、どちらもテールから測る。2枚のフィンは、向きによって変わる圧力中心のうち余裕が小さい側を使う。フィンの後流が他のフィンへ与える影響は扱わない。
+
+**探索。** 加工刻みへ切り捨てた候補の形状・質量・FSTを計算し、寸法の範囲、機体への取付、FSTの範囲、「推定フラッター速度≥評価対気速度」を検査する。25,000形状以下で全数比較できる格子では全候補を評価し、大きい範囲・一般の角度では固定seedの差分進化と近傍探索を用いる。後者では大域最適性を保証しない。FSTの目標との差が0.1ポイントを超える量が小さい候補を先に選び、同じならJが小さい候補を選ぶ。
+
+```text
+gap    = max(0, abs(FST - FST_target) - 0.1)
+z_mass = 100*N*m1/M
+z_drag = 100*Q*S_ref*Cd_mean/(M*9.80665)
+J      = sqrt(z_mass^2 + z_drag^2)                M: 設計するフィンを除いた発射時の質量
+```
+
+比較尺度は候補群の最小・最大や入力範囲の幅で正規化しない。フィンの抗力は、指定した高度・対気速度での-10～+10度の均等平均による概算で、薄板・小迎角・マッハ0.8以下を条件とする。フラッター速度は、等方性の平板を根元で固定した概算で、安全率を掛けない。
+
+**反映。** フィンの寸法・枚数・厚さ・取付位置、乾燥質量、乾燥重心、慣性モーメントを書き換える。「定数」のCNa・CP・減衰係数は、反映後の形状から求めた値にする。ペイロードのフィンでは、ペイロードを含む機体の質量特性も合わせて変える。Cdと「ファイル」の係数は変えない。0の慣性モーメントは未入力とみなして残す。設計に使った入力が変わっていれば反映しない。fin_blueprint.pngとgeometry.pngはGUIと同じ描画を使う。[P22-P23]
 
 ### 14.2 パラシュート設計
 
 ```text
-rho = rho_ISA(pd.operational_altitude)         標準大気、運用高度（バロウマンと同じ扱い）
+rho = rho_ISA(pd.operational_altitude)         標準大気、運用高度（フィン最適化と同じ扱い）
 S0_req = 2*m*g0 / (rho*V_target^2*CD0)        必要な公称面積（スピルホールを含む布の総面積）
 理想ゴア（S0_reqから）: 半球形 b = 2*pi*R/N, t = 径比*b, h = R*(pi/2 - asin(径比)); 平面円形 b = 2R*sin(pi/N), t = 径比*b, h = (1-径比)*R*cos(pi/N)
 加工刻みq（型紙）: b = ceil(b/q)*q, h = ceil(h/q)*q, t = round(t/q)*q（S0 < S0_req なら h を q ずつ伸ばす）
@@ -1005,7 +1018,7 @@ package.jsonからなる。番号は`vA.B.C`、種類は公開版と開発版の
 Qtプラグインはqwindows（画面）、qico（ウィンドウアイコン）、qschannelbackend（HTTPSの地形・地図タイル）だけを配置する。
 詳細はLauncher/README.mdを参照する。
 
-並列処理は常に有効で、切替設定はない。集合計算の独立ケースとケース別保存、バロウマン候補、CSV・グラフ・KMLの値の評価、PNG保存を並列化する。Singleの出力ファイルは1ファイルずつ別の作業として同時に生成し（.blendもファイルごとに別の作業。Blenderの内部ポインター値はファイルごとに同じ値から振るため、内容は生成順や以前の実行に依存しない）、カスタムTXTの各式も並列に評価する。出力内容は直列生成と同じである。並列数は計算結果に影響しない。一つの軌道で連続する積分ステップを複数コアへ分割する方式ではない。同じ解決済み条件のケースは計算結果を共有できる。[P08]
+並列処理は常に有効で、切替設定はない。集合計算の独立ケースとケース別保存、フィンの候補、CSV・グラフ・KMLの値の評価、PNG保存を並列化する。Singleの出力ファイルは1ファイルずつ別の作業として同時に生成し（.blendもファイルごとに別の作業。Blenderの内部ポインター値はファイルごとに同じ値から振るため、内容は生成順や以前の実行に依存しない）、カスタムTXTの各式も並列に評価する。出力内容は直列生成と同じである。並列数は計算結果に影響しない。一つの軌道で連続する積分ステップを複数コアへ分割する方式ではない。同じ解決済み条件のケースは計算結果を共有できる。[P08]
 
 主パラシュートが無効な場合、その誤差幅が保存条件に残っていても抽選への作用はゼロとする。
 他の誤差もゼロなら飛行計算を1回だけ行い、指定件数のレコードを生成する。抽選順・seed・結果は維持する。
@@ -1126,14 +1139,14 @@ TXT本文内の同じ引数へのカーソル移動では補助入力欄を保�
 |P24|Simulation/sil.cpp/.hpp、Simulation/SIL.md|独立SIL・仮想センサー・離散指令・保存契約|
 |P25|Simulation/custom_run.cpp/.hpp|一括実行、項目別・出力上書き、比較選択、失敗伝播|
 |P26|Simulation/landing_area.cpp/.hpp、GUI/area_page.cpp|落下区域の判定と編集|
-|P27|Simulation/shape_aero.cpp、fin_sets.cpp|形状からの空力係数、下部・上部フィン|
+|P27|Simulation/shape_aero.cpp、fin_sets.cpp|形状からの空力係数、2か所のフィン|
 |P28|Launcher/|インストール、バージョンの切り替え、更新|
 
 <!-- GENERATED APPENDICES: settings_schema.json and application_schema.json -->
 
 ## 付録A. 入力・設定定義の全項目
 
-主設定535項目と、一覧の中の1つが持つ項目（フィン、落下区域、SILの配線）を示す。
+主設定541項目と、一覧の中の1つが持つ項目（フィン、落下区域、SILの配線）を示す。
 
 scope略号: S=startup、H=history、V=save、E=export、1=single、G=grid、M=montecarlo、C=case_mode。Vは通常の諸元保存・GUIインポートの範囲、Eはエクスポートの範囲（Vからファイルパスを除く）、S/Hは起動復元・Undo/Redo。
 
@@ -1512,19 +1525,10 @@ scope略号: S=startup、H=history、V=save、E=export、1=single、G=grid、M=m
 |uncertainty.payload_tvc_x_width / TVC角 ペイロードX|float / 0|deg / 0 .. 60|S,H|
 |uncertainty.payload_tvc_y_width / TVC角 ペイロードY|float / 0|deg / 0 .. 60|S,H|
 
-### A.12 バロウマン（42項目）
+### A.12 フィン最適化（48項目）
 
 |内部キー / 表示名|型 / 既定値|単位 / 範囲・選択肢|scope|
 |---|---|---|---|
-|bw.length / 全長|float / 0|mm / 0 .. 1000000|S,V,E,H|
-|bw.diameter / 機体直径|float / 0|mm / 0 .. 100000|S,V,E,H|
-|bw.dry_mass / 乾燥質量|float / 0|kg / 0 .. 100000|S,V,E,H|
-|bw.dry_cg / 乾燥重心|float / 0|mm / 0 .. 1000000|S,V,E,H|
-|bw.mass_includes_fins / フィン込み|bool / false|- / -|S,V,E,H|
-|bw.nose_shape / ノーズ形状|choice / ogive|- / ogive / cone / parabolic / ellipse|S,V,E,H|
-|bw.nose_length / ノーズ長|float / 0|mm / 0 .. 1000000|S,V,E,H|
-|bw.tail_diameter / テール直径|float / 0|mm / 0 .. 100000|S,V,E,H|
-|bw.tail_length / テール長|float / 0|mm / 0 .. 1000000|S,V,E,H|
 |bw.fin_count / フィン枚数|int / 4|- / 3 .. 8|S,V,E,H|
 |bw.fin_thickness / フィン厚さ|float / 0|mm / 0 .. 1000|S,V,E,H|
 |bw.young_modulus / ヤング率|float / 0|GPa / 0 .. 10000|S,V,E,H|
@@ -1536,28 +1540,43 @@ scope略号: S=startup、H=history、V=save、E=export、1=single、G=grid、M=m
 |bw.tip_chord_max / チップコード長（最大）|float / 0.0|mm / 0 .. 100000|S,V,E,H|
 |bw.span_min / 後縁側スパン長|float / 0.0|mm / 0 .. 100000|S,V,E,H|
 |bw.span_max / 後縁側スパン長（最大）|float / 0.0|mm / 0 .. 100000|S,V,E,H|
-|bw.offset_min / オフセット|float / 0|mm / 0 .. 100000|S,V,E,H|
-|bw.offset_max / オフセット（最大）|float / 0|mm / 0 .. 100000|S,V,E,H|
+|bw.offset_min / 取付位置（最小）|float / 0|mm / 0 .. 100000|S,V,E,H|
+|bw.offset_max / 取付位置（最大）|float / 0|mm / 0 .. 100000|S,V,E,H|
 |bw.operational_altitude / 運用高度|float / 0|m / 0 .. 86000|S,V,E,H|
 |bw.evaluation_speed / 評価対気速度|float / 100|m/s / 0.001 .. 300|S,V,E,H|
 |bw.fst_min / FST|float / 0|- / 0 .. 100000|S,V,E,H|
 |bw.fst_max / FST（最大）|float / 0|- / 0 .. 100000|S,V,E,H|
 |bw.fst_target / FST目標値|float / 16|- / 0 .. 100|S,V,E,H|
 |bw.rounding / 加工刻み|float / 1|mm / 0.001 .. 100|S,V,E,H|
-|bw.dry_cg_base / 乾燥重心|str / Nose|- / -|S,V,E,H|
 |bw.trailing_edge_length_min / 後縁|float / -100000|mm / -100000 .. 100000|S,V,E,H|
 |bw.trailing_edge_angle_min / 後縁|float / 0|deg / 0 .. 180|S,V,E,H|
 |bw.trailing_edge_length_max / 後縁|float / 100000|mm / -100000 .. 100000|S,V,E,H|
 |bw.trailing_edge_angle_max / 後縁|float / 180|deg / 0 .. 180|S,V,E,H|
 |bw.trailing_edge_mode / 後縁|str / length|- / length / angle|S,V,E,H|
-|bw.upper_fins_enabled / 上部フィン|bool / false|- / -|S,V,E,H|
-|bw.upper_fin_count / フィン枚数|int / 4|- / 2 .. 8|S,V,E,H|
-|bw.upper_fin_position / 取付位置|float / 0|mm / 0 .. 1000000|S,V,E,H|
-|bw.upper_fin_position_base / 取付位置の基準|str / Nose|- / -|S,V,E,H|
-|bw.upper_root_chord / ルートコード長|float / 0|mm / 0 .. 100000|S,V,E,H|
-|bw.upper_tip_chord / チップコード長|float / 0|mm / 0 .. 100000|S,V,E,H|
-|bw.upper_trailing_edge / 後縁|float / 0|mm / -100000 .. 100000|S,V,E,H|
-|bw.upper_span / 後縁側スパン長|float / 0|mm / 0 .. 100000|S,V,E,H|
+|payload.bw.fin_count / フィン枚数|int / 4|- / 3 .. 8|S,V,E,H|
+|payload.bw.fin_thickness / フィン厚さ|float / 0|mm / 0 .. 1000|S,V,E,H|
+|payload.bw.young_modulus / ヤング率|float / 0|GPa / 0 .. 10000|S,V,E,H|
+|payload.bw.poisson_ratio / ポアソン比|float / 0|- / 0 .. 0.5|S,V,E,H|
+|payload.bw.material_density / 材料密度|float / 0|kg/m³ / 0 .. 100000|S,V,E,H|
+|payload.bw.root_chord_min / ルートコード長|float / 0|mm / 0 .. 100000|S,V,E,H|
+|payload.bw.root_chord_max / ルートコード長（最大）|float / 0|mm / 0 .. 100000|S,V,E,H|
+|payload.bw.tip_chord_min / チップコード長|float / 0|mm / 0 .. 100000|S,V,E,H|
+|payload.bw.tip_chord_max / チップコード長（最大）|float / 0.0|mm / 0 .. 100000|S,V,E,H|
+|payload.bw.span_min / 後縁側スパン長|float / 0.0|mm / 0 .. 100000|S,V,E,H|
+|payload.bw.span_max / 後縁側スパン長（最大）|float / 0.0|mm / 0 .. 100000|S,V,E,H|
+|payload.bw.offset_min / 取付位置（最小）|float / 0|mm / 0 .. 100000|S,V,E,H|
+|payload.bw.offset_max / 取付位置（最大）|float / 0|mm / 0 .. 100000|S,V,E,H|
+|payload.bw.operational_altitude / 運用高度|float / 0|m / 0 .. 86000|S,V,E,H|
+|payload.bw.evaluation_speed / 評価対気速度|float / 100|m/s / 0.001 .. 300|S,V,E,H|
+|payload.bw.fst_min / FST|float / 0|- / 0 .. 100000|S,V,E,H|
+|payload.bw.fst_max / FST（最大）|float / 0|- / 0 .. 100000|S,V,E,H|
+|payload.bw.fst_target / FST目標値|float / 16|- / 0 .. 100|S,V,E,H|
+|payload.bw.rounding / 加工刻み|float / 1|mm / 0.001 .. 100|S,V,E,H|
+|payload.bw.trailing_edge_length_min / 後縁|float / -100000|mm / -100000 .. 100000|S,V,E,H|
+|payload.bw.trailing_edge_angle_min / 後縁|float / 0|deg / 0 .. 180|S,V,E,H|
+|payload.bw.trailing_edge_length_max / 後縁|float / 100000|mm / -100000 .. 100000|S,V,E,H|
+|payload.bw.trailing_edge_angle_max / 後縁|float / 180|deg / 0 .. 180|S,V,E,H|
+|payload.bw.trailing_edge_mode / 後縁|str / length|- / length / angle|S,V,E,H|
 
 ### A.13 パラシュート設計（9項目）
 
@@ -1749,7 +1768,7 @@ scope略号: S=startup、H=history、V=save、E=export、1=single、G=grid、M=m
 
 ### A.16 フィンの1か所（25項目）
 
-`structure.fins`・`payload.structure.fins`は、オンにしたフィンの配列（JSON）で、要素ごとに`id`（`lower`=下部、`upper`=上部）と次の項目を持つ。書かれていない項目は既定値を使う。オフにしたフィンの値は同じ形で`structure.fins_off`・`payload.structure.fins_off`に残る。1項目は`structure.fins/<id>/<項目>`の形のキーで参照する。
+`structure.fins`・`payload.structure.fins`は、オンにしたフィンの配列（JSON）で、要素ごとに`id`（`lower`=フィン1、`upper`=フィン2）と次の項目を持つ。書かれていない項目は既定値を使う。オフにしたフィンの値は同じ形で`structure.fins_off`・`payload.structure.fins_off`に残る。1項目は`structure.fins/<id>/<項目>`の形のキーで参照する。
 
 |内部キー / 表示名|型 / 既定値|単位 / 範囲・選択肢|
 |---|---|---|
@@ -1765,14 +1784,14 @@ scope略号: S=startup、H=history、V=save、E=export、1=single、G=grid、M=m
 |span / 後縁側スパン長|float / 0|mm / 0 .. 100000|
 |azimuth / オフセット角度|float / 0|deg / -360 .. 360|
 |control / 制御フィン|bool / false|- / -|
-|angle_1 / 舵角 フィン1|float / 0|deg / -30 .. 30|
-|angle_2 / 舵角 フィン2|float / 0|deg / -30 .. 30|
-|angle_3 / 舵角 フィン3|float / 0|deg / -30 .. 30|
-|angle_4 / 舵角 フィン4|float / 0|deg / -30 .. 30|
-|angle_5 / 舵角 フィン5|float / 0|deg / -30 .. 30|
-|angle_6 / 舵角 フィン6|float / 0|deg / -30 .. 30|
-|angle_7 / 舵角 フィン7|float / 0|deg / -30 .. 30|
-|angle_8 / 舵角 フィン8|float / 0|deg / -30 .. 30|
+|angle_1 / 舵角 1枚目|float / 0|deg / -30 .. 30|
+|angle_2 / 舵角 2枚目|float / 0|deg / -30 .. 30|
+|angle_3 / 舵角 3枚目|float / 0|deg / -30 .. 30|
+|angle_4 / 舵角 4枚目|float / 0|deg / -30 .. 30|
+|angle_5 / 舵角 5枚目|float / 0|deg / -30 .. 30|
+|angle_6 / 舵角 6枚目|float / 0|deg / -30 .. 30|
+|angle_7 / 舵角 7枚目|float / 0|deg / -30 .. 30|
+|angle_8 / 舵角 8枚目|float / 0|deg / -30 .. 30|
 |servo_neutral / 中立サーボ角|float / 90|deg / 0 .. 180|
 |servo_ratio / サーボ1°あたりの舵角|float / 1|deg/deg / -100 .. 100|
 |max_angle / 最大舵角|float / 15|deg / 0 .. 30|

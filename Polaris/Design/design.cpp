@@ -1,5 +1,6 @@
 #include "Design/design.hpp"
 #include "Simulation/fin_sets.hpp"
+#include "Simulation/request.hpp"
 #include "Design/barrowman.hpp"
 #include <cmath>
 #include <random>
@@ -80,34 +81,135 @@ Json parachute_design(const StateSchema& schema,const Json& state){
 namespace {
 using Bounds=std::array<std::pair<double,double>,5>;
 using Ticks=std::array<int64_t,5>;
-double numeric(const StateSchema& schema,const Json& state,const std::string& key){return schema.numeric_value(key,state.at(key));}
-FinParameters parameters(const BodyGeometry& g,const FinParameters& p){auto q=p;auto root=root_attachment(g,p[0],p[4]);double projected=root[0]-root[2];q[2]=p[2]-p[1]+projected;return q;}
 double floor_tick(double value,double step){double q=value/step,nearest=std::round(q);if(std::abs(q-nearest)<=1e-10)q=nearest;return std::floor(q);}
 // FST target takes priority: candidates are ranked by the FST deviation beyond this band [percentage points]
 // first, and only within the same deviation by the fin mass / drag balance.
 constexpr double fst_tolerance=.1;
-struct Candidate{FinParameters raw{},shape{};Json result,residuals;FinNumbers numbers;bool evaluated=false;std::array<double,3> criteria{};double violation=INFINITY,gap=INFINITY,score=INFINITY;};
+constexpr double design_mach=BodySummary::mach; // the stability margin is the one the structure page shows
+struct Candidate{FinParameters raw{};Json residuals;FinSlope slope;bool evaluated=false;double fst=NAN;std::array<double,3> criteria{};double violation=INFINITY,gap=INFINITY,score=INFINITY;};
+
+double square(double x){return x*x;}
+// A part of a body: mass, CG from the tail and moments of inertia about its CG (pitch, yaw, roll).
+struct Part {double mass=0,cg=0;std::array<double,3> inertia{};};
+Part joined(const Part& a,const Part& b){
+    if(!(b.mass>0))return a;Part r;r.mass=a.mass+b.mass;r.cg=(a.mass*a.cg+b.mass*b.cg)/r.mass;const double shift=a.mass*square(a.cg-r.cg)+b.mass*square(b.cg-r.cg);
+    for(size_t i=0;i<3;++i)r.inertia[i]=a.inertia[i]+b.inertia[i]+(i<2?shift:0);return r;
 }
-Json barrowman_design(const StateSchema& schema,const Json& state,const std::function<bool()>& cancelled,const std::function<void(double)>& progress){
-    auto n=[&](const std::string& k){return numeric(schema,state,"bw."+k);};auto mm=[&](const std::string& k){return n(k)/1000;};auto nose=state.at("bw.nose_shape").get<std::string>();std::array<std::string,4> shapes={"cone","ogive","parabolic","ellipse"};auto found=std::find(shapes.begin(),shapes.end(),nose);if(found==shapes.end())throw std::invalid_argument("Unsupported nose shape");BodyGeometry g={mm("length"),mm("diameter"),mm("nose_length"),mm("tail_length"),mm("tail_diameter"),n("fin_count"),double(found-shapes.begin())};validate_geometry(g);double mass=n("dry_mass"),cg=mm("dry_cg");auto base=position_reference(state.at("bw.dry_cg_base"),"bw.dry_cg");if(base=="Nose")cg=g[0]-cg;else if(base!="Tail")throw std::invalid_argument("Invalid CG reference");bool included=state.at("bw.mass_includes_fins").get<bool>();Barrowman model(g,mass,cg,mm("fin_thickness"),n("material_density"),n("young_modulus"),n("poisson_ratio"),n("operational_altitude"),included);
-    // Upper fins: a second set of fixed shape. Only the lower set is searched; the input mass and CG already contain the upper fins.
-    Json upper;if(state.at("bw.upper_fins_enabled").get<bool>()){
-        auto body=g;body[5]=n("upper_fin_count");if(std::floor(body[5])!=body[5])throw std::invalid_argument("#LOC_Input_Integer");double offset=mm("upper_fin_position");if(position_reference(state.at("bw.upper_fin_position_base"),"bw.upper_fin_position")=="Nose")offset=g[0]-offset;
-        try{FinParameters p={mm("upper_root_chord"),mm("upper_tip_chord"),mm("upper_trailing_edge"),mm("upper_span"),offset};if(offset<0)throw std::invalid_argument("#LOC_DesignError_UpperFin");auto f=calculate_fin(body,parameters(body,p),model.thickness,0);
-            double ahead=0;for(const auto& point:f.polygon)ahead=std::max(ahead,point[0]);if(f.polygon[0][0]>g[0]-g[2]+1e-9||ahead>g[0])throw std::invalid_argument("#LOC_DesignError_UpperFin");
-            model.add_fixed_fins(f,body[5]);upper=to_json(Data(fin_data(f)));for(const char* key:{"mass_kg","mass_one_kg","thickness_m"})upper.erase(key);
-            upper["fin_count"]=int(body[5]);upper["cna_one"]=2*f.values[18]/body[5];upper["cp_radius_m"]=fin_cp_radius(f);
-        }catch(const BarrowmanError&){throw std::invalid_argument("#LOC_DesignError_UpperFin");}
+Part without(const Part& a,const Part& b){
+    if(!(b.mass>0))return a;Part r;r.mass=a.mass-b.mass;if(!(r.mass>0))throw std::invalid_argument("#LOC_DesignError_FinMass");
+    r.cg=(a.mass*a.cg-b.mass*b.cg)/r.mass;const double shift=r.mass*square(r.cg-a.cg)+b.mass*square(b.cg-a.cg);
+    // A moment that is not entered stays so.
+    for(size_t i=0;i<3;++i)if(a.inertia[i]>0){r.inertia[i]=a.inertia[i]-b.inertia[i]-(i<2?shift:0);if(!(r.inertia[i]>0))throw std::invalid_argument("#LOC_DesignError_FinMass");}
+    return r;
+}
+// The fins of one set as thin plates; the mass of a fin is already in the numbers.
+Part fin_part(const FinSlope& fin){
+    const auto& v=fin.numbers.values;const auto& q=fin.numbers.polygon;double area=0,xx=0,rr=0;
+    for(size_t i=0;i<q.size();++i){const auto a=q[i],b=q[(i+1)%q.size()];const double c=a[0]*b[1]-b[0]*a[1];area+=c/2;xx+=(a[0]*a[0]+a[0]*b[0]+b[0]*b[0])*c/12;rr+=(a[1]*a[1]+a[1]*b[1]+b[1]*b[1])*c/12;}
+    const double sheet=v[14]/v[11]*(area<0?-1:1),along=sheet*xx-v[14]*v[16]*v[16],across=sheet*rr;Part r;r.mass=v[13];r.cg=v[16];
+    for(int i=0;i<fin.count;++i){const double angle=fin.azimuth+2*pi*i/fin.count;r.inertia[0]+=along+across*square(std::sin(angle));r.inertia[1]+=along+across*square(std::cos(angle));r.inertia[2]+=across;}
+    return r;
+}
+double entered(const StateSchema& schema,const Json& state,const std::string& key,bool positive=false){
+    double value=NAN;try{value=schema.numeric_value(key,state.at(key));}catch(const std::exception&){}
+    if(!std::isfinite(value)||(positive&&!(value>0)))throw std::invalid_argument(input_error_prefix+key);return value;
+}
+double from_tail(const StateSchema& schema,const Json& state,const std::string& key,double length){const double value=entered(schema,state,key)*.001;return position_reference(state.at(key+"_base"),key)=="Nose"?length-value:value;}
+std::string body_prefix(bool payload){return payload?"payload.":"";}
+Part dry_part(const StateSchema& schema,const Json& state,bool payload,double length){
+    const auto p=body_prefix(payload)+"structure.";Part r;r.mass=entered(schema,state,p+"dry_mass",true);r.cg=from_tail(schema,state,p+"dry_cg",length);
+    size_t i=0;for(const char* axis:{"inertia_pitch","inertia_yaw","inertia_roll"})r.inertia[i++]=std::max(0.,entered(schema,state,p+axis));return r;
+}
+// What the body carries at launch beyond its dry mass.
+void add_propellant(const StateSchema& schema,const Json& state,bool payload,double length,double mount,double& mass,double& moment){
+    const auto p=body_prefix(payload);const auto type=state.at(p+"engine.type").get<std::string>();
+    auto add=[&](const char* amount,const char* place){const double m=entered(schema,state,p+"prop."+amount);if(m>0){mass+=m;moment+=m*(mount+from_tail(schema,state,p+"prop."+place,length));}};
+    if(type=="Liquid")add("fuel_mass_before_burn","fuel_cg");if(type!="Solid")add("oxidizer_mass_before_burn","oxidizer_cg_filled");
+}
+// The body without the set to design. Slopes refer to the cross-section of the body, positions to its tail.
+struct Design {
+    FinTarget target;BodyShape shape;double length=0,mount=0;bool stands=false;// stands: with a payload that is the front of the vehicle
+    std::optional<FinShape> now;std::optional<BodyShape> payload;
+    double cna=0,moment=0;std::vector<FinAsymmetry> asymmetry;Part dry;double added_mass=0,added_moment=0;
+    double density=0,young=0,poisson=0,altitude=0,speed=0,mach=0,nu=0,q=0;
+    void add(double slope,double cp){cna+=slope;moment+=slope*cp;}
+    static FinAsymmetry uneven(const FinSlope& fin,double share,double offset){const double c=share*fin.cna(design_mach);return {Curve{{0,1},{c,c}},offset+fin.cp(),0,std::cos(2*fin.azimuth),std::sin(2*fin.azimuth)};}
+    void add(const BodyShape& b,double share,double offset){
+        for(const auto& part:body_slopes(b))add(share*part.cna,offset+part.cp);
+        for(size_t i=0;i<b.fins.size();++i){const auto fin=fin_slope(b,i);add(share*fin.cna(design_mach),offset+fin.cp());if(fin.count==2)asymmetry.push_back(uneven(fin,share,offset));}
     }
-    double step=n("rounding")/1000;if(step<1e-6||step>.1)throw std::invalid_argument("#LOC_DesignError_RoundingRange");double fst_lo=n("fst_min"),fst_hi=n("fst_max"),target=n("fst_target");if(fst_lo>fst_hi||target<fst_lo||target>fst_hi)throw std::invalid_argument("#LOC_DesignError_FSTTargetRange");bool angle=state.at("bw.trailing_edge_mode")=="angle";if(!angle&&state.at("bw.trailing_edge_mode")!="length")throw std::invalid_argument("Invalid edge mode");double angle_lo=n("trailing_edge_angle_min"),angle_hi=n("trailing_edge_angle_max");if(angle&&(angle_lo<0||angle_hi>180||angle_lo>angle_hi||(angle_lo==angle_hi&&(angle_lo==0||angle_lo==180))))throw std::invalid_argument("#LOC_DesignError_TrailingAngle");Bounds bounds={{{mm("root_chord_min"),mm("root_chord_max")},{mm("tip_chord_min"),mm("tip_chord_max")},{angle?-100.:mm("trailing_edge_length_min"),angle?100.:mm("trailing_edge_length_max")},{mm("span_min"),mm("span_max")},{mm("offset_min"),mm("offset_max")}}};for(size_t i:{0u,1u,3u,4u})bounds[i].first=std::max(bounds[i].first,i==0||i==3?step:0.);double tail_surface=std::hypot(g[3],(g[1]-g[4])/2);bounds[0].second=std::min(bounds[0].second,g[0]-g[2]-g[3]+(g[3]?tail_surface:0));bounds[4].second=std::min(bounds[4].second,g[0]-g[2]);for(auto b:bounds)if(b.first>b.second)throw std::invalid_argument("#LOC_DesignError_Bounds");
-    auto air=atmosphere(model.altitude);double speed=n("evaluation_speed"),mach=speed/air[3],viscosity=1.458e-6*std::pow(air[0],1.5)/(air[0]+110.4),nu=viscosity/air[2],q=.5*air[2]*speed*speed,force_per_cd=q*pi*g[1]*g[1]/4;if(speed<=0||mach>.8)throw std::invalid_argument("#LOC_DesignError_DragMach");
+    double cp(double total,double first,const FinSlope* fin) const {
+        double value=first/total;if(asymmetry.empty()&&!(fin&&fin->count==2))return value;auto sets=asymmetry;if(fin&&fin->count==2)sets.push_back(uneven(*fin,1,0));return directional_cp(total,value,sets,design_mach).cp;
+    }
+    double launch_mass(const FinSlope* fin) const {return dry.mass+added_mass+(fin?fin->numbers.values[13]:0);}
+    double launch_cg(const FinSlope* fin) const {const auto* v=fin?fin->numbers.values.data():nullptr;return (dry.mass*dry.cg+added_moment+(v?v[13]*v[16]:0))/launch_mass(fin);}
+    double fst(const FinSlope& fin) const {const double c=fin.cna(design_mach),total=cna+c;return total>1e-10?100*(launch_cg(&fin)-cp(total,moment+c*fin.cp(),&fin))/length:NAN;}
+    double flutter(const FinSlope& fin) const {const auto& v=fin.numbers.values;return flutter_velocity(v[8],v[1],v[10],v[15],young,poisson,altitude);}
+    // Everything the comparison shows, for the body with the given set.
+    Json describe(const FinSlope* fin) const {
+        const auto total=fin?joined(dry,fin_part(*fin)):dry;const double c=fin?fin->cna(design_mach):0,slope=cna+c;const auto number=[](double x){return std::isfinite(x)?Json(x):Json();};
+        const double cp_tail=slope>1e-10?cp(slope,moment+(fin?c*fin->cp():0),fin):NAN,cg=launch_cg(fin);
+        Json r={{"configuration",{{"dry_mass_kg",total.mass},{"dry_cg_tail_m",total.cg},{"inertia_pitch_kg_m2",total.inertia[0]},{"inertia_yaw_kg_m2",total.inertia[1]},{"inertia_roll_kg_m2",total.inertia[2]},{"launch_mass_kg",launch_mass(fin)},{"launch_cg_tail_m",cg},{"stability_margin_percent",number(100*(cg-cp_tail)/length)}}},
+            {"aerodynamics",{{"mach",design_mach},{"cna_total",slope},{"cp_tail_m",number(cp_tail)}}},{"fin",nullptr}};
+        if(!fin)return r;r["fin"]=to_json(Data(fin_data(fin->numbers)));r["fin"]["count"]=fin->count;r["fin"]["azimuth_deg"]=fin->azimuth*180/pi;r["fin"]["cna_compressible"]=c;
+        r["aerodynamics"]["flutter_velocity_m_s"]=number(flutter(*fin));try{r["fin_drag"]=to_json(Data(fin_drag(body_geometry(shape,fin->count),std::get<Data::Object>(Data(fin_data(fin->numbers)).value),speed,nu,q,mach)));}catch(const BarrowmanError&){}
+        return r;
+    }
+};
+// Without `strict` the material and the conditions may be missing: what needs them has no value then.
+Design read_design(const StateSchema& schema,const Json& state,const FinTarget& target,bool strict=true){
+    Design d;d.target=target;const auto p=body_prefix(target.payload);d.length=entered(schema,state,p+"structure.length",true)*.001;entered(schema,state,p+"structure.diameter",true);
+    auto front=body_front(schema,state,target.payload);if(!front)throw std::invalid_argument(input_error_prefix+p+"structure.length");
+    auto whole=body_shape(schema,state,target.payload,front->end,true);const auto sets=fin_sets(state,target.payload);d.shape=whole;d.shape.fins.clear();
+    for(const auto& fin:whole.fins)if((*sets)[fin.entry].at("id")==target.id)d.now=fin;else d.shape.fins.push_back(fin);
+    d.dry=dry_part(schema,state,target.payload,d.length);d.add(d.shape,1,0);
+    if(target.payload){if(state.at("payload.engine.enabled")==true)add_propellant(schema,state,true,d.length,0,d.added_mass,d.added_moment);}
+    else{
+        add_propellant(schema,state,false,d.length,0,d.added_mass,d.added_moment);
+        if(front->mount){d.mount=*front->mount;const double top=entered(schema,state,"payload.structure.length",true)*.001;if(state.at("payload.engine.enabled")==true)add_propellant(schema,state,true,top,d.mount,d.added_mass,d.added_moment);
+            d.payload=body_shape(schema,state,true,top,true);d.stands=front->exposed;if(d.stands)d.add(*d.payload,d.payload->area()/d.shape.area(),d.mount);}
+        else if(state.at("payload.enabled")==true)throw std::invalid_argument(std::string(input_error_prefix)+"payload.mount_position");
+    }
+    const std::string own=fin_design_prefix(target.payload);auto read=[&](const char* key,bool positive=false){try{return entered(schema,state,own+key,positive);}catch(const std::invalid_argument&){if(strict)throw;return double(NAN);}};
+    d.density=read("material_density",true);d.young=read("young_modulus",true);d.poisson=read("poisson_ratio");d.altitude=read("operational_altitude");d.speed=read("evaluation_speed",true);if(!strict&&!std::isfinite(d.density))d.density=0;
+    if(strict&&!(d.poisson>-1&&d.poisson<.5))throw std::invalid_argument(input_error_prefix+own+"poisson_ratio");
+    if(std::isfinite(d.altitude)){const auto air=atmosphere(d.altitude);d.mach=d.speed/air[3];d.nu=1.458e-6*std::pow(air[0],1.5)/(air[0]+110.4)/air[2];d.q=.5*air[2]*d.speed*d.speed;}else d.speed=NAN;
+    if(d.now)d.dry=without(d.dry,fin_part(fin_slope(d.shape,*d.now,d.density)));
+    return d;
+}
+}
+const char* fin_design_prefix(bool payload){return payload?"payload.bw.":"bw.";}
+bool fin_design_input(const std::string& key,bool payload){
+    auto starts=[&](const char* prefix){return key.rfind(prefix,0)==0;};if(starts(fin_design_prefix(payload)))return true;
+    for(const char* prefix:{"payload.structure.","payload.prop.","payload.engine.type","payload.engine.enabled"})if(starts(prefix))return true;if(payload)return false;
+    for(const char* prefix:{"structure.","prop.","engine.type","payload.enabled","payload.mount_position"})if(starts(prefix))return true;return false;
+}
+Json fin_design_now(const StateSchema& schema,const Json& state,const FinTarget& target){
+    const auto d=read_design(schema,state,target,false);if(!d.now)return d.describe(nullptr);const auto fin=fin_slope(d.shape,*d.now,d.density);return d.describe(&fin);
+}
+Json fin_design(const StateSchema& schema,const Json& state,const FinTarget& target,const std::function<bool()>& cancelled,const std::function<void(double)>& progress){
+    const auto model=read_design(schema,state,target);const std::string own=fin_design_prefix(target.payload);auto n=[&](const char* key){return entered(schema,state,own+key);};auto mm=[&](const char* key){return n(key)/1000;};
+    const int count=int(n("fin_count"));if(count!=n("fin_count"))throw std::invalid_argument("#LOC_Input_Integer");const double thickness=entered(schema,state,own+"fin_thickness",true)/1000;const auto& body=model.shape;const auto g=body_geometry(body,count);
+    double azimuth=model.now?model.now->azimuth:0;const double room=body.length-body.nose_length;
+    if(!model.now){const auto on=fin_switch(state,target.payload,target.id,true);const auto sets=Json::parse(on.at(fin_list_key(target.payload)).get<std::string>());for(const auto& set:sets)if(set.at("id")==target.id)try{azimuth=fin_number(set,"azimuth")*pi/180;}catch(const std::exception&){}}
+    double step=n("rounding")/1000;if(step<1e-6||step>.1)throw std::invalid_argument("#LOC_DesignError_RoundingRange");double fst_lo=n("fst_min"),fst_hi=n("fst_max"),target_fst=n("fst_target");if(fst_lo>fst_hi||target_fst<fst_lo||target_fst>fst_hi)throw std::invalid_argument("#LOC_DesignError_FSTTargetRange");
+    const auto mode=state.at(own+"trailing_edge_mode").get<std::string>();bool angle=mode=="angle";if(!angle&&mode!="length")throw std::invalid_argument("Invalid edge mode");double angle_lo=n("trailing_edge_angle_min"),angle_hi=n("trailing_edge_angle_max");if(angle&&(angle_lo<0||angle_hi>180||angle_lo>angle_hi||(angle_lo==angle_hi&&(angle_lo==0||angle_lo==180))))throw std::invalid_argument("#LOC_DesignError_TrailingAngle");
+    Bounds bounds={{{mm("root_chord_min"),mm("root_chord_max")},{mm("tip_chord_min"),mm("tip_chord_max")},{angle?-100.:mm("trailing_edge_length_min"),angle?100.:mm("trailing_edge_length_max")},{mm("span_min"),mm("span_max")},{mm("offset_min"),mm("offset_max")}}};
+    for(size_t i:{0u,1u,3u,4u})bounds[i].first=std::max(bounds[i].first,i==0||i==3?step:0.);const double tail_surface=std::hypot(body.tail_length,(body.diameter-body.end_diameter())/2);
+    bounds[0].second=std::min(bounds[0].second,room-body.tail_length+tail_surface);bounds[4].second=std::min(bounds[4].second,room);for(auto b:bounds)if(b.first>b.second)throw std::invalid_argument("#LOC_DesignError_Bounds");
+    const double mass=model.launch_mass(nullptr),force_per_cd=model.q*body.area();if(model.mach>.8)throw std::invalid_argument("#LOC_DesignError_DragMach");
     // Flutter constraint: every accepted shape must have an estimated flutter speed of at least the evaluation airspeed (no extra factor).
-    const double flutter_required=speed;
-    auto evaluate=[&](FinParameters p){Candidate c;c.raw=p;try{c.shape=parameters(g,p);c.numbers=model.screen_fast(c.shape);c.evaluated=true;const auto& v=c.numbers.values;auto drag=fin_drag(g,c.numbers,speed,nu,q,mach);double fst=v[23];c.residuals=Json::object();double in_bounds=INFINITY;for(size_t i=0;i<5;++i)in_bounds=std::min(in_bounds,std::min(p[i]-bounds[i].first,bounds[i].second-p[i])/g[0]);c.residuals["bounds"]=in_bounds;c.residuals["root_on_body"]=std::min(g[0]-g[2]-c.numbers.polygon[0][0],p[4])/g[0];double ahead=0;for(const auto& point:c.numbers.polygon)ahead=std::max(ahead,point[0]);c.residuals["fin_ahead_of_nose"]=(g[0]-ahead)/g[0];c.residuals["fst_min"]=(fst-fst_lo)/100;c.residuals["fst_max"]=(fst_hi-fst)/100;if(angle){double sweep=v[6];c.residuals["trailing_angle_min"]=(sweep-angle_lo)/180;c.residuals["trailing_angle_max"]=(angle_hi-sweep)/180;}if(!angle){c.residuals["trailing_length_min"]=(p[2]-bounds[2].first)/g[0];c.residuals["trailing_length_max"]=(bounds[2].second-p[2])/g[0];}c.residuals["flutter"]=flutter_velocity(v[8],v[1],v[10],model.thickness,model.young,model.poisson,model.altitude)/flutter_required-1;c.violation=0;for(auto it=c.residuals.begin();it!=c.residuals.end();++it)c.violation+=std::max(0.,-it.value().get<double>());if(fst<fst_lo||fst>fst_hi)c.violation=std::max(c.violation,1e-12);c.criteria={100*v[13]/mass,std::abs(fst-target),100*drag[2]*force_per_cd/(mass*9.80665)};c.gap=std::max(0.,c.criteria[1]-fst_tolerance);c.score=std::hypot(c.criteria[0],c.criteria[2]);}catch(const BarrowmanError&){c.violation=INFINITY;}return c;};
+    const double flutter_required=model.speed;
+    auto shaped=[&](const FinParameters& p){FinShape f;f.count=count;f.thickness=thickness;f.root=p[0];f.tip=p[1];f.trailing=p[2];f.span=p[3];f.offset=p[4];f.azimuth=azimuth;return fin_slope(body,f,model.density);};
+    auto evaluate=[&](FinParameters p){Candidate c;c.raw=p;try{c.slope=shaped(p);const auto& v=c.slope.numbers.values;const auto& polygon=c.slope.numbers.polygon;const double fst=c.fst=model.fst(c.slope);if(!std::isfinite(fst))return c;auto drag=fin_drag(g,c.slope.numbers,model.speed,model.nu,model.q,model.mach);c.evaluated=true;
+        c.residuals=Json::object();double in_bounds=INFINITY;for(size_t i=0;i<5;++i)in_bounds=std::min(in_bounds,std::min(p[i]-bounds[i].first,bounds[i].second-p[i])/model.length);c.residuals["bounds"]=in_bounds;c.residuals["root_on_body"]=std::min(room-polygon[0][0],p[4])/model.length;double ahead=0;for(const auto& point:polygon)ahead=std::max(ahead,point[0]);c.residuals["fin_ahead_of_nose"]=(model.length-ahead)/model.length;c.residuals["leading_edge_sweep"]=(v[2]+p[1])/model.length;c.residuals["fst_min"]=(fst-fst_lo)/100;c.residuals["fst_max"]=(fst_hi-fst)/100;
+        if(angle){double sweep=v[6];c.residuals["trailing_angle_min"]=(sweep-angle_lo)/180;c.residuals["trailing_angle_max"]=(angle_hi-sweep)/180;}else{c.residuals["trailing_length_min"]=(p[2]-bounds[2].first)/model.length;c.residuals["trailing_length_max"]=(bounds[2].second-p[2])/model.length;}
+        c.residuals["flutter"]=model.flutter(c.slope)/flutter_required-1;c.violation=0;for(auto it=c.residuals.begin();it!=c.residuals.end();++it)c.violation+=std::max(0.,-it.value().get<double>());if(fst<fst_lo||fst>fst_hi)c.violation=std::max(c.violation,1e-12);
+        c.criteria={100*v[13]/mass,std::abs(fst-target_fst),100*drag[2]*force_per_cd/(mass*9.80665)};c.gap=std::max(0.,c.criteria[1]-fst_tolerance);c.score=std::hypot(c.criteria[0],c.criteria[2]);}catch(const BarrowmanError&){c.violation=INFINITY;}return c;};
     // Optimize verified manufacturing ticks. No SciPy or continuous candidate is
     // accepted as a manufactured result without independent constraints.
     Ticks lo{},hi{};uint64_t grid_count=1;for(size_t i=0;i<5;++i){lo[i]=int64_t(std::ceil(bounds[i].first/step-1e-10));hi[i]=int64_t(std::floor(bounds[i].second/step+1e-10));if(angle&&angle_lo==90&&angle_hi==90&&i==2)lo[i]=hi[i]=0;if(lo[i]>hi[i])throw std::invalid_argument("#LOC_DesignError_NoManufacturing");uint64_t width=uint64_t(hi[i]-lo[i]+1);grid_count=grid_count>25000/width?25001:grid_count*width;}bool exhaustive=(!angle||(angle_lo==90&&angle_hi==90))&&grid_count<=25000;std::set<Ticks> visited;size_t accepted=0;Candidate best;Json attempts=Json::array();auto rank=[](const Candidate& a,const Candidate& b){if(a.violation!=b.violation)return a.violation<b.violation;if(a.gap!=b.gap)return a.gap<b.gap;if(a.score!=b.score)return a.score<b.score;if(a.criteria!=b.criteria)return a.criteria<b.criteria;return a.raw<b.raw;};size_t workers=std::max(1u,std::min(std::thread::hardware_concurrency(),8u));
-    auto accept=[&](Candidate c){auto p=c.raw;bool valid=c.evaluated&&c.violation<=1e-12&&c.numbers.values[23]>=fst_lo&&c.numbers.values[23]<=fst_hi;if(valid){c.violation=0;++accepted;if(!best.evaluated||rank(c,best))best=std::move(c);}if(attempts.size()<512)attempts.push_back({{"manufactured_dimensions_mm",{p[0]*1000,p[1]*1000,p[2]*1000,p[3]*1000,p[4]*1000}},{"accepted",valid}});};
+    auto accept=[&](Candidate c){auto p=c.raw;bool valid=c.evaluated&&c.violation<=1e-12&&c.fst>=fst_lo&&c.fst<=fst_hi;if(valid){c.violation=0;++accepted;if(!best.evaluated||rank(c,best))best=std::move(c);}if(attempts.size()<512)attempts.push_back({{"manufactured_dimensions_mm",{p[0]*1000,p[1]*1000,p[2]*1000,p[3]*1000,p[4]*1000}},{"accepted",valid}});};
     auto fresh=[&](FinParameters& p){if(cancelled&&cancelled())throw Cancelled();Ticks ticks;for(size_t i=0;i<5;++i){ticks[i]=int64_t(floor_tick(p[i],step));p[i]=ticks[i]*step;}return visited.insert(ticks).second;};
     auto consider_many=[&](const std::vector<FinParameters>& inputs){std::vector<FinParameters> points;for(auto p:inputs)if(fresh(p))points.push_back(p);std::vector<Candidate> values(points.size());parallel_for(points.size(),points.size()>=128?workers:1,[&](size_t i){if(cancelled&&cancelled())throw Cancelled();values[i]=evaluate(points[i]);});for(auto& value:values)accept(std::move(value));};
     auto decode=[&](const FinParameters& unit){FinParameters p;for(size_t i=0;i<5;++i)p[i]=bounds[i].first+unit[i]*(bounds[i].second-bounds[i].first);if(angle){double a=angle_lo+unit[2]*(angle_hi-angle_lo);p[2]=a==90?0:-p[3]/std::tan(a*pi/180);}return p;};
@@ -118,74 +220,67 @@ Json barrowman_design(const StateSchema& schema,const Json& state,const std::fun
         // trailing-edge offset with the span. Every projected shape is still checked by the full independent evaluation.
         auto project=[&](FinParameters p){
             auto with_span=[&](int64_t k){auto q=p;double s=k*step;if(angle&&p[3]>0)q[2]=step*floor_tick(p[2]*s/p[3],step);q[3]=s;return q;};
-            auto fst_of=[&](const FinParameters& q)->double{try{return model.screen_fast(parameters(g,q)).values[23];}catch(const BarrowmanError&){return -INFINITY;}};
-            const double want=target-fst_tolerance;int64_t a=lo[3],b=hi[3];if(fst_of(with_span(b))<want)return with_span(b);
+            auto fst_of=[&](const FinParameters& q)->double{try{const double value=model.fst(shaped(q));return std::isfinite(value)?value:-INFINITY;}catch(const BarrowmanError&){return -INFINITY;}};
+            const double want=target_fst-fst_tolerance;int64_t a=lo[3],b=hi[3];if(fst_of(with_span(b))<want)return with_span(b);
             while(a<b){int64_t m=a+(b-a)/2;if(fst_of(with_span(m))>=want)b=m;else a=m+1;}return with_span(a);};
         auto floored=[&](FinParameters p){for(size_t i=0;i<5;++i)p[i]=floor_tick(p[i],step)*step;return p;};
         // Differential evolution over 0..1 coordinates whose fitness is the projected manufactured shape itself, so selection and
         // acceptance judge the same geometry. Each generation is built first, then its shapes are evaluated in parallel.
-        std::mt19937_64 rng(0);auto random=[&](){return std::generate_canonical<double,53>(rng);};constexpr size_t count=80;
+        std::mt19937_64 rng(0);auto random=[&](){return std::generate_canonical<double,53>(rng);};constexpr size_t members=80;
         auto manufactured=[&](const std::vector<FinParameters>& units){std::vector<Candidate> values(units.size());
             parallel_for(units.size(),units.size()>=32?workers:1,[&](size_t k){if(cancelled&&cancelled())throw Cancelled();values[k]=evaluate(project(floored(decode(units[k]))));});
             for(const auto& c:values){Ticks t;for(size_t i=0;i<5;++i)t[i]=int64_t(floor_tick(c.raw[i],step));if(visited.insert(t).second)accept(c);}return values;};
-        std::vector<FinParameters> population(count);for(size_t i=0;i<count;++i){for(auto& x:population[i])x=random();if(i==0)population[i].fill(.5);}
+        std::vector<FinParameters> population(members);for(size_t i=0;i<members;++i){for(auto& x:population[i])x=random();if(i==0)population[i].fill(.5);}
         auto scores=manufactured(population);
-        for(size_t generation=0;generation<96;++generation){if(cancelled&&cancelled())throw Cancelled();std::vector<FinParameters> trials(count);
-            for(size_t i=0;i<count;++i){size_t a,b,c;do{a=rng()%count;}while(a==i);do{b=rng()%count;}while(b==i||b==a);do{c=rng()%count;}while(c==i||c==a||c==b);auto trial=population[i];size_t force=rng()%5;for(size_t j=0;j<5;++j)if(j==force||random()<.85)trial[j]=std::clamp(population[a][j]+.7*(population[b][j]-population[c][j]),0.,1.);trials[i]=trial;}
+        for(size_t generation=0;generation<96;++generation){if(cancelled&&cancelled())throw Cancelled();std::vector<FinParameters> trials(members);
+            for(size_t i=0;i<members;++i){size_t a,b,c;do{a=rng()%members;}while(a==i);do{b=rng()%members;}while(b==i||b==a);do{c=rng()%members;}while(c==i||c==a||c==b);auto trial=population[i];size_t force=rng()%5;for(size_t j=0;j<5;++j)if(j==force||random()<.85)trial[j]=std::clamp(population[a][j]+.7*(population[b][j]-population[c][j]),0.,1.);trials[i]=trial;}
             auto results=manufactured(trials);
             // Accept equal fitness too, so members can drift across plateaus created by the manufacturing increment.
-            for(size_t i=0;i<count;++i)if(!rank(scores[i],results[i])){population[i]=trials[i];scores[i]=std::move(results[i]);}
+            for(size_t i=0;i<members;++i)if(!rank(scores[i],results[i])){population[i]=trials[i];scores[i]=std::move(results[i]);}
             if(progress)progress(.85*double(generation+1)/96);}
         if(best.evaluated)for(int64_t stride:{32,16,8,4,2,1})for(size_t iteration=0;iteration<32;++iteration){auto before=best.raw;std::vector<FinParameters> neighbors;for(size_t i=0;i<5;++i)for(int sign:{-1,1}){auto p=before;p[i]+=sign*stride*step;if(p[i]>=bounds[i].first&&p[i]<=bounds[i].second)neighbors.push_back(p);for(size_t j=i+1;j<5;++j)for(int sign2:{-1,1}){auto trial=p;trial[j]+=sign2*stride*step;neighbors.push_back(trial);}}
             // Also move along the target-FST band: re-project the span of every planform neighbor.
             size_t direct=neighbors.size();neighbors.resize(direct*2);parallel_for(direct,direct>=32?workers:1,[&](size_t k){neighbors[direct+k]=project(floored(neighbors[k]));});consider_many(neighbors);if(best.raw==before)break;}
     }
-    Json result={{"schema","PolarisBarrowman/19"},{"position_reference","tail"},{"success",best.evaluated},{"operation","optimization"},{"geometry",{{"length",g[0]},{"diameter",g[1]},{"nose_length",g[2]},{"nose_shape",nose},{"tail_length",g[3]},{"tail_diameter",g[4]},{"fin_count",int(g[5])}}},{"input_state",state},{"rounding_policy","floor"},{"rounding_mm",step*1000},{"rounding_attempts",attempts},{"optimizer",{{"method",exhaustive?"exhaustive_grid":"native_differential_evolution_manufacturing_refinement"},{"global_optimum_guaranteed",exhaustive},{"manufactured_shapes_evaluated",visited.size()},{"termination","independent_manufacturing_constraint_checks"}}},{"search_diagnostics",{{"manufacturing_search_exhaustive",exhaustive},{"manufactured_shapes_evaluated",visited.size()},{"accepted_manufactured_candidates",accepted},{"fst_target_percent",target},{"fst_tolerance_percent",fst_tolerance},{"flutter_required_m_s",flutter_required},{"mass_input_fins_included",included}}},{"drag_conditions",{{"altitude_m",model.altitude},{"speed_m_s",speed},{"mach",mach},{"density_kg_m3",air[2]},{"kinematic_viscosity_m2_s",nu},{"dynamic_pressure_pa",q},{"alpha_limit_deg",10},{"angle_averaging","uniform_symmetric_interval"}}},{"errors",Json::array()},{"warnings",{"Low-angle subsonic preliminary design; flight and flutter safety are not guaranteed.","Fin drag is friction plus induced drag, uniformly averaged over +/-10 degrees; whole-vehicle Cd is not calculated.","Large manufacturing spaces use a deterministic heuristic search; a global optimum is not guaranteed."}}};
-    if(!upper.is_null())result["upper_fins"]=upper;
-    if(best.evaluated){auto screened=model.screen(best.shape);best.result=to_json(Data(screened));best.result["fin_drag"]=to_json(Data(fin_drag(g,std::get<Data::Object>(screened.at("fin").value),speed,nu,q,mach)));auto extra=to_json(Data(model.completion(best.shape,best.result["configuration"]["cg_tail_m"])));best.result["aerodynamics"].update(extra["aerodynamics"]);best.result["components"]=extra["components"];best.result["constraints"]=Json::object();for(auto it=best.residuals.begin();it!=best.residuals.end();++it)best.result["constraints"][it.key()]=it.value().get<double>()>=-1e-12;best.result["constraints"]["fst_strict"]=true;result["best"]=best.result;result["constraint_residuals"]=best.residuals;result["manufacturing"]={{"accepted",true},{"fst_deviation_percent",best.criteria[1]},{"objective_value",best.score},{"dimensions_mm",{best.raw[0]*1000,best.raw[1]*1000,best.raw[2]*1000,best.raw[3]*1000,best.raw[4]*1000}}};}else{result["best"]=Json::object();result["errors"].push_back("No verified manufacturing shape satisfies the specified constraints");}if(progress)progress(1);return result;
+    Json result={{"schema","PolarisBarrowman/20"},{"position_reference","tail"},{"success",best.evaluated},{"operation","optimization"},{"body",target.payload?"payload":"vehicle"},{"fin_set",target.id},{"rounding_policy","floor"},{"rounding_mm",step*1000},{"rounding_attempts",attempts},{"optimizer",{{"method",exhaustive?"exhaustive_grid":"native_differential_evolution_manufacturing_refinement"},{"global_optimum_guaranteed",exhaustive},{"manufactured_shapes_evaluated",visited.size()},{"termination","independent_manufacturing_constraint_checks"}}},{"search_diagnostics",{{"manufacturing_search_exhaustive",exhaustive},{"manufactured_shapes_evaluated",visited.size()},{"accepted_manufactured_candidates",accepted},{"fst_target_percent",target_fst},{"fst_tolerance_percent",fst_tolerance},{"flutter_required_m_s",flutter_required}}},{"drag_conditions",{{"altitude_m",model.altitude},{"speed_m_s",model.speed},{"mach",model.mach},{"density_kg_m3",2*model.q/(model.speed*model.speed)},{"kinematic_viscosity_m2_s",model.nu},{"dynamic_pressure_pa",model.q},{"alpha_limit_deg",10},{"angle_averaging","uniform_symmetric_interval"}}},{"errors",Json::array()},{"warnings",{"Low-angle subsonic preliminary design; flight and flutter safety are not guaranteed.","Fin drag is friction plus induced drag, uniformly averaged over +/-10 degrees; whole-vehicle Cd is not calculated.","Large manufacturing spaces use a deterministic heuristic search; a global optimum is not guaranteed."}}};
+    Json inputs=Json::object();for(auto it=schema.fields().begin();it!=schema.fields().end();++it)if(it.key().rfind(own,0)==0)inputs[it.key().substr(own.size())]=state.at(it.key());result["input"]=inputs;
+    if(model.now){const auto fin=fin_slope(body,*model.now,model.density);result["before"]=model.describe(&fin);}else result["before"]=model.describe(nullptr);
+    // The drawing: the half profile of every body [x from the tail, radius], and the fins that are not designed.
+    Json profiles=Json::array(),others=Json::array();auto draw=[&](const BodyShape& b,double offset){
+        Json line=Json::array({Json::array({offset,b.end_diameter()/2})});if(b.tail_length>0)line.push_back({offset+b.tail_length,b.diameter/2});
+        if(b.nose_length>0)for(int i=0;i<=160;++i)line.push_back({offset+b.length-b.nose_length+b.nose_length*i/160.,nose_radius(b,i/160.)});else line.push_back({offset+b.length,b.diameter/2});profiles.push_back(std::move(line));
+        for(size_t i=0;i<b.fins.size();++i){Json polygon=Json::array();for(auto q:fin_slope(b,i).numbers.polygon)polygon.push_back({offset+q[0],q[1]});others.push_back(std::move(polygon));}};
+    draw(body,0);if(model.stands)draw(*model.payload,model.mount);result["profiles"]=profiles;result["other_fins"]=others;result["length_m"]=model.length;
+    if(best.evaluated){Json chosen=model.describe(&best.slope);chosen["constraints"]=Json::object();for(auto it=best.residuals.begin();it!=best.residuals.end();++it)chosen["constraints"][it.key()]=it.value().get<double>()>=-1e-12;result["best"]=std::move(chosen);result["constraint_residuals"]=best.residuals;result["manufacturing"]={{"accepted",true},{"fst_deviation_percent",best.criteria[1]},{"objective_value",best.score},{"dimensions_mm",{best.raw[0]*1000,best.raw[1]*1000,best.raw[2]*1000,best.raw[3]*1000,best.raw[4]*1000}}};}
+    else{result["best"]=Json::object();result["errors"].push_back("No verified manufacturing shape satisfies the specified constraints");}if(progress)progress(1);return result;
 }
 namespace {
-void require_current(const Json& result,const Json& current){if(!result.value("success",false)||result.at("schema")!="PolarisBarrowman/19"||result.at("rounding_policy")!="floor")throw std::invalid_argument("#LOC_DesignError_ResultRequired");for(auto it=result.at("input_state").begin();it!=result.at("input_state").end();++it)if(it.key().rfind("bw.",0)==0&&current.at(it.key())!=it.value())throw std::invalid_argument("#LOC_DesignError_Stale");}
-// Millimetres without the binary rounding left by the metre conversion.
-double millimetres(const Json& value){return std::round(value.get<double>()*1e9)/1e6;}
+// Values as they are entered: millimetres without the binary rounding of the conversion, the mass to a milligram, the moments of inertia to 1e-8 kg m^2, coefficients to 1e-6.
+double digits(double value,double scale){return std::round(value*scale)/scale;}
+double millimetres(double metres){return std::round(metres*1e9)/1e6;}
 }
-Json barrowman_upper_fin_values(const Json& result,const Json& current){
-    // The designed fins become the fixed upper set. The position is measured from the nose, so adding a stage below does not move it.
-    require_current(result,current);const auto& fin=result.at("best").at("fin");
-    return {{"bw.upper_fins_enabled",true},{"bw.upper_fin_position",millimetres(result.at("geometry").at("length").get<double>()-fin.at("offset_tail_m").get<double>())},{"bw.upper_fin_position_base","Nose"},{"bw.upper_fin_count",result.at("geometry").at("fin_count")},
-        {"bw.upper_root_chord",millimetres(fin.at("root_chord_m"))},{"bw.upper_tip_chord",millimetres(fin.at("tip_chord_m"))},{"bw.upper_trailing_edge",millimetres(fin.at("trailing_edge_axial_m"))},{"bw.upper_span",millimetres(fin.at("span_m"))}};
-}
-namespace {
-// Dimensions of a designed set as a fin set of the structure page; the rest (angle, control inputs) stays with the set.
-Json fin_dimensions(const Json& fin,const Json& count,double thickness,double position){
-    return {{"count",count},{"thickness",millimetres(thickness)},{"position",millimetres(position)},{"position_base","Tail"},{"root",millimetres(fin.at("root_chord_m"))},{"tip",millimetres(fin.at("tip_chord_m"))},
-        {"trailing_mode","length"},{"trailing",millimetres(fin.at("trailing_edge_axial_m"))},{"span",millimetres(fin.at("span_m"))}};
-}
-void place(Json& sets,const std::string& id,const Json& dimensions){
-    for(auto& set:sets)if(set.at("id")==id){set.update(dimensions);return;}Json set={{"id",id}};set.update(dimensions);sets.push_back(std::move(set));
-}
-}
-Json barrowman_shape_values(const Json& result,const Json& current,bool payload){
-    require_current(result,current);const auto& g=result.at("geometry");const auto& fin=result.at("best").at("fin");const std::string prefix=payload?"payload.":"";Json values=Json::object();
-    // The payload that is the front of the vehicle carries the nose and the fins there; the vehicle inputs describe the part below it.
-    double mount=INFINITY,length=0;if(!payload&&current.at("payload.enabled").get<bool>())try{
-        auto n=[&](const char* key){return settings_schema().numeric_value(key,current.at(key))*.001;};length=n("payload.structure.length");double at=n("payload.mount_position");
-        if(position_reference(current.at("payload.mount_position_base"),"payload.mount_position")=="Nose")at=g.at("length").get<double>()-at;if(at+length>=g.at("length").get<double>()*.99)mount=at;}catch(const std::exception&){}
-    if(!std::isfinite(mount)){values[prefix+"structure.nose_shape"]=g.at("nose_shape");values[prefix+"structure.nose_diameter"]=0;values[prefix+"structure.nose_length"]=millimetres(g.at("nose_length"));}
-    values[prefix+"structure.tail_length"]=millimetres(g.at("tail_length"));values[prefix+"structure.tail_diameter"]=millimetres(g.at("tail_diameter"));
-    // The design describes every fin of the body: an upper set it does not have is switched off.
-    auto sets=*fin_sets(current,payload);const double thickness=fin.at("thickness_m");place(sets,"lower",fin_dimensions(fin,g.at("fin_count"),thickness,fin.at("offset_tail_m")));
-    const bool upper=result.contains("upper_fins");const double at=upper?result.at("upper_fins").at("offset_tail_m").get<double>():0;const bool above=upper&&at>=mount-1e-9;
-    auto dimensions=[&](double offset){return fin_dimensions(result.at("upper_fins"),result.at("upper_fins").at("fin_count"),thickness,offset);};
-    if(upper&&!above)place(sets,"upper",dimensions(at));else{Json lower=Json::array();for(const auto& set:sets)if(set.at("id")!="upper")lower.push_back(set);sets=std::move(lower);}
-    values.update(fin_changes(current,payload,sets));
-    // On the payload the upper fins of the vehicle are its own lower fins.
-    if(above){Json own=Json::array();const auto held=fin_sets(current,true);for(const auto& set:*held)if(set.at("id")=="lower")own.push_back(set);place(own,"lower",dimensions(std::max(0.,at-mount)));values.update(fin_changes(current,true,own));}
+Json fin_design_values(const StateSchema& schema,const Json& result,const Json& state){
+    if(!result.value("success",false))throw std::invalid_argument("#LOC_DesignError_ResultRequired");
+    const FinTarget target{result.at("body")=="payload",result.at("fin_set").get<std::string>()};const auto model=read_design(schema,state,target);const auto& fin=result.at("best").at("fin");Json values;
+    const double offset=fin.at("offset_tail_m");Json sets;
+    {// The set keeps its angle, its reference of the position and its control inputs.
+        values=fin_switch(state,target.payload,target.id,true);sets=Json::parse(values.at(fin_list_key(target.payload)).get<std::string>());auto mm=[&](const char* key){return millimetres(fin.at(key).get<double>());};
+        for(auto& set:sets)if(set.at("id")==target.id)set.update({{"count",fin.at("count")},{"thickness",mm("thickness_m")},{"position",millimetres(fin_value(set,"position_base")=="Nose"?model.length-offset:offset)},{"root",mm("root_chord_m")},{"tip",mm("tip_chord_m")},{"trailing_mode","length"},{"trailing",mm("trailing_edge_axial_m")},{"span",mm("span_m")}});
+        values[fin_list_key(target.payload)]=sets.dump();
+    }
+    auto position=[&](const std::string& key,double at,double length){values[key]=millimetres(state.at(key+"_base")=="Nose"?length-at:at);};
+    auto body=[&](bool payload,const Part& part,double length){const auto p=body_prefix(payload)+"structure.";values[p+"dry_mass"]=digits(part.mass,1e6);position(p+"dry_cg",part.cg,length);size_t i=0;for(const char* axis:{"inertia_pitch","inertia_yaw","inertia_roll"}){if(entered(schema,state,p+axis)>0)values[p+axis]=digits(part.inertia[i],1e8);++i;}};
+    FinShape designed;designed.count=fin.at("count");designed.thickness=fin.at("thickness_m");designed.root=fin.at("root_chord_m");designed.tip=fin.at("tip_chord_m");designed.trailing=fin.at("trailing_edge_axial_m");designed.span=fin.at("span_m");designed.offset=offset;designed.azimuth=model.now?model.now->azimuth:fin.at("azimuth_deg").get<double>()*pi/180;
+    const auto added=fin_part(fin_slope(model.shape,designed,model.density));body(target.payload,joined(model.dry,added),model.length);
+    // The vehicle inputs contain the payload.
+    const bool stack=target.payload&&state.at("payload.enabled")==true;
+    if(stack){const auto front=body_front(schema,state,false);if(!front||!front->mount)throw std::invalid_argument(std::string(input_error_prefix)+"payload.mount_position");
+        auto moved=[&](Part part){part.cg+=*front->mount;return part;};auto whole=dry_part(schema,state,false,front->length);if(model.now)whole=without(whole,moved(fin_part(fin_slope(model.shape,*model.now,model.density))));body(false,joined(whole,moved(added)),front->length);}
+    // Coefficients entered as constants described the body with its old fins; those of the shape and of files follow by themselves or stay.
+    auto after=state;after.update(values);for(bool payload:{false,true}){
+        if(payload!=target.payload&&!(stack&&!payload))continue;const auto p=body_prefix(payload)+"aero.";const bool cna=state.at(p+"cna_source")=="Constant",cp=state.at(p+"cp_source")=="Constant",damping=state.at(p+"damping_source")=="Constant";if(!cna&&!cp&&!damping)continue;
+        const auto s=body_summary(schema,after,payload,true);const double slope=(s.cna[0]+s.cna[1])/2,first=(s.cna[0]*s.cp_axis[0]+s.cna[1]*s.cp_axis[1])/2;if(!(slope>0))throw std::invalid_argument("#LOC_DesignError_FinMass");
+        if(cna)values[p+"const_cna"]=digits(slope,1e6);if(cp)position(p+"const_cp",first/slope,s.length);if(damping){values[p+"clp"]=digits(std::abs(s.clp),1e6);values[p+"cmq"]=digits(std::abs(s.cmq),1e6);values[p+"cnr"]=digits(std::abs(s.cnr),1e6);}}
     return values;
 }
-Json barrowman_fin_set_values(const Json& result,const Json& current,bool payload,const std::string& id){
-    require_current(result,current);const auto& fin=result.at("best").at("fin");auto sets=*fin_sets(current,payload);
-    place(sets,id,fin_dimensions(fin,result.at("geometry").at("fin_count"),fin.at("thickness_m"),fin.at("offset_tail_m")));return {{fin_list_key(payload),sets.dump()}};
-}
-Json barrowman_simulation_values(const Json& result,const Json& current){require_current(result,current);auto g=result.at("geometry"),a=result.at("best").at("aerodynamics"),c=result.at("best").at("configuration");double length=g["length"],diameter=g["diameter"],cp=a["cp_tail_m"],cna=a["cna_total"];if(cna<=0||cp<0||cp>length)throw std::invalid_argument("#LOC_DesignError_Transfer");double clp=a["clp"].get<double>();return {{"structure.length",1000*length},{"structure.diameter",1000*diameter},{"structure.dry_mass",c["mass_kg"]},{"structure.dry_cg",1000*c["cg_tail_m"].get<double>()},{"structure.dry_cg_base","Tail"},{"aero.cna_source","Constant"},{"aero.const_cna",cna},{"aero.cp_source","Constant"},{"aero.const_cp",1000*cp},{"aero.const_cp_base","Tail"},{"aero.damping_source","Constant"},{"aero.clp",std::abs(clp)},{"aero.cmq",std::abs(a["cmq"].get<double>())},{"aero.cnr",std::abs(a["cnr"].get<double>())}};}
 }
