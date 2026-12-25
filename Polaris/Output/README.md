@@ -127,7 +127,8 @@ Summary（件数、完了率、シード、分布、抽選幅、比較モード�
 
 |書き方|意味|
 |---|---|
-|`<<input.structure.dry_mass>>`|入力の値|
+|`<<input.structure.dry_mass>>`|入力の値。ペイロードは`input.payload.structure.dry_mass`|
+|`<<input.structure.fins.lower.root>>`|フィンの入力の値。フィン1は`lower`、フィン2は`upper`。オフのフィンは`N/A`|
 |`<<hard.altitude[10]>>`|点火から10 sの値|
 |`<<hard.airspeed[launch_clear]>>`|イベントの時刻の値|
 |`<<max[hard.airspeed]>>`、`<<min[…]>>`|系列の極値。`max[系列,開始,終了]`で区間を限る|

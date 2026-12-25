@@ -1,5 +1,6 @@
 #include "Output/writer.hpp"
 #include "Output/io.hpp"
+#include "Simulation/fin_sets.hpp"
 #include <QThread>
 #include <QRegularExpression>
 #include <QDateTime>
@@ -141,7 +142,12 @@ double event_time(const OutputContext& ctx,const std::string& name){
 Value evaluate(const OutputContext& ctx,const Node& node){
     if(node.op=="number")return {node.literal};if(node.op=="event")return {NAN,event_time(ctx,node.name)};
     if(node.op=="metadata"){
-        if(node.name.rfind("input.",0)==0){auto key=node.name.substr(6);if(!ctx.state.contains(key)||(key.rfind("payload.",0)==0&&key!="payload.enabled"&&ctx.state.value("payload.enabled",Json(true))!=true))return {};const auto& value=ctx.state.at(key);if(node.kind==Boolean)return {NAN,NAN,value.is_boolean()?(value.get<bool>()?QString("True"):QString("False")):QString("N/A"),true};if(node.kind==Text)return {NAN,NAN,QString::fromStdString(value.is_string()?value.get<std::string>():value.dump()),true};if(value.is_boolean())return {value.get<bool>()?1.:0.};if(value.is_number())return {value.get<double>()};if(value.is_string()){bool ok;double n=QString::fromStdString(value.get<std::string>()).toDouble(&ok);return {ok?n:NAN};}return {};}
+        if(node.name.rfind("input.",0)==0){
+            const auto key=ctx.metadata.at("templates").at(node.name).at("key").get<std::string>();const auto fin=fin_key(key);
+            // The inputs of a payload or a fin set that is switched off have no part in the flight.
+            if(fin?setting_store(ctx.state,key)!=fin_list_key(fin->payload):!ctx.state.contains(key))return {};
+            if(key.rfind("payload.",0)==0&&key!="payload.enabled"&&ctx.state.value("payload.enabled",Json(true))!=true)return {};
+            const auto value=setting_value(ctx.state,key);if(node.kind==Boolean)return {NAN,NAN,value.is_boolean()?(value.get<bool>()?QString("True"):QString("False")):QString("N/A"),true};if(node.kind==Text)return {NAN,NAN,QString::fromStdString(value.is_string()?value.get<std::string>():value.dump()),true};if(value.is_boolean())return {value.get<bool>()?1.:0.};if(value.is_number())return {value.get<double>()};if(value.is_string()){bool ok;double n=QString::fromStdString(value.get<std::string>()).toDouble(&ok);return {ok?n:NAN};}return {};}
         auto run=ctx.core.diagnostics.find("run_metadata");auto runtime=run==ctx.core.diagnostics.end()?Json::object():to_json(run->second);
         if(node.kind==Text){QString text;if(node.name=="model_name"||node.name=="output_title")text=QString::fromStdString(ctx.state.value("__output_title",ctx.state.value("out.name",std::string("TEST"))));else if(node.name=="launch_datetime")text=QString::fromStdString(ctx.state.value("launch.datetime",std::string{}));else if(node.name=="run_datetime"||node.name=="finished_datetime"){auto stamp=QDateTime::fromString(QString::fromStdString(runtime.value(node.name=="run_datetime"?"executed_at_utc":"completed_at_utc",std::string{})),Qt::ISODate);text=stamp.isValid()?stamp.toLocalTime().toString("yyyy/MM/dd HH:mm:ss"):QString("N/A");}return {NAN,NAN,text,true};}
         if(node.name=="duration")return {runtime.value("calculation_duration_s",NAN)};

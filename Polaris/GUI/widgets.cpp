@@ -9,6 +9,7 @@
 #include <QWidgetAction>
 #include <QStyleOptionMenuItem>
 #include "Output/writer.hpp"
+#include "Simulation/fin_sets.hpp"
 #include <QPainter>
 #include <QPainterPath>
 #include <QStylePainter>
@@ -600,6 +601,13 @@ QPointer<SearchChoice> SearchChoice::active_;
 void choice_more(QComboBox* combo,std::function<void(int,QMenu&)> menu){if(auto* choice=dynamic_cast<SearchChoice*>(combo))choice->more=std::move(menu);}
 void choice_categories(QComboBox* combo,const QMap<QString,QStringList>& categories,const QString& placeholder){if(auto* choice=dynamic_cast<SearchChoice*>(combo)){choice->categories=categories;if(choice->lineEdit())choice->lineEdit()->setPlaceholderText(placeholder);}}
 void choice_tooltips(QWidget* widget,const Json& field,const Json& catalog){if(!field.contains("choice_tooltips"))return;for(auto it=field["choice_tooltips"].begin();it!=field["choice_tooltips"].end();++it){if(!it.value().is_string())continue;auto value=QString::fromStdString(it.key()),tip=translated(catalog,it.value());if(auto* choice=dynamic_cast<ChoiceButtons*>(widget))choice->setChoiceToolTip(value,tip);else if(auto* reference=dynamic_cast<ReferenceButton*>(widget))reference->setChoiceToolTip(value,tip);else if(auto* combo=qobject_cast<QComboBox*>(widget)){int row=combo->findData(value);if(row>=0)combo->setItemData(row,tip,Qt::ToolTipRole);}}}
+InputName input_name(const Json& item,const Json& catalog){
+    const auto& field=setting_field(settings_schema(),item.at("key").get<std::string>());InputName result;result.label=translated(catalog,item.contains("label_key")?item.at("label_key"):field.at("label_key"));
+    if(item.contains("parent_label_key"))result.label=translated(catalog,item.at("parent_label_key"))+" / "+result.label;
+    result.path<<translated(catalog,item.contains("category_key")?item.at("category_key"):resource_json("application_schema.json").at("pages").at(item.at("page").get<std::string>()).at("title_key"));
+    for(const char* key:{"body_key","section_key"}){const auto part=translated(catalog,item.value(key,std::string{}));if(!part.isEmpty()&&part!=result.path.back())result.path<<part;}
+    const auto unit=field.contains("variation_unit_key")?std::string{}:field.value("unit",std::string{});if(!unit.empty())result.label+=" ["+translated(catalog,unit)+"]";return result;
+}
 QMap<QString,QStringList> quantity_categories(const Json& meta,const Json& catalog){QMap<QString,QStringList> result;for(auto it=meta.at("column_groups").begin();it!=meta.at("column_groups").end();++it){auto group=it.value().get<std::string>();if(meta.at("template_ui").at("groups").contains(group))result[QString::fromStdString(it.key())]={translated(catalog,meta["template_ui"]["groups"][group])};}return result;}
 QComboBox* searchable(QWidget* parent,const QList<QPair<QString,QString>>& items,const QString& current,const QMap<QString,QString>& tooltips){auto* combo=new SearchChoice(parent);combo->setFont(QFont("Yu Gothic UI",10));combo->setEditable(true);combo->setInsertPolicy(QComboBox::NoInsert);combo->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);combo->setMinimumContentsLength(8);for(const auto& item:items){combo->addItem(item.first,item.second);combo->setItemData(combo->count()-1,tooltips.value(item.second),Qt::ToolTipRole);}int i=combo->findData(current);if(i>=0)combo->setCurrentIndex(i);combo->setCompleter(nullptr);combo->bindEditor();return combo;}
 QComboBox* dropdown(QWidget* parent,const QList<QPair<QString,QString>>& choices,const QString& current,int width,bool search){

@@ -4,6 +4,7 @@
 #include <QStandardItemModel>
 #include <QRegularExpression>
 #include "GUI/custom_output_dialog.hpp"
+#include "Simulation/custom_run.hpp"
 #include "Output/writer.hpp"
 #include <QGridLayout>
 #include <QVBoxLayout>
@@ -152,8 +153,6 @@ void CustomEditor::save(){try{
 }catch(const std::exception& error){auto message=translated(catalog_,error.what());if(message==QString::fromUtf8(error.what()))message=spec_["format"]=="txt"?expression_error(catalog_,message):translated(catalog_,spec_["format"]=="png"?"#LOC_Output_Custom_InvalidPlot":"#LOC_Output_Custom_InvalidSettings");error_->setProperty("save_error",true);error_->setStyleSheet("color:#bb4040");error_->setText(message);}}
 namespace {
 QString template_unit(const Json& meta,const std::string& id){
-    // Input units come from settings_schema.json, the single source of field units.
-    if(id.rfind("input.",0)==0){const auto& fields=resource_json("settings_schema.json").at("fields");auto key=id.substr(6);if(fields.contains(key)&&fields.at(key).contains("unit")&&fields.at(key).at("unit").is_string())return QString::fromStdString(fields.at(key).at("unit").get<std::string>());return {};}
     if(meta.at("template_ui").contains("units")&&meta["template_ui"]["units"].contains(id)&&meta["template_ui"]["units"][id].is_string())return QString::fromStdString(meta["template_ui"]["units"][id]);const auto& field=meta.at("templates").at(id);if(!field.contains("column")||!field["column"].is_string())return {};return output_unit(field.at("column").get<std::string>());}
 const TextFunction* expression_function(const QString& name){for(const auto& function:text_functions())if(name==function.name)return &function;return nullptr;}
 QString argument_name(const TextFunction& function,int index,const Json& catalog){if(index<int(function.arguments.size()))return translated(catalog,function.arguments[index]);return translated(catalog,"#LOC_Output_Custom_Argument_Number")+(function.maximum>1?QString::number(index+1):QString{});}
@@ -177,7 +176,7 @@ QString expression_error(const Json& catalog,const QString& error){
     return translated(catalog,key);
 }
 QString field_caption(const Json& meta,const Json& catalog,const QString& id){
-    auto code=id.toStdString();if(meta.at("templates").contains(code)){const auto& item=meta.at("templates").at(code);auto unit=template_unit(meta,code);return translated(catalog,item.at("label_key"))+(unit.isEmpty()?QString{}:" ["+unit+"]");}
+    auto code=id.toStdString();if(meta.at("templates").contains(code)){const auto& item=meta.at("templates").at(code);if(item.contains("key")){auto name=input_name(item,catalog);return (name.path.mid(1)<<name.label).join(" / ");}auto unit=template_unit(meta,code);return translated(catalog,item.at("label_key"))+(unit.isEmpty()?QString{}:" ["+unit+"]");}
     if(meta.at("scoped_events").contains(code)){auto dot=id.indexOf('.');auto scope=id.left(dot).toStdString();for(const auto& event:meta.at("plot_events").at(scope))if(id.mid(dot+1)==QString::fromStdString(event[0]))return translated(catalog,event[1])+" [s]";}
     if(meta.at("events").contains(id.toUpper().toStdString()))return translated(catalog,"#LOC_Output_Custom_Event_"+id.toUpper().toStdString())+" [s]";
     return id;
@@ -226,10 +225,10 @@ struct TextChoices {QList<QPair<QString,QString>> rows;QMap<QString,QStringList>
 class TextLibrary {
     const Json& catalog_;struct Field {QString id,label,kind,unit;QStringList category;};std::vector<Field> fields_;mutable std::map<std::pair<TextExpected,bool>,TextChoices> cache_;
 public:
-    TextLibrary(const Json& meta,const Json& catalog):catalog_(catalog){auto groups=quantity_categories(meta,catalog);const auto& fields=resource_json("settings_schema.json").at("fields");for(auto it=meta.at("templates").begin();it!=meta.at("templates").end();++it){const auto& item=it.value();auto kind=QString::fromStdString(item.at("kind"));QStringList category;
+    TextLibrary(const Json& meta,const Json& catalog):catalog_(catalog){auto groups=quantity_categories(meta,catalog);for(auto it=meta.at("templates").begin();it!=meta.at("templates").end();++it){const auto& item=it.value();if(item.contains("key"))continue;auto kind=QString::fromStdString(item.at("kind"));QStringList category;
         if(kind=="series"){auto scope=item.at("scope").get<std::string>();const auto& columns=meta.at("scope_columns").at(scope);if(item.at("column")=="time[s]"||std::find(columns.begin(),columns.end(),item.at("column"))==columns.end())continue;category<<translated(catalog,"#LOC_Output_Custom_Scope_"+scope);category+=groups.value(QString::fromStdString(item.at("column")));}
-        else if(it.key().rfind("input.",0)==0){auto key=it.key().substr(6);if(!fields.contains(key))continue;const auto& field=fields.at(key);const auto& scopes=field.at("state_scope");if(std::find(scopes.begin(),scopes.end(),"single")==scopes.end())continue;category<<translated(catalog,"#LOC_Output_Custom_Insert_InputInformation");auto page=field.value("page",std::string{});if(meta.at("pages").contains(page))category<<translated(catalog,meta.at("pages").at(page).at("title_key"));auto section=field.value("section_key",std::string{});if(!section.empty()&&page!="structure"){auto title=translated(catalog,section);if(category.back()!=title)category<<title;}}
         else category<<translated(catalog,"#LOC_Output_Custom_Insert_RunInformation");auto id=QString::fromStdString(it.key());fields_.push_back({id,field_caption(meta,catalog,id),kind,template_unit(meta,it.key()),category});}
+        for(const auto& item:custom_text_inputs()){auto id=QString::fromStdString(item.at("identifier"));fields_.push_back({id,field_caption(meta,catalog,id),QString::fromStdString(item.at("kind")),{},QStringList{translated(catalog,"#LOC_Output_Custom_Insert_InputInformation")}+input_name(item,catalog).path});}
         for(const auto& code:meta.at("text_events")){auto id=QString::fromStdString(code.get<std::string>()).toLower();fields_.push_back({id,field_caption(meta,catalog,id),"event","s",{translated(catalog,"#LOC_Output_Custom_PointEvent")}});}
     }
     TextChoices choices(TextExpected expected,bool literals=true)const{

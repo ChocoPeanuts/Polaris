@@ -627,6 +627,7 @@
   "#LOC_Output_Custom_Insert_LLH": "緯度・経度・高度（LLH）",
   "#LOC_Output_Custom_Insert_WindFrame": "対気軸",
   "#LOC_Output_Custom_Insert_Magnitude": "全体",
+  "#LOC_Output_Custom_Insert_Reference": "基準",
   "#LOC_Output_Custom_Insert_X": "X",
   "#LOC_Output_Custom_Insert_Y": "Y",
   "#LOC_Output_Custom_Insert_Z": "Z",

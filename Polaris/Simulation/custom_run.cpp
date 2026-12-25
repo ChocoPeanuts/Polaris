@@ -125,12 +125,36 @@ const std::unordered_map<std::string,std::string>& custom_input_index(){
     return index;
 }
 }
-Json custom_fin_fields(){
-    Json result=Json::array();
-    for(bool payload:{false,true})for(const auto& id:fin_set_ids())for(auto it=fin_schema().fields().begin();it!=fin_schema().fields().end();++it){
-        const auto& field=it.key();if(field=="position_base")continue;Json item={{"key",fin_key(payload,id,field)},{"page",it.value().at("page")},{"section_key",fin_set_title(id)}};
-        if(payload)item["body_key"]="#LOC_Common_Payload_Label";result.push_back(std::move(item));}
-    return result;
+const Json& custom_input_rows(){
+    static const Json rows=[](){
+        Json result=Json::array(),fins=Json::array();
+        for(bool payload:{false,true})for(const auto& id:fin_set_ids())for(auto it=fin_schema().fields().begin();it!=fin_schema().fields().end();++it){
+            const auto& field=it.key();if(field=="position_base")continue;Json item={{"key",fin_key(payload,id,field)},{"page",it.value().at("page")},{"section_key",fin_set_title(id)}};
+            if(field=="trailing_mode"){item["parent_label_key"]=it.value().at("label_key");item["label_key"]="#LOC_Simulation_Simulation_Mode_Label";}
+            if(payload)item["body_key"]="#LOC_Common_Payload_Label";fins.push_back(std::move(item));}
+        // The fin sets follow the other inputs of their body: those of the vehicle stand before the payload.
+        auto add_fins=[&](const std::string& page,bool payload){for(auto& item:fins)if(!item.is_null()&&item.at("page")==page&&item.contains("body_key")==payload){result.push_back(std::move(item));item=nullptr;}};
+        std::string page;bool payload=false;for(const auto& item:custom_input_fields()){const auto next=item.at("page").get<std::string>();const bool body=item.contains("body_key");if(!page.empty()&&(next!=page||body!=payload))add_fins(page,payload);page=next;payload=body;result.push_back(item);}
+        for(auto& item:fins)if(!item.is_null())result.push_back(std::move(item));
+        return result;
+    }();return rows;
+}
+const Json& custom_text_inputs(){
+    static const Json rows=[](){
+        Json result=Json::array();std::set<std::string> pages,used;for(const auto& group:custom_input_groups())for(const auto& page:group.at("pages"))pages.insert(page);
+        auto add=[&](Json item){
+            const auto key=item.at("key").get<std::string>();if(!setting_defined(settings_schema(),key)||!used.insert(key).second)return;
+            const auto& field=setting_field(settings_schema(),key);if(!fin_key(key)){const auto& scopes=field.at("state_scope");if(std::find(scopes.begin(),scopes.end(),"single")==scopes.end())return;}
+            const auto type=field.at("type").get<std::string>();auto id="input."+key;std::replace(id.begin(),id.end(),'/','.');
+            item["identifier"]=id;item["kind"]=type=="bool"?"boolean":type=="int"||type=="float"?"number":"text";if(!item.contains("label_key"))item["label_key"]=field.at("label_key");result.push_back(std::move(item));
+        };
+        for(const auto& item:custom_input_rows()){
+            if(!pages.count(item.at("page").get<std::string>()))continue;add(item);
+            const auto key=item.at("key").get<std::string>(),base=custom_reference_key(key);if(base.empty())continue;
+            auto reference=item;reference["key"]=base;reference["parent_label_key"]=item.contains("label_key")?item.at("label_key"):setting_field(settings_schema(),key).at("label_key");reference["label_key"]="#LOC_Output_Custom_Insert_Reference";add(std::move(reference));
+        }
+        return result;
+    }();return rows;
 }
 std::string custom_reference_key(const std::string& key){if(auto fin=fin_key(key))return fin->field=="position"?key+"_base":std::string{};const auto& index=custom_input_index();auto found=index.find(key);return found==index.end()?std::string{}:found->second;}
 bool custom_output_setting_allowed(const StateSchema& schema,const std::string& key){
@@ -138,8 +162,7 @@ bool custom_output_setting_allowed(const StateSchema& schema,const std::string& 
 }
 QString custom_input_caption(const std::string& key){
     static const auto captions=[](){std::unordered_map<std::string,QString> result;const auto& catalog=resource_json("en.json");auto text=[&](const Json& item,const char* key){auto value=item.value(key,std::string{});return value.empty()?QString{}:QString::fromStdString(catalog.at(value));};
-        for(const auto& item:custom_input_fields()){auto key=item.at("key").get<std::string>();if(!setting_defined(settings_schema(),key))continue;QStringList parts;for(const auto& part:{text(item,"body_key"),text(item,"section_key"),text(item,"parent_label_key"),item.contains("label_key")?text(item,"label_key"):text(setting_field(settings_schema(),key),"label_key")})if(!part.isEmpty()&&!parts.contains(part))parts<<part;result.try_emplace(key,parts.join(" / "));}
-        for(const auto& item:custom_fin_fields()){auto key=item.at("key").get<std::string>();QStringList parts;for(const auto& part:{text(item,"body_key"),text(item,"section_key"),text(setting_field(settings_schema(),key),"label_key")})if(!part.isEmpty())parts<<part;result.try_emplace(key,parts.join(" / "));}
+        for(const auto& item:custom_input_rows()){auto key=item.at("key").get<std::string>();if(!setting_defined(settings_schema(),key))continue;QStringList parts;for(const auto& part:{text(item,"body_key"),text(item,"section_key"),text(item,"parent_label_key"),item.contains("label_key")?text(item,"label_key"):text(setting_field(settings_schema(),key),"label_key")})if(!part.isEmpty()&&!parts.contains(part))parts<<part;result.try_emplace(key,parts.join(" / "));}
         return result;}();
     auto found=captions.find(key);return found==captions.end()?QString::fromStdString(key):found->second;
 }

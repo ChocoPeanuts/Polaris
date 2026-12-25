@@ -29,18 +29,10 @@ CustomRunEditor::CustomRunEditor(const StateSchema& schema,const Json& baseline,
     output_state_=baseline_;
     const auto chosen=output_switches(baseline_,application_layout());for(const auto& item:application_layout().at("output").at("file_map").items())output_state_[item.key()]=chosen.count(item.key())>0;
     output_state_.update(job_.value("output_settings",Json::object()));output_state_["out.preset"]="Custom";
-    // The fin sets follow the other inputs of their body: those of the vehicle stand before the payload.
-    Json inputs=Json::array(),fins=custom_fin_fields();auto add_fins=[&](const std::string& page,bool payload){for(auto& item:fins)if(!item.is_null()&&item.at("page")==page&&item.contains("body_key")==payload){inputs.push_back(std::move(item));item=nullptr;}};
-    std::string page;bool payload=false;for(const auto& item:custom_input_fields()){const auto next=item.at("page").get<std::string>();const bool body=item.contains("body_key");if(!page.empty()&&(next!=page||body!=payload))add_fins(page,payload);page=next;payload=body;inputs.push_back(item);}
-    for(const auto& item:fins)if(!item.is_null())inputs.push_back(item);
-    QMap<QString,int> named;for(const auto& item:inputs){
-        auto key=item.at("key").get<std::string>();if(!setting_defined(schema_,key))continue;const auto& field=setting_field(schema_,key);auto label=translated(catalog_,item.value("label_key",field.at("label_key").get<std::string>()));
-        if(item.contains("parent_label_key"))label=translated(catalog_,item.at("parent_label_key"))+" / "+label;
-        const auto section=translated(catalog_,item.value("section_key",std::string{})),body=translated(catalog_,item.value("body_key",std::string{}));auto unit=field.contains("variation_unit_key")?std::string{}:field.value("unit",std::string{});auto code=QString::fromStdString(key);
-        // Page, body and section are the menus; the text names the last two, and the page only where the rest would be the same.
-        auto& path=categories_[code];path<<translated(catalog_,item.contains("category_key")?item.at("category_key"):application_layout().at("pages").at(item.value("page",field.value("page",std::string{}))).at("title_key"));
-        for(const auto& part:{body,section})if(!part.isEmpty()&&part!=path.back())path<<part;
-        all_choices_.push_back({path.mid(1).join(" / ")+(path.size()>1?" / ":"")+label+(unit.empty()?QString{}:" ["+translated(catalog_,unit)+"]"),code});++named[all_choices_.back().first];
+    // Page, body and section are the menus; the text names the last two, and the page only where the rest would be the same.
+    QMap<QString,int> named;for(const auto& item:custom_input_rows()){
+        const auto key=item.at("key").get<std::string>();if(!setting_defined(schema_,key))continue;const auto name=input_name(item,catalog_);const auto code=QString::fromStdString(key);
+        categories_[code]=name.path;all_choices_.push_back({(name.path.mid(1)<<name.label).join(" / "),code});++named[all_choices_.back().first];
     }
     for(auto& choice:all_choices_)if(named.value(choice.first)>1)choice.first=categories_.value(choice.second).front()+" / "+choice.first;
     for(auto& row:job_["overrides"]){auto type=setting_field(schema_,row.at("key").get<std::string>()).at("type").get<std::string>();if(type!="float"&&type!="int")continue;auto value=row.value("value",Json(""));auto raw=value_text(value);bool offset=raw.startsWith('+')||raw.startsWith('-');if(raw.startsWith('=')){raw.remove(0,1);offset=false;}row["operation"]=offset?"offset":"set";if(row.contains("value"))row["value"]=raw.toStdString();}

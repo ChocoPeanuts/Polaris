@@ -1,5 +1,6 @@
 #include <charconv>
 #include "Output/writer.hpp"
+#include "Simulation/custom_run.hpp"
 #include "Simulation/fin_sets.hpp"
 #include "Output/animation.hpp"
 #include "GUI/state.hpp"
@@ -340,14 +341,10 @@ Json active_output_metadata(const Json& metadata,const Json& state){auto result=
             auto originals=result["templates"];for(auto it=originals.begin();it!=originals.end();++it)if(it.value().contains("scope")&&it.value().at("scope").is_string()&&it.value().at("scope")==from){
                 auto id=to+it.key().substr(from.size());if(result["templates"].contains(id)||(it.value().contains("column")&&!given(to,it.value().at("column"))))continue;auto entry=it.value();entry["identifier"]=id;entry["scope"]=to;result["templates"][id]=std::move(entry);
             }
-            auto fields=result["template_ui"]["fields"][from];auto& target=result["template_ui"]["fields"][to];
-            for(auto entry:fields){bool found=false;for(const auto& old:target)if(old.at("name")==entry.at("name")){found=true;break;}if(found)continue;
-                auto variants=Json::array();for(auto v:entry["variants"]){auto id=v.at("identifier").get<std::string>();if(id.rfind(from+".",0)==0)id=to+id.substr(from.size());if(!result["templates"].contains(id))continue;v["identifier"]=id;variants.push_back(std::move(v));}
-                if(variants.empty())continue;entry["variants"]=std::move(variants);target.push_back(std::move(entry));
-            }
         };
         extend("hard","soft");extend("soft","hard");extend("hard","payload_hard");extend("hard","payload_soft");
     }
+    for(const auto& item:custom_text_inputs())result["templates"][item.at("identifier").get<std::string>()]=item;
     auto columns=Json::array();for(const auto& column:metadata.at("columns"))if(column!="Events")columns.push_back(column);
     for(auto& scope:result["scope_columns"].items()){scope.value()=Json::array();for(const auto& column:columns)if(given(scope.key(),column))scope.value().push_back(column);}
     return result;

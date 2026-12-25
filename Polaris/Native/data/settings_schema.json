@@ -556,7 +556,6 @@
       "label_key": "#LOC_SIL_Codes",
       "tooltip_key": "",
       "page": "control",
-      "section_key": "#LOC_SIL_Title",
       "state_scope": [
         "startup",
         "history"
@@ -569,7 +568,6 @@
       "label_key": "#LOC_SIL_ActiveCodes",
       "tooltip_key": "",
       "page": "control",
-      "section_key": "#LOC_SIL_Title",
       "state_scope": [
         "startup",
         "history",
@@ -583,7 +581,6 @@
       "label_key": "#LOC_SIL_Boards",
       "tooltip_key": "",
       "page": "control",
-      "section_key": "#LOC_SIL_Title",
       "state_scope": [
         "startup",
         "history"
@@ -596,7 +593,6 @@
       "label_key": "#LOC_SIL_Sensors",
       "tooltip_key": "",
       "page": "control",
-      "section_key": "#LOC_SIL_Title",
       "state_scope": [
         "startup",
         "history"
@@ -609,7 +605,6 @@
       "label_key": "#LOC_SIL_Libraries",
       "tooltip_key": "",
       "page": "control",
-      "section_key": "#LOC_SIL_Title",
       "state_scope": [
         "startup",
         "history"
@@ -622,7 +617,6 @@
       "label_key": "#LOC_Common_CustomOutput_Label",
       "tooltip_key": "",
       "page": "output",
-      "section_key": "#LOC_Output_Group_SingleComparison_Title",
       "state_scope": [
         "startup",
         "history"
@@ -642,8 +636,7 @@
         "history",
         "single",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Common_Wind_Label"
+      ]
     },
     "wind.model": {
       "type": "choice",
@@ -668,7 +661,6 @@
         "single",
         "montecarlo"
       ],
-      "section_key": "#LOC_Common_Wind_Label",
       "choice_keys": {
         "Power Law": "#LOC_Wind_Choice_PowerLaw",
         "File": "#LOC_Common_File"
@@ -687,8 +679,7 @@
         "history",
         "single",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Common_Wind_Label"
+      ]
     },
     "wind.single_direction": {
       "type": "float",
@@ -709,8 +700,7 @@
         "history",
         "single",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Common_Wind_Label"
+      ]
     },
     "wind.single_speed": {
       "type": "float",
@@ -731,8 +721,7 @@
         "history",
         "single",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Common_Wind_Label"
+      ]
     },
     "wind.grid_direction_start": {
       "type": "float",
@@ -752,8 +741,7 @@
         "export",
         "history",
         "grid"
-      ],
-      "section_key": "#LOC_Common_Wind_Label"
+      ]
     },
     "wind.grid_direction_span": {
       "type": "float",
@@ -773,8 +761,7 @@
         "export",
         "history",
         "grid"
-      ],
-      "section_key": "#LOC_Common_Wind_Label"
+      ]
     },
     "wind.grid_direction_step": {
       "type": "float",
@@ -794,8 +781,7 @@
         "export",
         "history",
         "grid"
-      ],
-      "section_key": "#LOC_Common_Wind_Label"
+      ]
     },
     "wind.grid_speed_min": {
       "type": "float",
@@ -815,8 +801,7 @@
         "export",
         "history",
         "grid"
-      ],
-      "section_key": "#LOC_Common_Wind_Label"
+      ]
     },
     "wind.grid_speed_max": {
       "type": "float",
@@ -836,8 +821,7 @@
         "export",
         "history",
         "grid"
-      ],
-      "section_key": "#LOC_Common_Wind_Label"
+      ]
     },
     "wind.grid_speed_step": {
       "type": "float",
@@ -857,8 +841,7 @@
         "export",
         "history",
         "grid"
-      ],
-      "section_key": "#LOC_Common_Wind_Label"
+      ]
     },
     "wind.reference_height": {
       "type": "float",
@@ -880,8 +863,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Common_Wind_Label"
+      ]
     },
     "wind.exponent": {
       "type": "float",
@@ -903,8 +885,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Common_Wind_Label"
+      ]
     },
     "wind.max_altitude": {
       "type": "float",
@@ -926,8 +907,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Common_Wind_Label"
+      ]
     },
     "atmosphere.temperature": {
       "type": "float",
@@ -949,8 +929,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Atmosphere_Section_Title"
+      ]
     },
     "atmosphere.pressure": {
       "type": "float",
@@ -972,8 +951,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Atmosphere_Section_Title"
+      ]
     },
     "launch.datetime": {
       "type": "datetime",
@@ -991,8 +969,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Launch_Section_Launcher_Title"
+      ]
     },
     "launch.latitude": {
       "type": "float",
@@ -1014,8 +991,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Launch_Section_Launcher_Title"
+      ]
     },
     "launch.longitude": {
       "type": "float",
@@ -1037,8 +1013,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Launch_Section_Launcher_Title"
+      ]
     },
     "launch.altitude": {
       "type": "float",
@@ -1060,8 +1035,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Launch_Section_Launcher_Title"
+      ]
     },
     "launch.azimuth": {
       "type": "float",
@@ -1083,8 +1057,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Launch_Section_Launcher_Title"
+      ]
     },
     "launch.magnetic_declination_mode": {
       "type": "choice",
@@ -1116,8 +1089,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Launch_Section_Launcher_Title"
+      ]
     },
     "launch.magnetic_declination": {
       "type": "float",
@@ -1139,8 +1111,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Launch_Section_Launcher_Title"
+      ]
     },
     "launch.elevation": {
       "type": "float",
@@ -1162,8 +1133,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Launch_Section_Launcher_Title"
+      ]
     },
     "launch.roll": {
       "type": "float",
@@ -1185,8 +1155,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Launch_Section_Launcher_Title"
+      ]
     },
     "launch.rail_length": {
       "type": "float",
@@ -1208,8 +1177,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Launch_Section_Launcher_Title"
+      ]
     },
     "area.zones": {
       "type": "str",
@@ -1258,8 +1226,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Launch_Section_Terrain_Title"
+      ]
     },
     "structure.length": {
       "type": "float",
@@ -1281,8 +1248,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Common_Vehicle_Label"
+      ]
     },
     "structure.diameter": {
       "type": "float",
@@ -1304,8 +1270,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Common_Vehicle_Label"
+      ]
     },
     "structure.dry_mass": {
       "type": "float",
@@ -1327,8 +1292,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Common_Vehicle_Label"
+      ]
     },
     "structure.dry_cg": {
       "type": "float",
@@ -1350,8 +1314,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Common_Vehicle_Label"
+      ]
     },
     "prop.oxidizer_cg_filled": {
       "type": "float",
@@ -1373,8 +1336,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Propulsion_Section_Oxidizer_Title"
+      ]
     },
     "prop.oxidizer_tank_port": {
       "type": "float",
@@ -1396,8 +1358,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Propulsion_Section_Oxidizer_Title"
+      ]
     },
     "prop.fuel_cg": {
       "type": "float",
@@ -1419,8 +1380,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Propulsion_Section_Fuel_Title"
+      ]
     },
     "structure.inertia_roll": {
       "type": "float",
@@ -1442,8 +1402,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Common_Vehicle_Label"
+      ]
     },
     "structure.inertia_pitch": {
       "type": "float",
@@ -1465,8 +1424,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Common_Vehicle_Label"
+      ]
     },
     "structure.tipoff_enabled": {
       "type": "bool",
@@ -1483,8 +1441,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Common_Vehicle_Label"
+      ]
     },
     "structure.upper_lug": {
       "type": "float",
@@ -1506,8 +1463,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Common_Vehicle_Label"
+      ]
     },
     "structure.lower_lug": {
       "type": "float",
@@ -1529,8 +1485,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Common_Vehicle_Label"
+      ]
     },
     "engine.thrust_tilt_x": {
       "type": "float",
@@ -1552,8 +1507,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Propulsion_Section_Engine_Title"
+      ]
     },
     "engine.thrust_tilt_y": {
       "type": "float",
@@ -1575,8 +1529,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Propulsion_Section_Engine_Title"
+      ]
     },
     "engine.thrust_offset_x": {
       "type": "float",
@@ -1598,8 +1551,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Propulsion_Section_Engine_Title"
+      ]
     },
     "engine.thrust_offset_y": {
       "type": "float",
@@ -1621,8 +1573,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Propulsion_Section_Engine_Title"
+      ]
     },
     "aero.cd_source": {
       "type": "choice",
@@ -1650,7 +1601,6 @@
         "grid",
         "montecarlo"
       ],
-      "section_key": "#LOC_Aero_Section_Coefficients_Title",
       "choice_keys": {
         "Shape": "#LOC_Aero_Source_Shape",
         "Constant": "#LOC_Common_Choice_Constant",
@@ -1671,8 +1621,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Aero_Section_Coefficients_Title"
+      ]
     },
     "aero.const_cd": {
       "type": "float",
@@ -1694,8 +1643,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Aero_Section_Coefficients_Title"
+      ]
     },
     "aero.cp_source": {
       "type": "choice",
@@ -1723,7 +1671,6 @@
         "grid",
         "montecarlo"
       ],
-      "section_key": "#LOC_Aero_Section_Coefficients_Title",
       "choice_keys": {
         "Shape": "#LOC_Aero_Source_Shape",
         "Constant": "#LOC_Common_Choice_Constant",
@@ -1744,8 +1691,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Aero_Section_Coefficients_Title"
+      ]
     },
     "aero.const_cp": {
       "type": "float",
@@ -1767,8 +1713,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Aero_Section_Coefficients_Title"
+      ]
     },
     "aero.cna_source": {
       "type": "choice",
@@ -1796,7 +1741,6 @@
         "grid",
         "montecarlo"
       ],
-      "section_key": "#LOC_Aero_Section_Coefficients_Title",
       "choice_keys": {
         "Shape": "#LOC_Aero_Source_Shape",
         "Constant": "#LOC_Common_Choice_Constant",
@@ -1817,8 +1761,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Aero_Section_Coefficients_Title"
+      ]
     },
     "aero.const_cna": {
       "type": "float",
@@ -1840,8 +1783,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Aero_Section_Coefficients_Title"
+      ]
     },
     "aero.damping_source": {
       "type": "choice",
@@ -1867,7 +1809,6 @@
         "grid",
         "montecarlo"
       ],
-      "section_key": "#LOC_Aero_Section_Coefficients_Title",
       "choice_keys": {
         "Shape": "#LOC_Aero_Source_Shape",
         "Constant": "#LOC_Common_Choice_Constant"
@@ -1894,7 +1835,6 @@
         "grid",
         "montecarlo"
       ],
-      "section_key": "#LOC_Aero_Section_Coefficients_Title",
       "display_prefix": "−"
     },
     "aero.cmq": {
@@ -1918,7 +1858,6 @@
         "grid",
         "montecarlo"
       ],
-      "section_key": "#LOC_Aero_Section_Coefficients_Title",
       "display_prefix": "−"
     },
     "aero.cnr": {
@@ -1942,8 +1881,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Aero_Section_Coefficients_Title"
+      ]
     },
     "engine.type": {
       "type": "choice",
@@ -1971,7 +1909,6 @@
         "grid",
         "montecarlo"
       ],
-      "section_key": "#LOC_Propulsion_Section_Engine_Title",
       "choice_keys": {
         "Liquid": "#LOC_Propulsion_Choice_EngineMode_Liquid",
         "Solid": "#LOC_Propulsion_Choice_EngineMode_Solid",
@@ -2002,7 +1939,6 @@
         "grid",
         "montecarlo"
       ],
-      "section_key": "#LOC_Propulsion_Section_Engine_Title",
       "choice_keys": {
         "Constant": "#LOC_Common_Choice_Constant",
         "File": "#LOC_Common_File"
@@ -2022,8 +1958,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Propulsion_Section_Engine_Title"
+      ]
     },
     "engine.const_thrust": {
       "type": "float",
@@ -2045,8 +1980,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Propulsion_Section_Engine_Title"
+      ]
     },
     "engine.burn_time": {
       "type": "float",
@@ -2068,8 +2002,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Propulsion_Section_Engine_Title"
+      ]
     },
     "engine.altitude_correction": {
       "type": "bool",
@@ -2086,8 +2019,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Propulsion_Section_Engine_Title"
+      ]
     },
     "engine.nozzle_exit_diameter": {
       "type": "float",
@@ -2109,8 +2041,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Propulsion_Section_Engine_Title"
+      ]
     },
     "engine.reference_pressure": {
       "type": "float",
@@ -2132,8 +2063,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Propulsion_Section_Engine_Title"
+      ]
     },
     "prop.fuel_mass_before_burn": {
       "type": "float",
@@ -2155,8 +2085,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Propulsion_Section_Fuel_Title"
+      ]
     },
     "prop.fuel_mass_after_burn": {
       "type": "float",
@@ -2178,8 +2107,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Propulsion_Section_Fuel_Title"
+      ]
     },
     "prop.oxidizer_mass_before_burn": {
       "type": "float",
@@ -2201,8 +2129,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Propulsion_Section_Oxidizer_Title"
+      ]
     },
     "prop.oxidizer_mass_after_burn": {
       "type": "float",
@@ -2224,8 +2151,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Propulsion_Section_Oxidizer_Title"
+      ]
     },
     "prop.fuel_outer_diameter": {
       "type": "float",
@@ -2247,8 +2173,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Propulsion_Section_Fuel_Title"
+      ]
     },
     "prop.fuel_inner_diameter": {
       "type": "float",
@@ -2270,8 +2195,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Propulsion_Section_Fuel_Title"
+      ]
     },
     "prop.fuel_length": {
       "type": "float",
@@ -2293,8 +2217,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Propulsion_Section_Fuel_Title"
+      ]
     },
     "para.enabled": {
       "type": "bool",
@@ -2362,8 +2285,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Common_MainParachute_Label"
+      ]
     },
     "para.first_timer_after_ignition": {
       "type": "float",
@@ -2426,8 +2348,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Common_MainParachute_Label"
+      ]
     },
     "para.second_enabled": {
       "type": "bool",
@@ -2495,8 +2416,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Common_SecondParachuteName_Label"
+      ]
     },
     "para.second_timer_after_first_deploy": {
       "type": "float",
@@ -2562,8 +2482,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Common_SecondParachuteName_Label"
+      ]
     },
     "payload.enabled": {
       "type": "bool",
@@ -2653,8 +2572,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Common_Parachute_Label"
+      ]
     },
     "bw.fin_count": {
       "type": "int",
@@ -2672,8 +2590,7 @@
         "save",
         "export",
         "history"
-      ],
-      "section_key": "#LOC_FinDesign_Title"
+      ]
     },
     "bw.fin_thickness": {
       "type": "float",
@@ -2692,8 +2609,7 @@
         "save",
         "export",
         "history"
-      ],
-      "section_key": "#LOC_FinDesign_Title"
+      ]
     },
     "bw.young_modulus": {
       "type": "float",
@@ -2712,8 +2628,7 @@
         "save",
         "export",
         "history"
-      ],
-      "section_key": "#LOC_FinDesign_Title"
+      ]
     },
     "bw.poisson_ratio": {
       "type": "float",
@@ -2731,8 +2646,7 @@
         "save",
         "export",
         "history"
-      ],
-      "section_key": "#LOC_FinDesign_Title"
+      ]
     },
     "bw.material_density": {
       "type": "float",
@@ -2751,8 +2665,7 @@
         "save",
         "export",
         "history"
-      ],
-      "section_key": "#LOC_FinDesign_Title"
+      ]
     },
     "bw.root_chord_min": {
       "type": "float",
@@ -2771,8 +2684,7 @@
         "save",
         "export",
         "history"
-      ],
-      "section_key": "#LOC_FinDesign_Title"
+      ]
     },
     "bw.root_chord_max": {
       "type": "float",
@@ -2791,8 +2703,7 @@
         "save",
         "export",
         "history"
-      ],
-      "section_key": "#LOC_FinDesign_Title"
+      ]
     },
     "bw.tip_chord_min": {
       "type": "float",
@@ -2811,8 +2722,7 @@
         "save",
         "export",
         "history"
-      ],
-      "section_key": "#LOC_FinDesign_Title"
+      ]
     },
     "bw.tip_chord_max": {
       "type": "float",
@@ -2831,8 +2741,7 @@
         "save",
         "export",
         "history"
-      ],
-      "section_key": "#LOC_FinDesign_Title"
+      ]
     },
     "bw.span_min": {
       "type": "float",
@@ -2851,8 +2760,7 @@
         "save",
         "export",
         "history"
-      ],
-      "section_key": "#LOC_FinDesign_Title"
+      ]
     },
     "bw.span_max": {
       "type": "float",
@@ -2871,8 +2779,7 @@
         "save",
         "export",
         "history"
-      ],
-      "section_key": "#LOC_FinDesign_Title"
+      ]
     },
     "bw.offset_min": {
       "type": "float",
@@ -2891,8 +2798,7 @@
         "save",
         "export",
         "history"
-      ],
-      "section_key": "#LOC_FinDesign_Title"
+      ]
     },
     "bw.offset_max": {
       "type": "float",
@@ -2911,8 +2817,7 @@
         "save",
         "export",
         "history"
-      ],
-      "section_key": "#LOC_FinDesign_Title"
+      ]
     },
     "bw.operational_altitude": {
       "type": "float",
@@ -2931,8 +2836,7 @@
         "save",
         "export",
         "history"
-      ],
-      "section_key": "#LOC_FinDesign_Title"
+      ]
     },
     "bw.evaluation_speed": {
       "type": "float",
@@ -2951,8 +2855,7 @@
         "save",
         "export",
         "history"
-      ],
-      "section_key": "#LOC_FinDesign_Title"
+      ]
     },
     "bw.fst_min": {
       "type": "float",
@@ -2970,8 +2873,7 @@
         "save",
         "export",
         "history"
-      ],
-      "section_key": "#LOC_FinDesign_Title"
+      ]
     },
     "bw.fst_max": {
       "type": "float",
@@ -2989,8 +2891,7 @@
         "save",
         "export",
         "history"
-      ],
-      "section_key": "#LOC_FinDesign_Title"
+      ]
     },
     "bw.fst_target": {
       "type": "float",
@@ -3008,8 +2909,7 @@
         "save",
         "export",
         "history"
-      ],
-      "section_key": "#LOC_FinDesign_Title"
+      ]
     },
     "bw.rounding": {
       "type": "float",
@@ -3028,8 +2928,7 @@
         "save",
         "export",
         "history"
-      ],
-      "section_key": "#LOC_FinDesign_Title"
+      ]
     },
     "sim.mode": {
       "type": "choice",
@@ -3055,7 +2954,6 @@
         "history",
         "case_mode"
       ],
-      "section_key": "#LOC_Solver_Section_Common_Title",
       "choice_keys": {
         "Single": "#LOC_Common_Single_Label",
         "Grid": "#LOC_Common_Grid_Label",
@@ -3073,8 +2971,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Solver_Section_Common_Title"
+      ]
     },
     "sim.end_time": {
       "type": "float",
@@ -3091,8 +2988,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Solver_Section_Common_Title"
+      ]
     },
     "sim.max_time_step": {
       "type": "float",
@@ -3109,8 +3005,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Solver_Section_Common_Title"
+      ]
     },
     "sim.min_time_step": {
       "type": "float",
@@ -3127,8 +3022,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Solver_Section_Common_Title"
+      ]
     },
     "sim.montecarlo_runs": {
       "type": "int",
@@ -3145,8 +3039,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Uncertainty_Section_Sampling_Title"
+      ]
     },
     "sim.custom_jobs": {
       "type": "str",
@@ -3154,7 +3047,6 @@
       "label_key": "#LOC_CustomRun_Title",
       "tooltip_key": "",
       "page": "solver",
-      "section_key": "#LOC_Common_Custom_Label",
       "default": "[]",
       "state_scope": [
         "startup",
@@ -3171,8 +3063,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Uncertainty_Section_Sampling_Title"
+      ]
     },
     "uncertainty.seed": {
       "type": "int",
@@ -3188,8 +3079,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Uncertainty_Section_Sampling_Title"
+      ]
     },
     "uncertainty.distribution": {
       "type": "choice",
@@ -3206,7 +3096,6 @@
         "startup",
         "history"
       ],
-      "section_key": "#LOC_Uncertainty_Section_Sampling_Title",
       "choice_keys": {
         "Uniform": "#LOC_Uncertainty_Distribution_Uniform",
         "Normal": "#LOC_Uncertainty_Distribution_Normal"
@@ -3228,7 +3117,6 @@
         "startup",
         "history"
       ],
-      "section_key": "#LOC_Uncertainty_Section_Body_Title",
       "variation_unit_key": "uncertainty.dry_mass_width_unit",
       "variation_absolute_unit": "kg"
     },
@@ -3248,7 +3136,6 @@
         "startup",
         "history"
       ],
-      "section_key": "#LOC_Uncertainty_Section_Body_Title",
       "variation_unit_key": "uncertainty.cd_width_unit",
       "variation_absolute_unit": "-"
     },
@@ -3268,7 +3155,6 @@
         "startup",
         "history"
       ],
-      "section_key": "#LOC_Uncertainty_Section_Body_Title",
       "variation_unit_key": "uncertainty.cna_width_unit",
       "variation_absolute_unit": "1/rad"
     },
@@ -3288,7 +3174,6 @@
         "startup",
         "history"
       ],
-      "section_key": "#LOC_Common_Propulsion_Label",
       "variation_unit_key": "uncertainty.thrust_width_unit",
       "variation_absolute_unit": "N"
     },
@@ -3308,7 +3193,6 @@
         "startup",
         "history"
       ],
-      "section_key": "#LOC_Common_Propulsion_Label",
       "variation_unit_key": "uncertainty.burn_time_width_unit",
       "variation_absolute_unit": "s"
     },
@@ -3328,7 +3212,6 @@
         "startup",
         "history"
       ],
-      "section_key": "#LOC_Common_Wind_Label",
       "variation_unit_key": "uncertainty.wind_speed_width_unit",
       "variation_absolute_unit": "m/s"
     },
@@ -3348,7 +3231,6 @@
         "startup",
         "history"
       ],
-      "section_key": "#LOC_Uncertainty_Section_Recovery_Title",
       "variation_unit_key": "uncertainty.first_parachute_cds_width_unit",
       "variation_absolute_unit": "m²"
     },
@@ -3368,7 +3250,6 @@
         "startup",
         "history"
       ],
-      "section_key": "#LOC_Uncertainty_Section_Body_Title",
       "variation_unit_key": "uncertainty.dry_cg_width_unit",
       "variation_absolute_unit": "mm"
     },
@@ -3388,7 +3269,6 @@
         "startup",
         "history"
       ],
-      "section_key": "#LOC_Uncertainty_Section_Body_Title",
       "variation_unit_key": "uncertainty.cp_width_unit",
       "variation_absolute_unit": "mm"
     },
@@ -3407,8 +3287,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Uncertainty_Section_Launch_Title"
+      ]
     },
     "uncertainty.launch_elevation_width": {
       "type": "float",
@@ -3425,8 +3304,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Uncertainty_Section_Launch_Title"
+      ]
     },
     "uncertainty.wind_direction_width": {
       "type": "float",
@@ -3443,8 +3321,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Wind_Label"
+      ]
     },
     "uncertainty.first_parachute_timing_width": {
       "type": "float",
@@ -3461,8 +3338,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Uncertainty_Section_Recovery_Title"
+      ]
     },
     "out.preset": {
       "type": "choice",
@@ -3486,7 +3362,6 @@
         "startup",
         "history"
       ],
-      "section_key": "#LOC_Output_Section_Settings_Title",
       "choice_keys": {
         "Minimum": "#LOC_Output_Choice_Minimum",
         "Standard": "#LOC_Output_Choice_Standard",
@@ -3509,8 +3384,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Output_Section_Settings_Title"
+      ]
     },
     "out.animation_camera_x": {
       "type": "float",
@@ -3527,8 +3401,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Output_Group_Animation_Title"
+      ]
     },
     "out.animation_camera_y": {
       "type": "float",
@@ -3545,8 +3418,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Output_Group_Animation_Title"
+      ]
     },
     "out.animation_camera_z": {
       "type": "float",
@@ -3563,8 +3435,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Output_Group_Animation_Title"
+      ]
     },
     "out.animation_fps": {
       "type": "int",
@@ -3581,8 +3452,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Output_Group_Animation_Title"
+      ]
     },
     "out.custom_outputs": {
       "type": "str",
@@ -3594,8 +3464,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_CustomOutput_Label"
+      ]
     },
     "out.name": {
       "type": "str",
@@ -3608,8 +3477,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Folder"
+      ]
     },
     "out.timestamp_date": {
       "type": "bool",
@@ -3621,8 +3489,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Folder"
+      ]
     },
     "out.timestamp_time": {
       "type": "bool",
@@ -3634,8 +3501,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Folder"
+      ]
     },
     "out.timestamp_mode": {
       "type": "bool",
@@ -3647,8 +3513,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Folder"
+      ]
     },
     "out.directory": {
       "type": "path",
@@ -3660,8 +3525,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Folder"
+      ]
     },
     "structure.dry_cg_base": {
       "type": "str",
@@ -3697,8 +3561,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Propulsion_Section_Oxidizer_Title"
+      ]
     },
     "prop.oxidizer_tank_port_base": {
       "type": "str",
@@ -3716,8 +3579,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Propulsion_Section_Oxidizer_Title"
+      ]
     },
     "prop.fuel_cg_base": {
       "type": "str",
@@ -3735,8 +3597,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Propulsion_Section_Fuel_Title"
+      ]
     },
     "structure.upper_lug_base": {
       "type": "str",
@@ -3803,7 +3664,6 @@
       "min": 0,
       "max": 1000000000,
       "decimals": 8,
-      "section_key": "#LOC_Common_Vehicle_Label",
       "entry_max_width": 12,
       "state_scope": [
         "startup",
@@ -3832,8 +3692,7 @@
         "save",
         "export",
         "history"
-      ],
-      "section_key": "#LOC_FinDesign_Title"
+      ]
     },
     "bw.trailing_edge_angle_min": {
       "type": "float",
@@ -3852,8 +3711,7 @@
         "save",
         "export",
         "history"
-      ],
-      "section_key": "#LOC_FinDesign_Title"
+      ]
     },
     "bw.trailing_edge_length_max": {
       "type": "float",
@@ -3872,8 +3730,7 @@
         "save",
         "export",
         "history"
-      ],
-      "section_key": "#LOC_FinDesign_Title"
+      ]
     },
     "bw.trailing_edge_angle_max": {
       "type": "float",
@@ -3892,8 +3749,7 @@
         "save",
         "export",
         "history"
-      ],
-      "section_key": "#LOC_FinDesign_Title"
+      ]
     },
     "bw.trailing_edge_mode": {
       "type": "str",
@@ -3915,8 +3771,7 @@
         "save",
         "export",
         "history"
-      ],
-      "section_key": "#LOC_FinDesign_Title"
+      ]
     },
     "out.content.single.sil": {
       "type": "bool",
@@ -3928,8 +3783,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Single_Label"
+      ]
     },
     "out.content.grid.sil": {
       "type": "bool",
@@ -3941,8 +3795,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Grid_Label"
+      ]
     },
     "out.content.montecarlo.sil": {
       "type": "bool",
@@ -3954,8 +3807,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_MonteCarlo_Label"
+      ]
     },
     "out.content.custom.sil": {
       "type": "bool",
@@ -3967,8 +3819,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Shared_Label"
+      ]
     },
     "out.content.common.result_txt": {
       "type": "bool",
@@ -3980,8 +3831,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Shared_Label"
+      ]
     },
     "out.content.single.landing_point_csv": {
       "type": "bool",
@@ -3993,8 +3843,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Single_Label"
+      ]
     },
     "out.content.single.summary_csv": {
       "type": "bool",
@@ -4006,8 +3855,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Single_Label"
+      ]
     },
     "out.content.single.events_csv": {
       "type": "bool",
@@ -4019,8 +3867,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Single_Label"
+      ]
     },
     "out.content.single.hard_log_csv": {
       "type": "bool",
@@ -4032,8 +3879,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Single_Label"
+      ]
     },
     "out.content.single.soft_log_csv": {
       "type": "bool",
@@ -4045,8 +3891,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Single_Label"
+      ]
     },
     "out.content.single.hard_trajectory_kml": {
       "type": "bool",
@@ -4058,8 +3903,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Single_Label"
+      ]
     },
     "out.content.single.soft_trajectory_kml": {
       "type": "bool",
@@ -4071,8 +3915,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Single_Label"
+      ]
     },
     "out.content.single.payload_hard_log_csv": {
       "type": "bool",
@@ -4084,8 +3927,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Single_Label"
+      ]
     },
     "out.content.single.payload_hard_trajectory_kml": {
       "type": "bool",
@@ -4097,8 +3939,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Single_Label"
+      ]
     },
     "out.content.single.payload_soft_log_csv": {
       "type": "bool",
@@ -4110,8 +3951,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Single_Label"
+      ]
     },
     "out.content.single.payload_soft_trajectory_kml": {
       "type": "bool",
@@ -4123,8 +3963,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Single_Label"
+      ]
     },
     "out.content.single.HardTrajectory_png": {
       "type": "bool",
@@ -4136,8 +3975,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Single_Label"
+      ]
     },
     "out.content.single.WindProfile_png": {
       "type": "bool",
@@ -4149,8 +3987,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Single_Label"
+      ]
     },
     "out.content.single.LandingMap_png": {
       "type": "bool",
@@ -4162,8 +3999,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Single_Label"
+      ]
     },
     "out.content.single.SoftTrajectory_png": {
       "type": "bool",
@@ -4175,8 +4011,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Single_Label"
+      ]
     },
     "out.content.single.HardFlightTrajectory3D_png": {
       "type": "bool",
@@ -4188,8 +4023,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Single_Label"
+      ]
     },
     "out.content.single.SoftFlightTrajectory3D_png": {
       "type": "bool",
@@ -4201,8 +4035,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Single_Label"
+      ]
     },
     "out.content.single.FST_png": {
       "type": "bool",
@@ -4214,8 +4047,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Single_Label"
+      ]
     },
     "out.content.single.Mach_png": {
       "type": "bool",
@@ -4227,8 +4059,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Single_Label"
+      ]
     },
     "out.content.single.Dynamicpressure_png": {
       "type": "bool",
@@ -4240,8 +4071,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Single_Label"
+      ]
     },
     "out.content.single.AirVelocity_png": {
       "type": "bool",
@@ -4253,8 +4083,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Single_Label"
+      ]
     },
     "out.content.single.DescentVelocity_NED_png": {
       "type": "bool",
@@ -4266,8 +4095,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Single_Label"
+      ]
     },
     "out.content.single.Mass_png": {
       "type": "bool",
@@ -4279,8 +4107,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Single_Label"
+      ]
     },
     "out.content.single.CG_CP_png": {
       "type": "bool",
@@ -4292,8 +4119,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Single_Label"
+      ]
     },
     "out.content.single.AngleOfAttack_png": {
       "type": "bool",
@@ -4305,8 +4131,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Single_Label"
+      ]
     },
     "out.content.single.Force_png": {
       "type": "bool",
@@ -4318,8 +4143,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Single_Label"
+      ]
     },
     "out.content.single.PropellantMass_png": {
       "type": "bool",
@@ -4331,8 +4155,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Single_Label"
+      ]
     },
     "out.content.single.MassFlow_png": {
       "type": "bool",
@@ -4344,8 +4167,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Single_Label"
+      ]
     },
     "out.content.single.Attitude_png": {
       "type": "bool",
@@ -4357,8 +4179,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Single_Label"
+      ]
     },
     "out.content.single.Acceleration_BODY_png": {
       "type": "bool",
@@ -4370,8 +4191,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Single_Label"
+      ]
     },
     "out.content.single.AngularVelocity_png": {
       "type": "bool",
@@ -4383,8 +4203,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Single_Label"
+      ]
     },
     "out.content.single.Position_NED_png": {
       "type": "bool",
@@ -4396,8 +4215,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Single_Label"
+      ]
     },
     "out.content.single.Velocity_NED_png": {
       "type": "bool",
@@ -4409,8 +4227,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Single_Label"
+      ]
     },
     "out.content.single.PayloadHardTrajectory_png": {
       "type": "bool",
@@ -4422,8 +4239,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Single_Label"
+      ]
     },
     "out.content.single.PayloadHardAttitude_png": {
       "type": "bool",
@@ -4435,8 +4251,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Single_Label"
+      ]
     },
     "out.content.single.PayloadHardAngleOfAttack_png": {
       "type": "bool",
@@ -4448,8 +4263,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Single_Label"
+      ]
     },
     "out.content.single.PayloadHardAcceleration_BODY_png": {
       "type": "bool",
@@ -4461,8 +4275,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Single_Label"
+      ]
     },
     "out.content.single.PayloadHardVelocity_png": {
       "type": "bool",
@@ -4474,8 +4287,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Single_Label"
+      ]
     },
     "out.content.single.PayloadHardPositionNED_png": {
       "type": "bool",
@@ -4487,8 +4299,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Single_Label"
+      ]
     },
     "out.content.single.PayloadHardFlightTrajectory3D_png": {
       "type": "bool",
@@ -4500,8 +4311,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Single_Label"
+      ]
     },
     "out.content.single.PayloadSoftTrajectory_png": {
       "type": "bool",
@@ -4513,8 +4323,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Single_Label"
+      ]
     },
     "out.content.single.PayloadDescentVelocity_png": {
       "type": "bool",
@@ -4526,8 +4335,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Single_Label"
+      ]
     },
     "out.content.single.PayloadSoftFlightTrajectory3D_png": {
       "type": "bool",
@@ -4539,8 +4347,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Single_Label"
+      ]
     },
     "out.content.single.HardFlightAnimation_blend": {
       "type": "bool",
@@ -4552,8 +4359,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Single_Label"
+      ]
     },
     "out.content.grid.landing_point_csv": {
       "type": "bool",
@@ -4565,8 +4371,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Grid_Label"
+      ]
     },
     "out.content.grid.cases_csv": {
       "type": "bool",
@@ -4578,8 +4383,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Grid_Label"
+      ]
     },
     "out.content.grid.landing_range_hard_kml": {
       "type": "bool",
@@ -4591,8 +4395,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Grid_Label"
+      ]
     },
     "out.content.grid.landing_range_soft_kml": {
       "type": "bool",
@@ -4604,8 +4407,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Grid_Label"
+      ]
     },
     "out.content.grid.landing_range_payload_hard_kml": {
       "type": "bool",
@@ -4617,8 +4419,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Grid_Label"
+      ]
     },
     "out.content.grid.landing_range_payload_soft_kml": {
       "type": "bool",
@@ -4630,8 +4431,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Grid_Label"
+      ]
     },
     "out.content.grid.MultiLandingPoints_png": {
       "type": "bool",
@@ -4643,8 +4443,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Grid_Label"
+      ]
     },
     "out.content.grid.grid_overview_png": {
       "type": "bool",
@@ -4656,8 +4455,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Grid_Label"
+      ]
     },
     "out.content.montecarlo.landing_point_csv": {
       "type": "bool",
@@ -4669,8 +4467,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_MonteCarlo_Label"
+      ]
     },
     "out.content.montecarlo.cases_csv": {
       "type": "bool",
@@ -4682,8 +4479,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_MonteCarlo_Label"
+      ]
     },
     "out.content.montecarlo.statistics_csv": {
       "type": "bool",
@@ -4695,8 +4491,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_MonteCarlo_Label"
+      ]
     },
     "out.content.montecarlo.convergence_csv": {
       "type": "bool",
@@ -4708,8 +4503,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_MonteCarlo_Label"
+      ]
     },
     "out.content.montecarlo.sensitivity_csv": {
       "type": "bool",
@@ -4721,8 +4515,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_MonteCarlo_Label"
+      ]
     },
     "out.content.montecarlo.landing_ellipses_csv": {
       "type": "bool",
@@ -4734,8 +4527,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_MonteCarlo_Label"
+      ]
     },
     "out.content.montecarlo.landing_range_hard_kml": {
       "type": "bool",
@@ -4747,8 +4539,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_MonteCarlo_Label"
+      ]
     },
     "out.content.montecarlo.landing_range_soft_kml": {
       "type": "bool",
@@ -4760,8 +4551,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_MonteCarlo_Label"
+      ]
     },
     "out.content.montecarlo.landing_range_payload_hard_kml": {
       "type": "bool",
@@ -4773,8 +4563,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_MonteCarlo_Label"
+      ]
     },
     "out.content.montecarlo.landing_range_payload_soft_kml": {
       "type": "bool",
@@ -4786,8 +4575,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_MonteCarlo_Label"
+      ]
     },
     "out.content.montecarlo.MonteCarloLandingPoints_png": {
       "type": "bool",
@@ -4799,8 +4587,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_MonteCarlo_Label"
+      ]
     },
     "out.content.montecarlo.MonteCarloDistributions_png": {
       "type": "bool",
@@ -4812,8 +4599,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_MonteCarlo_Label"
+      ]
     },
     "out.content.montecarlo.MonteCarloFirstOrderIndices_png": {
       "type": "bool",
@@ -4825,8 +4611,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_MonteCarlo_Label"
+      ]
     },
     "out.content.montecarlo.MonteCarloLaunchClearScatter_png": {
       "type": "bool",
@@ -4838,8 +4623,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_MonteCarlo_Label"
+      ]
     },
     "out.content.montecarlo.MonteCarloApogeeScatter_png": {
       "type": "bool",
@@ -4851,8 +4635,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_MonteCarlo_Label"
+      ]
     },
     "out.content.montecarlo.MonteCarloHardDownrangeScatter_png": {
       "type": "bool",
@@ -4864,8 +4647,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_MonteCarlo_Label"
+      ]
     },
     "out.content.montecarlo.MonteCarloSoftDownrangeScatter_png": {
       "type": "bool",
@@ -4877,8 +4659,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_MonteCarlo_Label"
+      ]
     },
     "out.content.montecarlo.MonteCarloScoreScatter_png": {
       "type": "bool",
@@ -4890,8 +4671,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_MonteCarlo_Label"
+      ]
     },
     "out.content.montecarlo.MonteCarloSearchInputs_png": {
       "type": "bool",
@@ -4903,8 +4683,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_MonteCarlo_Label"
+      ]
     },
     "out.content.montecarlo.MonteCarloSearchHistory_png": {
       "type": "bool",
@@ -4916,8 +4695,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_MonteCarlo_Label"
+      ]
     },
     "out.content.custom.montecarlo_comparison_csv": {
       "type": "bool",
@@ -4925,7 +4703,6 @@
       "label_key": "#LOC_CustomOutput_montecarlo_comparison_csv",
       "tooltip_key": "",
       "page": "output",
-      "section_key": "#LOC_Common_Custom_Label",
       "default": true,
       "state_scope": [
         "startup",
@@ -4938,7 +4715,6 @@
       "label_key": "#LOC_CustomOutput_MonteCarloLandingComparison_png",
       "tooltip_key": "",
       "page": "output",
-      "section_key": "#LOC_Common_Custom_Label",
       "default": true,
       "state_scope": [
         "startup",
@@ -4955,8 +4731,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Custom_Label"
+      ]
     },
     "out.content.custom.compare_SoftTrajectory_png": {
       "type": "bool",
@@ -4968,8 +4743,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Custom_Label"
+      ]
     },
     "out.content.custom.compare_HardFlightTrajectory3D_png": {
       "type": "bool",
@@ -4981,8 +4755,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Custom_Label"
+      ]
     },
     "out.content.custom.compare_SoftFlightTrajectory3D_png": {
       "type": "bool",
@@ -4994,8 +4767,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Custom_Label"
+      ]
     },
     "out.content.custom.compare_FST_png": {
       "type": "bool",
@@ -5007,8 +4779,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Custom_Label"
+      ]
     },
     "out.content.custom.compare_Mach_png": {
       "type": "bool",
@@ -5020,8 +4791,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Custom_Label"
+      ]
     },
     "out.content.custom.compare_Dynamicpressure_png": {
       "type": "bool",
@@ -5033,8 +4803,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Custom_Label"
+      ]
     },
     "out.content.custom.compare_AirVelocity_png": {
       "type": "bool",
@@ -5046,8 +4815,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Custom_Label"
+      ]
     },
     "out.content.custom.compare_DescentVelocity_NED_png": {
       "type": "bool",
@@ -5059,8 +4827,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Custom_Label"
+      ]
     },
     "out.content.custom.compare_Mass_png": {
       "type": "bool",
@@ -5072,8 +4839,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Custom_Label"
+      ]
     },
     "out.content.custom.compare_CG_CP_png": {
       "type": "bool",
@@ -5085,8 +4851,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Custom_Label"
+      ]
     },
     "out.content.custom.compare_AngleOfAttack_png": {
       "type": "bool",
@@ -5098,8 +4863,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Custom_Label"
+      ]
     },
     "out.content.custom.compare_Force_png": {
       "type": "bool",
@@ -5111,8 +4875,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Custom_Label"
+      ]
     },
     "out.content.custom.compare_PropellantMass_png": {
       "type": "bool",
@@ -5124,8 +4887,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Custom_Label"
+      ]
     },
     "out.content.custom.compare_MassFlow_png": {
       "type": "bool",
@@ -5137,8 +4899,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Custom_Label"
+      ]
     },
     "out.content.custom.compare_Attitude_png": {
       "type": "bool",
@@ -5150,8 +4911,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Custom_Label"
+      ]
     },
     "out.content.custom.compare_Acceleration_BODY_png": {
       "type": "bool",
@@ -5163,8 +4923,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Custom_Label"
+      ]
     },
     "out.content.custom.compare_AngularVelocity_png": {
       "type": "bool",
@@ -5176,8 +4935,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Custom_Label"
+      ]
     },
     "out.content.custom.compare_Position_NED_png": {
       "type": "bool",
@@ -5189,8 +4947,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Custom_Label"
+      ]
     },
     "out.content.custom.compare_Velocity_NED_png": {
       "type": "bool",
@@ -5202,8 +4959,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Custom_Label"
+      ]
     },
     "out.content.custom.compare_PayloadHardTrajectory_png": {
       "type": "bool",
@@ -5215,8 +4971,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Custom_Label"
+      ]
     },
     "out.content.custom.compare_PayloadHardAttitude_png": {
       "type": "bool",
@@ -5228,8 +4983,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Custom_Label"
+      ]
     },
     "out.content.custom.compare_PayloadHardAngleOfAttack_png": {
       "type": "bool",
@@ -5241,8 +4995,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Custom_Label"
+      ]
     },
     "out.content.custom.compare_PayloadHardAcceleration_BODY_png": {
       "type": "bool",
@@ -5254,8 +5007,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Custom_Label"
+      ]
     },
     "out.content.custom.compare_PayloadHardVelocity_png": {
       "type": "bool",
@@ -5267,8 +5019,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Custom_Label"
+      ]
     },
     "out.content.custom.compare_PayloadHardPositionNED_png": {
       "type": "bool",
@@ -5280,8 +5031,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Custom_Label"
+      ]
     },
     "out.content.custom.compare_PayloadHardFlightTrajectory3D_png": {
       "type": "bool",
@@ -5293,8 +5043,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Custom_Label"
+      ]
     },
     "out.content.custom.compare_PayloadSoftTrajectory_png": {
       "type": "bool",
@@ -5306,8 +5055,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Custom_Label"
+      ]
     },
     "out.content.custom.compare_PayloadDescentVelocity_png": {
       "type": "bool",
@@ -5319,8 +5067,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Custom_Label"
+      ]
     },
     "out.content.custom.compare_PayloadSoftFlightTrajectory3D_png": {
       "type": "bool",
@@ -5332,8 +5079,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Custom_Label"
+      ]
     },
     "out.content.custom.hard_landing_point_csv": {
       "type": "bool",
@@ -5341,7 +5087,6 @@
       "label_key": "#LOC_CustomOutput_hard_landing_point_csv",
       "tooltip_key": "",
       "page": "output",
-      "section_key": "#LOC_Common_Custom_Label",
       "default": true,
       "state_scope": [
         "startup",
@@ -5354,7 +5099,6 @@
       "label_key": "#LOC_Output_Content_landing_range_hard_kml_Label",
       "tooltip_key": "",
       "page": "output",
-      "section_key": "#LOC_Common_Custom_Label",
       "default": true,
       "state_scope": [
         "startup",
@@ -5367,7 +5111,6 @@
       "label_key": "#LOC_CustomOutput_soft_landing_point_csv",
       "tooltip_key": "",
       "page": "output",
-      "section_key": "#LOC_Common_Custom_Label",
       "default": true,
       "state_scope": [
         "startup",
@@ -5380,7 +5123,6 @@
       "label_key": "#LOC_Output_Content_landing_range_soft_kml_Label",
       "tooltip_key": "",
       "page": "output",
-      "section_key": "#LOC_Common_Custom_Label",
       "default": true,
       "state_scope": [
         "startup",
@@ -5393,7 +5135,6 @@
       "label_key": "#LOC_CustomOutput_payload_hard_landing_point_csv",
       "tooltip_key": "",
       "page": "output",
-      "section_key": "#LOC_Common_Custom_Label",
       "default": true,
       "state_scope": [
         "startup",
@@ -5406,7 +5147,6 @@
       "label_key": "#LOC_Output_Content_landing_range_payload_hard_kml_Label",
       "tooltip_key": "",
       "page": "output",
-      "section_key": "#LOC_Common_Custom_Label",
       "default": true,
       "state_scope": [
         "startup",
@@ -5419,7 +5159,6 @@
       "label_key": "#LOC_CustomOutput_payload_soft_landing_point_csv",
       "tooltip_key": "",
       "page": "output",
-      "section_key": "#LOC_Common_Custom_Label",
       "default": true,
       "state_scope": [
         "startup",
@@ -5432,7 +5171,6 @@
       "label_key": "#LOC_Output_Content_landing_range_payload_soft_kml_Label",
       "tooltip_key": "",
       "page": "output",
-      "section_key": "#LOC_Common_Custom_Label",
       "default": true,
       "state_scope": [
         "startup",
@@ -5449,8 +5187,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Single_Label"
+      ]
     },
     "out.content.grid.input": {
       "type": "bool",
@@ -5462,8 +5199,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Grid_Label"
+      ]
     },
     "out.content.grid.result_txt": {
       "type": "bool",
@@ -5475,8 +5211,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Grid_Label"
+      ]
     },
     "out.content.montecarlo.input": {
       "type": "bool",
@@ -5488,8 +5223,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_MonteCarlo_Label"
+      ]
     },
     "out.content.montecarlo.result_txt": {
       "type": "bool",
@@ -5501,8 +5235,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_MonteCarlo_Label"
+      ]
     },
     "uncertainty.dry_mass_width_unit": {
       "type": "choice",
@@ -5510,7 +5243,6 @@
       "label_key": "#LOC_Uncertainty_DryMass_Unit_Label",
       "tooltip_key": "#LOC_Uncertainty_Unit_Switch_Tooltip",
       "page": "uncertainty",
-      "section_key": "#LOC_Uncertainty_Section_Body_Title",
       "default": "percent",
       "choices": [
         "percent",
@@ -5535,7 +5267,6 @@
       "label_key": "#LOC_Uncertainty_Cd_Unit_Label",
       "tooltip_key": "#LOC_Uncertainty_Unit_Switch_Tooltip",
       "page": "uncertainty",
-      "section_key": "#LOC_Uncertainty_Section_Body_Title",
       "default": "percent",
       "choices": [
         "percent",
@@ -5560,7 +5291,6 @@
       "label_key": "#LOC_Uncertainty_CNa_Unit_Label",
       "tooltip_key": "#LOC_Uncertainty_Unit_Switch_Tooltip",
       "page": "uncertainty",
-      "section_key": "#LOC_Uncertainty_Section_Body_Title",
       "default": "percent",
       "choices": [
         "percent",
@@ -5585,7 +5315,6 @@
       "label_key": "#LOC_Uncertainty_Thrust_Unit_Label",
       "tooltip_key": "#LOC_Uncertainty_Unit_Switch_Tooltip",
       "page": "uncertainty",
-      "section_key": "#LOC_Common_Propulsion_Label",
       "default": "percent",
       "choices": [
         "percent",
@@ -5610,7 +5339,6 @@
       "label_key": "#LOC_Uncertainty_BurnTime_Unit_Label",
       "tooltip_key": "#LOC_Uncertainty_Unit_Switch_Tooltip",
       "page": "uncertainty",
-      "section_key": "#LOC_Common_Propulsion_Label",
       "default": "percent",
       "choices": [
         "percent",
@@ -5635,7 +5363,6 @@
       "label_key": "#LOC_Uncertainty_WindSpeed_Unit_Label",
       "tooltip_key": "#LOC_Uncertainty_Unit_Switch_Tooltip",
       "page": "uncertainty",
-      "section_key": "#LOC_Common_Wind_Label",
       "default": "percent",
       "choices": [
         "percent",
@@ -5660,7 +5387,6 @@
       "label_key": "#LOC_Uncertainty_ParachuteCdS_Unit_Label",
       "tooltip_key": "#LOC_Uncertainty_Unit_Switch_Tooltip",
       "page": "uncertainty",
-      "section_key": "#LOC_Uncertainty_Section_Recovery_Title",
       "default": "percent",
       "choices": [
         "percent",
@@ -5685,7 +5411,6 @@
       "label_key": "#LOC_Uncertainty_DryCG_Unit_Label",
       "tooltip_key": "#LOC_Uncertainty_Unit_Switch_Tooltip",
       "page": "uncertainty",
-      "section_key": "#LOC_Uncertainty_Section_Body_Title",
       "default": "absolute",
       "choices": [
         "percent",
@@ -5710,7 +5435,6 @@
       "label_key": "#LOC_Uncertainty_CP_Unit_Label",
       "tooltip_key": "#LOC_Uncertainty_Unit_Switch_Tooltip",
       "page": "uncertainty",
-      "section_key": "#LOC_Uncertainty_Section_Body_Title",
       "default": "absolute",
       "choices": [
         "percent",
@@ -5746,8 +5470,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Common_SecondParachuteName_Label"
+      ]
     },
     "uncertainty.second_parachute_cds_width": {
       "type": "float",
@@ -5765,7 +5488,6 @@
         "startup",
         "history"
       ],
-      "section_key": "#LOC_Uncertainty_Section_Recovery_Title",
       "variation_unit_key": "uncertainty.second_parachute_cds_width_unit",
       "variation_absolute_unit": "m²"
     },
@@ -5775,7 +5497,6 @@
       "label_key": "#LOC_Uncertainty_SecondParachuteCdS_Unit_Label",
       "tooltip_key": "#LOC_Uncertainty_Unit_Switch_Tooltip",
       "page": "uncertainty",
-      "section_key": "#LOC_Uncertainty_Section_Recovery_Title",
       "default": "percent",
       "choices": [
         "percent",
@@ -5809,8 +5530,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Uncertainty_Section_Recovery_Title"
+      ]
     },
     "uncertainty.second_parachute_inflation_width": {
       "type": "float",
@@ -5828,7 +5548,6 @@
         "startup",
         "history"
       ],
-      "section_key": "#LOC_Uncertainty_Section_Recovery_Title",
       "variation_unit_key": "uncertainty.second_parachute_inflation_width_unit",
       "variation_absolute_unit": "s"
     },
@@ -5838,7 +5557,6 @@
       "label_key": "#LOC_Uncertainty_SecondParachuteInflation_Unit_Label",
       "tooltip_key": "#LOC_Uncertainty_Unit_Switch_Tooltip",
       "page": "uncertainty",
-      "section_key": "#LOC_Uncertainty_Section_Recovery_Title",
       "default": "absolute",
       "choices": [
         "percent",
@@ -5873,7 +5591,6 @@
         "startup",
         "history"
       ],
-      "section_key": "#LOC_Uncertainty_Section_Recovery_Title",
       "variation_unit_key": "uncertainty.first_parachute_inflation_width_unit",
       "variation_absolute_unit": "s"
     },
@@ -5883,7 +5600,6 @@
       "label_key": "#LOC_Uncertainty_FirstParachuteInflation_Unit_Label",
       "tooltip_key": "#LOC_Uncertainty_Unit_Switch_Tooltip",
       "page": "uncertainty",
-      "section_key": "#LOC_Uncertainty_Section_Recovery_Title",
       "default": "absolute",
       "choices": [
         "percent",
@@ -5908,7 +5624,6 @@
       "label_key": "#LOC_Uncertainty_DryMass_Unit_Label",
       "tooltip_key": "#LOC_Uncertainty_Unit_Switch_Tooltip",
       "page": "uncertainty",
-      "section_key": "#LOC_Common_Payload_Label",
       "default": "percent",
       "choices": [
         "percent",
@@ -5933,7 +5648,6 @@
       "label_key": "#LOC_Uncertainty_DryCG_Unit_Label",
       "tooltip_key": "#LOC_Uncertainty_Unit_Switch_Tooltip",
       "page": "uncertainty",
-      "section_key": "#LOC_Common_Payload_Label",
       "default": "absolute",
       "choices": [
         "percent",
@@ -5958,7 +5672,6 @@
       "label_key": "#LOC_Uncertainty_Cd_Unit_Label",
       "tooltip_key": "#LOC_Uncertainty_Unit_Switch_Tooltip",
       "page": "uncertainty",
-      "section_key": "#LOC_Common_Payload_Label",
       "default": "percent",
       "choices": [
         "percent",
@@ -5983,7 +5696,6 @@
       "label_key": "#LOC_Uncertainty_CNa_Unit_Label",
       "tooltip_key": "#LOC_Uncertainty_Unit_Switch_Tooltip",
       "page": "uncertainty",
-      "section_key": "#LOC_Common_Payload_Label",
       "default": "percent",
       "choices": [
         "percent",
@@ -6008,7 +5720,6 @@
       "label_key": "#LOC_Uncertainty_CP_Unit_Label",
       "tooltip_key": "#LOC_Uncertainty_Unit_Switch_Tooltip",
       "page": "uncertainty",
-      "section_key": "#LOC_Common_Payload_Label",
       "default": "absolute",
       "choices": [
         "percent",
@@ -6033,7 +5744,6 @@
       "label_key": "#LOC_Uncertainty_Thrust_Unit_Label",
       "tooltip_key": "#LOC_Uncertainty_Unit_Switch_Tooltip",
       "page": "uncertainty",
-      "section_key": "#LOC_Common_Payload_Label",
       "default": "percent",
       "choices": [
         "percent",
@@ -6058,7 +5768,6 @@
       "label_key": "#LOC_Uncertainty_BurnTime_Unit_Label",
       "tooltip_key": "#LOC_Uncertainty_Unit_Switch_Tooltip",
       "page": "uncertainty",
-      "section_key": "#LOC_Common_Payload_Label",
       "default": "percent",
       "choices": [
         "percent",
@@ -6083,7 +5792,6 @@
       "label_key": "#LOC_Uncertainty_PayloadParachuteCdS_Unit_Label",
       "tooltip_key": "#LOC_Uncertainty_Unit_Switch_Tooltip",
       "page": "uncertainty",
-      "section_key": "#LOC_Common_Payload_Label",
       "default": "percent",
       "choices": [
         "percent",
@@ -6108,7 +5816,6 @@
       "label_key": "#LOC_Uncertainty_PayloadParachuteInflation_Unit_Label",
       "tooltip_key": "#LOC_Uncertainty_Unit_Switch_Tooltip",
       "page": "uncertainty",
-      "section_key": "#LOC_Common_Payload_Label",
       "default": "absolute",
       "choices": [
         "percent",
@@ -6142,8 +5849,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Propulsion_Label"
+      ]
     },
     "uncertainty.thrust_tilt_y_width": {
       "type": "float",
@@ -6160,8 +5866,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Propulsion_Label"
+      ]
     },
     "uncertainty.thrust_offset_x_width": {
       "type": "float",
@@ -6178,8 +5883,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Propulsion_Label"
+      ]
     },
     "uncertainty.thrust_offset_y_width": {
       "type": "float",
@@ -6196,8 +5900,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Propulsion_Label"
+      ]
     },
     "uncertainty.payload_dry_mass_width": {
       "type": "float",
@@ -6215,7 +5918,6 @@
         "startup",
         "history"
       ],
-      "section_key": "#LOC_Common_Payload_Label",
       "variation_unit_key": "uncertainty.payload_dry_mass_width_unit",
       "variation_absolute_unit": "kg"
     },
@@ -6235,7 +5937,6 @@
         "startup",
         "history"
       ],
-      "section_key": "#LOC_Common_Payload_Label",
       "variation_unit_key": "uncertainty.payload_dry_cg_width_unit",
       "variation_absolute_unit": "mm"
     },
@@ -6255,7 +5956,6 @@
         "startup",
         "history"
       ],
-      "section_key": "#LOC_Common_Payload_Label",
       "variation_unit_key": "uncertainty.payload_cd_width_unit",
       "variation_absolute_unit": "-"
     },
@@ -6275,7 +5975,6 @@
         "startup",
         "history"
       ],
-      "section_key": "#LOC_Common_Payload_Label",
       "variation_unit_key": "uncertainty.payload_cna_width_unit",
       "variation_absolute_unit": "1/rad"
     },
@@ -6295,7 +5994,6 @@
         "startup",
         "history"
       ],
-      "section_key": "#LOC_Common_Payload_Label",
       "variation_unit_key": "uncertainty.payload_cp_width_unit",
       "variation_absolute_unit": "mm"
     },
@@ -6315,7 +6013,6 @@
         "startup",
         "history"
       ],
-      "section_key": "#LOC_Common_Payload_Label",
       "variation_unit_key": "uncertainty.payload_thrust_width_unit",
       "variation_absolute_unit": "N"
     },
@@ -6335,7 +6032,6 @@
         "startup",
         "history"
       ],
-      "section_key": "#LOC_Common_Payload_Label",
       "variation_unit_key": "uncertainty.payload_burn_time_width_unit",
       "variation_absolute_unit": "s"
     },
@@ -6354,8 +6050,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Payload_Label"
+      ]
     },
     "uncertainty.payload_thrust_tilt_y_width": {
       "type": "float",
@@ -6372,8 +6067,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Payload_Label"
+      ]
     },
     "uncertainty.payload_thrust_offset_x_width": {
       "type": "float",
@@ -6390,8 +6084,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Payload_Label"
+      ]
     },
     "uncertainty.payload_thrust_offset_y_width": {
       "type": "float",
@@ -6408,8 +6101,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Payload_Label"
+      ]
     },
     "uncertainty.payload_parachute_cds_width": {
       "type": "float",
@@ -6427,7 +6119,6 @@
         "startup",
         "history"
       ],
-      "section_key": "#LOC_Common_Payload_Label",
       "variation_unit_key": "uncertainty.payload_parachute_cds_width_unit",
       "variation_absolute_unit": "m²"
     },
@@ -6446,8 +6137,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Payload_Label"
+      ]
     },
     "uncertainty.payload_parachute_inflation_width": {
       "type": "float",
@@ -6465,7 +6155,6 @@
         "startup",
         "history"
       ],
-      "section_key": "#LOC_Common_Payload_Label",
       "variation_unit_key": "uncertainty.payload_parachute_inflation_width_unit",
       "variation_absolute_unit": "s"
     },
@@ -6475,7 +6164,6 @@
       "label_key": "#LOC_Uncertainty_SecondParachuteCdS_Unit_Label",
       "tooltip_key": "#LOC_Uncertainty_Unit_Switch_Tooltip",
       "page": "uncertainty",
-      "section_key": "#LOC_Common_Payload_Label",
       "default": "percent",
       "choices": [
         "percent",
@@ -6500,7 +6188,6 @@
       "label_key": "#LOC_Uncertainty_SecondParachuteInflation_Unit_Label",
       "tooltip_key": "#LOC_Uncertainty_Unit_Switch_Tooltip",
       "page": "uncertainty",
-      "section_key": "#LOC_Common_Payload_Label",
       "default": "absolute",
       "choices": [
         "percent",
@@ -6535,7 +6222,6 @@
         "startup",
         "history"
       ],
-      "section_key": "#LOC_Common_Payload_Label",
       "variation_unit_key": "uncertainty.payload_second_parachute_cds_width_unit",
       "variation_absolute_unit": "m²"
     },
@@ -6554,8 +6240,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Payload_Label"
+      ]
     },
     "uncertainty.payload_second_parachute_inflation_width": {
       "type": "float",
@@ -6573,7 +6258,6 @@
         "startup",
         "history"
       ],
-      "section_key": "#LOC_Common_Payload_Label",
       "variation_unit_key": "uncertainty.payload_second_parachute_inflation_width_unit",
       "variation_absolute_unit": "s"
     },
@@ -6598,7 +6282,6 @@
         "startup",
         "history"
       ],
-      "section_key": "#LOC_Common_Comparison_Label",
       "choice_keys": {
         "Off": "#LOC_Common_Off",
         "Nominal": "#LOC_Comparison_Mode_Nominal",
@@ -6620,8 +6303,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Comparison_Label"
+      ]
     },
     "comparison.hard_landing_enabled": {
       "type": "bool",
@@ -6633,8 +6315,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Comparison_Label"
+      ]
     },
     "comparison.hard_landing_latitude": {
       "type": "float",
@@ -6651,8 +6332,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Comparison_Label"
+      ]
     },
     "comparison.hard_landing_longitude": {
       "type": "float",
@@ -6669,8 +6349,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Comparison_Label"
+      ]
     },
     "comparison.soft_landing_enabled": {
       "type": "bool",
@@ -6682,8 +6361,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Comparison_Label"
+      ]
     },
     "comparison.soft_landing_latitude": {
       "type": "float",
@@ -6700,8 +6378,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Comparison_Label"
+      ]
     },
     "comparison.soft_landing_longitude": {
       "type": "float",
@@ -6718,8 +6395,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Comparison_Label"
+      ]
     },
     "comparison.apogee_altitude_enabled": {
       "type": "bool",
@@ -6731,8 +6407,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Comparison_Label"
+      ]
     },
     "comparison.apogee_altitude": {
       "type": "float",
@@ -6749,8 +6424,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Comparison_Label"
+      ]
     },
     "comparison.apogee_downrange_enabled": {
       "type": "bool",
@@ -6762,8 +6436,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Comparison_Label"
+      ]
     },
     "comparison.apogee_downrange": {
       "type": "float",
@@ -6780,8 +6453,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Comparison_Label"
+      ]
     },
     "comparison.launch_clear_velocity_enabled": {
       "type": "bool",
@@ -6793,8 +6465,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Comparison_Label"
+      ]
     },
     "comparison.launch_clear_velocity": {
       "type": "float",
@@ -6811,8 +6482,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Comparison_Label"
+      ]
     },
     "comparison.max_velocity_enabled": {
       "type": "bool",
@@ -6824,8 +6494,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Comparison_Label"
+      ]
     },
     "comparison.max_velocity": {
       "type": "float",
@@ -6842,8 +6511,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Comparison_Label"
+      ]
     },
     "comparison.time_reference": {
       "type": "choice",
@@ -6864,7 +6532,6 @@
         "startup",
         "history"
       ],
-      "section_key": "#LOC_Common_Comparison_Label",
       "choice_keys": {
         "Ignition": "#LOC_Output_Custom_Event_IGNITION",
         "Liftoff": "#LOC_Output_Custom_Event_LIFTOFF"
@@ -6880,8 +6547,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Comparison_Label"
+      ]
     },
     "comparison.launch_clear_time": {
       "type": "float",
@@ -6898,8 +6564,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Comparison_Label"
+      ]
     },
     "comparison.apogee_time_enabled": {
       "type": "bool",
@@ -6911,8 +6576,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Comparison_Label"
+      ]
     },
     "comparison.apogee_time": {
       "type": "float",
@@ -6929,8 +6593,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Comparison_Label"
+      ]
     },
     "comparison.parachute_time_enabled": {
       "type": "bool",
@@ -6942,8 +6605,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Comparison_Label"
+      ]
     },
     "comparison.parachute_time": {
       "type": "float",
@@ -6960,8 +6622,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Comparison_Label"
+      ]
     },
     "comparison.hard_landing_time_enabled": {
       "type": "bool",
@@ -6973,8 +6634,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Comparison_Label"
+      ]
     },
     "comparison.hard_landing_time": {
       "type": "float",
@@ -6991,8 +6651,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Comparison_Label"
+      ]
     },
     "comparison.soft_landing_time_enabled": {
       "type": "bool",
@@ -7004,8 +6663,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Comparison_Label"
+      ]
     },
     "comparison.soft_landing_time": {
       "type": "float",
@@ -7022,8 +6680,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Comparison_Label"
+      ]
     },
     "payload.structure.length": {
       "type": "float",
@@ -7045,8 +6702,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Common_Vehicle_Label"
+      ]
     },
     "payload.structure.diameter": {
       "type": "float",
@@ -7068,8 +6724,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Common_Vehicle_Label"
+      ]
     },
     "payload.structure.dry_mass": {
       "type": "float",
@@ -7091,8 +6746,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Common_Vehicle_Label"
+      ]
     },
     "payload.structure.dry_cg": {
       "type": "float",
@@ -7114,8 +6768,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Common_Vehicle_Label"
+      ]
     },
     "payload.prop.oxidizer_cg_filled": {
       "type": "float",
@@ -7137,8 +6790,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Propulsion_Section_Oxidizer_Title"
+      ]
     },
     "payload.prop.oxidizer_tank_port": {
       "type": "float",
@@ -7160,8 +6812,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Propulsion_Section_Oxidizer_Title"
+      ]
     },
     "payload.prop.fuel_cg": {
       "type": "float",
@@ -7183,8 +6834,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Propulsion_Section_Fuel_Title"
+      ]
     },
     "payload.structure.inertia_roll": {
       "type": "float",
@@ -7206,8 +6856,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Common_Vehicle_Label"
+      ]
     },
     "payload.structure.inertia_pitch": {
       "type": "float",
@@ -7229,8 +6878,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Common_Vehicle_Label"
+      ]
     },
     "payload.aero.cd_source": {
       "type": "choice",
@@ -7258,7 +6906,6 @@
         "grid",
         "montecarlo"
       ],
-      "section_key": "#LOC_Aero_Section_Coefficients_Title",
       "choice_keys": {
         "Shape": "#LOC_Aero_Source_Shape",
         "Constant": "#LOC_Common_Choice_Constant",
@@ -7279,8 +6926,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Aero_Section_Coefficients_Title"
+      ]
     },
     "payload.aero.const_cd": {
       "type": "float",
@@ -7302,8 +6948,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Aero_Section_Coefficients_Title"
+      ]
     },
     "payload.aero.cp_source": {
       "type": "choice",
@@ -7331,7 +6976,6 @@
         "grid",
         "montecarlo"
       ],
-      "section_key": "#LOC_Aero_Section_Coefficients_Title",
       "choice_keys": {
         "Shape": "#LOC_Aero_Source_Shape",
         "Constant": "#LOC_Common_Choice_Constant",
@@ -7352,8 +6996,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Aero_Section_Coefficients_Title"
+      ]
     },
     "payload.aero.const_cp": {
       "type": "float",
@@ -7375,8 +7018,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Aero_Section_Coefficients_Title"
+      ]
     },
     "payload.aero.cna_source": {
       "type": "choice",
@@ -7404,7 +7046,6 @@
         "grid",
         "montecarlo"
       ],
-      "section_key": "#LOC_Aero_Section_Coefficients_Title",
       "choice_keys": {
         "Shape": "#LOC_Aero_Source_Shape",
         "Constant": "#LOC_Common_Choice_Constant",
@@ -7425,8 +7066,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Aero_Section_Coefficients_Title"
+      ]
     },
     "payload.aero.const_cna": {
       "type": "float",
@@ -7448,8 +7088,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Aero_Section_Coefficients_Title"
+      ]
     },
     "payload.aero.damping_source": {
       "type": "choice",
@@ -7475,7 +7114,6 @@
         "grid",
         "montecarlo"
       ],
-      "section_key": "#LOC_Aero_Section_Coefficients_Title",
       "choice_keys": {
         "Shape": "#LOC_Aero_Source_Shape",
         "Constant": "#LOC_Common_Choice_Constant"
@@ -7502,7 +7140,6 @@
         "grid",
         "montecarlo"
       ],
-      "section_key": "#LOC_Aero_Section_Coefficients_Title",
       "display_prefix": "−"
     },
     "payload.aero.cmq": {
@@ -7526,7 +7163,6 @@
         "grid",
         "montecarlo"
       ],
-      "section_key": "#LOC_Aero_Section_Coefficients_Title",
       "display_prefix": "−"
     },
     "payload.aero.cnr": {
@@ -7550,8 +7186,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Aero_Section_Coefficients_Title"
+      ]
     },
     "payload.engine.type": {
       "type": "choice",
@@ -7579,7 +7214,6 @@
         "grid",
         "montecarlo"
       ],
-      "section_key": "#LOC_Propulsion_Section_Engine_Title",
       "choice_keys": {
         "Liquid": "#LOC_Propulsion_Choice_EngineMode_Liquid",
         "Solid": "#LOC_Propulsion_Choice_EngineMode_Solid",
@@ -7610,7 +7244,6 @@
         "grid",
         "montecarlo"
       ],
-      "section_key": "#LOC_Propulsion_Section_Engine_Title",
       "choice_keys": {
         "Constant": "#LOC_Common_Choice_Constant",
         "File": "#LOC_Common_File"
@@ -7630,8 +7263,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Propulsion_Section_Engine_Title"
+      ]
     },
     "payload.engine.const_thrust": {
       "type": "float",
@@ -7653,8 +7285,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Propulsion_Section_Engine_Title"
+      ]
     },
     "payload.engine.burn_time": {
       "type": "float",
@@ -7676,8 +7307,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Propulsion_Section_Engine_Title"
+      ]
     },
     "payload.engine.altitude_correction": {
       "type": "bool",
@@ -7694,8 +7324,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Propulsion_Section_Engine_Title"
+      ]
     },
     "payload.engine.nozzle_exit_diameter": {
       "type": "float",
@@ -7717,8 +7346,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Propulsion_Section_Engine_Title"
+      ]
     },
     "payload.engine.thrust_tilt_x": {
       "type": "float",
@@ -7740,8 +7368,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Propulsion_Section_Engine_Title"
+      ]
     },
     "payload.engine.thrust_tilt_y": {
       "type": "float",
@@ -7763,8 +7390,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Propulsion_Section_Engine_Title"
+      ]
     },
     "payload.engine.thrust_offset_x": {
       "type": "float",
@@ -7786,8 +7412,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Propulsion_Section_Engine_Title"
+      ]
     },
     "payload.engine.thrust_offset_y": {
       "type": "float",
@@ -7809,8 +7434,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Propulsion_Section_Engine_Title"
+      ]
     },
     "payload.engine.reference_pressure": {
       "type": "float",
@@ -7832,8 +7456,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Propulsion_Section_Engine_Title"
+      ]
     },
     "payload.prop.fuel_mass_before_burn": {
       "type": "float",
@@ -7855,8 +7478,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Propulsion_Section_Fuel_Title"
+      ]
     },
     "payload.prop.fuel_mass_after_burn": {
       "type": "float",
@@ -7878,8 +7500,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Propulsion_Section_Fuel_Title"
+      ]
     },
     "payload.prop.oxidizer_mass_before_burn": {
       "type": "float",
@@ -7901,8 +7522,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Propulsion_Section_Oxidizer_Title"
+      ]
     },
     "payload.prop.oxidizer_mass_after_burn": {
       "type": "float",
@@ -7924,8 +7544,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Propulsion_Section_Oxidizer_Title"
+      ]
     },
     "payload.prop.fuel_outer_diameter": {
       "type": "float",
@@ -7947,8 +7566,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Propulsion_Section_Fuel_Title"
+      ]
     },
     "payload.prop.fuel_inner_diameter": {
       "type": "float",
@@ -7970,8 +7588,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Propulsion_Section_Fuel_Title"
+      ]
     },
     "payload.prop.fuel_length": {
       "type": "float",
@@ -7993,8 +7610,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Propulsion_Section_Fuel_Title"
+      ]
     },
     "payload.para.enabled": {
       "type": "bool",
@@ -8011,8 +7627,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Common_Parachute_Label"
+      ]
     },
     "payload.para.mode": {
       "type": "choice",
@@ -8044,8 +7659,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Common_Parachute_Label"
+      ]
     },
     "payload.para.cds": {
       "type": "float",
@@ -8067,8 +7681,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Common_Parachute_Label"
+      ]
     },
     "payload.para.timer_after_separation": {
       "type": "float",
@@ -8090,8 +7703,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Common_Parachute_Label"
+      ]
     },
     "payload.para.deployment_timing_offset": {
       "type": "float",
@@ -8110,8 +7722,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Common_Parachute_Label"
+      ]
     },
     "payload.para.inflation_time": {
       "type": "float",
@@ -8133,8 +7744,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Common_Parachute_Label"
+      ]
     },
     "payload.para.second_enabled": {
       "type": "bool",
@@ -8151,8 +7761,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Common_SecondParachuteName_Label"
+      ]
     },
     "payload.para.second_mode": {
       "type": "choice",
@@ -8181,8 +7790,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Common_SecondParachuteName_Label"
+      ]
     },
     "payload.para.second_cds": {
       "type": "float",
@@ -8204,8 +7812,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Common_SecondParachuteName_Label"
+      ]
     },
     "payload.para.second_timer_after_first_deploy": {
       "type": "float",
@@ -8227,8 +7834,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Common_SecondParachuteName_Label"
+      ]
     },
     "payload.para.second_open_altitude": {
       "type": "float",
@@ -8250,8 +7856,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Common_SecondParachuteName_Label"
+      ]
     },
     "payload.para.second_inflation_time": {
       "type": "float",
@@ -8273,8 +7878,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Common_SecondParachuteName_Label"
+      ]
     },
     "payload.para.second_deployment_timing_offset": {
       "type": "float",
@@ -8293,8 +7897,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Common_SecondParachuteName_Label"
+      ]
     },
     "payload.structure.dry_cg_base": {
       "type": "str",
@@ -8335,7 +7938,6 @@
         "grid",
         "montecarlo"
       ],
-      "section_key": "#LOC_Propulsion_Section_Oxidizer_Title",
       "choice_tooltips": {
         "Nose": "#LOC_Payload_FrontBase_Tooltip",
         "Tail": "#LOC_Payload_RearBase_Tooltip"
@@ -8358,7 +7960,6 @@
         "grid",
         "montecarlo"
       ],
-      "section_key": "#LOC_Propulsion_Section_Oxidizer_Title",
       "choice_tooltips": {
         "Nose": "#LOC_Payload_FrontBase_Tooltip",
         "Tail": "#LOC_Payload_RearBase_Tooltip"
@@ -8381,7 +7982,6 @@
         "grid",
         "montecarlo"
       ],
-      "section_key": "#LOC_Propulsion_Section_Fuel_Title",
       "choice_tooltips": {
         "Nose": "#LOC_Payload_FrontBase_Tooltip",
         "Tail": "#LOC_Payload_RearBase_Tooltip"
@@ -8420,7 +8020,6 @@
       "min": 0,
       "max": 1000000000,
       "decimals": 8,
-      "section_key": "#LOC_Common_Vehicle_Label",
       "entry_max_width": 12,
       "state_scope": [
         "startup",
@@ -8452,8 +8051,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Common_Vehicle_Label"
+      ]
     },
     "payload.mount_position_base": {
       "type": "str",
@@ -8522,8 +8120,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Single_Label"
+      ]
     },
     "control.tvc_enabled": {
       "type": "bool",
@@ -8540,8 +8137,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Control_TVC_Title"
+      ]
     },
     "control.tvc_pivot": {
       "type": "float",
@@ -8563,8 +8159,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Control_TVC_Title"
+      ]
     },
     "control.tvc_pivot_base": {
       "type": "str",
@@ -8604,8 +8199,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Control_TVC_Title"
+      ]
     },
     "control.tvc_servo_neutral_y": {
       "type": "float",
@@ -8627,8 +8221,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Control_TVC_Title"
+      ]
     },
     "control.tvc_servo_ratio_x": {
       "type": "float",
@@ -8650,8 +8243,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Control_TVC_Title"
+      ]
     },
     "control.tvc_servo_ratio_y": {
       "type": "float",
@@ -8673,8 +8265,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Control_TVC_Title"
+      ]
     },
     "control.tvc_max_angle": {
       "type": "float",
@@ -8696,8 +8287,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Control_TVC_Title"
+      ]
     },
     "control.tvc_max_rate": {
       "type": "float",
@@ -8719,8 +8309,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Control_TVC_Title"
+      ]
     },
     "control.tvc_x": {
       "type": "float",
@@ -8742,8 +8331,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Control_TVC_Title"
+      ]
     },
     "uncertainty.tvc_x_width": {
       "type": "float",
@@ -8760,8 +8348,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Control_Page_Title"
+      ]
     },
     "control.tvc_y": {
       "type": "float",
@@ -8783,8 +8370,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Control_TVC_Title"
+      ]
     },
     "uncertainty.tvc_y_width": {
       "type": "float",
@@ -8801,8 +8387,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Control_Page_Title"
+      ]
     },
     "payload.control.tvc_enabled": {
       "type": "bool",
@@ -8819,8 +8404,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Control_Page_Title"
+      ]
     },
     "payload.control.tvc_pivot": {
       "type": "float",
@@ -8842,8 +8426,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Control_Page_Title"
+      ]
     },
     "payload.control.tvc_pivot_base": {
       "type": "str",
@@ -8883,8 +8466,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Control_Page_Title"
+      ]
     },
     "payload.control.tvc_y": {
       "type": "float",
@@ -8906,8 +8488,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Control_Page_Title"
+      ]
     },
     "payload.control.tvc_servo_neutral_x": {
       "type": "float",
@@ -8929,8 +8510,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Control_Page_Title"
+      ]
     },
     "payload.control.tvc_servo_neutral_y": {
       "type": "float",
@@ -8952,8 +8532,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Control_Page_Title"
+      ]
     },
     "payload.control.tvc_servo_ratio_x": {
       "type": "float",
@@ -8975,8 +8554,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Control_Page_Title"
+      ]
     },
     "payload.control.tvc_servo_ratio_y": {
       "type": "float",
@@ -8998,8 +8576,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Control_Page_Title"
+      ]
     },
     "payload.control.tvc_max_angle": {
       "type": "float",
@@ -9021,8 +8598,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Control_Page_Title"
+      ]
     },
     "payload.control.tvc_max_rate": {
       "type": "float",
@@ -9044,8 +8620,7 @@
         "single",
         "grid",
         "montecarlo"
-      ],
-      "section_key": "#LOC_Control_Page_Title"
+      ]
     },
     "uncertainty.payload_tvc_x_width": {
       "type": "float",
@@ -9062,8 +8637,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Payload_Label"
+      ]
     },
     "uncertainty.payload_tvc_y_width": {
       "type": "float",
@@ -9080,8 +8654,7 @@
       "state_scope": [
         "startup",
         "history"
-      ],
-      "section_key": "#LOC_Common_Payload_Label"
+      ]
     },
     "structure.nose_shape": {
       "type": "choice",
@@ -9111,7 +8684,6 @@
         "grid",
         "montecarlo"
       ],
-      "section_key": "#LOC_Barrowman_Section_NoseTail_Title",
       "choice_keys": {
         "ogive": "#LOC_Barrowman_Choice_Nose_Ogive",
         "cone": "#LOC_Barrowman_Choice_Nose_Cone",
@@ -9266,7 +8838,6 @@
         "grid",
         "montecarlo"
       ],
-      "section_key": "#LOC_Barrowman_Section_NoseTail_Title",
       "choice_keys": {
         "ogive": "#LOC_Barrowman_Choice_Nose_Ogive",
         "cone": "#LOC_Barrowman_Choice_Nose_Cone",
@@ -9475,8 +9046,7 @@
         "save",
         "export",
         "history"
-      ],
-      "section_key": "#LOC_FinDesign_Title"
+      ]
     },
     "payload.bw.fin_thickness": {
       "type": "float",
@@ -9495,8 +9065,7 @@
         "save",
         "export",
         "history"
-      ],
-      "section_key": "#LOC_FinDesign_Title"
+      ]
     },
     "payload.bw.young_modulus": {
       "type": "float",
@@ -9515,8 +9084,7 @@
         "save",
         "export",
         "history"
-      ],
-      "section_key": "#LOC_FinDesign_Title"
+      ]
     },
     "payload.bw.poisson_ratio": {
       "type": "float",
@@ -9534,8 +9102,7 @@
         "save",
         "export",
         "history"
-      ],
-      "section_key": "#LOC_FinDesign_Title"
+      ]
     },
     "payload.bw.material_density": {
       "type": "float",
@@ -9554,8 +9121,7 @@
         "save",
         "export",
         "history"
-      ],
-      "section_key": "#LOC_FinDesign_Title"
+      ]
     },
     "payload.bw.root_chord_min": {
       "type": "float",
@@ -9574,8 +9140,7 @@
         "save",
         "export",
         "history"
-      ],
-      "section_key": "#LOC_FinDesign_Title"
+      ]
     },
     "payload.bw.root_chord_max": {
       "type": "float",
@@ -9594,8 +9159,7 @@
         "save",
         "export",
         "history"
-      ],
-      "section_key": "#LOC_FinDesign_Title"
+      ]
     },
     "payload.bw.tip_chord_min": {
       "type": "float",
@@ -9614,8 +9178,7 @@
         "save",
         "export",
         "history"
-      ],
-      "section_key": "#LOC_FinDesign_Title"
+      ]
     },
     "payload.bw.tip_chord_max": {
       "type": "float",
@@ -9634,8 +9197,7 @@
         "save",
         "export",
         "history"
-      ],
-      "section_key": "#LOC_FinDesign_Title"
+      ]
     },
     "payload.bw.span_min": {
       "type": "float",
@@ -9654,8 +9216,7 @@
         "save",
         "export",
         "history"
-      ],
-      "section_key": "#LOC_FinDesign_Title"
+      ]
     },
     "payload.bw.span_max": {
       "type": "float",
@@ -9674,8 +9235,7 @@
         "save",
         "export",
         "history"
-      ],
-      "section_key": "#LOC_FinDesign_Title"
+      ]
     },
     "payload.bw.offset_min": {
       "type": "float",
@@ -9694,8 +9254,7 @@
         "save",
         "export",
         "history"
-      ],
-      "section_key": "#LOC_FinDesign_Title"
+      ]
     },
     "payload.bw.offset_max": {
       "type": "float",
@@ -9714,8 +9273,7 @@
         "save",
         "export",
         "history"
-      ],
-      "section_key": "#LOC_FinDesign_Title"
+      ]
     },
     "payload.bw.operational_altitude": {
       "type": "float",
@@ -9734,8 +9292,7 @@
         "save",
         "export",
         "history"
-      ],
-      "section_key": "#LOC_FinDesign_Title"
+      ]
     },
     "payload.bw.evaluation_speed": {
       "type": "float",
@@ -9754,8 +9311,7 @@
         "save",
         "export",
         "history"
-      ],
-      "section_key": "#LOC_FinDesign_Title"
+      ]
     },
     "payload.bw.fst_min": {
       "type": "float",
@@ -9773,8 +9329,7 @@
         "save",
         "export",
         "history"
-      ],
-      "section_key": "#LOC_FinDesign_Title"
+      ]
     },
     "payload.bw.fst_max": {
       "type": "float",
@@ -9792,8 +9347,7 @@
         "save",
         "export",
         "history"
-      ],
-      "section_key": "#LOC_FinDesign_Title"
+      ]
     },
     "payload.bw.fst_target": {
       "type": "float",
@@ -9811,8 +9365,7 @@
         "save",
         "export",
         "history"
-      ],
-      "section_key": "#LOC_FinDesign_Title"
+      ]
     },
     "payload.bw.rounding": {
       "type": "float",
@@ -9831,8 +9384,7 @@
         "save",
         "export",
         "history"
-      ],
-      "section_key": "#LOC_FinDesign_Title"
+      ]
     },
     "payload.bw.trailing_edge_length_min": {
       "type": "float",
@@ -9851,8 +9403,7 @@
         "save",
         "export",
         "history"
-      ],
-      "section_key": "#LOC_FinDesign_Title"
+      ]
     },
     "payload.bw.trailing_edge_angle_min": {
       "type": "float",
@@ -9871,8 +9422,7 @@
         "save",
         "export",
         "history"
-      ],
-      "section_key": "#LOC_FinDesign_Title"
+      ]
     },
     "payload.bw.trailing_edge_length_max": {
       "type": "float",
@@ -9891,8 +9441,7 @@
         "save",
         "export",
         "history"
-      ],
-      "section_key": "#LOC_FinDesign_Title"
+      ]
     },
     "payload.bw.trailing_edge_angle_max": {
       "type": "float",
@@ -9911,8 +9460,7 @@
         "save",
         "export",
         "history"
-      ],
-      "section_key": "#LOC_FinDesign_Title"
+      ]
     },
     "payload.bw.trailing_edge_mode": {
       "type": "str",
@@ -9934,8 +9482,7 @@
         "save",
         "export",
         "history"
-      ],
-      "section_key": "#LOC_FinDesign_Title"
+      ]
     }
   }
 }

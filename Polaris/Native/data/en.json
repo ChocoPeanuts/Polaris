@@ -627,6 +627,7 @@
   "#LOC_Output_Custom_Insert_LLH": "Latitude / longitude / altitude (LLH)",
   "#LOC_Output_Custom_Insert_WindFrame": "Air-relative",
   "#LOC_Output_Custom_Insert_Magnitude": "All",
+  "#LOC_Output_Custom_Insert_Reference": "Reference",
   "#LOC_Output_Custom_Insert_X": "X",
   "#LOC_Output_Custom_Insert_Y": "Y",
   "#LOC_Output_Custom_Insert_Z": "Z",
