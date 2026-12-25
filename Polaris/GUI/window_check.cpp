@@ -104,7 +104,6 @@ QMap<QString,QStringList> Window::input_context_errors(){
     if(state_["engine.thrust_source"]=="Constant"){positive("engine.const_thrust");positive("engine.burn_time");}
     // Editable inputs are always checked (power law and grid ranges stay editable with any model or mode).
     less_equal("wind.reference_height","wind.max_altitude");
-    check({"pd.gore_count"},[&](){if(std::floor(n("pd.gore_count"))!=n("pd.gore_count"))mark({"pd.gore_count"},message("#LOC_Input_Integer"));});
     for(bool payload:{false,true}){// The fin optimisation of each body. Whether the ranges fit the body is found when it runs.
         static std::set<std::string> names;auto k=[&](const char* name){return names.insert(std::string(fin_design_prefix(payload))+name).first->c_str();};
         const auto count=k("fin_count"),poisson=k("poisson_ratio"),low=k("fst_min"),high=k("fst_max"),target=k("fst_target"),rounding=k("rounding"),speed=k("evaluation_speed"),altitude=k("operational_altitude");const bool angle=state_[k("trailing_edge_mode")]=="angle";
@@ -139,13 +138,13 @@ QMap<QString,QStringList> Window::input_context_errors(){
     return errors;
 }
 QStringList Window::run_input_errors(QStringList* lost){
-    // Only an input this run uses can stop it: inputs of the other run modes, of the design pages, of switched-off functions and disabled
+    // Only an input this run uses can stop it: inputs of the other run modes, of the fin optimisation, of switched-off functions and disabled
     // fields are left to their red frame. Range, number format and cross-field checks are those the fields show.
     const auto mode=state_.value("sim.mode",std::string("Single"));const bool collection=mode=="Monte Carlo"||mode=="Custom";
     const std::string scope=mode=="Single"?"single":mode=="Grid"?"grid":"montecarlo";
     auto used=[&](const std::string& key,const Json& field){
         auto starts=[&](const char* prefix){return key.rfind(prefix,0)==0;};
-        if(starts("bw.")||starts("payload.bw.")||starts("pd."))return false;
+        if(starts("bw.")||starts("payload.bw."))return false;
         if(starts("sim.")||starts("out."))return true;
         if(starts("uncertainty."))return collection;
         if(starts("comparison."))return collection&&state_.value("comparison.mode",std::string("Off"))!="Off";

@@ -2,11 +2,11 @@
 #include "Design/barrowman.hpp"
 #include <QPainter>
 namespace polaris::desktop {
-QSize design_picture_size(bool barrowman,bool detail){return barrowman?(detail?QSize(2106,1494):QSize(1980,720)):QSize(1500,1050);}
+QSize design_picture_size(bool detail){return detail?QSize(2106,1494):QSize(1980,720);}
 namespace {
 // Pictures paint in their logical canvas (design_picture_size); design_picture scales the painter to any pixel size.
 void paint_barrowman(QPainter& p,const Json& result,bool detail){
-    const auto& fin=result.at("best").at("fin");const QSize image=design_picture_size(true,detail);QFont font("DejaVu Sans");font.setPixelSize(25);p.setFont(font);p.setPen(QPen(Qt::black,1.75));
+    const auto& fin=result.at("best").at("fin");const QSize image=design_picture_size(detail);QFont font("DejaVu Sans");font.setPixelSize(25);p.setFont(font);p.setPen(QPen(Qt::black,1.75));
     auto number=[](double value){if(std::abs(value)<.0005)value=0;auto text=QString::number(value,'f',3);while(text.endsWith('0'))text.chop(1);if(text.endsWith('.'))text.chop(1);return text;};
     auto label=[&](QPointF at,const QString& text,bool vertical=false,Qt::Alignment align=Qt::AlignHCenter|Qt::AlignBottom){p.save();p.translate(at);if(vertical)p.rotate(-90);auto box=QFontMetricsF(p.font()).boundingRect(text).adjusted(-3,-2,3,2);double x=align&Qt::AlignLeft?0:align&Qt::AlignRight?-box.width():-box.width()/2;double y=align&Qt::AlignVCenter?-box.height()/2:align&Qt::AlignTop?0:-box.height();QRectF rect(x,y,box.width(),box.height());p.fillRect(rect,Qt::white);p.setPen(Qt::black);p.drawText(rect,Qt::AlignCenter,text);p.restore();};
     auto arrow=[&](QPointF a,QPointF b,bool both=true){p.setPen(QPen(Qt::black,1.75));p.drawLine(a,b);auto tip=[&](QPointF end,QPointF other){auto d=other-end;double length=std::hypot(d.x(),d.y());if(length<1e-8)return;d/=length;QPointF normal(-d.y(),d.x());p.drawLine(end,end+d*10+normal*3.5);p.drawLine(end,end+d*10-normal*3.5);};tip(a,b);if(both)tip(b,a);};
@@ -41,94 +41,26 @@ void paint_barrowman(QPainter& p,const Json& result,bool detail){
     }return;
 }
 }
-namespace {
-double value(const Json& result,const char* key){return result.value(key,Json(NAN)).is_number()?result.at(key).get<double>():NAN;}
-QString mm(double metres){return QString::number(metres*1000,'f',1)+" mm";}
-QPolygonF cross_outline(QPointF centre,double w,double l){QPolygonF shape;for(auto [x,y]:std::initializer_list<std::pair<double,double>>{{-w,-l},{w,-l},{w,-w},{l,-w},{l,w},{w,w},{w,l},{-w,l},{-w,w},{-l,w},{-l,-w},{-w,-w}})shape<<centre+QPointF(x,y);return shape;}
-// Overview: plan form plus the key design values. Detail: one true-shape pattern (no seam allowance).
-void paint_parachute(QPainter& p,const Json& result,bool detail){
-    const QSize image=design_picture_size(false,detail);
-    QFont font("Segoe UI",14);p.setFont(font);p.setPen(Qt::black);
-    auto text=[&](const QRectF& rect,const QString& label,int flags=Qt::AlignCenter){p.drawText(rect,flags|Qt::TextWordWrap,label);};
-    const auto type=QString::fromStdString(result.value("canopy_type",std::string{}));const bool cross=type=="Cross",hemisphere=type=="Hemispherical";
-    auto arrow=[&](QPointF a,QPointF b,const QString& label,bool vertical=false){p.setPen(QPen(Qt::black,1.5));p.drawLine(a,b);for(auto [end,other]:{std::pair{a,b},std::pair{b,a}}){auto d=other-end;double l=std::hypot(d.x(),d.y());if(l<1e-6)continue;d/=l;QPointF nrm(-d.y(),d.x());p.drawLine(end,end+d*10+nrm*4);p.drawLine(end,end+d*10-nrm*4);}
-        auto mid=(a+b)/2;p.save();p.translate(mid);if(vertical)p.rotate(-90);text(QRectF(-160,-34,320,30),label);p.restore();};
-    p.setBrush(QColor("#dce5ee"));
-    if(!detail){
-        text({0,15,1500,50},"Polaris parachute design: "+type);
-        const QPointF centre(470,530);const double half=380;
-        if(cross){double length=value(result,"cross_length_m"),width=value(result,"cross_width_m"),k=2*half/length,w=width*k/2,l=half;
-            p.drawPolygon(cross_outline(centre,w,l));}
-        else{int count=int(value(result,"gore_count"));double ratio=value(result,"vent_diameter_ratio");QPolygonF skirt,vent;
-            for(int i=0;i<=(hemisphere?256:count);++i){double a=2*pi*i/(hemisphere?256:count)-pi/2;skirt<<centre+QPointF(half*std::cos(a),half*std::sin(a));vent<<centre+QPointF(ratio*half*std::cos(a),ratio*half*std::sin(a));}
-            p.drawPolygon(skirt);p.setBrush(Qt::white);if(ratio>0)p.drawPolygon(vent);p.setPen(QPen(QColor("#6b7a88"),1.2));
-            for(int i=0;i<count;++i){double a=2*pi*i/count-pi/2;p.drawLine(centre+QPointF(ratio*half*std::cos(a),ratio*half*std::sin(a)),centre+QPointF(half*std::cos(a),half*std::sin(a)));}}
-        p.setPen(Qt::black);arrow(centre+QPointF(-half,half+50),centre+QPointF(half,half+50),"Dc "+mm(value(result,"constructed_diameter_m")));
-        QStringList rows={"Drag coefficient CD0 (S0): "+QString::number(value(result,"drag_coefficient"),'g',4),
-            "Nominal area S0: "+QString::number(value(result,"nominal_area_m2"),'g',5)+" m^2","Nominal diameter D0: "+mm(value(result,"nominal_diameter_m")),
-            "Constructed diameter Dc: "+mm(value(result,"constructed_diameter_m")),"Inflated diameter (est.): "+mm(value(result,"projected_diameter_m")),
-            "Fabric area: "+QString::number(value(result,"fabric_area_m2"),'g',5)+" m^2","CdS: "+QString::number(value(result,"simulator_cds_m2"),'g',5)+" m^2",
-            "Design descent: "+QString::number(value(result,"descent_speed_m_s"),'g',4)+" m/s at "+QString::number(value(result,"operational_altitude_m"),'g',5)+" m, rho "+QString::number(value(result,"air_density_kg_m3"),'g',4)+" kg/m^3"};
-        rows<<"Descent over the Cd range: "+QString::number(value(result,"descent_speed_min_m_s"),'f',2)+"-"+QString::number(value(result,"descent_speed_max_m_s"),'f',2)+" m/s";
-        rows<<"Suspension lines: "+QString::number(int(value(result,"line_count")))+" x "+mm(value(result,"line_length_m"));
-        font.setPointSize(13);p.setFont(font);text({930,140,560,800},rows.join("\n\n"),Qt::AlignLeft|Qt::AlignTop);return;
-    }
-    text({0,15,1500,50},cross?"Cross canopy pattern":"Gore pattern, 1 of "+QString::number(int(value(result,"gore_count"))));
-    if(cross){double length=value(result,"cross_length_m"),width=value(result,"cross_width_m"),k=820/length;QPointF c(750,560);double l=length*k/2,w=width*k/2;
-        p.drawPolygon(cross_outline(c,w,l));
-        p.setPen(QPen(QColor("#6b7a88"),1,Qt::DashLine));p.drawRect(QRectF(c-QPointF(w,w),c+QPointF(w,w)));p.setPen(Qt::black);
-        arrow(c+QPointF(-l,l-w+40+w),c+QPointF(l,l-w+40+w),"L "+mm(length));arrow(c+QPointF(l+40,-w),c+QPointF(l+40,w),"W "+mm(width),true);return;}
-    const double base=value(result,"gore_base_width_m"),top=value(result,"gore_vent_width_m"),height=value(result,"gore_height_m");
-    // Hemispherical gore half width (base/2)*sin(phi), phi linear from asin(top/base) at the vent edge to 90 deg at the skirt (as in parachute_design).
-    const double edge=std::asin(std::clamp(top/base,0.,1.));auto halfWidth=[&](double s){return base*std::sin(edge+(pi/2-edge)*s/height)/2;};
-    const double k=std::min(780/height,1100/base),x0=750,y0=150;QPolygonF gore;std::vector<std::pair<double,double>> profile;
-    if(hemisphere)for(int i=0;i<=128;++i){double s=height*i/128;profile.push_back({s,halfWidth(s)});}
-    else profile={{0.,top/2},{height,base/2}};
-    for(const auto& [s,half]:profile)gore<<QPointF(x0-half*k,y0+s*k);for(auto it=profile.rbegin();it!=profile.rend();++it)gore<<QPointF(x0+it->second*k,y0+it->first*k);p.drawPolygon(gore);
-    p.setPen(QPen(QColor("#6b7a88"),1,Qt::DashLine));p.drawLine(QPointF(x0,y0),QPointF(x0,y0+height*k));p.setPen(Qt::black);
-    arrow({x0-base*k/2,y0+height*k+45},{x0+base*k/2,y0+height*k+45},"Base "+mm(base));if(top>0)arrow({x0-top*k/2,y0-30},{x0+top*k/2,y0-30},"Top "+mm(top));
-    arrow({x0+base*k/2+60,y0},{x0+base*k/2+60,y0+height*k},"Height "+mm(height),true);
-    if(hemisphere){font.setPointSize(12);p.setFont(font);QStringList rows={"Half width from the centre line, every 10% of the height:"};for(int i=0;i<=10;++i){double s=height*i/10,half=halfWidth(s);rows<<QString("%1: %2").arg(mm(s),12).arg(mm(half));}text({40,140,340,800},rows.join("\n"),Qt::AlignLeft|Qt::AlignTop);}
-}
-}
-QImage design_picture(const Json& result,bool barrowman,bool detail,QSize target){
+QImage design_picture(const Json& result,bool detail,QSize target){
     // Vector rendering at the requested pixel size keeps text and thin lines sharp in the on-screen previews.
     // Same dots-per-metre as the export at every size; the painter scale alone sets the pixel size, so fonts keep their proportions.
-    const QSize canvas=design_picture_size(barrowman,detail),size=target.isEmpty()?canvas:target;const int dpm=barrowman?7087:3780;
+    const QSize canvas=design_picture_size(detail),size=target.isEmpty()?canvas:target;const int dpm=7087;
     QImage image(size,QImage::Format_RGB32);image.fill(Qt::white);image.setDotsPerMeterX(dpm);image.setDotsPerMeterY(dpm);
     QPainter p(&image);p.setRenderHints(QPainter::Antialiasing|QPainter::TextAntialiasing|QPainter::SmoothPixmapTransform);p.scale(double(size.width())/canvas.width(),double(size.height())/canvas.height());
-    if(barrowman)paint_barrowman(p,result,detail);else paint_parachute(p,result,detail);p.end();return image;}
+    paint_barrowman(p,result,detail);p.end();return image;}
 
 namespace {
 QString report_value(const Json& value){if(value.is_string())return QString::fromStdString(value.get<std::string>());if(value.is_boolean())return value.get<bool>()?"Yes":"No";return QString::fromStdString(value.dump());}
 QString report_name(std::string key){QString name=QString::fromStdString(key);name.replace('_',' ');if(!name.isEmpty())name[0]=name[0].toUpper();return name;}
 QString report_section(const QString& title,const Json& values,bool millimeters=false){QString text="\n"+title+"\n"+QString(title.size(),'-')+"\n";for(auto it=values.begin();it!=values.end();++it){if(it.value().is_object())text+=report_section(report_name(it.key()),it.value(),millimeters);else{auto key=it.key();auto value=it.value();if(millimeters&&key.size()>2&&key.compare(key.size()-2,2,"_m")==0){key+='m';std::function<void(Json&)> scale=[&](Json& item){if(item.is_number())item=item.get<double>()*1000;else if(item.is_array())for(auto& v:item)scale(v);};scale(value);}text+=report_name(key)+": "+report_value(value)+'\n';}}return text;}
-QString design_report(const Json& result,bool barrowman){
-    if(barrowman){
-        const auto& schema=settings_schema();QString text="POLARIS | BARROWMAN FIN DESIGN\nSTATUS: PASS\n\nINPUT\n-----\n";
-        text+="Body: "+report_name(result.at("body"))+"\nFin set: "+(result.at("fin_set")=="lower"?"Fin 1":"Fin 2")+"\n";
-        for(auto it=result.at("input").begin();it!=result.at("input").end();++it){auto unit=QString::fromStdString(schema.field("bw."+it.key()).value("unit",std::string{}));text+=report_name(it.key())+(unit.isEmpty()?QString{}:" ["+unit+"]")+": "+report_value(it.value())+'\n';}
-        for(auto [title,name]:{std::pair{"BEFORE","before"},{"AFTER","best"}}){text+=QString("\n")+title+"\n"+QString(QString(title).size(),'=')+"\n";for(const char* key:{"fin","configuration","aerodynamics","fin_drag","constraints"})if(const auto& side=result.at(name);side.contains(key)&&side.at(key).is_object())text+=report_section(report_name(key),side.at(key),true);}
-        text+=report_section("Evaluation conditions",result.at("drag_conditions"));
-        text+="\nManufacturing increment [mm]: "+report_value(result.at("rounding_mm"))+"\n";return text;
-    }
-    // Parachute report: explicit units and reference areas, grouped as on screen.
-    auto line=[&](const char* label,const char* key,const char* unit,double scale=1.,int digits=6){if(!result.contains(key)||!result.at(key).is_number())return QString{};return QString(label).leftJustified(40)+": "+QString::number(result.at(key).get<double>()*scale,'g',digits)+(unit[0]?QString(" [")+unit+"]":QString{})+"\n";};
-    auto heading=[](const QString& title){return "\n"+title+"\n"+QString(title.size(),'-')+"\n";};
-    QString report="POLARIS | PARACHUTE DESIGN\n"+heading("Input");
-    report+=QString("Canopy type").leftJustified(40)+": "+QString::fromStdString(result.value("canopy_type",std::string{}))+"\n";
-    report+=line("Suspended mass","suspended_mass_kg","kg")+line("Target descent speed","target_descent_speed_m_s","m/s")+line("Gore count","gore_count","-")+line("Vent / constructed diameter","vent_diameter_ratio","-")+line("Cross width / length","cross_width_ratio","-")
-        +line("Line length / nominal diameter","line_length_ratio","-")+line("Manufacturing increment","rounding_mm","mm");
-    report+=heading("Aerodynamics")+line("Operating altitude","operational_altitude_m","m")+line("Air density","air_density_kg_m3","kg/m^3")+line("Suspended weight","suspended_weight_n","N")+line("Drag coefficient CD0 (S0 reference)","drag_coefficient","-")
-        +line("Typical CD0 minimum","drag_coefficient_min","-")+line("Typical CD0 maximum","drag_coefficient_max","-")+line("Simulator CdS","simulator_cds_m2","m^2")
-        +line("Design descent speed (rounded dimensions)","descent_speed_m_s","m/s")+line("Descent speed with typical CD0 maximum","descent_speed_min_m_s","m/s")+line("Descent speed with typical CD0 minimum","descent_speed_max_m_s","m/s");
-    report+=heading("Canopy geometry")+line("Nominal area S0 (incl. vent)","nominal_area_m2","m^2")+line("Nominal diameter D0","nominal_diameter_m","mm",1000)+line("Constructed diameter Dc","constructed_diameter_m","mm",1000)
-        +line("Inflated diameter (estimate)","projected_diameter_m","mm",1000)+line("Fabric area (excl. vent)","fabric_area_m2","m^2")+line("Geometric porosity","geometric_porosity","%",100)+line("Vent diameter","vent_diameter_m","mm",1000);
-    report+=heading("Pattern")+line("Gore base width","gore_base_width_m","mm",1000)+line("Gore top width","gore_vent_width_m","mm",1000)+line("Gore height","gore_height_m","mm",1000)
-        +line("Cross length L","cross_length_m","mm",1000)+line("Cross arm width W","cross_width_m","mm",1000)+line("Cross arm length","cross_arm_length_m","mm",1000);
-    report+=heading("Suspension lines")+line("Line count","line_count","-")+line("Effective line length","line_length_m","mm",1000)+line("Total effective line length","total_line_length_m","mm",1000);
-    return report;
+QString design_report(const Json& result){
+    const auto& schema=settings_schema();QString text="POLARIS | BARROWMAN FIN DESIGN\nSTATUS: PASS\n\nINPUT\n-----\n";
+    text+="Body: "+report_name(result.at("body"))+"\nFin set: "+(result.at("fin_set")=="lower"?"Fin 1":"Fin 2")+"\n";
+    for(auto it=result.at("input").begin();it!=result.at("input").end();++it){auto unit=QString::fromStdString(schema.field("bw."+it.key()).value("unit",std::string{}));text+=report_name(it.key())+(unit.isEmpty()?QString{}:" ["+unit+"]")+": "+report_value(it.value())+'\n';}
+    for(auto [title,name]:{std::pair{"BEFORE","before"},{"AFTER","best"}}){text+=QString("\n")+title+"\n"+QString(QString(title).size(),'=')+"\n";for(const char* key:{"fin","configuration","aerodynamics","fin_drag","constraints"})if(const auto& side=result.at(name);side.contains(key)&&side.at(key).is_object())text+=report_section(report_name(key),side.at(key),true);}
+    text+=report_section("Evaluation conditions",result.at("drag_conditions"));
+    text+="\nManufacturing increment [mm]: "+report_value(result.at("rounding_mm"))+"\n";return text;
 }
 }
-QString export_design(const Json& result,bool barrowman,const QString& root,const QString& name,bool debug){if(barrowman&&(!result.value("success",false)||result.at("rounding_policy")!="floor"))throw std::invalid_argument("#LOC_DesignError_ExportRequired");QString path=reserve_output_directory(root,name);auto write=[&](const QString& filename,const QByteArray& bytes){save_output_bytes(path+"/"+filename,bytes);};QString report=design_report(result,barrowman);write("result.txt",report.toUtf8());std::array<QImage,2> images={design_picture(result,barrowman,false),design_picture(result,barrowman,true)};parallel_for(2,2,[&](size_t i){QString file=barrowman?(i?"fin_blueprint.png":"geometry.png"):(i?"gore_dimensions.png":"parachute_overview.png");save_output_image(path+"/"+file,images[i]);});if(barrowman&&debug)write("barrowman_debug_log.txt",QString::fromStdString(result.dump(2)).toUtf8());return path;}
+QString export_design(const Json& result,const QString& root,const QString& name,bool debug){if(!result.value("success",false)||result.at("rounding_policy")!="floor")throw std::invalid_argument("#LOC_DesignError_ExportRequired");QString path=reserve_output_directory(root,name);auto write=[&](const QString& filename,const QByteArray& bytes){save_output_bytes(path+"/"+filename,bytes);};QString report=design_report(result);write("result.txt",report.toUtf8());std::array<QImage,2> images={design_picture(result,false),design_picture(result,true)};parallel_for(2,2,[&](size_t i){QString file=i?"fin_blueprint.png":"geometry.png";save_output_image(path+"/"+file,images[i]);});if(debug)write("barrowman_debug_log.txt",QString::fromStdString(result.dump(2)).toUtf8());return path;}
 }

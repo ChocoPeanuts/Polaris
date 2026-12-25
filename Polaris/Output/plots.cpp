@@ -65,9 +65,8 @@ QImage trajectory_comparison_image(const std::vector<std::pair<QString,Trajector
     double span=std::max({data.maximum[0]-data.minimum[0],data.maximum[1]-data.minimum[1],data.maximum[2]-data.minimum[2]});auto ticks=plot_axis(0,span,false,7,0);data.tick_step=ticks.step;return trajectory_image(data,&plots);
 }
 StandardPlot standard_plot_data(const OutputContext& ctx,const QString& file,const std::string& raw_scope){std::string scope=raw_scope;if(file=="parachute_velocity_ned.png")scope="soft";StandardPlot result;auto& curves=result.series;auto& ylabel=result.y_label;
-    static const std::map<QString,QString> softPlots={{"parachute_attitude.png","attitude.png"},{"parachute_angular_velocity.png","angular_velocity.png"},{"parachute_acceleration_body.png","acceleration_body.png"},{"parachute_air_velocity.png","air_velocity.png"},
-        {"payload_ballistic_attitude.png","attitude.png"},{"payload_ballistic_angle_of_attack.png","angle_of_attack.png"},{"payload_ballistic_acceleration_body.png","acceleration_body.png"},{"payload_parachute_attitude.png","attitude.png"},{"payload_parachute_angle_of_attack.png","angle_of_attack.png"},{"payload_parachute_acceleration_body.png","acceleration_body.png"}};
-    auto alias=softPlots.find(file);if(alias!=softPlots.end()){auto plot=standard_plot_data(ctx,alias->second,scope);plot.options.title=plot_title(file);return plot;}
+    static const std::map<QString,QString> payload_plots={{"payload_ballistic_attitude.png","attitude.png"},{"payload_ballistic_angle_of_attack.png","angle_of_attack.png"},{"payload_ballistic_acceleration_body.png","acceleration_body.png"}};
+    auto alias=payload_plots.find(file);if(alias!=payload_plots.end()){auto plot=standard_plot_data(ctx,alias->second,scope);plot.options.title=plot_title(file);return plot;}
     result.options.title=plot_title(file);
     // Times stay relative to ignition; the axis starts at liftoff, at separation (payload) or at the parachute opening.
     auto [begin,end]=ctx.range(scope);bool payload=scope.rfind("payload_",0)==0;if(file=="parachute_velocity_ned.png")begin=ctx.core.deployment;else if(!payload){double liftoff=event_time(ctx,"LIFTOFF");if(liftoff>begin&&liftoff<end)begin=liftoff;}

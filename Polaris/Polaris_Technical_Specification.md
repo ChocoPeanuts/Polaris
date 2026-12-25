@@ -2,7 +2,7 @@
 
 SPARK Platform for Integrated Computational Analysis
 
-文書版: 1.151 / 対象アプリ: v0.1.2 / 更新日: 2026-12-25
+文書版: 1.152 / 対象アプリ: v0.1.2 / 更新日: 2026-12-25
 
 対象: Windows x64 / C++17 / Qt Widgets
 
@@ -25,7 +25,6 @@ Polarisは、ランチャー上の運動、離脱後の剛体運動、弾道落�
 |Monte Carlo|有効な入力範囲から一様または正規で抽選し、失敗も含めて集計|
 |Custom|実行時の入力に項目別上書きを適用し、複数モードを一括実行・比較・統合|
 |フィン最適化|入力した機体に対し、目標の安定余裕になるフィンの寸法を探し、最適化の前後を比較|
-|パラシュート設計|傘の形式とS0基準のCD0から定常降下の釣合いで公称面積を求め、型紙寸法・吊索を算出|
 |アニメーション|計算済みの位置・姿勢をBlenderファイルへ出力|
 
 結果は入力データ、風・空力・質量モデルの仮定、地形・高度基準に依存する。数値解が収束したことと、実機に対して正確なことを区別する。未知条件を結果へ合わせ込んだ計算は独立した実測検証にならない。
@@ -43,7 +42,7 @@ Polarisは、ランチャー上の運動、離脱後の剛体運動、弾道落�
 |GUI|入力、保存条件、履歴、進捗、カスタム出力設定|GUI/window*.cpp、widgets.cpp|
 |Simulation|入力解決、環境、力学、積分、イベント、集合計算|Simulation/*.cpp|
 |Output|共通評価、TXT/CSV/PNG/KML/Blender出力|Output/*.cpp|
-|Design|フィンの空力と候補探索、パラシュート設計、設計出力|Design/*.cpp|
+|Design|フィンの空力と候補探索、設計出力|Design/*.cpp|
 |Native/data|入力スキーマ、出力定義、辞書、計算・アニメーション資源|JSON、WMM.COF、GTX、BLEND|
 |Native|コマンドライン入口|Native/main.cpp|
 
@@ -658,7 +657,7 @@ Single・Grid・Monte Carloの名前付き実行条件を登録順に計算す�
 
 通常は全計算後の出力段階で親フォルダーと登録名の子フォルダーを確保する。必要な軌道とケース別テキストを保持し、保存のために飛行を再計算しない。SILビルド失敗は後続条件を停止し、完了済み条件の出力に必要な入力・記憶域を保持する。計算失敗と書き込み失敗を区別し、バッチ全体の不可分な書き込みは保証しない。
 
-親のSingle比較は33種類の標準グラフを個別選択し、子の保存設定とは独立に数値系列から描き直す。ユーザー定義PNGもout.custom_compare_outputsで個別選択できる。こちらの既定はオフで、通常プリセット・Single側の有効フラグから自動選択しない。TXT/CSVは親の比較図にしない。各図は適用可能なSingleが2条件以上ある場合だけ生成する。軸・系列・区間・凡例は共通処理を使い、定義が一致しない比較は失敗として報告する。
+親のSingle比較は30種類の標準グラフを個別選択し、子の保存設定とは独立に数値系列から描き直す。ユーザー定義PNGもout.custom_compare_outputsで個別選択できる。こちらの既定はオフで、通常プリセット・Single側の有効フラグから自動選択しない。TXT/CSVは親の比較図にしない。各図は適用可能なSingleが2条件以上ある場合だけ生成する。軸・系列・区間・凡例は共通処理を使い、定義が一致しない比較は失敗として報告する。
 
 Gridの親統合はballistic/parachute/payload_ballistic/payload_parachute別の_landing_point.csvと_landing_range.kmlを使う。CSVは上書き条件、風速・風向、緯度・経度の順で、位置基準がある場合は対応する列を追加する。KMLは走査順（開始から時計回り）の着地点を結び、等間隔の全周走査だけを閉じ、部分走査は開いた線、一方向は同一座標2点の退化線とする。conditions.csvは作らない。
 
@@ -843,7 +842,7 @@ PNGの区間指定の既定値は全体の計算開始～計算終了とし、�
 
 ### 13.1 共通の数量定義
 
-TXT、CSV、PNGは同じ数量・単位・軌道の登録表から値を取得する。h、海面高度、対地高度、射点からの高さを個別に選べる。取得できない数量は操作無効またはN/Aとし、存在しない姿勢を0として出力しない。対気速度は専用の量として扱い、不適切な座標切替を提示しない。[P03、P15、P18]
+TXT、CSV、PNGは同じ数量・単位・軌道の登録表から値を取得する。h、海面高度、対地高度、射点からの高さを個別に選べる。取得できない数量は操作無効またはN/Aとし、存在しない姿勢を0として出力しない。パラシュート降下中の姿勢に関わる量（`attitude_columns`）は出力しない。対気速度は専用の量として扱い、不適切な座標切替を提示しない。[P03、P15、P18]
 
 PNGは各Y項目に軌道を指定する。上から最初の単位を左軸、次の異なる単位を右軸へ割り当て、同単位は同じ軸とする。3種類以上の単位は警告し保存できない。軸ラベルは自動作成した後に編集できる。凡例の単位は省き、単位は軸ラベルで示す。
 
@@ -962,22 +961,6 @@ J      = sqrt(z_mass^2 + z_drag^2)                M: 設計するフィンを除
 
 **反映。** フィンの寸法・枚数・厚さ・取付位置、乾燥質量、乾燥重心、慣性モーメントを書き換える。「定数」のCNa・CP・減衰係数は、反映後の形状から求めた値にする。ペイロードのフィンでは、ペイロードを含む機体の質量特性も合わせて変える。Cdと「ファイル」の係数は変えない。0の慣性モーメントは未入力とみなして残す。設計に使った入力が変わっていれば反映しない。fin_blueprint.pngとgeometry.pngはGUIと同じ描画を使う。[P22-P23]
 
-### 14.2 パラシュート設計
-
-```text
-rho = rho_ISA(pd.operational_altitude)         標準大気、運用高度（フィン最適化と同じ扱い）
-S0_req = 2*m*g0 / (rho*V_target^2*CD0)        必要な公称面積（スピルホールを含む布の総面積）
-理想ゴア（S0_reqから）: 半球形 b = 2*pi*R/N, t = 径比*b, h = R*(pi/2 - asin(径比)); 平面円形 b = 2R*sin(pi/N), t = 径比*b, h = (1-径比)*R*cos(pi/N)
-加工刻みq（型紙）: b = ceil(b/q)*q, h = ceil(h/q)*q, t = round(t/q)*q（S0 < S0_req なら h を q ずつ伸ばす）
-半球形の型紙: 半幅 (b/2)*sin(phi), phi = phi_v + (pi/2 - phi_v)*s/h, sin(phi_v) = t/b, 子午線半径 Rm = h/(pi/2 - phi_v)
-            S0 = N*b*Rm*cos(phi_v) + 2*pi*Rm^2*(1 - cos(phi_v)), Dc = N*b/pi, Dv = N*t/pi
-平面円形の型紙: 台形ゴア S0 = N*(b+t)/2*h + N*t^2/(4*tan(pi/N)), Dc = b/sin(pi/N), Dv = t/sin(pi/N)
-十字形: L = ceil(L/q)*q, W = round(a*L/q)*q（S0 < S0_req なら W を q ずつ広げる）, S0 = 2*W*L - W^2, 吊索8本
-D0 = sqrt(4*S0/pi),  CdS = CD0*S0,  V = sqrt(2*m*g0/(rho*CD0*S0)) <= V_target,  吊索長 = 吊索長比*D0（丸めない）
-```
-
-CD0は公称面積S0基準の形式の代表値（Knacke, Parachute Recovery Systems Design Manual, NWC TP 6575, 1991, 表5-1の範囲の中央値。半球形0.62～0.77、平面円形0.75～0.80、十字形0.60～0.85）とし、丸め後の寸法での降下速度（設計値）とCD0範囲の両端での降下速度を示す。加工刻みは型紙の寸法刻み（バロウマンと同じ0.001～100mm）で、ゴア底辺・高さ（十字形はL）を切り上げるため設計値の降下速度は目標以下になる。空気密度は設計ページの運用高度での標準大気密度とし、シミュレーター側の入力は参照しない。Dp/D0（半球形0.66、平面円形0.685、十字形0.69）は開傘時直径の目安である。スピルホール面積がS0の5%を超える場合は代表値の前提外として警告する。開傘荷重・開傘過渡、布の伸び・透過性、縫い代、実際の裁断形状は扱わない。「結果を反映」はバロウマンと共通のダイアログで、反映先（パラシュートはメイン・2段目・ペイロード、バロウマンは機体・ペイロード）をドロップダウンで選び、現在値と異なる項目だけを「項目: 現在値 → 設計値」の文字で確認してから反映する。反映した入力欄は、手動で編集を確定するか値が変わるまで青枠で示す。青枠は再起動後も維持し、保存データ・設定ファイルの読み込みでは引き継がない。パラシュートはCdSを反映する。設計結果の保存は標準ダイアログでフォルダー名と場所を指定し、概要図・型紙図・result.txtを出力する。[P22-P23]
-
 ## 15. 実行、性能、終了処理
 
 配布物は版ごとのZIP（Polaris-vA.B.C-Windows-x64.zip）で、入口のPolaris.exe、版のファイル一式、全ファイルのSHA-256を記した
@@ -1055,7 +1038,7 @@ TXT本文内の同じ引数へのカーソル移動では補助入力欄を保�
 
 - 大迎角・遷音速・失速・横向き落下に対する空力の実機精度は保証しない。
 - TVC角と舵角は、SILの出力に登録した軸・フィンだけが飛行中に動く。ジンバルの慣性の反力はない。プログラムがTVCかフィンを動かす場合、ペイロードの開傘後の点火指令には従わない。アニメーションの舵面とジンバルは動かない。
-- 回収の13状態は傘の吊り点モーメントを解かないため、開傘後の姿勢・BODY量は物理的な吊り下げ姿勢ではない。
+- 回収の13状態は傘の吊り点モーメントを解かないため、開傘後の姿勢・BODY量は物理的な吊り下げ姿勢ではない。このため、機体・ペイロードとも開傘後のログ・グラフ・カスタム出力に含めない。
 - 傘の抗力は重心に働くものとし、傘と索の運動、布、後流、見かけ質量、索の放出を含めない。
 - ジェット減衰、燃焼中の回転運動と可変慣性には独立検証の余地がある。
 - 「形状」の係数は遷音速の変化と造波抵抗を含まない。
@@ -1082,7 +1065,7 @@ TXT本文内の同じ引数へのカーソル移動では補助入力欄を保�
 
 |ID|ソース・定義|対応する内容|
 |---|---|---|
-|P01|Native/data/settings_schema.json|主設定506項目、フィンの1組、落下区域の1つ、SILの配線、型・単位・上下限・保存範囲|
+|P01|Native/data/settings_schema.json|主設定491項目、フィンの1組、落下区域の1つ、SILの配線、型・単位・上下限・保存範囲|
 |P02|Simulation/README.md|保守上の詳細仕様・実測比較の範囲|
 |P03|Native/data/application_schema.json、jp.json、en.json|画面・出力・数量・単位・日本語/英語辞書|
 |P04|GUI/window*.cpp、GUI/widgets.cpp、GUI/state.cpp|入力確定、履歴、保存、終了・デバッグ|
@@ -1115,7 +1098,7 @@ TXT本文内の同じ引数へのカーソル移動では補助入力欄を保�
 
 ## 付録A. 入力・設定定義の全項目
 
-主設定506項目と、一覧の中の1つが持つ項目（フィン、落下区域、SILの配線）を示す。
+主設定491項目と、一覧の中の1つが持つ項目（フィン、落下区域、SILの配線）を示す。
 
 scope略号: S=startup、H=history、V=save、E=export、1=single、G=grid、M=montecarlo、C=case_mode。Vは通常の諸元保存・GUIインポートの範囲、Eはエクスポートの範囲（Vからファイルパスを除く）、S/Hは起動復元・Undo/Redo。
 
@@ -1529,21 +1512,7 @@ scope略号: S=startup、H=history、V=save、E=export、1=single、G=grid、M=m
 |payload.bw.trailing_edge_angle_max / 後縁|float / 180|deg / 0 .. 180|S,V,E,H|
 |payload.bw.trailing_edge_mode / 後縁|str / length|- / length / angle|S,V,E,H|
 
-### A.13 パラシュート設計（9項目）
-
-|内部キー / 表示名|型 / 既定値|単位 / 範囲・選択肢|scope|
-|---|---|---|---|
-|pd.canopy_type / 傘の形式|choice / Hemispherical|- / Hemispherical / Flat circular / Cross|S,H|
-|pd.cross_width_ratio / 十字の腕幅／全長|float / 0.333333|- / 0.15 .. 0.5|S,H|
-|pd.suspended_mass / 吊下質量|float / 7.06|kg / 1e-06 .. 1000000|S,H|
-|pd.target_descent_speed / 目標降下速度|float / 9.727|m/s / 0.001 .. 500|S,H|
-|pd.operational_altitude / 運用高度|float / 0|m / 0 .. 86000|S,H|
-|pd.gore_count / ゴア枚数|float / 8|枚 / 3 .. 128|S,H|
-|pd.vent_diameter_ratio / スピルホール径／構成直径|float / 0.1|- / 0 .. 0.5|S,H|
-|pd.line_length_ratio / 吊索長／公称直径|float / 1|- / 0.1 .. 5|S,H|
-|pd.rounding / 加工刻み|float / 1|mm / 0.001 .. 100|S,H|
-
-### A.14 出力（142項目）
+### A.13 出力（136項目）
 
 |内部キー / 表示名|型 / 既定値|単位 / 範囲・選択肢|scope|
 |---|---|---|---|
@@ -1606,9 +1575,6 @@ scope略号: S=startup、H=history、V=save、E=export、1=single、G=grid、M=m
 |out.content.single.PayloadHardPositionNED_png / payload_ballistic_position_ned.png|bool / true|- / -|S,H|
 |out.content.single.PayloadHardFlightTrajectory3D_png / payload_ballistic_trajectory_3d.png|bool / true|- / -|S,H|
 |out.content.single.PayloadSoftTrajectory_png / payload_parachute_trajectory.png|bool / true|- / -|S,H|
-|out.content.single.PayloadSoftAttitude_png / payload_parachute_attitude.png|bool / true|- / -|S,H|
-|out.content.single.PayloadSoftAngleOfAttack_png / payload_parachute_angle_of_attack.png|bool / true|- / -|S,H|
-|out.content.single.PayloadSoftAcceleration_BODY_png / payload_parachute_acceleration_body.png|bool / true|- / -|S,H|
 |out.content.single.PayloadDescentVelocity_png / payload_parachute_velocity_ned.png|bool / true|- / -|S,H|
 |out.content.single.PayloadSoftFlightTrajectory3D_png / payload_parachute_trajectory_3d.png|bool / true|- / -|S,H|
 |out.content.single.HardFlightAnimation_blend / ballistic_animation.blend|bool / false|- / -|S,H|
@@ -1670,9 +1636,6 @@ scope略号: S=startup、H=history、V=save、E=export、1=single、G=grid、M=m
 |out.content.custom.compare_PayloadHardPositionNED_png / compare_payload_ballistic_position_ned.png|bool / true|- / -|S,H|
 |out.content.custom.compare_PayloadHardFlightTrajectory3D_png / compare_payload_ballistic_trajectory_3d.png|bool / true|- / -|S,H|
 |out.content.custom.compare_PayloadSoftTrajectory_png / compare_payload_parachute_trajectory.png|bool / true|- / -|S,H|
-|out.content.custom.compare_PayloadSoftAttitude_png / compare_payload_parachute_attitude.png|bool / true|- / -|S,H|
-|out.content.custom.compare_PayloadSoftAngleOfAttack_png / compare_payload_parachute_angle_of_attack.png|bool / true|- / -|S,H|
-|out.content.custom.compare_PayloadSoftAcceleration_BODY_png / compare_payload_parachute_acceleration_body.png|bool / true|- / -|S,H|
 |out.content.custom.compare_PayloadDescentVelocity_png / compare_payload_parachute_velocity_ned.png|bool / true|- / -|S,H|
 |out.content.custom.compare_PayloadSoftFlightTrajectory3D_png / compare_payload_parachute_trajectory_3d.png|bool / true|- / -|S,H|
 |out.content.custom.hard_landing_point_csv / ballistic_landing_point.csv|bool / true|- / -|S,H|
@@ -1690,7 +1653,7 @@ scope略号: S=startup、H=history、V=save、E=export、1=single、G=grid、M=m
 |out.content.montecarlo.result_txt / result.txt|bool / true|- / -|S,H|
 |out.content.single.PayloadHardFlightAnimation_blend / payload_ballistic_animation.blend|bool / false|- / -|S,H|
 
-### A.15 SIL（5項目）
+### A.14 SIL（5項目）
 
 |内部キー / 表示名|型 / 既定値|単位 / 範囲・選択肢|scope|
 |---|---|---|---|
@@ -1700,7 +1663,7 @@ scope略号: S=startup、H=history、V=save、E=export、1=single、G=grid、M=m
 |sil.sensors / センサー・部品一覧|str / |- / -|S,H|
 |sil.libraries / ライブラリ|str / []|- / -|S,H|
 
-### A.16 フィンの1か所（25項目）
+### A.15 フィンの1か所（25項目）
 
 `structure.fins`・`payload.structure.fins`は、オンにしたフィンの配列（JSON）で、要素ごとに`id`（`lower`=フィン1、`upper`=フィン2）と次の項目を持つ。書かれていない項目は既定値を使う。オフにしたフィンの値は同じ形で`structure.fins_off`・`payload.structure.fins_off`に残る。1項目は`structure.fins/<id>/<項目>`の形のキーで参照する。
 
@@ -1732,7 +1695,7 @@ scope略号: S=startup、H=history、V=save、E=export、1=single、G=grid、M=m
 |max_rate / 最大角速度|float / 300|deg/s / 0.001 .. 1000000|
 |angle_width / 舵角|float / 0|deg / 0 .. 60|
 
-### A.17 落下区域の1つ（5項目）
+### A.16 落下区域の1つ（5項目）
 
 `area.zones`は区域の配列（JSON）で、区域ごとに`id`・`name`と次の項目を持つ。
 
@@ -1744,7 +1707,7 @@ scope略号: S=startup、H=history、V=save、E=export、1=single、G=grid、M=m
 |longitude / 経度|float / 0|deg / -180 .. 180|
 |radius / 半径|float / 100|m / 0 .. 1000000|
 
-### A.18 SILの配線（14項目）
+### A.17 SILの配線（14項目）
 
 `sil.codes`・`sil.sensors`の中に保存し、主設定の独立した項目にはしない。
 
@@ -1773,10 +1736,10 @@ B.1は選択の数で、できるファイルの数ではない。inputはstate.
 
 |モード|Minimum|Standard|Full|
 |---|---|---|---|
-|Single|4|40|51|
+|Single|4|37|48|
 |Grid|6|12|12|
 |Monte Carlo|7|24|24|
-|Custom|7|36|45|
+|Custom|7|33|42|
 
 ### B.2 出力スイッチと対応ファイル
 
@@ -1907,12 +1870,6 @@ B.1は選択の数で、できるファイルの数ではない。inputはstate.
 |out.content.custom.compare_PayloadHardAngleOfAttack_png|compare_payload_ballistic_angle_of_attack.png|
 |out.content.single.PayloadHardAttitude_png|payload_ballistic_attitude.png|
 |out.content.custom.compare_PayloadHardAttitude_png|compare_payload_ballistic_attitude.png|
-|out.content.single.PayloadSoftAcceleration_BODY_png|payload_parachute_acceleration_body.png|
-|out.content.custom.compare_PayloadSoftAcceleration_BODY_png|compare_payload_parachute_acceleration_body.png|
-|out.content.single.PayloadSoftAngleOfAttack_png|payload_parachute_angle_of_attack.png|
-|out.content.custom.compare_PayloadSoftAngleOfAttack_png|compare_payload_parachute_angle_of_attack.png|
-|out.content.single.PayloadSoftAttitude_png|payload_parachute_attitude.png|
-|out.content.custom.compare_PayloadSoftAttitude_png|compare_payload_parachute_attitude.png|
 
 ### B.3 SILと条件別ディレクトリー
 
@@ -1962,9 +1919,6 @@ M=Minimum、S=Standard、F=Full。モードCustomの列は一括実行モード�
 |compare_payload_ballistic_trajectory.png|-|-|-|SF|
 |compare_payload_ballistic_trajectory_3d.png|-|-|-|SF|
 |compare_payload_ballistic_velocity_ned.png|-|-|-|SF|
-|compare_payload_parachute_acceleration_body.png|-|-|-|SF|
-|compare_payload_parachute_angle_of_attack.png|-|-|-|SF|
-|compare_payload_parachute_attitude.png|-|-|-|SF|
 |compare_payload_parachute_trajectory.png|-|-|-|SF|
 |compare_payload_parachute_trajectory_3d.png|-|-|-|SF|
 |compare_payload_parachute_velocity_ned.png|-|-|-|SF|
@@ -2025,9 +1979,6 @@ M=Minimum、S=Standard、F=Full。モードCustomの列は一括実行モード�
 |payload_ballistic_trajectory.png|SF|-|-|-|
 |payload_ballistic_trajectory_3d.png|SF|-|-|-|
 |payload_ballistic_velocity_ned.png|SF|-|-|-|
-|payload_parachute_acceleration_body.png|SF|-|-|-|
-|payload_parachute_angle_of_attack.png|SF|-|-|-|
-|payload_parachute_attitude.png|SF|-|-|-|
 |payload_parachute_landing_point.csv|-|-|-|MSF|
 |payload_parachute_landing_range.kml|-|-|-|SF|
 |payload_parachute_log.csv|SF|-|-|-|
@@ -2079,9 +2030,9 @@ M=Minimum、S=Standard、F=Full。モードCustomの列は一括実行モード�
 |acc_body_y[m/s^2]|motion|H|
 |acc_body_z[m/s^2]|motion|H|
 |acc_body_total[m/s^2]|motion|H|
-|specific_force_body_x[m/s^2]|motion|H,S13,PH,PS|
-|specific_force_body_y[m/s^2]|motion|H,S13,PH,PS|
-|specific_force_body_z[m/s^2]|motion|H,S13,PH,PS|
+|specific_force_body_x[m/s^2]|motion|H,PH|
+|specific_force_body_y[m/s^2]|motion|H,PH|
+|specific_force_body_z[m/s^2]|motion|H,PH|
 |specific_force_body_total[m/s^2]|motion|H,S13,PH,PS|
 |acc_ECI_x[m/s^2]|motion|H,S13|
 |acc_ECI_y[m/s^2]|motion|H,S13|
@@ -2117,7 +2068,7 @@ M=Minimum、S=Standard、F=Full。モードCustomの列は一括実行モード�
 |quat3[-]|orientation|H|
 |alpha[deg]|orientation|H|
 |beta[deg]|orientation|H|
-|alpha_total[deg]|orientation|H,S13,PH,PS|
+|alpha_total[deg]|orientation|H,PH|
 |azimuth[deg]|orientation|H|
 |elevation[deg]|orientation|H|
 |roll[deg]|orientation|H|
@@ -2140,9 +2091,9 @@ M=Minimum、S=Standard、F=Full。モードCustomの列は一括実行モード�
 |temp_air[K]|air|H,S13|
 |press_air[Pa]|air|H,S13|
 |rho_air[kg/m^3]|air|H,S13|
-|axial_force[N]|air|H,S13|
+|axial_force[N]|air|H|
 |normal_force[N]|air|H|
-|aero_drag[N]|forces|H,S13,PH,PS|
+|aero_drag[N]|forces|H,PH|
 |sound_speed[m/s]|air|H,S13|
 |Mach[-]|air|H,S13|
 |dynamic_pressure[Pa]|air|H,S13|

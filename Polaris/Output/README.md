@@ -18,9 +18,11 @@ Flight calculations are unchanged. Statements below that conflict with this sect
   states, history and custom jobs are read.
 - Missing values: no cell is blank. A value that cannot be obtained (feature off, interval outside the
   trajectory, undefined quantity) is `N/A` in CSV and TXT and in PNG legends; an Events cell without an
-  event is `-`. Custom outputs accept every column for every trajectory regardless of the feature switches;
+  event is `-`. Custom outputs accept every column a trajectory defines regardless of the feature switches;
   an unavailable trajectory writes one `N/A` row. Standard logs write only the calculated columns
   (`scope_log_columns`); payload engine columns appear only with payload propulsion.
+- Under the canopy (vehicle and payload) nothing that follows the attitude is written (spec 1.377): `attitude_columns` in the
+  schema are left out of the standard logs, the custom CSV/PNG and the TXT identifiers of `soft` and `payload_soft`.
 - Logs: event rows are written at the exact event time with the suffix `(X+0.000 s)`. Numbers use the
   shortest form that round-trips. Added `specific_force_body_*`, `alpha_total`, `aero_drag`, `canopy_drag`.
 - Added files: events.csv, summary.csv, LandingMap.png, WindProfile.png and payload attitude, angle-of-attack
@@ -366,7 +368,7 @@ aggregate selections cannot be overridden. Boolean types and custom filename
 uniqueness are checked before running.
 Parent comparison capture is independent of whether the child saves any files.
 
-The Custom output section below Monte Carlo contains 33 individually
+The Custom output section below Monte Carlo contains 30 individually
 selectable standard Single comparison graphs,
 four branch-specific landing CSV/KML pairs, and Monte Carlo comparison CSV/PNG.
 The shared result.txt is enabled in Minimum, Standard and Full, alongside the

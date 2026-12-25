@@ -11,7 +11,7 @@ SPARK Platform for Integrated Computational Analysis
 - 6自由度の飛行計算（ランチャー、推力、空力、気象、パラシュート回収、ペイロードの分離）
 - 機体の寸法からの空力係数の計算
 - Single / Grid / Monte Carlo の計算、落下分散と感度の解析、落下区域の内外の判定
-- Barrowman法によるフィンの設計、パラシュートの設計
+- Barrowman法によるフィンの設計
 - 実機用Arduinoスケッチを動かすSIL（TVC・フィンの制御を含む）
 - 結果のグラフ、CSV、Blenderによるアニメーション
 

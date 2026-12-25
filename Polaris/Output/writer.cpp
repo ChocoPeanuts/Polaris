@@ -282,26 +282,29 @@ QByteArray csv_bytes(const QString& text){auto bytes=text.toUtf8();if(bytes.size
 QString csv_field(QString s){if(s.contains(',')||s.contains('"')||s.contains('\n')||s.contains('\r')){s.replace('"',"\"\"");s='"'+s+'"';}return s;}
 QString output_unit(const std::string& code){auto a=code.rfind('['),b=code.rfind(']');return a==std::string::npos?QString{}:QString::fromStdString(code.substr(a+1,b-a-1));}
 // scope_log_columns: columns of the standard logs, which follow the settings. scope_columns: every column for every
-// trajectory; custom outputs may select any of them and unavailable values are written as N/A.
+// trajectory; custom outputs may select any of them and unavailable values are written as N/A. Under the canopy the lines are not
+// modelled, so the calculated attitude is not the one of the descent: attitude_columns are left out there.
 Json active_output_metadata(const Json& metadata,const Json& state){auto result=metadata;
-    auto logs=metadata.at("scope_columns");auto merge=[&](const char* from,const char* to){auto& target=logs[to];for(const auto& column:logs.at(from))if(std::find(target.begin(),target.end(),column)==target.end())target.push_back(column);};
+    auto listed=[](const Json& list,const Json& column){return std::find(list.begin(),list.end(),column)!=list.end();};auto given=[&](const std::string& scope,const Json& column){return (scope!="soft"&&scope!="payload_soft")||!listed(metadata.at("attitude_columns"),column);};
+    auto logs=metadata.at("scope_columns");auto merge=[&](const char* from,const char* to){auto& target=logs[to];for(const auto& column:logs.at(from))if(given(to,column)&&!listed(target,column))target.push_back(column);};
     merge("hard","payload_hard");merge("hard","soft");merge("soft","payload_soft");
     if(!state.value("payload.engine.enabled",false))for(const char* scope:{"payload_hard","payload_soft"}){auto kept=Json::array();for(const auto& column:logs.at(scope)){auto name=column.get<std::string>();bool engine=name.rfind("mdot_",0)==0||name.rfind("moment_jet_damping_",0)==0;for(const char* entry:{"mass_fuel[kg]","mass_oxidizer[kg]","mass_propellant[kg]","cg_propellant[mm]","thrust[N]","Isp[s]"})engine|=name==entry;if(!engine)kept.push_back(column);}logs[scope]=std::move(kept);}
     result["scope_log_columns"]=std::move(logs);
     {
         auto extend=[&](const std::string& from,const std::string& to){
             auto originals=result["templates"];for(auto it=originals.begin();it!=originals.end();++it)if(it.value().contains("scope")&&it.value().at("scope").is_string()&&it.value().at("scope")==from){
-                auto id=to+it.key().substr(from.size());if(result["templates"].contains(id))continue;auto entry=it.value();entry["identifier"]=id;entry["scope"]=to;result["templates"][id]=std::move(entry);
+                auto id=to+it.key().substr(from.size());if(result["templates"].contains(id)||(it.value().contains("column")&&!given(to,it.value().at("column"))))continue;auto entry=it.value();entry["identifier"]=id;entry["scope"]=to;result["templates"][id]=std::move(entry);
             }
             auto fields=result["template_ui"]["fields"][from];auto& target=result["template_ui"]["fields"][to];
             for(auto entry:fields){bool found=false;for(const auto& old:target)if(old.at("name")==entry.at("name")){found=true;break;}if(found)continue;
-                for(auto& v:entry["variants"]){auto id=v.at("identifier").get<std::string>();if(id.rfind(from+".",0)==0)v["identifier"]=to+id.substr(from.size());}target.push_back(std::move(entry));
+                auto variants=Json::array();for(auto v:entry["variants"]){auto id=v.at("identifier").get<std::string>();if(id.rfind(from+".",0)==0)id=to+id.substr(from.size());if(!result["templates"].contains(id))continue;v["identifier"]=id;variants.push_back(std::move(v));}
+                if(variants.empty())continue;entry["variants"]=std::move(variants);target.push_back(std::move(entry));
             }
         };
         extend("hard","soft");extend("soft","hard");extend("hard","payload_hard");extend("hard","payload_soft");
     }
     auto columns=Json::array();for(const auto& column:metadata.at("columns"))if(column!="Events")columns.push_back(column);
-    for(auto& entry:result["scope_columns"])entry=columns;
+    for(auto& scope:result["scope_columns"].items()){scope.value()=Json::array();for(const auto& column:columns)if(given(scope.key(),column))scope.value().push_back(column);}
     return result;
 }
 OutputColumn output_column(const Json& meta,const std::string& column){
@@ -555,8 +558,8 @@ void kml(const OutputContext& ctx,const QString& file,const std::string& scope){
 void persist_text_outputs(const QString& directory,const TextOutputs& files,const std::function<bool()>& cancel){if(files.empty())return;if(cancel&&cancel())throw Cancelled();if(!QDir().mkpath(directory))throw std::runtime_error("Cannot create case output directory");std::set<QString> directories{QDir(directory).absolutePath()};for(const auto& [name,text]:files){if(cancel&&cancel())throw Cancelled();auto file=directory+"/"+name;auto parent=QFileInfo(file).absolutePath();if(directories.insert(parent).second&&!QDir().mkpath(parent))throw std::runtime_error("Cannot create output subdirectory");write(file,text);}}
 CustomPlot custom_plot_data(const OutputContext& context,const Json& spec){
     CustomPlot result;result.options.show_legend=spec.value("show_legend",true);std::map<QString,std::string> axes;auto x=spec.value("x",std::string("time[s]"));
-    for(const auto& row:spec.at("series")){auto col=row.at("column").get<std::string>(),scope=scope_name(row.value("scope",std::string("hard")));auto unit=output_unit(col);if(!axes.count(unit)){if(axes.size()==2)throw std::invalid_argument("More than two Y units");axes[unit]=axes.empty()?"left":"right";}context.resolved_column(col);context.resolved_column(x);Series curve;
-        if(context.available(scope))try{curve=context.series(scope,x,col,spec.contains("interval")?&spec.at("interval"):nullptr);}catch(const std::invalid_argument&){curve={};} // the interval is not reached
+    for(const auto& row:spec.at("series")){auto col=row.at("column").get<std::string>(),scope=scope_name(row.value("scope",std::string("hard")));auto unit=output_unit(col);if(!axes.count(unit)){if(axes.size()==2)throw std::invalid_argument("More than two Y units");axes[unit]=axes.empty()?"left":"right";}context.resolved_column(col);context.resolved_column(x);Series curve;const auto& allowed=context.metadata.at("scope_columns").at(scope);auto given=[&](const std::string& column){return std::find(allowed.begin(),allowed.end(),column)!=allowed.end();};
+        if(context.available(scope)&&given(col)&&given(x))try{curve=context.series(scope,x,col,spec.contains("interval")?&spec.at("interval"):nullptr);}catch(const std::invalid_argument&){curve={};} // the interval is not reached
         bool valid=false;for(size_t i=0;i<std::min(curve.x.size(),curve.y.size())&&!valid;++i)valid=std::isfinite(curve.x[i])&&std::isfinite(curve.y[i]);
         curve.axis=QString::fromStdString(axes[unit]);curve.name=custom_series_label(context.metadata,row)+(valid?"":" (N/A)");result.series.push_back(std::move(curve));}
     auto labels=spec.value("axis_labels",Json::object());result.x_label=QString::fromStdString(labels.value("x",std::string{})).trimmed().isEmpty()?caption(context.metadata,x):QString::fromStdString(labels.at("x"));result.left_label=QString::fromStdString(labels.value("left",std::string{}));if(axes.size()==2)result.right_label=QString::fromStdString(labels.value("right",std::string{}));
@@ -593,7 +596,7 @@ void write_outputs(const OutputContext& context,const QString& directory,const Q
     for(const auto& [file,scope]:animations)submit(file,[&context,file,scope](){try{write_blend(context,file,scope);return TaskResult{};}catch(...){return TaskResult{{},std::current_exception(),file};}});
     for(const auto& spec:specs){if(!spec.value("enabled",true))continue;QString filename=custom_output_filename(spec),fmt=QString::fromStdString(spec.at("format"));auto file=directory+"/"+filename;if(status)status(filename);
         if(fmt=="txt")task(file,[&context,&sink,file,spec](){sink(file,context.text(QString::fromStdString(spec.at("template"))));});
-        else if(fmt=="csv"){auto scope=scope_name(spec.value("scope",std::string("hard")));task(file,[&context,&sink_bytes,file,spec,scope](){Json columns=Json::array();for(const auto& c:spec.at("columns"))if(c!="Events")context.resolved_column(c.get<std::string>());for(const auto& c:context.metadata.at("columns"))if(std::find(spec.at("columns").begin(),spec.at("columns").end(),c)!=spec.at("columns").end())columns.push_back(c);if(columns.empty())throw std::invalid_argument("No CSV quantities selected");sink_bytes(file,csv_table(context,scope,columns));});}
+        else if(fmt=="csv"){auto scope=scope_name(spec.value("scope",std::string("hard")));task(file,[&context,&sink_bytes,file,spec,scope](){Json columns=Json::array();for(const auto& c:spec.at("columns"))if(c!="Events")context.resolved_column(c.get<std::string>());for(const auto& c:context.metadata.at("columns"))if(const auto& allowed=context.metadata.at("scope_columns").at(scope);std::find(spec.at("columns").begin(),spec.at("columns").end(),c)!=spec.at("columns").end()&&(c=="Events"||std::find(allowed.begin(),allowed.end(),c)!=allowed.end()))columns.push_back(c);if(columns.empty())throw std::invalid_argument("No CSV quantities selected");sink_bytes(file,csv_table(context,scope,columns));});}
         else if(fmt=="png")deferred_image(file,[&context,spec]()->std::function<QImage()>{auto plot=custom_plot_data(context,spec);return [plot=std::move(plot)](){return plot_image(plot.series,plot.x_label,plot.left_label,plot.right_label,plot.options);};});
     }
     for(const auto& filename:selected){if(animation_file(filename))continue;if(status)status(filename);auto file=directory+"/"+filename;auto scope=scope_of(filename);

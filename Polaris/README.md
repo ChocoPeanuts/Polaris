@@ -24,7 +24,7 @@ C++17 / Qt Widgetsによるロケットのシミュレーション・設計ア�
 |`GUI`|画面、保存、履歴|
 |`Simulation`|入力の解決、力学、積分、イベント、集合計算、SIL|
 |`Output`|TXT・CSV・PNG・KML・Blenderの出力|
-|`Design`|バロウマン、パラシュート設計|
+|`Design`|フィンの設計（バロウマン法）|
 |`Launcher`|入口の`Polaris.exe`、インストール、更新|
 |`Native`|コマンドライン、共有の資源（`Native/data`）|
 |`ThirdParty`|同梱しているライブラリー|

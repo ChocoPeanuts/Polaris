@@ -8,9 +8,9 @@ Json* preset(Json& presets,const QString& name){for(auto& item:presets)if(item.a
 std::set<std::string> preset_on(const Json& item,const Json& files){std::set<std::string> result;for(const auto& key:item.at("on"))if(files.contains(key.get<std::string>()))result.insert(key.get<std::string>());return result;}
 }
 QWidget* Window::output_preset_choice(QWidget* parent,bool compact){
-    auto* combo=dropdown(parent,{},{},compact?130:170,false);combo->setObjectName("out.preset.registered");combo->setPlaceholderText(translated(catalog_,"#LOC_Output_Preset_Label"));combo->setProperty("chosen",false);output_choices_<<combo;
+    auto* combo=dropdown(parent,{},{},compact?130:170,false);combo->setObjectName("out.preset.registered");combo->setPlaceholderText(translated(catalog_,"#LOC_Output_Preset_Label"));combo->setProperty("chosen",false);combo->setProperty("registers",!compact);output_choices_<<combo;
     connect(combo,&QComboBox::activated,this,[this,combo](int row){
-        if(row==combo->count()-1){refresh_output_presets();register_output_preset();return;}
+        if(row==int(output_presets_.size())){refresh_output_presets();register_output_preset();return;}
         output_preset_name_=combo->itemText(row);if(auto* item=preset(output_presets_,output_preset_name_))set_output_switches(preset_on(*item,output_["output"]["file_map"]));});
     choice_more(combo,[this,combo](int row,QMenu& menu){
         const auto name=combo->itemText(row);auto confirmed=[this,name](const char* message){return ui_confirm(this,catalog_,translated(catalog_,"#LOC_Dialog_Confirm_Title"),translated(catalog_,message).replace("<<1>>",name));};
@@ -51,7 +51,9 @@ void Window::refresh_output_presets(){
     output_choices_.removeAll(nullptr);
     for(const auto& combo:output_choices_){
         QSignalBlocker block(combo);combo->clear();for(const auto& item:output_presets_)combo->addItem(QString::fromStdString(item.at("name").get<std::string>()));
-        combo->addItem("+ "+translated(catalog_,"#LOC_Output_Preset_Register"));combo->setItemData(combo->count()-1,true,choice_no_more_role);combo->setCurrentIndex(row);combo->setToolTip(combo->currentText());
+        // The quick panel only chooses.
+        if(combo->property("registers").toBool()){combo->addItem("+ "+translated(catalog_,"#LOC_Output_Preset_Register"));combo->setItemData(combo->count()-1,true,choice_no_more_role);}else combo->setEnabled(!output_presets_.empty());
+        combo->setCurrentIndex(row);combo->setToolTip(combo->currentText());
         if(combo->property("chosen").toBool()!=(row>=0)){combo->setProperty("chosen",row>=0);combo->style()->unpolish(combo);combo->style()->polish(combo);}combo->update();
     }
 }

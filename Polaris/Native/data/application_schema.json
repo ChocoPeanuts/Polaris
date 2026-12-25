@@ -1441,62 +1441,6 @@
         }
       ]
     },
-    "parachute_design": {
-      "title_key": "#LOC_ParachuteDesign_Page_Title",
-      "children": [
-        {
-          "layout": "section",
-          "title_key": "#LOC_ParachuteDesign_Section_Inputs_Title",
-          "children": [
-            {
-              "layout": "field",
-              "key": "pd.canopy_type",
-              "row": 0
-            },
-            {
-              "layout": "field",
-              "key": "pd.suspended_mass",
-              "row": 1
-            },
-            {
-              "layout": "field",
-              "key": "pd.target_descent_speed",
-              "row": 2
-            },
-            {
-              "layout": "field",
-              "key": "pd.operational_altitude",
-              "row": 3
-            },
-            {
-              "layout": "field",
-              "key": "pd.gore_count",
-              "row": 4
-            },
-            {
-              "layout": "field",
-              "key": "pd.vent_diameter_ratio",
-              "row": 5
-            },
-            {
-              "layout": "field",
-              "key": "pd.cross_width_ratio",
-              "row": 6
-            },
-            {
-              "layout": "field",
-              "key": "pd.line_length_ratio",
-              "row": 7
-            },
-            {
-              "layout": "field",
-              "key": "pd.rounding",
-              "row": 8
-            }
-          ]
-        }
-      ]
-    },
     "solver": {
       "title_key": "#LOC_Solver_Page_Title",
       "children": [
@@ -2440,24 +2384,6 @@
       ],
       "out.content.custom.compare_PayloadHardAttitude_png": [
         "compare_payload_ballistic_attitude.png"
-      ],
-      "out.content.single.PayloadSoftAcceleration_BODY_png": [
-        "payload_parachute_acceleration_body.png"
-      ],
-      "out.content.custom.compare_PayloadSoftAcceleration_BODY_png": [
-        "compare_payload_parachute_acceleration_body.png"
-      ],
-      "out.content.single.PayloadSoftAngleOfAttack_png": [
-        "payload_parachute_angle_of_attack.png"
-      ],
-      "out.content.custom.compare_PayloadSoftAngleOfAttack_png": [
-        "compare_payload_parachute_angle_of_attack.png"
-      ],
-      "out.content.single.PayloadSoftAttitude_png": [
-        "payload_parachute_attitude.png"
-      ],
-      "out.content.custom.compare_PayloadSoftAttitude_png": [
-        "compare_payload_parachute_attitude.png"
       ]
     },
     "mode_groups": {
@@ -2654,18 +2580,6 @@
             [
               "payload_parachute_velocity_ned.png",
               "out.content.single.PayloadDescentVelocity_png"
-            ],
-            [
-              "payload_parachute_attitude.png",
-              "out.content.single.PayloadSoftAttitude_png"
-            ],
-            [
-              "payload_parachute_angle_of_attack.png",
-              "out.content.single.PayloadSoftAngleOfAttack_png"
-            ],
-            [
-              "payload_parachute_acceleration_body.png",
-              "out.content.single.PayloadSoftAcceleration_BODY_png"
             ]
           ]
         ],
@@ -2985,18 +2899,6 @@
             [
               "compare_payload_parachute_velocity_ned.png",
               "out.content.custom.compare_PayloadDescentVelocity_png"
-            ],
-            [
-              "compare_payload_parachute_attitude.png",
-              "out.content.custom.compare_PayloadSoftAttitude_png"
-            ],
-            [
-              "compare_payload_parachute_angle_of_attack.png",
-              "out.content.custom.compare_PayloadSoftAngleOfAttack_png"
-            ],
-            [
-              "compare_payload_parachute_acceleration_body.png",
-              "out.content.custom.compare_PayloadSoftAcceleration_BODY_png"
             ]
           ]
         ],
@@ -3109,9 +3011,6 @@
           "payload_parachute_trajectory.kml",
           "payload_parachute_trajectory.png",
           "payload_parachute_velocity_ned.png",
-          "payload_parachute_attitude.png",
-          "payload_parachute_angle_of_attack.png",
-          "payload_parachute_acceleration_body.png",
           "payload_parachute_trajectory_3d.png"
         ],
         "Full": [
@@ -3162,9 +3061,6 @@
           "payload_parachute_trajectory.kml",
           "payload_parachute_trajectory.png",
           "payload_parachute_velocity_ned.png",
-          "payload_parachute_attitude.png",
-          "payload_parachute_angle_of_attack.png",
-          "payload_parachute_acceleration_body.png",
           "payload_parachute_trajectory_3d.png"
         ],
         "Custom": []
@@ -3315,9 +3211,6 @@
           "compare_payload_ballistic_trajectory_3d.png",
           "compare_payload_parachute_trajectory.png",
           "compare_payload_parachute_velocity_ned.png",
-          "compare_payload_parachute_attitude.png",
-          "compare_payload_parachute_angle_of_attack.png",
-          "compare_payload_parachute_acceleration_body.png",
           "compare_payload_parachute_trajectory_3d.png"
         ],
         "Full": [
@@ -3362,9 +3255,6 @@
           "compare_payload_ballistic_trajectory_3d.png",
           "compare_payload_parachute_trajectory.png",
           "compare_payload_parachute_velocity_ned.png",
-          "compare_payload_parachute_attitude.png",
-          "compare_payload_parachute_angle_of_attack.png",
-          "compare_payload_parachute_acceleration_body.png",
           "compare_payload_parachute_trajectory_3d.png"
         ],
         "Custom": []
@@ -3400,10 +3290,7 @@
       "compare_payload_parachute_trajectory_3d.png": "payload_parachute_trajectory_3d.png",
       "compare_payload_ballistic_acceleration_body.png": "payload_ballistic_acceleration_body.png",
       "compare_payload_ballistic_angle_of_attack.png": "payload_ballistic_angle_of_attack.png",
-      "compare_payload_ballistic_attitude.png": "payload_ballistic_attitude.png",
-      "compare_payload_parachute_acceleration_body.png": "payload_parachute_acceleration_body.png",
-      "compare_payload_parachute_angle_of_attack.png": "payload_parachute_angle_of_attack.png",
-      "compare_payload_parachute_attitude.png": "payload_parachute_attitude.png"
+      "compare_payload_ballistic_attitude.png": "payload_ballistic_attitude.png"
     },
     "shared_files": [
       "landing_point.csv",
@@ -3630,181 +3517,6 @@
         "unit": "m/s",
         "scale": 1,
         "decimals": 1
-      }
-    ],
-    "parachute_result_items": [
-      {
-        "key": "cd",
-        "label": "#LOC_ParachuteDesign_Result_Cd_Label",
-        "unit": "",
-        "value": "drag_coefficient",
-        "tooltip": "#LOC_ParachuteDesign_Result_Cd_Tooltip"
-      },
-      {
-        "key": "cds",
-        "label": "#LOC_ParachuteDesign_Result_CdS_Label",
-        "unit": "m²",
-        "value": "simulator_cds_m2",
-        "tooltip": "#LOC_ParachuteDesign_Result_CdS_Tooltip"
-      },
-      {
-        "key": "nominal_area",
-        "label": "#LOC_ParachuteDesign_Result_NominalArea_Label",
-        "unit": "m²",
-        "value": "nominal_area_m2",
-        "tooltip": "#LOC_ParachuteDesign_Result_NominalArea_Tooltip"
-      },
-      {
-        "key": "nominal_diameter",
-        "label": "#LOC_ParachuteDesign_Result_NominalDiameter_Label",
-        "unit": "mm",
-        "value": "nominal_diameter_m",
-        "tooltip": "#LOC_ParachuteDesign_Result_NominalDiameter_Tooltip",
-        "scale": 1000
-      },
-      {
-        "key": "constructed_diameter",
-        "label": "#LOC_ParachuteDesign_Result_ConstructedDiameter_Label",
-        "unit": "mm",
-        "value": "constructed_diameter_m",
-        "tooltip": "#LOC_ParachuteDesign_Result_ConstructedDiameter_Tooltip",
-        "scale": 1000
-      },
-      {
-        "key": "projected_diameter",
-        "label": "#LOC_ParachuteDesign_Result_ProjectedDiameter_Label",
-        "unit": "mm",
-        "value": "projected_diameter_m",
-        "tooltip": "#LOC_ParachuteDesign_Result_ProjectedDiameter_Tooltip",
-        "scale": 1000
-      },
-      {
-        "key": "fabric_area",
-        "label": "#LOC_ParachuteDesign_Result_FabricArea_Label",
-        "unit": "m²",
-        "value": "fabric_area_m2",
-        "tooltip": "#LOC_ParachuteDesign_Result_FabricArea_Tooltip"
-      },
-      {
-        "key": "porosity",
-        "label": "#LOC_ParachuteDesign_Result_Porosity_Label",
-        "unit": "%",
-        "value": "geometric_porosity",
-        "tooltip": "#LOC_ParachuteDesign_Result_Porosity_Tooltip",
-        "scale": 100
-      },
-      {
-        "key": "vent",
-        "label": "#LOC_ParachuteDesign_Result_Vent_Label",
-        "unit": "mm",
-        "value": "vent_diameter_m",
-        "tooltip": "#LOC_ParachuteDesign_Result_Vent_Tooltip",
-        "scale": 1000
-      },
-      {
-        "key": "gore_count",
-        "label": "#LOC_Common_GoreCount_Label",
-        "unit": "枚",
-        "value": "gore_count",
-        "tooltip": "#LOC_ParachuteDesign_Result_GoreCount_Tooltip"
-      },
-      {
-        "key": "gore_base",
-        "label": "#LOC_ParachuteDesign_Result_GoreBase_Label",
-        "unit": "mm",
-        "value": "gore_base_width_m",
-        "tooltip": "#LOC_ParachuteDesign_Result_GoreBase_Tooltip",
-        "scale": 1000
-      },
-      {
-        "key": "gore_top",
-        "label": "#LOC_ParachuteDesign_Result_GoreTop_Label",
-        "unit": "mm",
-        "value": "gore_vent_width_m",
-        "tooltip": "#LOC_ParachuteDesign_Result_GoreTop_Tooltip",
-        "scale": 1000
-      },
-      {
-        "key": "gore_height",
-        "label": "#LOC_ParachuteDesign_Result_GoreHeight_Label",
-        "unit": "mm",
-        "value": "gore_height_m",
-        "tooltip": "#LOC_ParachuteDesign_Result_GoreHeight_Tooltip",
-        "scale": 1000
-      },
-      {
-        "key": "cross_length",
-        "label": "#LOC_ParachuteDesign_Result_CrossLength_Label",
-        "unit": "mm",
-        "value": "cross_length_m",
-        "tooltip": "#LOC_ParachuteDesign_Result_CrossLength_Tooltip",
-        "scale": 1000
-      },
-      {
-        "key": "cross_width",
-        "label": "#LOC_ParachuteDesign_Result_CrossWidth_Label",
-        "unit": "mm",
-        "value": "cross_width_m",
-        "tooltip": "#LOC_ParachuteDesign_Result_CrossWidth_Tooltip",
-        "scale": 1000
-      },
-      {
-        "key": "line_count",
-        "label": "#LOC_ParachuteDesign_Result_LineCount_Label",
-        "unit": "本",
-        "value": "line_count",
-        "tooltip": "#LOC_ParachuteDesign_Result_LineCount_Tooltip"
-      },
-      {
-        "key": "line_length",
-        "label": "#LOC_ParachuteDesign_Result_LineLength_Label",
-        "unit": "mm",
-        "value": "line_length_m",
-        "tooltip": "#LOC_ParachuteDesign_Result_LineLength_Tooltip",
-        "scale": 1000
-      },
-      {
-        "key": "total_line_length",
-        "label": "#LOC_ParachuteDesign_Result_TotalLineLength_Label",
-        "unit": "mm",
-        "value": "total_line_length_m",
-        "tooltip": "#LOC_ParachuteDesign_Result_TotalLineLength_Tooltip",
-        "scale": 1000
-      },
-      {
-        "key": "density",
-        "label": "#LOC_Common_AirDensity_Label",
-        "unit": "kg/m³",
-        "value": "air_density_kg_m3",
-        "tooltip": "#LOC_ParachuteDesign_Result_Density_Tooltip"
-      },
-      {
-        "key": "weight",
-        "label": "#LOC_ParachuteDesign_Result_Weight_Label",
-        "unit": "N",
-        "value": "suspended_weight_n",
-        "tooltip": "#LOC_ParachuteDesign_Result_Weight_Tooltip"
-      },
-      {
-        "key": "speed_design",
-        "label": "#LOC_ParachuteDesign_Result_SpeedDesign_Label",
-        "unit": "m/s",
-        "value": "descent_speed_m_s",
-        "tooltip": "#LOC_ParachuteDesign_Result_SpeedDesign_Tooltip"
-      },
-      {
-        "key": "speed_fast",
-        "label": "#LOC_ParachuteDesign_Result_SpeedFast_Label",
-        "unit": "m/s",
-        "value": "descent_speed_max_m_s",
-        "tooltip": "#LOC_ParachuteDesign_Result_SpeedFast_Tooltip"
-      },
-      {
-        "key": "speed_slow",
-        "label": "#LOC_ParachuteDesign_Result_SpeedSlow_Label",
-        "unit": "m/s",
-        "value": "descent_speed_min_m_s",
-        "tooltip": "#LOC_ParachuteDesign_Result_SpeedSlow_Tooltip"
       }
     ],
     "source": "GUI.py 2026-10-13 14:30:04"
@@ -4706,34 +4418,6 @@
       "column": "pos_NED_total[m]",
       "scope": "soft"
     },
-    "soft.acc_body_x": {
-      "identifier": "soft.acc_body_x",
-      "kind": "series",
-      "label_key": "#LOC_Output_Custom_Field_acc_body_x_Label",
-      "column": "acc_body_x[m/s^2]",
-      "scope": "soft"
-    },
-    "soft.acc_body_y": {
-      "identifier": "soft.acc_body_y",
-      "kind": "series",
-      "label_key": "#LOC_Output_Custom_Field_acc_body_y_Label",
-      "column": "acc_body_y[m/s^2]",
-      "scope": "soft"
-    },
-    "soft.acc_body_z": {
-      "identifier": "soft.acc_body_z",
-      "kind": "series",
-      "label_key": "#LOC_Output_Custom_Field_acc_body_z_Label",
-      "column": "acc_body_z[m/s^2]",
-      "scope": "soft"
-    },
-    "soft.acc_body_total": {
-      "identifier": "soft.acc_body_total",
-      "kind": "series",
-      "label_key": "#LOC_Output_Custom_Field_acc_body_total_Label",
-      "column": "acc_body_total[m/s^2]",
-      "scope": "soft"
-    },
     "soft.acc_eci_x": {
       "identifier": "soft.acc_eci_x",
       "kind": "series",
@@ -4844,97 +4528,6 @@
       "kind": "series",
       "label_key": "#LOC_Output_Custom_Field_vel_ned_total_Label",
       "column": "vel_NED_total[m/s]",
-      "scope": "soft"
-    },
-    "soft.omega_x": {
-      "identifier": "soft.omega_x",
-      "kind": "series",
-      "label_key": "#LOC_Output_Custom_Field_omega_x_Label",
-      "column": "omega_x[rad/s]",
-      "scope": "soft"
-    },
-    "soft.omega_y": {
-      "identifier": "soft.omega_y",
-      "kind": "series",
-      "label_key": "#LOC_Output_Custom_Field_omega_y_Label",
-      "column": "omega_y[rad/s]",
-      "scope": "soft"
-    },
-    "soft.omega_z": {
-      "identifier": "soft.omega_z",
-      "kind": "series",
-      "label_key": "#LOC_Output_Custom_Field_omega_z_Label",
-      "column": "omega_z[rad/s]",
-      "scope": "soft"
-    },
-    "soft.omega_total": {
-      "identifier": "soft.omega_total",
-      "kind": "series",
-      "label_key": "#LOC_Common_AngularVelocity_Label",
-      "column": "omega_total[rad/s]",
-      "scope": "soft"
-    },
-    "soft.quat0": {
-      "identifier": "soft.quat0",
-      "kind": "series",
-      "label_key": "#LOC_Output_Custom_Field_quat0_Label",
-      "column": "quat0[-]",
-      "scope": "soft"
-    },
-    "soft.quat1": {
-      "identifier": "soft.quat1",
-      "kind": "series",
-      "label_key": "#LOC_Output_Custom_Field_quat1_Label",
-      "column": "quat1[-]",
-      "scope": "soft"
-    },
-    "soft.quat2": {
-      "identifier": "soft.quat2",
-      "kind": "series",
-      "label_key": "#LOC_Output_Custom_Field_quat2_Label",
-      "column": "quat2[-]",
-      "scope": "soft"
-    },
-    "soft.quat3": {
-      "identifier": "soft.quat3",
-      "kind": "series",
-      "label_key": "#LOC_Output_Custom_Field_quat3_Label",
-      "column": "quat3[-]",
-      "scope": "soft"
-    },
-    "soft.alpha": {
-      "identifier": "soft.alpha",
-      "kind": "series",
-      "label_key": "#LOC_Output_Custom_Field_alpha_Label",
-      "column": "alpha[deg]",
-      "scope": "soft"
-    },
-    "soft.beta": {
-      "identifier": "soft.beta",
-      "kind": "series",
-      "label_key": "#LOC_Output_Custom_Field_beta_Label",
-      "column": "beta[deg]",
-      "scope": "soft"
-    },
-    "soft.azimuth": {
-      "identifier": "soft.azimuth",
-      "kind": "series",
-      "label_key": "#LOC_Output_Custom_Field_azimuth_Label",
-      "column": "azimuth[deg]",
-      "scope": "soft"
-    },
-    "soft.elevation": {
-      "identifier": "soft.elevation",
-      "kind": "series",
-      "label_key": "#LOC_Output_Custom_Field_elevation_Label",
-      "column": "elevation[deg]",
-      "scope": "soft"
-    },
-    "soft.roll": {
-      "identifier": "soft.roll",
-      "kind": "series",
-      "label_key": "#LOC_Launch_Roll_Label",
-      "column": "roll[deg]",
       "scope": "soft"
     },
     "soft.mass_fuel": {
@@ -5070,41 +4663,6 @@
       "column": "rho_air[kg/m^3]",
       "scope": "soft"
     },
-    "soft.axial_force": {
-      "identifier": "soft.axial_force",
-      "kind": "series",
-      "label_key": "#LOC_Output_Custom_Field_drag_Label",
-      "column": "axial_force[N]",
-      "scope": "soft"
-    },
-    "soft.normal_force": {
-      "identifier": "soft.normal_force",
-      "kind": "series",
-      "label_key": "#LOC_Output_Custom_Field_normal_Label",
-      "column": "normal_force[N]",
-      "scope": "soft"
-    },
-    "soft.vel_air_body_x": {
-      "identifier": "soft.vel_air_body_x",
-      "kind": "series",
-      "label_key": "#LOC_Output_Custom_Field_vel_air_body_x_Label",
-      "column": "vel_air_body_x[m/s]",
-      "scope": "soft"
-    },
-    "soft.vel_air_body_y": {
-      "identifier": "soft.vel_air_body_y",
-      "kind": "series",
-      "label_key": "#LOC_Output_Custom_Field_vel_air_body_y_Label",
-      "column": "vel_air_body_y[m/s]",
-      "scope": "soft"
-    },
-    "soft.vel_air_body_z": {
-      "identifier": "soft.vel_air_body_z",
-      "kind": "series",
-      "label_key": "#LOC_Output_Custom_Field_vel_air_body_z_Label",
-      "column": "vel_air_body_z[m/s]",
-      "scope": "soft"
-    },
     "soft.airspeed": {
       "identifier": "soft.airspeed",
       "kind": "series",
@@ -5140,174 +4698,6 @@
       "column": "effective_CdS[m^2]",
       "scope": "soft"
     },
-    "soft.moment_aero_x": {
-      "identifier": "soft.moment_aero_x",
-      "kind": "series",
-      "label_key": "#LOC_Output_Custom_Field_moment_aero_x_Label",
-      "column": "moment_aero_x[N*m]",
-      "scope": "soft"
-    },
-    "soft.moment_aero_y": {
-      "identifier": "soft.moment_aero_y",
-      "kind": "series",
-      "label_key": "#LOC_Output_Custom_Field_moment_aero_y_Label",
-      "column": "moment_aero_y[N*m]",
-      "scope": "soft"
-    },
-    "soft.moment_aero_z": {
-      "identifier": "soft.moment_aero_z",
-      "kind": "series",
-      "label_key": "#LOC_Output_Custom_Field_moment_aero_z_Label",
-      "column": "moment_aero_z[N*m]",
-      "scope": "soft"
-    },
-    "soft.moment_aero_total": {
-      "identifier": "soft.moment_aero_total",
-      "kind": "series",
-      "label_key": "#LOC_Output_Custom_Insert_AeroMoment",
-      "column": "moment_aero_total[N*m]",
-      "scope": "soft"
-    },
-    "soft.moment_aero_damping_x": {
-      "identifier": "soft.moment_aero_damping_x",
-      "kind": "series",
-      "label_key": "#LOC_Output_Custom_Field_moment_aero_dumping_x_Label",
-      "column": "moment_aero_damping_x[N*m]",
-      "scope": "soft"
-    },
-    "soft.moment_aero_damping_y": {
-      "identifier": "soft.moment_aero_damping_y",
-      "kind": "series",
-      "label_key": "#LOC_Output_Custom_Field_moment_aero_dumping_y_Label",
-      "column": "moment_aero_damping_y[N*m]",
-      "scope": "soft"
-    },
-    "soft.moment_aero_damping_z": {
-      "identifier": "soft.moment_aero_damping_z",
-      "kind": "series",
-      "label_key": "#LOC_Output_Custom_Field_moment_aero_dumping_z_Label",
-      "column": "moment_aero_damping_z[N*m]",
-      "scope": "soft"
-    },
-    "soft.moment_aero_damping_total": {
-      "identifier": "soft.moment_aero_damping_total",
-      "kind": "series",
-      "label_key": "#LOC_Output_Custom_Insert_DampingMoment",
-      "column": "moment_aero_damping_total[N*m]",
-      "scope": "soft"
-    },
-    "soft.moment_jet_damping_x": {
-      "identifier": "soft.moment_jet_damping_x",
-      "kind": "series",
-      "label_key": "#LOC_Output_Custom_Field_moment_jet_dumping_x_Label",
-      "column": "moment_jet_damping_x[N*m]",
-      "scope": "soft"
-    },
-    "soft.moment_jet_damping_y": {
-      "identifier": "soft.moment_jet_damping_y",
-      "kind": "series",
-      "label_key": "#LOC_Output_Custom_Field_moment_jet_dumping_y_Label",
-      "column": "moment_jet_damping_y[N*m]",
-      "scope": "soft"
-    },
-    "soft.moment_jet_damping_z": {
-      "identifier": "soft.moment_jet_damping_z",
-      "kind": "series",
-      "label_key": "#LOC_Output_Custom_Field_moment_jet_dumping_z_Label",
-      "column": "moment_jet_damping_z[N*m]",
-      "scope": "soft"
-    },
-    "soft.moment_jet_damping_total": {
-      "identifier": "soft.moment_jet_damping_total",
-      "kind": "series",
-      "label_key": "#LOC_Output_Custom_Field_moment_jet_dumping_total_Label",
-      "column": "moment_jet_damping_total[N*m]",
-      "scope": "soft"
-    },
-    "soft.moment_x": {
-      "identifier": "soft.moment_x",
-      "kind": "series",
-      "label_key": "#LOC_Output_Custom_Field_moment_x_Label",
-      "column": "moment_x[N*m]",
-      "scope": "soft"
-    },
-    "soft.moment_y": {
-      "identifier": "soft.moment_y",
-      "kind": "series",
-      "label_key": "#LOC_Output_Custom_Field_moment_y_Label",
-      "column": "moment_y[N*m]",
-      "scope": "soft"
-    },
-    "soft.moment_z": {
-      "identifier": "soft.moment_z",
-      "kind": "series",
-      "label_key": "#LOC_Output_Custom_Field_moment_z_Label",
-      "column": "moment_z[N*m]",
-      "scope": "soft"
-    },
-    "soft.moment_total": {
-      "identifier": "soft.moment_total",
-      "kind": "series",
-      "label_key": "#LOC_Output_Custom_Insert_TotalMoment",
-      "column": "moment_total[N*m]",
-      "scope": "soft"
-    },
-    "soft.force_aero_wind_x": {
-      "identifier": "soft.force_aero_wind_x",
-      "kind": "series",
-      "label_key": "#LOC_Output_Custom_Field_force_aero_wind_x_Label",
-      "column": "force_aero_wind_x[N]",
-      "scope": "soft"
-    },
-    "soft.force_aero_wind_y": {
-      "identifier": "soft.force_aero_wind_y",
-      "kind": "series",
-      "label_key": "#LOC_Output_Custom_Field_force_aero_wind_y_Label",
-      "column": "force_aero_wind_y[N]",
-      "scope": "soft"
-    },
-    "soft.force_aero_wind_z": {
-      "identifier": "soft.force_aero_wind_z",
-      "kind": "series",
-      "label_key": "#LOC_Output_Custom_Field_force_aero_wind_z_Label",
-      "column": "force_aero_wind_z[N]",
-      "scope": "soft"
-    },
-    "soft.force_aero_wind_total": {
-      "identifier": "soft.force_aero_wind_total",
-      "kind": "series",
-      "label_key": "#LOC_Output_Custom_Field_force_aero_wind_total_Label",
-      "column": "force_aero_wind_total[N]",
-      "scope": "soft"
-    },
-    "soft.force_aero_body_x": {
-      "identifier": "soft.force_aero_body_x",
-      "kind": "series",
-      "label_key": "#LOC_Output_Custom_Field_force_aero_body_x_Label",
-      "column": "force_aero_body_x[N]",
-      "scope": "soft"
-    },
-    "soft.force_aero_body_y": {
-      "identifier": "soft.force_aero_body_y",
-      "kind": "series",
-      "label_key": "#LOC_Output_Custom_Field_force_aero_body_y_Label",
-      "column": "force_aero_body_y[N]",
-      "scope": "soft"
-    },
-    "soft.force_aero_body_z": {
-      "identifier": "soft.force_aero_body_z",
-      "kind": "series",
-      "label_key": "#LOC_Output_Custom_Field_force_aero_body_z_Label",
-      "column": "force_aero_body_z[N]",
-      "scope": "soft"
-    },
-    "soft.force_aero_body_total": {
-      "identifier": "soft.force_aero_body_total",
-      "kind": "series",
-      "label_key": "#LOC_Output_Custom_Field_force_aero_body_total_Label",
-      "column": "force_aero_body_total[N]",
-      "scope": "soft"
-    },
     "soft.gravity_ned_x": {
       "identifier": "soft.gravity_ned_x",
       "kind": "series",
@@ -5334,34 +4724,6 @@
       "kind": "series",
       "label_key": "#LOC_Output_Custom_Field_gravity_ned_total_Label",
       "column": "gravity_NED_total[m/s^2]",
-      "scope": "soft"
-    },
-    "soft.force_body_x": {
-      "identifier": "soft.force_body_x",
-      "kind": "series",
-      "label_key": "#LOC_Output_Custom_Field_force_body_x_Label",
-      "column": "force_body_x[N]",
-      "scope": "soft"
-    },
-    "soft.force_body_y": {
-      "identifier": "soft.force_body_y",
-      "kind": "series",
-      "label_key": "#LOC_Output_Custom_Field_force_body_y_Label",
-      "column": "force_body_y[N]",
-      "scope": "soft"
-    },
-    "soft.force_body_z": {
-      "identifier": "soft.force_body_z",
-      "kind": "series",
-      "label_key": "#LOC_Output_Custom_Field_force_body_z_Label",
-      "column": "force_body_z[N]",
-      "scope": "soft"
-    },
-    "soft.force_body_total": {
-      "identifier": "soft.force_body_total",
-      "kind": "series",
-      "label_key": "#LOC_Output_Custom_Field_force_body_total_Label",
-      "column": "force_body_total[N]",
       "scope": "soft"
     },
     "payload_hard.time": {
@@ -7297,26 +6659,12 @@
       "column": "specific_force_body_x[m/s^2]",
       "scope": "hard"
     },
-    "soft.specific_force_body_x": {
-      "identifier": "soft.specific_force_body_x",
-      "kind": "series",
-      "label_key": "#LOC_Output_Custom_Field_specific_force_body_x_Label",
-      "column": "specific_force_body_x[m/s^2]",
-      "scope": "soft"
-    },
     "payload_hard.specific_force_body_x": {
       "identifier": "payload_hard.specific_force_body_x",
       "kind": "series",
       "label_key": "#LOC_Output_Custom_Field_specific_force_body_x_Label",
       "column": "specific_force_body_x[m/s^2]",
       "scope": "payload_hard"
-    },
-    "payload_soft.specific_force_body_x": {
-      "identifier": "payload_soft.specific_force_body_x",
-      "kind": "series",
-      "label_key": "#LOC_Output_Custom_Field_specific_force_body_x_Label",
-      "column": "specific_force_body_x[m/s^2]",
-      "scope": "payload_soft"
     },
     "hard.specific_force_body_y": {
       "identifier": "hard.specific_force_body_y",
@@ -7325,26 +6673,12 @@
       "column": "specific_force_body_y[m/s^2]",
       "scope": "hard"
     },
-    "soft.specific_force_body_y": {
-      "identifier": "soft.specific_force_body_y",
-      "kind": "series",
-      "label_key": "#LOC_Output_Custom_Field_specific_force_body_y_Label",
-      "column": "specific_force_body_y[m/s^2]",
-      "scope": "soft"
-    },
     "payload_hard.specific_force_body_y": {
       "identifier": "payload_hard.specific_force_body_y",
       "kind": "series",
       "label_key": "#LOC_Output_Custom_Field_specific_force_body_y_Label",
       "column": "specific_force_body_y[m/s^2]",
       "scope": "payload_hard"
-    },
-    "payload_soft.specific_force_body_y": {
-      "identifier": "payload_soft.specific_force_body_y",
-      "kind": "series",
-      "label_key": "#LOC_Output_Custom_Field_specific_force_body_y_Label",
-      "column": "specific_force_body_y[m/s^2]",
-      "scope": "payload_soft"
     },
     "hard.specific_force_body_z": {
       "identifier": "hard.specific_force_body_z",
@@ -7353,26 +6687,12 @@
       "column": "specific_force_body_z[m/s^2]",
       "scope": "hard"
     },
-    "soft.specific_force_body_z": {
-      "identifier": "soft.specific_force_body_z",
-      "kind": "series",
-      "label_key": "#LOC_Output_Custom_Field_specific_force_body_z_Label",
-      "column": "specific_force_body_z[m/s^2]",
-      "scope": "soft"
-    },
     "payload_hard.specific_force_body_z": {
       "identifier": "payload_hard.specific_force_body_z",
       "kind": "series",
       "label_key": "#LOC_Output_Custom_Field_specific_force_body_z_Label",
       "column": "specific_force_body_z[m/s^2]",
       "scope": "payload_hard"
-    },
-    "payload_soft.specific_force_body_z": {
-      "identifier": "payload_soft.specific_force_body_z",
-      "kind": "series",
-      "label_key": "#LOC_Output_Custom_Field_specific_force_body_z_Label",
-      "column": "specific_force_body_z[m/s^2]",
-      "scope": "payload_soft"
     },
     "hard.specific_force_body_total": {
       "identifier": "hard.specific_force_body_total",
@@ -7409,26 +6729,12 @@
       "column": "alpha_total[deg]",
       "scope": "hard"
     },
-    "soft.alpha_total": {
-      "identifier": "soft.alpha_total",
-      "kind": "series",
-      "label_key": "#LOC_Output_Custom_Field_alpha_total_Label",
-      "column": "alpha_total[deg]",
-      "scope": "soft"
-    },
     "payload_hard.alpha_total": {
       "identifier": "payload_hard.alpha_total",
       "kind": "series",
       "label_key": "#LOC_Output_Custom_Field_alpha_total_Label",
       "column": "alpha_total[deg]",
       "scope": "payload_hard"
-    },
-    "payload_soft.alpha_total": {
-      "identifier": "payload_soft.alpha_total",
-      "kind": "series",
-      "label_key": "#LOC_Output_Custom_Field_alpha_total_Label",
-      "column": "alpha_total[deg]",
-      "scope": "payload_soft"
     },
     "hard.aero_drag": {
       "identifier": "hard.aero_drag",
@@ -7437,26 +6743,12 @@
       "column": "aero_drag[N]",
       "scope": "hard"
     },
-    "soft.aero_drag": {
-      "identifier": "soft.aero_drag",
-      "kind": "series",
-      "label_key": "#LOC_Output_Custom_Field_aero_drag_Label",
-      "column": "aero_drag[N]",
-      "scope": "soft"
-    },
     "payload_hard.aero_drag": {
       "identifier": "payload_hard.aero_drag",
       "kind": "series",
       "label_key": "#LOC_Output_Custom_Field_aero_drag_Label",
       "column": "aero_drag[N]",
       "scope": "payload_hard"
-    },
-    "payload_soft.aero_drag": {
-      "identifier": "payload_soft.aero_drag",
-      "kind": "series",
-      "label_key": "#LOC_Output_Custom_Field_aero_drag_Label",
-      "column": "aero_drag[N]",
-      "scope": "payload_soft"
     },
     "input.structure.nose_shape": {
       "identifier": "input.structure.nose_shape",
@@ -8441,7 +7733,6 @@
       "temp_air[K]",
       "press_air[Pa]",
       "rho_air[kg/m^3]",
-      "axial_force[N]",
       "vel_air_total[m/s]",
       "sound_speed[m/s]",
       "Mach[-]",
@@ -8451,12 +7742,7 @@
       "gravity_NED_y[m/s^2]",
       "gravity_NED_z[m/s^2]",
       "gravity_NED_total[m/s^2]",
-      "specific_force_body_x[m/s^2]",
-      "specific_force_body_y[m/s^2]",
-      "specific_force_body_z[m/s^2]",
       "specific_force_body_total[m/s^2]",
-      "alpha_total[deg]",
-      "aero_drag[N]",
       "canopy_drag[N]"
     ],
     "payload_hard": [
@@ -8535,15 +7821,67 @@
       "vel_NED_z[m/s]",
       "vel_NED_total[m/s]",
       "effective_CdS[m^2]",
-      "specific_force_body_x[m/s^2]",
-      "specific_force_body_y[m/s^2]",
-      "specific_force_body_z[m/s^2]",
       "specific_force_body_total[m/s^2]",
-      "alpha_total[deg]",
-      "aero_drag[N]",
       "canopy_drag[N]"
     ]
   },
+  "attitude_columns": [
+    "acc_body_x[m/s^2]",
+    "acc_body_y[m/s^2]",
+    "acc_body_z[m/s^2]",
+    "acc_body_total[m/s^2]",
+    "specific_force_body_x[m/s^2]",
+    "specific_force_body_y[m/s^2]",
+    "specific_force_body_z[m/s^2]",
+    "vel_air_body_x[m/s]",
+    "vel_air_body_y[m/s]",
+    "vel_air_body_z[m/s]",
+    "omega_x[rad/s]",
+    "omega_y[rad/s]",
+    "omega_z[rad/s]",
+    "omega_total[rad/s]",
+    "quat0[-]",
+    "quat1[-]",
+    "quat2[-]",
+    "quat3[-]",
+    "alpha[deg]",
+    "beta[deg]",
+    "alpha_total[deg]",
+    "azimuth[deg]",
+    "elevation[deg]",
+    "roll[deg]",
+    "axial_force[N]",
+    "normal_force[N]",
+    "aero_drag[N]",
+    "moment_aero_x[N*m]",
+    "moment_aero_y[N*m]",
+    "moment_aero_z[N*m]",
+    "moment_aero_total[N*m]",
+    "moment_aero_damping_x[N*m]",
+    "moment_aero_damping_y[N*m]",
+    "moment_aero_damping_z[N*m]",
+    "moment_aero_damping_total[N*m]",
+    "moment_jet_damping_x[N*m]",
+    "moment_jet_damping_y[N*m]",
+    "moment_jet_damping_z[N*m]",
+    "moment_jet_damping_total[N*m]",
+    "moment_x[N*m]",
+    "moment_y[N*m]",
+    "moment_z[N*m]",
+    "moment_total[N*m]",
+    "force_aero_wind_x[N]",
+    "force_aero_wind_y[N]",
+    "force_aero_wind_z[N]",
+    "force_aero_wind_total[N]",
+    "force_aero_body_x[N]",
+    "force_aero_body_y[N]",
+    "force_aero_body_z[N]",
+    "force_aero_body_total[N]",
+    "force_body_x[N]",
+    "force_body_y[N]",
+    "force_body_z[N]",
+    "force_body_total[N]"
+  ],
   "events": {
     "SIMULATION_START": "Simulation Start",
     "IGNITION": "Ignition",
@@ -12672,26 +12010,6 @@
           "label": "#LOC_Output_Custom_Insert_Acceleration",
           "variants": [
             {
-              "identifier": "soft.acc_body_x",
-              "frame": "body",
-              "component": "x"
-            },
-            {
-              "identifier": "soft.acc_body_y",
-              "frame": "body",
-              "component": "y"
-            },
-            {
-              "identifier": "soft.acc_body_z",
-              "frame": "body",
-              "component": "z"
-            },
-            {
-              "identifier": "soft.acc_body_total",
-              "frame": "body",
-              "component": "total"
-            },
-            {
               "identifier": "soft.acc_eci_x",
               "frame": "eci",
               "component": "x"
@@ -12776,113 +12094,6 @@
               "identifier": "soft.vel_ned_total",
               "frame": "ned",
               "component": "total"
-            }
-          ]
-        },
-        {
-          "name": "omega",
-          "label": "#LOC_Common_AngularVelocity_Label",
-          "variants": [
-            {
-              "identifier": "soft.omega_x",
-              "frame": "body",
-              "component": "x"
-            },
-            {
-              "identifier": "soft.omega_y",
-              "frame": "body",
-              "component": "y"
-            },
-            {
-              "identifier": "soft.omega_z",
-              "frame": "body",
-              "component": "z"
-            },
-            {
-              "identifier": "soft.omega_total",
-              "frame": "body",
-              "component": "total"
-            }
-          ]
-        },
-        {
-          "name": "quat",
-          "label": "#LOC_Output_Custom_Insert_Quaternion",
-          "variants": [
-            {
-              "identifier": "soft.quat0",
-              "frame": "ned_to_body",
-              "component": "x"
-            },
-            {
-              "identifier": "soft.quat1",
-              "frame": "ned_to_body",
-              "component": "y"
-            },
-            {
-              "identifier": "soft.quat2",
-              "frame": "ned_to_body",
-              "component": "z"
-            },
-            {
-              "identifier": "soft.quat3",
-              "frame": "ned_to_body",
-              "component": "w"
-            }
-          ]
-        },
-        {
-          "name": "alpha",
-          "label": "#LOC_Output_Custom_Field_alpha_Label",
-          "variants": [
-            {
-              "identifier": "soft.alpha",
-              "frame": "",
-              "component": ""
-            }
-          ]
-        },
-        {
-          "name": "beta",
-          "label": "#LOC_Output_Custom_Field_beta_Label",
-          "variants": [
-            {
-              "identifier": "soft.beta",
-              "frame": "",
-              "component": ""
-            }
-          ]
-        },
-        {
-          "name": "azimuth",
-          "label": "#LOC_Output_Custom_Field_azimuth_Label",
-          "variants": [
-            {
-              "identifier": "soft.azimuth",
-              "frame": "",
-              "component": ""
-            }
-          ]
-        },
-        {
-          "name": "elevation",
-          "label": "#LOC_Output_Custom_Field_elevation_Label",
-          "variants": [
-            {
-              "identifier": "soft.elevation",
-              "frame": "",
-              "component": ""
-            }
-          ]
-        },
-        {
-          "name": "roll",
-          "label": "#LOC_Launch_Roll_Label",
-          "variants": [
-            {
-              "identifier": "soft.roll",
-              "frame": "",
-              "component": ""
             }
           ]
         },
@@ -13084,46 +12295,9 @@
           ]
         },
         {
-          "name": "drag",
-          "label": "#LOC_Output_Custom_Field_drag_Label",
-          "variants": [
-            {
-              "identifier": "soft.axial_force",
-              "frame": "",
-              "component": ""
-            }
-          ]
-        },
-        {
-          "name": "normal",
-          "label": "#LOC_Output_Custom_Field_normal_Label",
-          "variants": [
-            {
-              "identifier": "soft.normal_force",
-              "frame": "",
-              "component": ""
-            }
-          ]
-        },
-        {
           "name": "airspeed",
           "label": "#LOC_Output_Custom_Field_vel_air_abs_Label",
           "variants": [
-            {
-              "identifier": "soft.vel_air_body_x",
-              "frame": "body",
-              "component": "x"
-            },
-            {
-              "identifier": "soft.vel_air_body_y",
-              "frame": "body",
-              "component": "y"
-            },
-            {
-              "identifier": "soft.vel_air_body_z",
-              "frame": "body",
-              "component": "z"
-            },
             {
               "identifier": "soft.airspeed",
               "frame": "body",
@@ -13176,156 +12350,6 @@
           ]
         },
         {
-          "name": "moment_aero",
-          "label": "#LOC_Output_Custom_Insert_AeroMoment",
-          "variants": [
-            {
-              "identifier": "soft.moment_aero_x",
-              "frame": "body",
-              "component": "x"
-            },
-            {
-              "identifier": "soft.moment_aero_y",
-              "frame": "body",
-              "component": "y"
-            },
-            {
-              "identifier": "soft.moment_aero_z",
-              "frame": "body",
-              "component": "z"
-            },
-            {
-              "identifier": "soft.moment_aero_total",
-              "frame": "body",
-              "component": "total"
-            }
-          ]
-        },
-        {
-          "name": "moment_aero_dumping",
-          "label": "#LOC_Output_Custom_Insert_DampingMoment",
-          "variants": [
-            {
-              "identifier": "soft.moment_aero_damping_x",
-              "frame": "body",
-              "component": "x"
-            },
-            {
-              "identifier": "soft.moment_aero_damping_y",
-              "frame": "body",
-              "component": "y"
-            },
-            {
-              "identifier": "soft.moment_aero_damping_z",
-              "frame": "body",
-              "component": "z"
-            },
-            {
-              "identifier": "soft.moment_aero_damping_total",
-              "frame": "body",
-              "component": "total"
-            }
-          ]
-        },
-        {
-          "name": "moment_jet_dumping",
-          "label": "#LOC_Output_Custom_Insert_JetMoment",
-          "variants": [
-            {
-              "identifier": "soft.moment_jet_damping_x",
-              "frame": "body",
-              "component": "x"
-            },
-            {
-              "identifier": "soft.moment_jet_damping_y",
-              "frame": "body",
-              "component": "y"
-            },
-            {
-              "identifier": "soft.moment_jet_damping_z",
-              "frame": "body",
-              "component": "z"
-            },
-            {
-              "identifier": "soft.moment_jet_damping_total",
-              "frame": "body",
-              "component": "total"
-            }
-          ]
-        },
-        {
-          "name": "moment",
-          "label": "#LOC_Output_Custom_Insert_TotalMoment",
-          "variants": [
-            {
-              "identifier": "soft.moment_x",
-              "frame": "body",
-              "component": "x"
-            },
-            {
-              "identifier": "soft.moment_y",
-              "frame": "body",
-              "component": "y"
-            },
-            {
-              "identifier": "soft.moment_z",
-              "frame": "body",
-              "component": "z"
-            },
-            {
-              "identifier": "soft.moment_total",
-              "frame": "body",
-              "component": "total"
-            }
-          ]
-        },
-        {
-          "name": "force_aero",
-          "label": "#LOC_Output_Custom_Insert_AeroForce",
-          "variants": [
-            {
-              "identifier": "soft.force_aero_wind_x",
-              "frame": "wind",
-              "component": "x"
-            },
-            {
-              "identifier": "soft.force_aero_wind_y",
-              "frame": "wind",
-              "component": "y"
-            },
-            {
-              "identifier": "soft.force_aero_wind_z",
-              "frame": "wind",
-              "component": "z"
-            },
-            {
-              "identifier": "soft.force_aero_wind_total",
-              "frame": "wind",
-              "component": "total"
-            },
-            {
-              "identifier": "soft.force_aero_body_x",
-              "frame": "body",
-              "component": "x"
-            },
-            {
-              "identifier": "soft.force_aero_body_y",
-              "frame": "body",
-              "component": "y"
-            },
-            {
-              "identifier": "soft.force_aero_body_z",
-              "frame": "body",
-              "component": "z"
-            },
-            {
-              "identifier": "soft.force_aero_body_total",
-              "frame": "body",
-              "component": "total"
-            }
-          ]
-        },
-        {
           "name": "gravity",
           "label": "#LOC_Output_Custom_Insert_Gravity",
           "variants": [
@@ -13352,32 +12376,6 @@
           ]
         },
         {
-          "name": "force",
-          "label": "#LOC_Output_Custom_Insert_TotalForce",
-          "variants": [
-            {
-              "identifier": "soft.force_body_x",
-              "frame": "body",
-              "component": "x"
-            },
-            {
-              "identifier": "soft.force_body_y",
-              "frame": "body",
-              "component": "y"
-            },
-            {
-              "identifier": "soft.force_body_z",
-              "frame": "body",
-              "component": "z"
-            },
-            {
-              "identifier": "soft.force_body_total",
-              "frame": "body",
-              "component": "total"
-            }
-          ]
-        },
-        {
           "name": "canopy_drag",
           "label": "#LOC_Recovery_canopy_drag_Output",
           "variants": [
@@ -13389,66 +12387,11 @@
           ]
         },
         {
-          "name": "specific_force_body_x",
-          "label": "#LOC_Output_Custom_Field_specific_force_body_x_Label",
-          "variants": [
-            {
-              "identifier": "soft.specific_force_body_x",
-              "frame": "",
-              "component": ""
-            }
-          ]
-        },
-        {
-          "name": "specific_force_body_y",
-          "label": "#LOC_Output_Custom_Field_specific_force_body_y_Label",
-          "variants": [
-            {
-              "identifier": "soft.specific_force_body_y",
-              "frame": "",
-              "component": ""
-            }
-          ]
-        },
-        {
-          "name": "specific_force_body_z",
-          "label": "#LOC_Output_Custom_Field_specific_force_body_z_Label",
-          "variants": [
-            {
-              "identifier": "soft.specific_force_body_z",
-              "frame": "",
-              "component": ""
-            }
-          ]
-        },
-        {
           "name": "specific_force_body_total",
           "label": "#LOC_Output_Custom_Field_specific_force_body_total_Label",
           "variants": [
             {
               "identifier": "soft.specific_force_body_total",
-              "frame": "",
-              "component": ""
-            }
-          ]
-        },
-        {
-          "name": "alpha_total",
-          "label": "#LOC_Output_Custom_Field_alpha_total_Label",
-          "variants": [
-            {
-              "identifier": "soft.alpha_total",
-              "frame": "",
-              "component": ""
-            }
-          ]
-        },
-        {
-          "name": "aero_drag",
-          "label": "#LOC_Output_Custom_Field_aero_drag_Label",
-          "variants": [
-            {
-              "identifier": "soft.aero_drag",
               "frame": "",
               "component": ""
             }
@@ -14028,66 +12971,11 @@
           ]
         },
         {
-          "name": "specific_force_body_x",
-          "label": "#LOC_Output_Custom_Field_specific_force_body_x_Label",
-          "variants": [
-            {
-              "identifier": "payload_soft.specific_force_body_x",
-              "frame": "",
-              "component": ""
-            }
-          ]
-        },
-        {
-          "name": "specific_force_body_y",
-          "label": "#LOC_Output_Custom_Field_specific_force_body_y_Label",
-          "variants": [
-            {
-              "identifier": "payload_soft.specific_force_body_y",
-              "frame": "",
-              "component": ""
-            }
-          ]
-        },
-        {
-          "name": "specific_force_body_z",
-          "label": "#LOC_Output_Custom_Field_specific_force_body_z_Label",
-          "variants": [
-            {
-              "identifier": "payload_soft.specific_force_body_z",
-              "frame": "",
-              "component": ""
-            }
-          ]
-        },
-        {
           "name": "specific_force_body_total",
           "label": "#LOC_Output_Custom_Field_specific_force_body_total_Label",
           "variants": [
             {
               "identifier": "payload_soft.specific_force_body_total",
-              "frame": "",
-              "component": ""
-            }
-          ]
-        },
-        {
-          "name": "alpha_total",
-          "label": "#LOC_Output_Custom_Field_alpha_total_Label",
-          "variants": [
-            {
-              "identifier": "payload_soft.alpha_total",
-              "frame": "",
-              "component": ""
-            }
-          ]
-        },
-        {
-          "name": "aero_drag",
-          "label": "#LOC_Output_Custom_Field_aero_drag_Label",
-          "variants": [
-            {
-              "identifier": "payload_soft.aero_drag",
               "frame": "",
               "component": ""
             }
@@ -14169,12 +13057,6 @@
         "solver",
         "output",
         "uncertainty"
-      ]
-    },
-    {
-      "title_key": "#LOC_Topbar_Auxiliary",
-      "pages": [
-        "parachute_design"
       ]
     }
   ]
