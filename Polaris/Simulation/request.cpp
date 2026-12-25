@@ -52,12 +52,15 @@ Rows parse_csv(const std::filesystem::path& path,const std::function<bool()>& ca
         else {if(closed&&c!=' '&&c!='\t')throw std::invalid_argument("Text after CSV quote");cell+=c;}
     }
     if(quoted)throw std::invalid_argument("Unterminated CSV quote");if(!cell.empty()||!row.empty()||closed)newline();
-    if(rows.size()<3)throw std::invalid_argument("CSV needs a header and at least two rows");return rows;
+    if(rows.size()<3)throw std::invalid_argument("CSV needs a header and at least two rows");
+    // A value without a column: a decimal comma would otherwise be read as a whole number.
+    for(const auto& values:rows)for(size_t i=rows[0].size();i<values.size();++i)if(!values[i].empty())throw std::invalid_argument("CSV row longer than its header");return rows;
 }
 std::shared_ptr<const Rows> csv(const std::filesystem::path& path,const std::function<bool()>& cancel){
     struct Entry{uintmax_t size;std::filesystem::file_time_type modified;std::shared_ptr<const Rows> rows;size_t bytes;};
     static std::timed_mutex mutex;static std::map<std::filesystem::path,Entry> cache;static size_t retained=0;
     std::unique_lock<std::timed_mutex> lock(mutex,std::defer_lock);while(!lock.try_lock_for(std::chrono::milliseconds(20)))if(cancel&&cancel())throw Cancelled();if(cancel&&cancel())throw Cancelled();
+    if(std::error_code failure;!std::filesystem::is_regular_file(path,failure))throw std::runtime_error("Cannot open CSV: "+path.u8string());
     auto key=std::filesystem::weakly_canonical(path);auto size=std::filesystem::file_size(key);auto modified=std::filesystem::last_write_time(key);auto hit=cache.find(key);
     if(hit!=cache.end()&&hit->second.size==size&&hit->second.modified==modified)return hit->second.rows;
     if(hit!=cache.end()){retained-=hit->second.bytes;cache.erase(hit);}auto rows=std::make_shared<const Rows>(parse_csv(key,cancel));

@@ -4,7 +4,7 @@ SPARK Platform for Integrated Computational Analysis
 
 ロケットの飛行シミュレーションと設計支援を行うWindowsアプリケーションです。C++17とQt 6で書かれています。
 
-> 開発中です。ベースが完成するまでは開発版（pre-release）だけを公開します。計算結果は検証の範囲内でのみ使ってください（[実装仕様書](Polaris/Simulation/README.md)）。
+> 計算結果は検証の範囲内でのみ使ってください（[実装仕様書](Polaris/Simulation/README.md)）。
 
 ## できること
 

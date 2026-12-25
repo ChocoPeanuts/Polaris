@@ -12,6 +12,7 @@ namespace {
 // The texts of the calculation and output side (English, as the outputs have them) and what the screen says, the longest text first.
 struct Failure {const char* text;const char* key;};
 constexpr Failure failures[]={
+    {"CSV row longer than its header","#LOC_Error_Csv_Columns"},
     {"SIL commanded deployment but the main parachute CdS is zero","#LOC_Error_Deploy_Sil_Area"},
     {"rocket stopped or reversed on the launcher after burnout","#LOC_Error_Flight_Launcher"},
     {"Measured inertia incompatible with included propellant","#LOC_Error_Samples_None"},

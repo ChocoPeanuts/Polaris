@@ -1087,6 +1087,7 @@
   "#LOC_Error_Memory": "メモリが足りません。件数や出力を減らしてください。",
   "#LOC_Error_Csv_Number": "CSVに数値ではない値があります。「<<1>>」",
   "#LOC_Error_Csv_Quote": "CSVの引用符（\"）の使い方が正しくありません。",
+  "#LOC_Error_Csv_Columns": "CSVに、見出しより値の多い行があります。小数点にはピリオドを使ってください。",
   "#LOC_Error_Csv_Rows": "CSVには見出しと2行以上のデータが必要です。",
   "#LOC_Error_Csv_Thrust_Header": "推力CSVの見出しが正しくありません。",
   "#LOC_Error_Csv_Thrust_Row": "推力CSVに値の足りない行があります。",

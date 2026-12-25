@@ -1087,6 +1087,7 @@
   "#LOC_Error_Memory": "Not enough memory. Reduce the number of cases or outputs.",
   "#LOC_Error_Csv_Number": "The CSV contains a value that is not a number: \"<<1>>\"",
   "#LOC_Error_Csv_Quote": "A quotation mark (\") in the CSV is not valid.",
+  "#LOC_Error_Csv_Columns": "A CSV row has more values than the header. Use a period as the decimal separator.",
   "#LOC_Error_Csv_Rows": "The CSV needs a header and at least two rows of data.",
   "#LOC_Error_Csv_Thrust_Header": "The header of the thrust CSV is not valid.",
   "#LOC_Error_Csv_Thrust_Row": "A row of the thrust CSV is incomplete.",
