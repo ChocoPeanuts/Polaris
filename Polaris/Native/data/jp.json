@@ -1024,6 +1024,7 @@
   "#LOC_Update_Delete_Message": "<<1>> を削除しますか？",
   "#LOC_Update_DeleteCurrent_Option": "現在のバージョンを削除する",
   "#LOC_Update_Check_Button": "更新を確認",
+  "#LOC_Update_Developer_Label": "開発版を表示する",
   "#LOC_Update_Running": "更新中...",
   "#LOC_Update_Checking": "確認中...",
   "#LOC_Update_Latest_Message": "最新のバージョンです。",

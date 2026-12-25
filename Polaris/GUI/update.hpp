@@ -25,7 +25,7 @@ struct PackageInfo{QString version,replaced;bool developer=false,installed=false
 // Versions published on GitHub, newest first. online_versions blocks: call it off the window thread.
 bool online_available();
 struct OnlineItem{QString version;bool developer=false;};
-std::vector<OnlineItem> online_versions();
+std::vector<OnlineItem> online_versions(const std::shared_ptr<std::atomic<bool>>& cancel);
 // The same for a published version (from the last online_versions).
 PackageInfo online_package(const QString& version);
 void install_online(const QString& version,const QString& replaced,const std::shared_ptr<std::atomic<bool>>& cancel,const std::function<void(double)>& progress);

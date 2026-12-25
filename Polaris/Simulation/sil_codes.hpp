@@ -31,6 +31,8 @@ std::string sil_library_folder(const std::string& name);// Its folder in the bui
 // libraries include it or it carries the name of a library. value: that name; other: the other library.
 struct SilConflict {std::string value,other;};
 std::map<std::string,SilConflict> sil_library_conflicts(const Json& libraries,const Json& programs);
+// Removes from saved SIL data what cannot be shown or run: a program, preset or library with missing or wrong parts, or a list that is none.
+bool sil_drop_broken(Json& state);// Whether something was removed.
 const Json* sil_find(const Json& items,const std::string& id);
 std::vector<std::string> sil_active(const Json& state);// Ids of the enabled programs, in program order.
 // Which events the enabled programs drive. `any` selects SIL for the calculation.

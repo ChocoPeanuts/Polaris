@@ -2,7 +2,7 @@
 
 SPARK Platform for Integrated Computational Analysis
 
-文書版: 1.157 / 対象アプリ: v1.0.1 / 更新日: 2026-12-25
+文書版: 1.158 / 対象アプリ: v1.0.1 / 更新日: 2026-12-25
 
 対象: Windows x64 / C++17 / Qt Widgets
 
@@ -973,7 +973,7 @@ J      = sqrt(z_mass^2 + z_drag^2)                M: 設計するフィンを除
 
 配布物は版ごとのZIP（Polaris-vA.B.C-Windows-x64.zip）で、入口のPolaris.exe、版のファイル一式、全ファイルのSHA-256を記した
 package.jsonからなる。番号は`vA.B.C`、種類は公開版と開発版の2つ。Polaris.exeを開くと、選んだフォルダー（初期値`%LOCALAPPDATA%/Polaris`）の`versions`へ配置し、以後は選んだバージョンを開く。
-設定画面の「アップデート」でGitHubから新しいバージョンを入れる。
+起動したときと設定画面の「更新を確認」で、GitHubの新しいバージョンを確かめ、確認のうえで入れる。
 現在の入力とセーブデータはすべてのバージョンで共有し、バージョンが知らない項目は読まずに残す。
 Qtプラグインはqwindows（画面）、qico（ウィンドウアイコン）、qschannelbackend（HTTPSの地形・地図タイル）だけを配置する。
 詳細はLauncher/README.mdを参照する。

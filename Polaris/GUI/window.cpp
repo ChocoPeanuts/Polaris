@@ -34,7 +34,7 @@ bool Window::working()const{
     bool result=running(watcher_)||(update_worker_&&update_worker_->isRunning());for(const auto& view:designs_)result|=running(view.worker)||running(view.export_worker);return result;
 }
 void Window::stop_workers(){
-    if(cancel_)cancel_->store(true);if(update_cancel_)update_cancel_->store(true);for(auto& view:designs_)if(view.cancel)view.cancel->store(true);
+    if(cancel_)cancel_->store(true);if(update_cancel_)update_cancel_->store(true);if(online_cancel_)online_cancel_->store(true);for(auto& view:designs_)if(view.cancel)view.cancel->store(true);
     if(update_worker_)update_worker_->waitForFinished();
     if(watcher_)watcher_->waitForFinished();for(auto& view:designs_){if(view.worker)view.worker->waitForFinished();if(view.export_worker)view.export_worker->waitForFinished();}
 }

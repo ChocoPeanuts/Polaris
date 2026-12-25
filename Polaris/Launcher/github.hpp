@@ -4,7 +4,11 @@
 // name (and is marked as a pre-release): the release feed, read when the API refuses, shows the name but not the mark.
 #include "Launcher/package.hpp"
 #include <winhttp.h>
+#include <atomic>
+#include <condition_variable>
 #include <cstring>
+#include <mutex>
+#include <thread>
 #pragma comment(lib,"winhttp.lib")
 
 namespace polaris::github {
@@ -24,6 +28,15 @@ inline std::string web(){if(test_mode())if(auto value=variable(L"POLARIS_GITHUB_
 inline std::string name(){if(test_mode())if(auto value=variable(L"POLARIS_GITHUB_REPOSITORY");!value.empty())return value;return repository;}
 struct Handle{HINTERNET value=nullptr;Handle(HINTERNET handle=nullptr):value(handle){}Handle(const Handle&)=delete;Handle& operator=(const Handle&)=delete;~Handle(){if(value)WinHttpCloseHandle(value);}explicit operator bool()const{return value!=nullptr;}};
 inline std::runtime_error network(){return std::runtime_error("#LOC_Update_Error_Network");}
+// Ends a request that waits for the server: closing its handle from another thread makes the waiting call fail.
+class Canceller{
+public:
+    Canceller(Handle& request,const std::function<bool()>& cancelled){if(cancelled)thread_=std::thread([this,&request,cancelled](){std::unique_lock lock(mutex_);while(!done_.wait_for(lock,std::chrono::milliseconds(50),[this]{return ended_;}))if(cancelled()){WinHttpCloseHandle(request.value);request.value=nullptr;return;}});}
+    Canceller(const Canceller&)=delete;Canceller& operator=(const Canceller&)=delete;
+    ~Canceller(){if(!thread_.joinable())return;{std::lock_guard lock(mutex_);ended_=true;}done_.notify_one();thread_.join();}
+private:
+    std::mutex mutex_;std::condition_variable done_;bool ended_=false;std::thread thread_;
+};
 // Sends a GET request; `body` receives the response in parts. Redirects (to the file storage of GitHub) are followed.
 inline void get(const std::string& url,const char* accept,const std::function<void(uint64_t total)>& start,const std::function<void(const char*,size_t)>& body,const std::function<bool()>& cancelled){
     auto address=wide(url);URL_COMPONENTS parts{sizeof(parts)};wchar_t host[256]{},path[4096]{};parts.lpszHostName=host;parts.dwHostNameLength=256;parts.lpszUrlPath=path;parts.dwUrlPathLength=4096;wchar_t extra[2048]{};parts.lpszExtraInfo=extra;parts.dwExtraInfoLength=2048;
@@ -34,13 +47,14 @@ inline void get(const std::string& url,const char* accept,const std::function<vo
     WinHttpSetTimeouts(session.value,10000,10000,15000,30000);
     Handle connection(WinHttpConnect(session.value,host,parts.nPort,0));if(!connection)throw network();
     const auto target=std::wstring(path)+extra;Handle request(WinHttpOpenRequest(connection.value,L"GET",target.c_str(),nullptr,WINHTTP_NO_REFERER,WINHTTP_DEFAULT_ACCEPT_TYPES,secure?WINHTTP_FLAG_SECURE:0));if(!request)throw network();
+    Canceller canceller(request,cancelled);auto failure=[&]{return cancelled&&cancelled()?std::runtime_error("#LOC_Update_Error_Cancelled"):network();};
     const auto headers=L"Accept: "+wide(accept)+L"\r\nX-GitHub-Api-Version: 2022-11-28\r\n";
-    if(!WinHttpSendRequest(request.value,headers.c_str(),DWORD(-1),WINHTTP_NO_REQUEST_DATA,0,0,0)||!WinHttpReceiveResponse(request.value,nullptr))throw network();
+    if(!WinHttpSendRequest(request.value,headers.c_str(),DWORD(-1),WINHTTP_NO_REQUEST_DATA,0,0,0)||!WinHttpReceiveResponse(request.value,nullptr))throw failure();
     DWORD status=0,size=sizeof(status);WinHttpQueryHeaders(request.value,WINHTTP_QUERY_STATUS_CODE|WINHTTP_QUERY_FLAG_NUMBER,WINHTTP_HEADER_NAME_BY_INDEX,&status,&size,WINHTTP_NO_HEADER_INDEX);
-    if(status==403||status==429)throw std::runtime_error("#LOC_Update_Error_Limit");if(status!=200)throw network();
+    if(status==403||status==429)throw std::runtime_error("#LOC_Update_Error_Limit");if(status!=200)throw failure();
     wchar_t length[32]{};DWORD bytes=sizeof(length);uint64_t total=0;if(WinHttpQueryHeaders(request.value,WINHTTP_QUERY_CONTENT_LENGTH,WINHTTP_HEADER_NAME_BY_INDEX,length,&bytes,WINHTTP_NO_HEADER_INDEX))total=_wcstoui64(length,nullptr,10);if(start)start(total);
     std::vector<char> buffer(256*1024);
-    for(;;){if(cancelled&&cancelled())throw std::runtime_error("#LOC_Update_Error_Cancelled");DWORD read=0;if(!WinHttpReadData(request.value,buffer.data(),DWORD(buffer.size()),&read))throw network();if(!read)break;body(buffer.data(),read);}
+    for(;;){if(cancelled&&cancelled())throw std::runtime_error("#LOC_Update_Error_Cancelled");DWORD read=0;if(!WinHttpReadData(request.value,buffer.data(),DWORD(buffer.size()),&read))throw failure();if(!read)break;body(buffer.data(),read);}
 }
 }
 

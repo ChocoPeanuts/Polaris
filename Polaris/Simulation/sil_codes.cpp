@@ -5,6 +5,7 @@
 #include "Simulation/sil_source.hpp"
 #include <set>
 #include <algorithm>
+#include <functional>
 #include <cctype>
 #include <cmath>
 #include <filesystem>
@@ -23,6 +24,45 @@ std::shared_ptr<const Json> presets(const Json& state,const char* key,const char
     auto found=state.find(key);if(found!=state.end()&&found->is_string()&&!found->get_ref<const std::string&>().empty())return parsed(state,key);
     return std::shared_ptr<const Json>(std::shared_ptr<const Json>(),&resource_json("sil/presets.json").at(kind));
 }
+}
+namespace {
+enum class Need {Always,Optional};
+bool holds(const Json& object,const char* key,Need need,const std::function<bool(const Json&)>& valid){auto found=object.find(key);return found==object.end()?need==Need::Optional:valid(*found);}
+bool is_text(const Json& value){return value.is_string();}
+bool is_flag(const Json& value){return value.is_boolean();}
+bool is_whole(const Json& value){return value.is_number_integer();}
+bool is_object(const Json& value){return value.is_object();}
+std::function<bool(const Json&)> list_of(std::function<bool(const Json&)> valid){return [valid=std::move(valid)](const Json& value){return value.is_array()&&std::all_of(value.begin(),value.end(),valid);};}
+bool texts(const Json& object,std::initializer_list<const char*> keys){return std::all_of(keys.begin(),keys.end(),[&](const char* key){return holds(object,key,Need::Optional,is_text);});}
+bool named(const Json& item){return item.is_object()&&holds(item,"id",Need::Always,is_text)&&holds(item,"name",Need::Always,is_text);}
+bool whole_file(const Json& file){return file.is_object()&&holds(file,"name",Need::Always,is_text)&&holds(file,"text",Need::Always,is_text);}
+// Numbers may be texts: an unfinished input is kept, and the calculation names it.
+bool whole_program(const Json& item){
+    auto part=[](const Json& value){if(!value.is_object()||!holds(value,"type",Need::Always,is_text)||!texts(value,{"bus","nose","failure","level"})||!holds(value,"pins",Need::Optional,is_object))return false;const auto& noses=sil_noses();return !value.contains("nose")||std::any_of(noses.begin(),noses.end(),[&](const SilNose& nose){return value.at("nose")==nose.id;});};
+    auto output=[](const Json& value){return value.is_object()&&holds(value,"target",Need::Always,is_text)&&texts(value,{"method","level"});};
+    return named(item)&&holds(item,"body",Need::Always,[](const Json& value){return value=="vehicle"||value=="payload";})&&texts(item,{"environment","board"})&&holds(item,"power",Need::Always,is_object)&&
+        holds(item,"files",Need::Always,list_of(whole_file))&&holds(item,"parts",Need::Always,list_of(part))&&holds(item,"outputs",Need::Always,list_of(output));
+}
+bool whole_board(const Json& item){
+    auto pins=list_of([](const Json& pin){return pin.is_object()&&texts(pin,{"label"})&&holds(pin,"functions",Need::Optional,list_of(is_text));});
+    return named(item)&&holds(item,"left",Need::Always,pins)&&holds(item,"right",Need::Always,pins)&&holds(item,"led",Need::Optional,is_whole)&&holds(item,"servo_pulse_at_end",Need::Optional,is_flag);
+}
+bool whole_sensor(const Json& item){
+    auto output=[](const Json& value){return value.is_object()&&holds(value,"quantity",Need::Always,is_text)&&texts(value,{"type","unit","order"});};
+    auto step=[](const Json& value){return value.is_array()&&value.size()==2;};auto range=[&](const Json& value){return value.is_object()&&holds(value,"value",Need::Always,is_text)&&holds(value,"steps",Need::Always,list_of(step))&&!value.at("steps").empty();};
+    return named(item)&&holds(item,"connections",Need::Always,list_of(is_text))&&holds(item,"outputs",Need::Always,list_of(output))&&holds(item,"addresses",Need::Optional,list_of(is_whole))&&holds(item,"ranges",Need::Optional,list_of(range))&&holds(item,"identity",Need::Optional,list_of(is_object));
+}
+bool whole_library(const Json& item){return item.is_object()&&holds(item,"id",Need::Always,is_text)&&(holds(item,"removed",Need::Always,[](const Json& value){return value==true;})||(named(item)&&holds(item,"files",Need::Always,list_of(whole_file))&&holds(item,"imported",Need::Optional,is_object)));}
+}
+bool sil_drop_broken(Json& state){
+    const std::pair<const char*,bool(*)(const Json&)> lists[]={{"sil.codes",whole_program},{"sil.active",is_text},{"sil.boards",whole_board},{"sil.sensors",whole_sensor},{"sil.libraries",whole_library}};bool dropped=false;
+    for(const auto& [key,valid]:lists){
+        auto found=state.find(key);if(found==state.end()||(found->is_string()&&found->get_ref<const std::string&>().empty()))continue;
+        const auto items=found->is_string()?Json::parse(found->get_ref<const std::string&>(),nullptr,false):Json();if(!items.is_array()){state.erase(key);dropped=true;continue;}
+        Json kept=Json::array();std::set<std::string> ids;for(const auto& item:items)if(valid(item)&&(item.is_string()||(!item.at("id").get_ref<const std::string&>().empty()&&ids.insert(item.at("id").get<std::string>()).second)))kept.push_back(item);
+        if(kept.size()==items.size())continue;dropped=true;if(kept.empty())state.erase(key);else *found=kept.dump();
+    }
+    return dropped;
 }
 const std::vector<std::string>& sil_target_ids(){static const std::vector<std::string> ids={"main","second","separation","ignition","payload_parachute","tvc_x","tvc_y","payload_tvc_x","payload_tvc_y"};return ids;}
 std::string sil_fin_target(bool payload,const std::string& set,int number){return std::string(payload?"payload_fin/":"fin/")+set+"/"+std::to_string(number);}

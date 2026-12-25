@@ -1024,6 +1024,7 @@
   "#LOC_Update_Delete_Message": "Delete <<1>>?",
   "#LOC_Update_DeleteCurrent_Option": "Delete the current version",
   "#LOC_Update_Check_Button": "Check for updates",
+  "#LOC_Update_Developer_Label": "Show development versions",
   "#LOC_Update_Running": "Updating...",
   "#LOC_Update_Checking": "Checking...",
   "#LOC_Update_Latest_Message": "You have the latest version.",

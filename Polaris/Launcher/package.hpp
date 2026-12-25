@@ -31,7 +31,7 @@ using Json=nlohmann::ordered_json;
 namespace fs=std::filesystem;
 using Bytes=std::vector<unsigned char>;
 // Raised when Polaris.exe changes: the copy in the Polaris folder is replaced only by a higher revision.
-constexpr int launcher_revision=5;
+constexpr int launcher_revision=6;
 constexpr uint64_t size_limit=512ull*1024*1024;
 constexpr const wchar_t* launcher_name=L"Polaris.exe";
 constexpr const wchar_t* library_name=L"polaris.dll";

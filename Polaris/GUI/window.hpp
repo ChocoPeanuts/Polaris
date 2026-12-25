@@ -25,6 +25,8 @@ class Window:public QMainWindow{
 public:
     explicit Window(Storage storage,QWidget* parent=nullptr);
     static std::unique_ptr<Window> open();// With the saved data; an input the window cannot show is set aside.
+    // Reads the versions published on GitHub and offers a newer one: at every start, and with the button (asked), which also says when there is none.
+    void check_online(bool asked);
     ~Window()override;
 protected:
     bool eventFilter(QObject*,QEvent*)override;
@@ -56,8 +58,7 @@ private:
     void refresh_versions();QFutureWatcher<QString>* update_worker_=nullptr;std::shared_ptr<std::atomic<bool>> update_cancel_;int update_progress_=-1;
     using UpdateJob=std::function<void(const QString& replaced,const std::shared_ptr<std::atomic<bool>>&,const std::function<void(double)>&)>;
     bool start_update(const PackageInfo&,UpdateJob);QString version_label(const QString& version,bool developer,bool latest,bool online)const;
-    // Versions published on GitHub; checked once when the settings are first shown, and with the button.
-    void check_online(bool report);std::vector<OnlineItem> online_;struct OnlineResult{std::vector<OnlineItem> items;QString error;};QFutureWatcher<OnlineResult>* online_worker_=nullptr;bool online_checked_=false;
+    bool developer_versions_shown()const;void offer_update(bool asked);std::vector<OnlineItem> online_;struct OnlineResult{std::vector<OnlineItem> items;QString error;};QFutureWatcher<OnlineResult>* online_worker_=nullptr;std::shared_ptr<std::atomic<bool>> online_cancel_;
     bool restart_prepared_=false;
     void normalize_file_source(const QString&);QStringList normalize_file_sources();void show_file_fallback(const QStringList& keys,bool run=false);
     void apply_reference_file(const QString&,const QString&);

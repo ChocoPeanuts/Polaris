@@ -34,7 +34,7 @@ public:
     void remove_temporary();
 private:
     StateSchema schema_;std::map<QString,std::string> written_;std::set<std::string> slot_files_;std::set<QString> locked_;
-    Json read(const QString& path);void set_aside(const QString& path,const std::string& reason);
+    Json read(const QString& path);void set_aside(const QString& path,const std::string& reason,bool copy=false);// copy: the file stays, only a part of it was unusable.
     void write(const QString& path,const Json& value);
     QString slot_path(const std::string& id)const;
 };
