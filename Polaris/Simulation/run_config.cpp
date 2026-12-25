@@ -84,15 +84,6 @@ RunConfig read_run_config(const Json& j,const TileLoader& tiles){
     std::shared_ptr<HeightDatum> datum;
     if(j.contains("height_datum")&&!j.at("height_datum").is_null()){const auto& d=j.at("height_datum");datum=std::make_shared<HeightDatum>(grid(d.at("geoid")),grid(d.at("correction")));}
     c.flight=flight(j.at("flight"),datum);c.detached_flight=flight(j.at("detached_flight"),datum);
-    auto recovery=[](const Json& r,RecoverySettings& s,const std::string& mode,double cds,std::initializer_list<std::shared_ptr<Flight>> bodies){
-        object(r,"recovery");s.enabled=boolean(r,"enabled");if(!s.enabled)return;
-        s.canopy_mass=number(r,"canopy_mass");s.canopy_diameter=number(r,"canopy_diameter");s.line_length=number(r,"line_length");s.stiffness=number(r,"stiffness");s.damping=number(r,"damping");s.attachment=vector(r,"attachment");
-        for(double v:{s.canopy_mass,s.canopy_diameter,s.line_length,s.stiffness})if(v<=0)throw std::invalid_argument("#LOC_Recovery_Error_Positive");if(s.damping<0)throw std::invalid_argument("#LOC_Recovery_Error_Damping");
-        if(mode=="off"||cds<=0)throw std::invalid_argument("#LOC_Recovery_Error_MainRequired");
-        if(s.attachment[2]<0||s.attachment[2]>(*bodies.begin())->length)throw std::invalid_argument("#LOC_Recovery_Error_Attachment");
-        for(const auto& f:bodies){auto m=f->mass;double structural=m->dry_mass-(m->includes_fuel?m->engine->initial_fuel:0)-(m->includes_oxidizer?m->engine->initial_oxidizer:0);if(s.canopy_mass>=structural)throw std::invalid_argument("#LOC_Recovery_Error_Mass");}
-        for(const auto& f:bodies)for(double t:f->mass->engine->times)for(int side:{-1,1})recovery_mass_properties(*f,s,t,side);};
-    if(j.contains("recovery"))recovery(j.at("recovery"),c.recovery,c.parachute_deployment_mode,c.parachute_cds_m2,{c.flight,c.detached_flight});
     const auto& l=j.at("launcher");object(l,"launcher");auto axis=vector(l,"axis");if(std::abs(norm(axis)-1)>1e-10)throw std::invalid_argument("Resolved rail axis must be a unit vector");
     double az=c.azimuth_deg*pi/180,el=c.elevation_deg*pi/180;Vec3 expected_axis={std::cos(az)*std::cos(el),std::sin(az)*std::cos(el),-std::sin(el)};
     if(norm(sub(axis,expected_axis))>1e-10)throw std::invalid_argument("Rail axis does not match solver angles");
@@ -110,7 +101,6 @@ RunConfig read_run_config(const Json& j,const TileLoader& tiles){
         c.payload_ignition_delay_s=number(j,"payload_ignition_delay_s");positive(c.payload_ignition_delay_s,"payload ignition delay",true);
         if(j.contains("payload_parachute_timing_offset_s"))c.payload_parachute_timing_offset_s=number(j,"payload_parachute_timing_offset_s");
         c.payload_separation_velocity_m_s=vector(j,"payload_separation_velocity_m_s");
-        if(j.contains("payload_recovery"))recovery(j.at("payload_recovery"),c.payload_recovery,c.payload_parachute_mode,c.payload_parachute_cds_m2,{c.payload_flight});
     }
     if(c.payload_parachute_enabled&&!c.payload_flight)throw std::invalid_argument("Payload recovery requires a payload");
     return c;

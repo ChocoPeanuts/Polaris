@@ -24,7 +24,7 @@ bool meet(const std::array<double,2>& a,const std::array<double,2>& b,const std:
 }
 LandingZone read_zone(const Json& zone){
     const auto& schema=landing_zone_schema();auto number=[&](const char* field){return schema.numeric_value(field,zone.value(field,schema.field(field).at("default")));};
-    LandingZone r;r.name=zone.value("name",std::string{});const auto shape=zone.value("shape",std::string("Circle"));if(shape!="Circle"&&shape!="Polygon")throw std::invalid_argument("Invalid landing zone");
+    LandingZone r;r.enabled=landing_zone_enabled(zone);r.name=zone.value("name",std::string{});const auto shape=zone.value("shape",std::string("Circle"));if(shape!="Circle"&&shape!="Polygon")throw std::invalid_argument("Invalid landing zone");
     r.circle=shape=="Circle";if(r.circle){r.latitude=number("latitude");r.longitude=number("longitude");r.radius=number("radius");return r;}
     for(const auto& point:zone.value("points",Json::array()))r.points.push_back({schema.numeric_value("latitude",point.at(0)),schema.numeric_value("longitude",point.at(1))});return r;
 }
@@ -47,10 +47,11 @@ Json landing_zone_list(const Json& state){
     auto zones=Json::parse(found->get_ref<const std::string&>());if(!zones.is_array())throw std::invalid_argument("Invalid landing zones");
     for(const auto& zone:zones)if(!zone.is_object()||!zone.contains("id")||!zone.at("id").is_string())throw std::invalid_argument("Invalid landing zones");return zones;
 }
+bool landing_zone_enabled(const Json& zone){return zone.value("enabled",landing_zone_schema().field("enabled").at("default").get<bool>());}
 std::string landing_zone_problem(const Json& zone){try{return zone_problem(read_zone(zone));}catch(const std::exception&){return "#LOC_Input_InvalidNumber";}}
 std::vector<LandingZone> landing_zones(const Json& state){
     std::vector<LandingZone> zones;const auto list=landing_zone_list(state);
-    for(const auto& zone:list){if(!landing_zone_problem(zone).empty())throw std::invalid_argument(std::string(input_error_prefix)+landing_zones_key);zones.push_back(read_zone(zone));}return zones;
+    for(const auto& zone:list)if(landing_zone_enabled(zone)){if(!landing_zone_problem(zone).empty())throw std::invalid_argument(std::string(input_error_prefix)+landing_zones_key);zones.push_back(read_zone(zone));}return zones;
 }
 std::array<double,2> landing_offset(double latitude,double longitude,double from_latitude,double from_longitude){return offset(latitude,longitude,{from_latitude,from_longitude});}
 std::optional<LandingCheck> check_landing(const std::vector<LandingZone>& zones,double latitude,double longitude){

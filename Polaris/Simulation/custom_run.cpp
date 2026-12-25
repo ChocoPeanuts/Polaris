@@ -52,7 +52,7 @@ void capture_custom_plots(const OutputContext& context,const Json& specs,const Q
 }
 void capture_plots(const OutputContext& ctx,const QStringList& selected,const QString& name,size_t index,std::map<QString,Comparison>& plots){
     std::set<QString> standard;for(const auto& entry:ctx.metadata.at("output").at("single_comparison_files"))standard.insert(text(entry));
-    for(const auto& file:selected){if(!standard.count(file)||!output_applicable(ctx,file))continue;auto scope=file_scope(ctx.metadata,file);if(!ctx.available(scope))continue;auto& target=plots[file];
+    for(const auto& file:selected){if(!standard.count(file))continue;auto scope=file_scope(file);if(!ctx.available(scope))continue;auto& target=plots[file];
         if(file.endsWith("trajectory_3d.png")){target.paths.push_back({name,trajectory_plot_data(ctx,scope)});target.jobs.insert(name);}
         else add_curves(target,standard_plot_data(ctx,file,scope),name,index);
     }

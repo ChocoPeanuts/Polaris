@@ -27,9 +27,9 @@ void Window::build_design_page(QVBoxLayout* layout,int kind){
     auto* results=new QGroupBox(translated(catalog_,fins?"#LOC_FinDesign_Compare_Title":"#LOC_Common_DesignResult_Title"),pane);results->setObjectName("design."+name+".results");auto* cells=new QGridLayout(results);cells->setContentsMargins(10,20,10,10);cells->setHorizontalSpacing(20);cells->setVerticalSpacing(8);layout->addWidget(results);
     if(fins){
         auto cell=[&](const QString& text,int row,int column){auto* made=new QLabel(text,results);if(column)made->setAlignment(Qt::AlignRight|Qt::AlignVCenter);cells->addWidget(made,row,column);return made;};
-        cell(translated(catalog_,"#LOC_FinDesign_Before"),0,1);cell(translated(catalog_,"#LOC_FinDesign_After"),0,2);int row=1;
-        for(const auto& item:output_.at("design_results").at("fin_items")){const auto key=QString::fromStdString(item.at("path"));cell(translated(catalog_,item.at("label")),row,0);for(auto [column,labels]:{std::pair{1,&view.before},{2,&view.values}}){auto* made=cell("---",row,column);made->setMinimumWidth(made->fontMetrics().horizontalAdvance(QString(14,'0')));(*labels)[key]=made;}++row;}
-        cells->setColumnStretch(3,1);
+        cell(translated(catalog_,"#LOC_FinDesign_Before"),0,1);cell(translated(catalog_,"#LOC_FinDesign_After"),0,2);cell(translated(catalog_,"#LOC_FinDesign_Change"),0,3);int row=1;
+        for(const auto& item:output_.at("design_results").at("fin_items")){const auto key=QString::fromStdString(item.at("path"));cell(translated(catalog_,item.at("label")),row,0);for(auto [column,labels]:{std::pair{1,&view.before},{2,&view.values},{3,&view.change}}){auto* made=cell("---",row,column);made->setMinimumWidth(made->fontMetrics().horizontalAdvance(QString(14,'0')));(*labels)[key]=made;}++row;}
+        cells->setColumnStretch(4,1);
     }else{int i=0;for(const auto& item:output_.at("design_results").at("parachute_result_items")){auto* label=new QLabel(translated(catalog_,item.at("label")),results);label->setToolTip(translated(catalog_,item.at("tooltip")));cells->addWidget(label,i/2,(i%2)*2);auto* value=new QLabel("---",results);view.values[QString::fromStdString(item.at("key"))]=value;cells->addWidget(value,i/2,(i%2)*2+1);++i;}cells->setColumnStretch(1,1);cells->setColumnStretch(3,1);}
     {int i=0;for(const char* title:fins?std::initializer_list<const char*>{"#LOC_Barrowman_Preview_FinBlueprint"}:std::initializer_list<const char*>{"#LOC_ParachuteDesign_Preview_Overview","#LOC_ParachuteDesign_Preview_Pattern"}){auto* group=new QGroupBox(translated(catalog_,title),pane);auto* content=new QVBoxLayout(group);auto* preview=new DesignPreview(group,design_picture_size(fins,fins||i==1));preview->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);content->addWidget(preview);view.previews[i++]=preview;layout->addWidget(group);}}
     view.worker=new QFutureWatcher<Json>(this);connect(view.worker,&QFutureWatcher<Json>::finished,this,[this,kind](){auto& v=designs_[kind];v.result=v.worker->result();v.run->setText(translated(catalog_,"#LOC_Button_Run"));v.run->setEnabled(true);if(fin_page(kind))refresh_structure();else refresh_design(kind);});
@@ -39,7 +39,6 @@ void Window::build_fin_design(QVBoxLayout* layout,bool payload){
     auto& view=designs_[payload?PayloadFins:VehicleFins];auto* pane=layout->parentWidget();auto* line=new QHBoxLayout;line->setSpacing(12);line->addWidget(new QLabel(translated(catalog_,"#LOC_FinDesign_Set_Label"),pane));
     QList<QPair<QString,QString>> sets;for(const auto& id:fin_set_ids())sets.push_back({translated(catalog_,fin_set_title(id)),QString::fromStdString(id)});view.set=new ChoiceButtons(pane,sets);view.set->setObjectName(payload?"design.payload.set":"design.vehicle.set");view.set->setValue(QString::fromStdString(view.fin));
     view.set->changed=[this,payload](const QString& id){choose_fin(payload,id.toStdString());};line->addWidget(view.set);line->addStretch();layout->addLayout(line);
-    view.note=new QLabel(pane);view.note->setWordWrap(true);view.note->setProperty("muted",true);layout->addWidget(view.note);
     // The settings of the payload are its own, under the same names.
     Json nodes=output_.at("design_results").at("fin_inputs");std::function<void(Json&)> own=[&](Json& node){if(node.is_array()){for(auto& each:node)own(each);return;}for(const char* key:{"key","key_min","key_max"})if(node.contains(key))node[key]="payload."+node.at(key).get<std::string>();for(const char* key:{"children","items"})if(node.contains(key))own(node[key]);};if(payload)own(nodes);
     render_nodes(layout,nodes);build_design_page(layout,payload?PayloadFins:VehicleFins);
@@ -70,17 +69,20 @@ void Window::refresh_design(int kind){
     auto fmt=[](const Json& value,const QString& unit={},double scale=1.){return value.is_number()?QString::number(value.get<double>()*scale,'g',6)+(unit.isEmpty()?QString{}:" "+unit):QString("---");};
     for(const auto& item:output_.at("design_results").at("parachute_result_items"))v.values[QString::fromStdString(item.at("key"))]->setText(fmt(v.result.value(item.at("value").get<std::string>(),Json{}),QString::fromStdString(item.at("unit")),item.value("scale",1.)));for(int i=0;i<2;++i)static_cast<DesignPreview*>(v.previews[i])->setRenderer([result=v.result,i](QSize size){return design_picture(result,false,i==1,size);});
 }
-// The columns before and after. Without a finished design the first one shows the body as entered.
+// The columns before and after and their difference. Without a finished design the first one shows the body as entered.
 void Window::refresh_fin_design(bool payload){
     const int kind=payload?PayloadFins:VehicleFins;auto& v=designs_[kind];if(!v.run||v.worker->isRunning())return;refresh_design(kind);const bool ok=design_current(kind);Json before,after=ok?v.result.at("best"):Json();
     if(ok)before=v.result.at("before");else try{before=fin_design_now(schema_,state_,{payload,v.fin});}catch(const std::exception&){}
-    bool on=false;const auto sets=fin_sets(ok?v.input:state_,payload);for(const auto& set:*sets)on|=set.at("id")==v.fin;v.note->setText(translated(catalog_,on?"#LOC_FinDesign_Included":"#LOC_FinDesign_Excluded").replace("<<1>>",translated(catalog_,fin_set_title(v.fin))));
-    auto show=[](const Json& side,const std::string& path,const QString& unit,double scale,int decimals){const Json::json_pointer at(path);if(side.is_null()||!side.contains(at)||!side.at(at).is_number())return QString("---");return QString::number(side.at(at).get<double>()*scale,'f',decimals)+(unit.isEmpty()?QString{}:" "+unit);};
-    for(const auto& item:output_.at("design_results").at("fin_items")){const auto path=item.at("path").get<std::string>();const auto key=QString::fromStdString(path),unit=QString::fromStdString(item.at("unit"));const double scale=item.at("scale");const int decimals=item.at("decimals");v.before[key]->setText(show(before,path,unit,scale,decimals));v.values[key]->setText(show(after,path,unit,scale,decimals));}
+    auto value=[](const Json& side,const std::string& path){const Json::json_pointer at(path);return side.is_null()||!side.contains(at)||!side.at(at).is_number()?NAN:side.at(at).get<double>();};
+    auto text=[](double number,const QString& unit,int decimals){return std::isfinite(number)?QString::number(number,'f',decimals)+(unit.isEmpty()?QString{}:" "+unit):QString("---");};
+    auto show=[&](const Json& side,const std::string& path,const QString& unit,double scale,int decimals){return text(value(side,path)*scale,unit,decimals);};
+    // The difference of the numbers as they are shown, so the three columns agree.
+    auto difference=[&](const std::string& path,const QString& unit,double scale,int decimals){const double step=std::pow(10.,decimals),change=(std::round(value(after,path)*scale*step)-std::round(value(before,path)*scale*step))/step;return (change>0?"+":"")+text(change+0.,unit,decimals);};
+    for(const auto& item:output_.at("design_results").at("fin_items")){const auto path=item.at("path").get<std::string>();const auto key=QString::fromStdString(path),unit=QString::fromStdString(item.at("unit"));const double scale=item.at("scale");const int decimals=item.at("decimals");v.before[key]->setText(show(before,path,unit,scale,decimals));v.values[key]->setText(show(after,path,unit,scale,decimals));v.change[key]->setText(difference(path,unit,scale,decimals));}
     // Beside the ranges: the dimensions; the trailing edge in the form its range is entered in.
     const bool angle=state_.at(std::string(fin_design_prefix(payload))+"trailing_edge_mode")=="angle";
     auto* pane=v.run->parentWidget()->parentWidget();const auto middles=pane->findChildren<QWidget*>("range.middle");int wide=0;for(auto* each:middles)if(each->layout())wide=std::max(wide,each->layout()->sizeHint().width());for(auto* each:middles)if(each->width()!=wide||each->minimumWidth()!=wide)each->setFixedWidth(wide);// The columns line up.
-    for(auto* label:pane->findChildren<QLabel*>("range.value")){auto name=label->property("result").toString().toStdString();const bool turned=angle&&name=="trailing_edge_axial_m";if(turned)name="sweep_deg";label->setText(show(label->property("after").toBool()?after:before,"/fin/"+name,{},turned?1:1000,turned?2:1));}
+    for(auto* label:pane->findChildren<QLabel*>("range.value")){auto name=label->property("result").toString().toStdString();const bool turned=angle&&name=="trailing_edge_axial_m";if(turned)name="sweep_deg";const auto side=label->property("side").toInt(),decimals=turned?2:1;const double scale=turned?1:1000;label->setText(side==2?difference("/fin/"+name,{},scale,decimals):show(side?after:before,"/fin/"+name,{},scale,decimals));}
 }
 // The designed fins over the present ones, while the optimisation tab shows a result that was not taken over yet.
 std::optional<FinOverlay> Window::fin_overlay()const{
@@ -105,10 +107,7 @@ void Window::design_apply(int kind){try{
     const bool fins=fin_page(kind);auto& v=designs_[kind];std::vector<std::pair<QString,Json>> targets;
     if(fins)targets={{QString{},fin_design_values(schema_,v.result,design_matches(kind,v.input)?state_:v.input)}};
     else{const auto& cds=v.result.at("simulator_cds_m2");Json main={{"para.first_cds",cds}};
-        // With the detailed main-parachute model on, the design also gives its canopy (inflated) diameter and effective line length.
         Json payload={{"payload.para.cds",cds}};
-        for(auto [values,body]:{std::pair<Json*,std::string>{&main,"para."},{&payload,"payload.para."}})if(state_.value(body+"detailed_enabled",Json(false))==true){
-            (*values)[body+"canopy_diameter"]=v.result.at("projected_diameter_m").get<double>()*1000;(*values)[body+"line_length"]=v.result.at("line_length_m").get<double>()*1000;}
         targets={{translated(catalog_,"#LOC_Common_MainParachute_Label"),main},
         {translated(catalog_,"#LOC_Common_SecondParachuteName_Label"),Json{{"para.second_cds",cds}}},{translated(catalog_,"#LOC_Common_Payload_Label"),payload},{translated(catalog_,"#LOC_Common_Payload_Label")+" / "+translated(catalog_,"#LOC_Common_SecondParachuteName_Label"),Json{{"payload.para.second_cds",cds}}}};}
     int decimals=automatic_input_decimals(ui_settings());

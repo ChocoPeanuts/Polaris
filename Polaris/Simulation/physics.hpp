@@ -29,7 +29,6 @@ using Vec3=std::array<double,3>;
 using Mat3=std::array<double,9>;
 using Quat=std::array<double,4>;
 using State13=std::array<double,13>;
-using State19=std::array<double,19>;
 using State6=std::array<double,6>;
 using State2=std::array<double,2>;
 // Dynamic integrator state to a model's fixed-size state; the size is part of the phase contract.
@@ -328,39 +327,6 @@ struct RigidCanopy {
     FlightDiagnostics diagnostics(const State13&,double,int side=0) const;
     FlightDiagnostics diagnostics(const State13&,double,int side,bool angles,CanopyLoad* load=nullptr) const;
     State13 derivative(double,const State13&,int side=0) const;
-};
-struct RecoverySettings {
-    bool enabled=false;
-    double canopy_mass=.1,line_length=3.,stiffness=1000.,damping=20.,canopy_diameter=1.;
-    Vec3 attachment={0,0,0}; // Tail reference, BODY axes; +Z points to the nose.
-};
-struct RecoveryMassProperties {
-    MassProperties mass;
-    Vec3 cg,cg_rate,cg_acceleration; // Tail/BODY reference, including lateral offset.
-    Mat3 inertia;
-};
-RecoveryMassProperties recovery_mass_properties(const Flight&,const RecoverySettings&,double,int side=0);
-// The same from the engine sample at (t, side) and its mass properties, when the caller already has them.
-RecoveryMassProperties recovery_mass_properties(const Flight&,const RecoverySettings&,const EngineSample&,const MassProperties&,double,int side=0);
-Vec3 tensor_angular_acceleration(const Vec3& omega,const Mat3& inertia,const Vec3& moment);
-struct RecoveryDiagnostics {
-    FlightDiagnostics body;
-    Kinematics canopy;
-    Vec3 attachment_eci,attachment_velocity_eci,canopy_drag_eci,line_force_eci,canopy_acceleration,cg_body,line_moment_body;
-    Mat3 inertia;
-    AirData canopy_air;
-    double tension=0,line_length=0,extension=0,extension_rate=0,cds=0,factor=0;
-};
-struct Recovery {
-    std::shared_ptr<Flight> attached,detached;
-    std::shared_ptr<Parachute> canopy_model;
-    RecoverySettings settings;
-    std::shared_ptr<Flight> body_model(double,int side=0) const;
-    State19 initial(const State13&,double) const;
-    RecoveryDiagnostics diagnostics(const State19&,double,int side=0) const;
-    // angles=false (RHS path) skips the report-only incidence angles of the body and canopy air data.
-    RecoveryDiagnostics diagnostics(const State19&,double,int side,bool angles) const;
-    State19 derivative(double,const State19&,int side=0) const;
 };
 struct TipoffDiagnostics {
     FlightDiagnostics base;

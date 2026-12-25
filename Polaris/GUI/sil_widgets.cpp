@@ -166,6 +166,7 @@ SilTabs::SilTabs(QWidget* parent,const Json& catalog,int width,bool toggles,cons
     auto* corner=new QWidget(this);auto* ends=new QHBoxLayout(corner);ends->setContentsMargins(0,0,0,0);ends->setSpacing(0);ends->addWidget(new TabArrow(corner,bar,true));auto* row=buttons_=new QHBoxLayout;row->setContentsMargins(6,0,0,3);row->setSpacing(6);ends->addLayout(row);auto* add=sil_button(corner,translated(catalog_,add_key),"sil.new",[this](){if(created)created();});add->setFixedWidth(ui_pixels(this,UiMetrics::button_width));row->addWidget(add);setCornerWidget(corner);
     connect(this,&QTabWidget::currentChanged,this,[this](int){if(!loading_&&selected)selected(current());});
     connect(this,&QTabWidget::tabBarDoubleClicked,this,[this](int index){rename(index);});
+    tabBar()->setContextMenuPolicy(Qt::CustomContextMenu);connect(tabBar(),&QWidget::customContextMenuRequested,this,[this](const QPoint& at){if(const int tab=tabBar()->tabAt(at);tab>=0)menu(widget(tab)->property("item").toString())->popup(tabBar()->mapToGlobal(at));});
     connect(tabBar(),&QTabBar::tabMoved,this,[this](int,int){if(loading_||!moved)return;QStringList ids;for(int i=0;i<count();++i)ids<<widget(i)->property("item").toString();moved(ids);});
 }
 void SilTabs::addButton(const QString& text,const QString& name,const std::function<void()>& clicked){buttons_->insertWidget(0,sil_button(cornerWidget(),text,name,clicked));}
@@ -180,15 +181,17 @@ void SilTabs::setItems(const QList<Item>& items){
         WidgetUpdateGuard updates(this);loading_=true;auto shown=current();int position=currentIndex();while(count())removeTab(0);QStringList ids;
         for(const auto& item:items){
             ids<<item.id;auto*& pane=panes_[item.id];if(!pane){pane=new QWidget(this);pane->setProperty("item",item.id);auto* layout=new QVBoxLayout(pane);layout->setContentsMargins(0,0,0,0);}
-            int at=addTab(pane,item.name);auto* more=more_button(this,catalog_);more->setObjectName("sil.tab.more");connect(more,&QToolButton::clicked,this,[this,id=item.id,more](){
-                auto* menu=popup_menu(this);menu->addAction(translated(catalog_,"#LOC_Button_Rename"),this,[this,id](){QTimer::singleShot(0,this,[this,id](){rename(index(id));});});if(copied)menu->addAction(translated(catalog_,"#LOC_Button_Duplicate"),this,[this,id](){copied(id);});
-                menu->addAction(translated(catalog_,"#LOC_Button_Delete"),this,[this,id](){if(removed)removed(id);});popup_below(menu,more);});tabBar()->setTabButton(at,QTabBar::RightSide,more);
+            int at=addTab(pane,item.name);auto* more=more_button(this,catalog_);more->setObjectName("sil.tab.more");connect(more,&QToolButton::clicked,this,[this,id=item.id,more](){popup_below(menu(id),more);});tabBar()->setTabButton(at,QTabBar::RightSide,more);
             if(toggles_){auto* toggle=new Toggle(this,true);toggle->setObjectName("sil.tab.toggle");toggle->setAccessibleName(item.name);connect(toggle,&QToolButton::toggled,this,[this,id=item.id](bool on){if(toggled)toggled(id,on);});tabBar()->setTabButton(at,QTabBar::LeftSide,toggle);}
         }
         for(auto it=panes_.begin();it!=panes_.end();)if(!ids.contains(it.key())){it.value()->deleteLater();it=panes_.erase(it);}else ++it;
         int target=index(shown);setCurrentIndex(target>=0?target:std::min(std::max(position,0),count()-1));loading_=false;if(selected&&current()!=shown)selected(current());
     }
     for(int i=0;i<items.size();++i){setTabText(i,items[i].name);tabBar()->setTabToolTip(i,items[i].error.isEmpty()?items[i].name:items[i].name+"\n"+items[i].error);tabBar()->setTabTextColor(i,items[i].error.isEmpty()?QColor():sil_color("bad"));if(auto* toggle=qobject_cast<QToolButton*>(tabBar()->tabButton(i,QTabBar::LeftSide))){QSignalBlocker block(toggle);toggle->setChecked(items[i].on);}}
+}
+QMenu* SilTabs::menu(const QString& id){
+    auto* menu=popup_menu(this);menu->addAction(translated(catalog_,"#LOC_Button_Rename"),this,[this,id](){QTimer::singleShot(0,this,[this,id](){rename(index(id));});});if(copied)menu->addAction(translated(catalog_,"#LOC_Button_Duplicate"),this,[this,id](){copied(id);});
+    menu->addAction(translated(catalog_,"#LOC_Button_Delete"),this,[this,id](){if(removed)removed(id);});return menu;
 }
 void SilTabs::rename(int index){
     if(index<0||!renamed||tabBar()->findChild<QLineEdit*>("sil.tab.name"))return;setCurrentIndex(index);const auto id=widget(index)->property("item").toString(),previous=tabText(index);

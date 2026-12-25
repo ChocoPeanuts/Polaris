@@ -69,7 +69,6 @@ struct RunConfig {
     double parachute_cds_m2=0,parachute_inflation_time_s=0,parachute_timer_after_ignition_s=0,
            parachute_deployment_timing_offset_s=0;
     std::string parachute_deployment_mode="off";
-    RecoverySettings recovery;
     bool second_parachute_enabled=false;
     double second_parachute_cds_m2=0,second_parachute_timer_after_first_s=0,second_parachute_inflation_time_s=0,
            second_parachute_open_altitude_m=0,second_parachute_deployment_timing_offset_s=0;
@@ -80,7 +79,6 @@ struct RunConfig {
            payload_parachute_inflation_time_s=0,payload_parachute_timer_after_separation_s=0,
            payload_parachute_open_altitude_m=0;
     // The payload parachute takes the same model and second canopy as the vehicle.
-    RecoverySettings payload_recovery;
     bool payload_second_parachute_enabled=false;
     double payload_second_parachute_cds_m2=0,payload_second_parachute_timer_after_first_s=0,payload_second_parachute_inflation_time_s=0,
            payload_second_parachute_open_altitude_m=0,payload_second_parachute_deployment_timing_offset_s=0;
@@ -108,7 +106,6 @@ struct Core {
 };
 State rail_to_flight(double,const State&,const RunConfig&,int side=0);
 std::shared_ptr<Parachute> body_parachute(const RunConfig&,double,double,double);
-std::shared_ptr<Recovery> body_recovery(const RunConfig&,double,double,double);
 std::shared_ptr<RigidCanopy> body_rigid_canopy(const RunConfig&,double,double,double);
 std::shared_ptr<Core> run_flight(const RunConfig&);
 struct Column {State values;size_t width=1;bool matrix=false;};

@@ -75,7 +75,7 @@ public:
 protected:void wheelEvent(QWheelEvent*)override;
 private:
     const Json& catalog_;bool toggles_,loading_=false;QHBoxLayout* buttons_;QMap<QString,QWidget*> panes_;
-    void rename(int);int index(const QString& id)const;
+    void rename(int);QMenu* menu(const QString& id);int index(const QString& id)const;
 };
 // A menu that stays open while its check marks are changed.
 class SilCheckMenu final:public QMenu {public:using QMenu::QMenu;protected:void mouseReleaseEvent(QMouseEvent*)override;};

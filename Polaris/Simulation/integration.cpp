@@ -62,7 +62,7 @@ double event_value(const Event& event,double t,const State& state) {
     if(!std::isfinite(value))throw EventEvaluationError(event,t,"returned a non-finite value",true);return value;
 }
 double rms(const State& v) {double sum=0;for(double x:v)sum+=x*x;return std::sqrt(sum/v.size());}
-double error_scale(const IntegrationOptions& o,size_t i,double value){if(!o.relative_scale_limit.empty())value=std::min(value,o.relative_scale_limit.at(i));return o.atol[i]+value*o.rtol;}
+double error_scale(const IntegrationOptions& o,size_t i,double value){return o.atol[i]+value*o.rtol;}
 template<class F> double initial_step(const F& rhs,double t,const State& y,const State& f,const IntegrationOptions& o,double interval) {
     State a(y.size()),b(y.size()),scale(y.size()),origin;
     if(o.scale_origin){origin=o.scale_origin(t);if(origin.size()!=y.size())throw std::invalid_argument("invalid error scale origin shape");}
@@ -146,7 +146,6 @@ std::shared_ptr<Segment> advance(Rhs rhs,State y,double start,double end,bool fi
     if(y.empty()||!std::isfinite(start)||!std::isfinite(end)||end<=start||std::isnan(request.max_step)||request.max_step<=0)
         throw std::invalid_argument("invalid integration request");
     finite(y);IntegrationOptions o=request;
-    if(!o.relative_scale_limit.empty()){if(o.relative_scale_limit.size()!=y.size())throw std::invalid_argument("invalid relative scale limit shape");for(double v:o.relative_scale_limit)if(std::isnan(v)||v<=0)throw std::invalid_argument("invalid relative scale limit");}
     if(!fixed) {
         if(o.atol.empty())o.atol.assign(y.size(),1e-10);
         if(o.atol.size()==1)o.atol.assign(y.size(),o.atol.front());

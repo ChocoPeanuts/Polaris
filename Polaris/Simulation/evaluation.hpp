@@ -69,7 +69,6 @@ struct EvaluationContext {
 };
 Evaluate evaluator(std::shared_ptr<Flight>);
 Evaluate evaluator(std::shared_ptr<Tipoff>);
-Evaluate evaluator(std::shared_ptr<Recovery>);
 Evaluate evaluator(std::shared_ptr<RigidCanopy>);
 void continuous_summary(struct Core&,bool detailed_diagnostics=true);
 }

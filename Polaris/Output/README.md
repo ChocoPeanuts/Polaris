@@ -2,7 +2,7 @@
 
 ## Landing area, distribution and names (specification 1.367)
 
-- With at least one zone in `area.zones`: `result.txt` (Single: Area and Area Margin of each landing; Grid: a table of
+- With at least one switched-on zone in `area.zones` (`enabled`, spec 1.376): `result.txt` (Single: Area and Area Margin of each landing; Grid: a table of
   speeds and directions; Monte Carlo: the share inside with its Wilson 95 % interval), `landing_point.csv`
   (`inside_area`, `area_margin[m]`), Monte Carlo `cases.csv` (`<branch>_landing_inside_area`,
   `<branch>_landing_area_margin_m`), Grid `multi_summary.csv` (`<branch>_landing_inside_area[-]`,
@@ -37,7 +37,7 @@ Flight calculations are unchanged. Statements below that conflict with this sect
 Payload output (contract 3.87): component-based payloads expose
 the same rigid-flight quantities as the parent in their CSV and custom outputs.
 Payload recovery retains 13 states; its canopy drag acts at the component CG.
-The parent's optional detailed canopy/line recovery uses 19 states.
+The coupled canopy/line recovery and its files were removed in spec 1.376.
 Ignition is allowed only after physical separation. Without the corresponding SIL
 control, zero configured delay means immediate ignition. An enabled SIL ignition
 channel replaces the timer; the independent payload controller takes priority over
@@ -366,7 +366,7 @@ aggregate selections cannot be overridden. Boolean types and custom filename
 uniqueness are checked before running.
 Parent comparison capture is independent of whether the child saves any files.
 
-The Custom output section below Monte Carlo contains 41 individually
+The Custom output section below Monte Carlo contains 33 individually
 selectable standard Single comparison graphs,
 four branch-specific landing CSV/KML pairs, and Monte Carlo comparison CSV/PNG.
 The shared result.txt is enabled in Minimum, Standard and Full, alongside the
@@ -376,8 +376,7 @@ Single Standard/Full graph lists. User-defined PNG comparisons are independently
 selected in out.custom_compare_outputs (default OFF), rather than selected by
 ordinary presets or Single enabled flags. TXT/CSV are not parent comparison graphs. These comparison
 choices are independent of graph saving in each Single child directory. No
-conditions.csv is produced. Detailed recovery comparisons use the same applicability
-check as Single: jobs with parachute detailed settings off do not contribute.
+conditions.csv is produced.
 At least two applicable Single jobs are required to produce each comparison.
 
 The parent result.txt records overall status, each job's result, the original signed input,
@@ -848,7 +847,7 @@ Collection exports include case/summary tables, Student t mean intervals,
 quantiles with binomial order-statistic bounds, empirical sample 95% landing regions,
 branch KML, grid tables/plots and selected distributions. Inactive payload files
 are skipped. Full output was checked for Single/Grid/Monte Carlo/Custom, including
-payload, detailed parent recovery and disabled branches (specification 1.241).
+payload and disabled branches (specification 1.241).
 
 The local sensitivity outputs (MonteCarloContributions.png, MonteCarloSensitivity.png and
 sensitivity.csv) were removed in specification 1.292.
@@ -875,8 +874,7 @@ mesh, dense FPS animation, flight path and follow camera directly. The initial
 Cube has been removed. The template light, its data and list references are also
 removed before expanding animation keys, together with the unused template
 material and every custom property of the template (scene and objects; several
-described the template rather than the run). Objects are the rocket (including
-canopy and line for detailed recovery), flight path and overview/follow/ground
+described the template rather than the run). Objects are the rocket, flight path and overview/follow/ground
 cameras (spec 1.289: no separate CG Target empty). The template overview camera stays:
 it is the view camera of the template's 3D views and the file fails to load without it.
 PayloadHard keys the FPS grid plus the separation and vehicle landing instants only.
@@ -885,14 +883,9 @@ vehicle object's origin (spec 1.289). Blender Z is the absolute height (launch
 altitude plus the launch-relative up position); the ground camera position, entered
 relative to the launch point, is raised by the launch altitude as well (spec 1.288).
 No runtime Python script or installed Blender is needed.
-Hard and Soft have separate output switches. Soft is written only when selected,
-the main parachute and its additional settings are enabled, and a Soft trajectory
-exists. Its switch remains operable when either parachute setting is off.
+Only the vehicle and payload ballistic flights are animated; the parachute animation was removed in spec 1.376.
 Recovery/payload states without attitude do not receive invented rigid-body
 animation. Position maps to X=east, Y=north, Z=up.
-With the detailed recovery, the Soft ground camera zoom uses half of the reach from
-the vehicle centre to the canopy (half body length + line length + canopy diameter)
-as its radius, not only the vehicle, so the canopy stays in frame (spec 1.279).
 Quaternion normalization and sign continuity are retained.
 
 The models are drawn from the dimensions of the structure page (nose, body, tail, fin sets and
@@ -901,31 +894,28 @@ In the .blend the mesh is moved by minus the dry CG (from the tail), so the obje
 body-fixed dry CG point (spec 1.289). Model files and their scale, angles and origin shift were
 removed in spec 1.370, together with Assimp and Zstandard.
 
-The Hard/Soft switches occupy two columns. The Follow Camera is the active camera
+The Follow Camera is the active camera
 initially (spec 1.283). Each blend also contains a fixed Ground Camera with a
 Track To constraint targeting the vehicle object (the payload in PayloadHard),
 whose origin is the body-fixed dry CG point (structure.dry_cg); it stays at the same body
 point while the CG shifts. The PayloadHard follow camera targets the same object, and
 the Follow Camera location follows that point (spec 1.281, 1.282, 1.289). The Ground
 Camera near clip is animated to half the clearance between camera and vehicle (distance
-minus 1.2 body lengths, plus line and canopy for detailed recovery), and the Follow
+minus 1.2 body lengths), and the Follow
 Camera near clip is set the same way, so distant views keep depth precision and inner
 parts do not show through the outer skin (spec 1.289).
 Existing Follow Camera remains available.
 Ground camera position is specified relative to the launch origin, in metres,
 by `out.animation_camera_x/y/z` (X east, Y north, Z up). Defaults are
-`(15, -15, 1.6)`, each bounded to -1000000..1000000 m. Hard and Soft share
-this fixed position, independent of their branch start positions. These fields
-use the animation startup/history scopes. Camera position and parachute attachment
-XYZ use the same horizontal numeric-row renderer as min/max/step inputs.
+`(15, -15, 1.6)`, each bounded to -1000000..1000000 m. It is independent of the branch start position. These fields
+use the animation startup/history scopes. Camera position XYZ uses the same horizontal numeric-row renderer as min/max/step inputs.
 The framing factor is 0.42
 (previously 0.55), giving a wider view even after automatic zoom adjusts.
 Camera-data lens animation uses
 the actual model radius and distance to the rocket, 0.8-second forward/backward
 log-focal smoothing, and a single-peak monotonic envelope. It zooms in and then out
 without repeated reversals. Focal length is bounded to 1–5000 mm; extreme distances
-can therefore yield a smaller subject. The ground view frames the rocket; use the
-Follow Camera for the full recovery assembly. The Camera ID owns its lens action
+can therefore yield a smaller subject. The ground view frames the rocket. The Camera ID owns its lens action
 and slot, separate from the object's fixed location. Serialization follows the
 [Blender camera](https://raw.githubusercontent.com/blender/blender/v5.0.1/source/blender/makesdna/DNA_camera_types.h)
 and [tracking constraint](https://raw.githubusercontent.com/blender/blender/v5.0.1/source/blender/makesdna/DNA_constraint_types.h)
@@ -938,23 +928,10 @@ Custom PNG interval defaults are the global SIMULATION_START/SIMULATION_END
 events. Each plotted branch is clipped to its own valid range; existing saved
 intervals retain their values. Trajectory start/end events remain separately available.
 
-Soft uses separate rocket, canopy and line meshes with object location, quaternion
-and scale keyframes. Rocket location accounts for the CG offset; canopy orientation
-is a visual construction along the line, not a simulated canopy attitude. Each mesh
-is stored once, independent of the frame count. The project is self-contained:
+The rocket mesh is stored once and moved by object keyframes, independent of the frame count:
 new exports do not create or require an MDD cache. Old exports still need their
 existing companion until regenerated. FPS is preserved; the former 512 MiB
 vertex-cache limit is removed by changing the representation.
-
-Detailed recovery also adds SoftAttitude, SoftAngularVelocity, SoftAcceleration_BODY,
-SoftAirVelocity, RecoveryLoads, RecoveryLine (extension), RecoveryCanopyVelocity_NED
-and RecoverySuspensionAngle PNGs. Standard includes SoftAttitude and RecoveryLoads;
-Full includes all eight. They are emitted only for an enabled coupled recovery model
-with a computed Soft trajectory. The same registry feeds custom TXT/CSV/PNG: line
-loads/extension/rate/energy/dissipation, canopy position/velocity/acceleration/airspeed,
-line forces/torques, corrected body CG and off-diagonal inertia. Undefined samples
-are N/A, not fabricated zeros. Off-diagonal entries are Ixy/Ixz/Iyz, not principal
-moments or unsigned products of inertia.
 
 Without a nose and fins in the structure inputs, a matching Barrowman result or a plain rocket
 is drawn instead. There is no GLB export or built-in 3D viewer.
@@ -1271,7 +1248,7 @@ case-folding rule used by the writer, so full-width/half-width collisions are
 reported when registering the output instead of failing at execution.
 
 Full outputs were generated under controlled Single/Grid/Monte Carlo/Custom
-fixtures, with payload/recovery on and off and detailed parent recovery. The
+fixtures, with payload/recovery on and off. The
 review checked 139 CSVs, 107 PNGs, 21 KMLs and 6 blend files: CSV structure and
 selected source quantities, image decoding, KML XML/coordinate validity, blend
 headers, selection suppression and input replay. Existing fixed-seed samples and
@@ -1292,7 +1269,7 @@ The parent uses six-state gravity/canopy translation for ordinary recovery only
 when its component payload model is absent. With that model enabled, ordinary
 parent recovery and payload recovery retain 13 rigid states, body aerodynamics,
 residual thrust and attitude, adding canopy drag at CG without canopy torque.
-The optional parent canopy/line model has 19 states. Expanded output metadata does
+Expanded output metadata does
 not create physical quantities absent from the actual trajectory.
 
 Statistics use Student t intervals for the mean, equal-tailed binomial order

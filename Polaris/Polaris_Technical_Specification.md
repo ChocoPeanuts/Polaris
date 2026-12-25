@@ -2,7 +2,7 @@
 
 SPARK Platform for Integrated Computational Analysis
 
-文書版: 1.150 / 対象アプリ: v0.1.2 / 更新日: 2026-12-25
+文書版: 1.151 / 対象アプリ: v0.1.2 / 更新日: 2026-12-25
 
 対象: Windows x64 / C++17 / Qt Widgets
 
@@ -201,7 +201,7 @@ T(t,h) = T_original(t) + [p_ref - p_ambient(h)] * Ae
 |Hybrid|燃料を含み、酸化剤を含めない|
 |Solid|燃料・酸化剤をともに含む|
 
-ペイロードを使う場合、機体の乾燥質量・重心・慣性はペイロードを含む全機の値とし、1段目の値は乾燥ペイロードを平行軸の定理で引いて求める（第8.3節）。ペイロードの推進剤は、ペイロード自身のエンジン方式に従って数える。燃料重心は固定、酸化剤重心は残量に応じて充填位置から口金へ移動する。通常の剛体モデルは主慣性軸を仮定する。
+ペイロードを使う場合、機体の乾燥質量・重心・慣性はペイロードを含む全機の値とし、1段目の値は乾燥ペイロードを平行軸の定理で引いて求める（第8.2節）。ペイロードの推進剤は、ペイロード自身のエンジン方式に従って数える。燃料重心は固定、酸化剤重心は残量に応じて充填位置から口金へ移動する。通常の剛体モデルは主慣性軸を仮定する。
 
 新形式はペイロード自身の乾燥質量・乾燥重心・3軸慣性と、機体に対する後端搭載位置を入力する。乾燥重心・充填時酸化剤重心・タンク口金・燃料重心・空力中心の前端/後端基準はすべてペイロード自身であり、切替には単体全長を使う。CPファイルも同じ単体基準で、搭載位置だけは機体の前端/後端が基準となる。搭載中は燃焼前の単体質量・重心・慣性を機体へ合成する。旧搭載時乾燥重心などの廃止項目は削除し、互換読込を持たない。
 
@@ -211,7 +211,7 @@ x_CG = sum(m_i*x_i) / m_total
 I_about_CG = sum(I_i_about_own_CG + parallel_axis_i)
 ```
 
-移動重心の一階・二階時間微分をランチャー上の運動へ反映する。乾燥入力から除く推進剤やペイロードの包含規則を二重適用しない。詳細回収時は第8章の補正慣性テンソルを使う。[P09、P14]
+移動重心の一階・二階時間微分をランチャー上の運動へ反映する。乾燥入力から除く推進剤やペイロードの包含規則を二重適用しない。[P09、P14]
 
 ## 6. 空気力と剛体運動
 
@@ -388,7 +388,7 @@ DOP853とRK4の各段で、状態y（位置、速度、角速度、クォータ�
 3. 受け入れた区間の連続解を作る。
 4. 格子点に着いたら、その区間のイベントの有無と時刻を決める（9.4）。
 5. イベントがあれば、その時刻までで区間を切り、接地、頂点、分離、燃焼終了の順に状態を切り替える。
-6. SILでTVCかフィンを動かすときは、区間の運動でプログラムの時計を1 msずつ進め、目標の角度が変わった時刻で区間を切る（8.4）。
+6. SILでTVCかフィンを動かすときは、区間の運動でプログラムの時計を1 msずつ進め、目標の角度が変わった時刻で区間を切る（8.3）。
 
 ### 6.5 数値例
 
@@ -480,50 +480,25 @@ CdS_eff = CdS_1*f_1 + CdS_2*f_2
 F_parachute = -(rho/2) * CdS_eff * abs(v_air) * v_air
 ```
 
-膨張時間0は即時開傘とする。開傘率の変更は力を変え、速度を0や定常降下速度へ置き換えない。頂点前タイマーでも直前の並進状態を引き継ぐ。追加設定オフの機体と分離後のペイロードは13状態のRigidCanopyを使い、機体の空力・残留推力・回転運動へ傘抗力を重心作用として加える。傘による追加モーメントは0とし、傘自身の位置・姿勢は解かない。
+膨張時間0は即時開傘とする。開傘率の変更は力を変え、速度を0や定常降下速度へ置き換えない。頂点前タイマーでも直前の並進状態を引き継ぐ。機体と分離後のペイロードは13状態のRigidCanopyを使い、機体の空力・残留推力・回転運動へ傘抗力を重心作用として加える。傘による追加モーメントは0とし、傘と索の運動は解かない。降下中の姿勢は実機の姿勢を表さない。
 
 一段目は頂点または点火（t=0）からのタイマー（ランチクリア前の値はランチクリア時に開傘）、二段目は一段目からのタイマーまたは高度で起動する。二段目開傘後も一段目のCdSを加算する。降下中の一段目開傘の時点で、機体がすでに二段目の設定高度を下回っているときは、二段目も同時に開く。時刻誤差を適用した分岐は離脱以前へは戻さない。[P10、P16]
 
-### 8.2 詳細回収: 機体＋傘質点＋一本索
-
-追加設定オンでは機体（または分離後のペイロード）の13状態に傘の位置・速度6状態を加えた19状態を積分する。傘は質点、索は引張だけを伝える一本の実効ばね・ダンパーとする。入力は吊り点、索自然長、傘・索質量、傘径、剛性k、減衰cである。
-
-```text
-extension = max(0, distance(canopy,attachment) - L0)
-T_line = max(0, k*extension + c*extension_rate)  (extension > 0)
-T_line = 0                                    (otherwise)
-M_line_BODY = r_attachment_from_CG x F_line_BODY
-```
-
-機体と傘へ等大反対の索力を加える。機体には既存の空気力、残留推力、索による回転モーメントを与える。傘の対気速度は傘自身の位置と速度から計算する。k[N/m]とc[N s/m]は実効物性であり、数値安定化用の自由な調整値ではない。材質・断面・索長が不明なまま自動決定しない。
-
-傘・索質量は乾燥入力に含まれ、収納位置を索取付点の一点質量と仮定する。展開後はその質量を機体から除き、残った機体のCGと完全な慣性テンソルへ補正する。
-
-```text
-mb = M - mc
-cb = (M*c0 - mc*s) / mb
-Ib = diag(I0) - mc*M/mb * [abs(s-c0)^2*E - (s-c0)*(s-c0)^T]
-```
-
-正定値でない慣性入力は拒否する。開始・分離時は追跡CGの変更にかかわらず同じ機体固定点の位置・速度を維持する。初期傘は吊り点から対気速度の反対側へ自然長だけ離し、吊り点速度を初速度とする。索の放出・引き出し時の衝撃は解かない。地面と交差する初期配置は失敗する。
-
-機体または傘が地表へ達したところで計算を停止し、傘が先に接地した場合は機体の着地と区別する。見かけ質量、傘の空力モーメント、布変形、後流干渉、分布索質量を含まない。アニメーション上の傘の向きは索方向から作る表示であり、傘の姿勢を解いた結果ではない。[P10、P16、P18]
-
-### 8.3 ペイロード
+### 8.2 ペイロード
 
 設定は「機体 → 構造」と「制御」のペイロードのタブで行う。非搭載時も編集と入力エラーの表示を行う。推進剤包含規則、Cd/CNa/CPの定数・ファイル入力、減衰係数、推力履歴と圧力補正は機体と共通のモデルを使う。
 
 搭載中は単体の燃焼前質量・重心・3軸慣性を加え、平行軸の定理で全体慣性を求める。機軸上・同方向の取り付けを対象とする。機体の質量・重心・慣性・空力係数には全機の値を入力し、分離後の1段目の値は、ペイロードを引いて自動で求める。ペイロードの先端が機体の先端に達する場合（全長の1 %以内）は、CNaとCPは力とモーメントの差、減衰係数は2次モーメントの差、Cdはペイロードの抵抗を除いて平らな前面（直径はノーズ直径）の抵抗を加える。達しない場合は機体の中にあるとみなし、空力は変えない。式は実装仕様書の仕様1.345・1.357節。質量・重心・慣性は分離に応じて変化する。単体空力の自動加算や接続部・後流の干渉計算は行わない。分離後は各単体の空力へ切り替える。
 
-分離後のペイロードは機体と同じ13状態の剛体モデルで、推力・流量・重心移動・慣性変化・姿勢を計算する。通常の点火は分離後の遅延時間で指定し、0秒は分離直後。対応するSIL出力を有効にした場合は第8.4節の点火指令を使う。搭載中の燃焼は禁止し、未分離や点火前には推進剤を消費しない。分離時は各重心の位置・回転による速度差・重心移動速度を引き継ぎ、局所NEDの変化を姿勢へ反映する。相対分離速度はBODYのX・Y・Z成分で与え、両機へ質量比で分ける。力積は重心どうしに働くとみなし、回転は与えない。分離モードが「頂点」のとき、機体のメイン開傘が頂点より前なら、開傘後の降下で上昇が終わる時刻に分離する。
+分離後のペイロードは機体と同じ13状態の剛体モデルで、推力・流量・重心移動・慣性変化・姿勢を計算する。通常の点火は分離後の遅延時間で指定し、0秒は分離直後。対応するSIL出力を有効にした場合は第8.3節の点火指令を使う。搭載中の燃焼は禁止し、未分離や点火前には推進剤を消費しない。分離時は各重心の位置・回転による速度差・重心移動速度を引き継ぎ、局所NEDの変化を姿勢へ反映する。相対分離速度はBODYのX・Y・Z成分で与え、両機へ質量比で分ける。力積は重心どうしに働くとみなし、回転は与えない。分離モードが「頂点」のとき、機体のメイン開傘が頂点より前なら、開傘後の降下で上昇が終わる時刻に分離する。
 
-パラシュートは機体と同じ入力と式（8.1、8.2）を使い、2段目と追加設定（索と傘の質点）を持つ（仕様1.369）。1段目の条件は頂点・分離後タイマー・絶対高度、2段目は1段目からのタイマーまたは絶対高度。推力付きペイロードの頂点回収は分離と燃焼終了の遅い方以降を対象とし、その時点で降下中なら直ちに開傘し、上昇中なら以後の上昇から下降へのゼロ交差を探索する。2段目の開傘はSILの対象ではなく、通常の条件で開く。接地と同時または接地後に開傘しない。
+パラシュートは機体と同じ入力と式（8.1）を使い、2段目を持つ（仕様1.369）。1段目の条件は頂点・分離後タイマー・絶対高度、2段目は1段目からのタイマーまたは絶対高度。推力付きペイロードの頂点回収は分離と燃焼終了の遅い方以降を対象とし、その時点で降下中なら直ちに開傘し、上昇中なら以後の上昇から下降へのゼロ交差を探索する。2段目の開傘はSILの対象ではなく、通常の条件で開く。接地と同時または接地後に開傘しない。
 
 Gridの風は両機に反映し、機体乾燥質量・重心の誤差を変えてもペイロード単体位置を変更しない。
 
 新形式のCSVとカスタム出力は位置・速度に加え、姿勢・角速度・質量・重心・慣性・推力・流量を利用できる。ペイロード点火・燃焼終了・弾道/回収頂点を個別に記録する。入力曲線は機体・ペイロード・搭載状態ごとに保存し、GUIの通常読込範囲は従来どおり機体諸元・環境に限定する。
 
-### 8.4 SILと連続飛行計算の接続
+### 8.3 SILと連続飛行計算の接続
 
 SILは、実機用のArduinoのコードをPC用にコンパイルし、別プロセスで実行して連続飛行へ接続する。有効なプログラムがない通常の計算では、外部コンパイラーは不要である。操作・ライブラリ・APIの詳細はSimulation/SIL.mdを参照する。[P24]
 
@@ -559,13 +534,12 @@ delta_cmd = clamp((servo-servo_neutral)*ratio, -delta_max, +delta_max)
 |両ラグ拘束のレール|固定RK4|レール方向位置・速度の2状態|
 |チップオフ、自由飛行|DOP853|13状態。拘束条件または自由剛体のRHS|
 |機体とペイロードの通常回収|DOP853|剛体13状態＋重心作用の傘抗力|
-|機体とペイロードの詳細回収|DOP853|機体またはペイロード13＋傘位置・速度6の19状態|
 
 どちらもC++実装である。DOP853の係数はSciPy 1.13.1由来でSimulation/NOTICE.mdに出典・ライセンスを記載する。SciPyを呼び出して計算する構成ではない。方式の一般的な定義は[R5]、Polaris固有の誤差制御・境界・イベント処理は[P16-P17]を根拠とする。
 
 固定RK4は古典的な4段4次法である。レール・チップオフで使い、刻みは最小時間刻みとする。適応誤差推定を行わない。
 
-DOP853は8次の陽的Runge-Kutta法で、主公式12段、終端微分1段、連続補間用の追加3段を使う。5次・3次の誤差推定量を組み合わせて刻みを調整し、各受理区間に7係数の7次連続補間を保持する。初期刻みは状態・微分のスケールと試行微分から選び、最大刻み・次の既知境界以内に制限する。陰解法・シンプレクティック法ではなく、硬い索の詳細回収では小さい内部刻みが必要になり得る。
+DOP853は8次の陽的Runge-Kutta法で、主公式12段、終端微分1段、連続補間用の追加3段を使う。5次・3次の誤差推定量を組み合わせて刻みを調整し、各受理区間に7係数の7次連続補間を保持する。初期刻みは状態・微分のスケールと試行微分から選び、最大刻み・次の既知境界以内に制限する。陰解法・シンプレクティック法ではない。
 
 ### 9.2 誤差判定と許容値
 
@@ -583,9 +557,7 @@ accept  if error < 1
 
 o(t)は相対誤差の基準点で、ECIの位置成分には射点（地球に固定した点）のその時刻のECI位置、速度成分にはその点の速度（地球自転×位置）を使う。角速度・クォータニオンの基準は0である。ECI位置は地球半径（約6.4×10⁶ m）、ECI速度は自転速度（約400 m/s）を含むため、原点からの大きさで相対許容誤差を掛けると、位置で約6 cm、速度で約4×10⁻⁶ m/sまで許容が緩む。基準点からの差を使うことで、許容誤差は飛行距離と対地速度に応じた値になる。状態の定義・運動方程式・出力は変えない。固定刻みRK4のランチャー区間は誤差制御を行わないため対象外である。
 
-19状態詳細回収では、機体・傘の位置成分に限って上式の相対項の大きさをさらに索自然長以下に制限する。速度・角速度・姿勢のスケールはこの制限を受けない。
-
-刻みの受理は全成分のRMS（上式）で行う。これとは別に、位置・速度・角速度・クォータニオン（19状態では傘の位置・速度も）の群ごとに同じ式の誤差比と局所誤差の見積りを求め、区間ごとの最大値と「どの群の誤差比が最大だったか」（全刻みと、誤差制御が刻み幅を決めた刻みに限った数）を診断へ記録する。多くの刻みは最大時間刻みで決まるため、誤差比が最大の群がそのまま刻みを決めているわけではない。群ごとの最大で受理する方式は、精度に差がなく評価回数が3～20%増えるため既定にしていない。
+刻みの受理は全成分のRMS（上式）で行う。これとは別に、位置・速度・角速度・クォータニオンの群ごとに同じ式の誤差比と局所誤差の見積りを求め、区間ごとの最大値と「どの群の誤差比が最大だったか」（全刻みと、誤差制御が刻み幅を決めた刻みに限った数）を診断へ記録する。多くの刻みは最大時間刻みで決まるため、誤差比が最大の群がそのまま刻みを決めているわけではない。群ごとの最大で受理する方式は、精度に差がなく評価回数が3～20%増えるため既定にしていない。
 
 棄却時はhをmax(0.2,0.9*error^(-1/8))倍して再試行する。受理後の次刻みはmin(10,0.9*error^(-1/8))倍とし、error=0なら10倍、直前に棄却した場合は増加倍率を1以下にする。記録する受理状態、境界での再始動、イベント採用と連続解の状態照会ではクォータニオンを正規化する。DOP853内部で次の通常ステップへ渡す生の候補状態を毎回書き換える方式ではない。回転行列の作成時にも正規化し、19状態の先頭の機体13状態に同じ規則を適用する。
 
@@ -626,8 +598,6 @@ PNGは表示区間の不連続点の左右を同じ時刻で評価し、有限�
 採用候補は最早時刻を優先し、厳密に同時刻なら優先度・コード名で決める。開傘・分離と着地の競合には別途ground_guardを用い、着地を優先する。接地後の開傘・分離を抑止する。SILのセンサーは各センサーの周波数で標本化し、プログラムの指令だけを格子点へ揃えて適用する。[P16-P17]
 
 検証（作業領域外の一時ハーネス）: 飛行高度で幅0.36 mの障害を100 m/sで通過（区間12.5 ms、通過3.6 ms）する400通りで、最小＝最大の検出は115、最小1e-5 sは400で、時刻は進入時刻の切り上げと1e-5 s以内で一致し、進入より前の検出はなかった。Single（最小時間刻み1e-5 s）の各イベント時刻は、1.311までの根探索の時刻と1e-5 s以内で一致した。
-
-詳細回収（19状態）の索はばねとして解くため、索の固有周期（剛性と傘質量による）が最大時間刻みの2倍より短いと、刻みは索の剛性で決まり計算時間が増える（1e5 N/mで約2倍、1e6 N/mで約10倍、1e7 N/mは評価数の上限に達する）。着地時刻は1e5と1e6で3e-5 sしか変わらない。該当する条件ではresult.txtのWarningsへ記録し、評価数の上限に達して失敗した場合は、索の固有振動数を示して剛性を下げるよう案内するエラーを返す。
 
 飛行の各分岐（機体の弾道・開傘、開傘条件の試算、ペイロード）は同じ処理ループで進める。1区間は最初の終端イベントまで積分し、その時刻に検出した全イベントを1つの瞬間として、接地→頂点→分離→燃焼終了の区切りの順に状態変換を適用してから、次の区間のモデルとイベントを作り直す。境界を越えるための微小時間は加えず、区間の開始時刻に期限の来ている分離はその場で適用する。予定時刻（タイマー・指令）の一致は丸めの余裕1e-12 sだけで判定する。頂点と分離タイマーが厳密に同時刻の場合は、頂点の記録、分離の順とする。
 
@@ -688,7 +658,7 @@ Single・Grid・Monte Carloの名前付き実行条件を登録順に計算す�
 
 通常は全計算後の出力段階で親フォルダーと登録名の子フォルダーを確保する。必要な軌道とケース別テキストを保持し、保存のために飛行を再計算しない。SILビルド失敗は後続条件を停止し、完了済み条件の出力に必要な入力・記憶域を保持する。計算失敗と書き込み失敗を区別し、バッチ全体の不可分な書き込みは保証しない。
 
-親のSingle比較は41種類の標準グラフを個別選択し、子の保存設定とは独立に数値系列から描き直す。ユーザー定義PNGもout.custom_compare_outputsで個別選択できる。こちらの既定はオフで、通常プリセット・Single側の有効フラグから自動選択しない。TXT/CSVは親の比較図にしない。各図は適用可能なSingleが2条件以上ある場合だけ生成する。詳細回収の適用判定、軸・系列・区間・凡例は共通処理を使い、定義が一致しない比較は失敗として報告する。
+親のSingle比較は33種類の標準グラフを個別選択し、子の保存設定とは独立に数値系列から描き直す。ユーザー定義PNGもout.custom_compare_outputsで個別選択できる。こちらの既定はオフで、通常プリセット・Single側の有効フラグから自動選択しない。TXT/CSVは親の比較図にしない。各図は適用可能なSingleが2条件以上ある場合だけ生成する。軸・系列・区間・凡例は共通処理を使い、定義が一致しない比較は失敗として報告する。
 
 Gridの親統合はballistic/parachute/payload_ballistic/payload_parachute別の_landing_point.csvと_landing_range.kmlを使う。CSVは上書き条件、風速・風向、緯度・経度の順で、位置基準がある場合は対応する列を追加する。KMLは走査順（開始から時計回り）の着地点を結び、等間隔の全周走査だけを閉じ、部分走査は開いた線、一方向は同一座標2点の退化線とする。conditions.csvは作らない。
 
@@ -720,7 +690,7 @@ cases.csvへ項目別の差・着地点の東西南北成分、離床基準で�
 
 ### 10.6 落下区域
 
-着地してよい範囲を、円（中心・半径）か多角形（頂点3つ以上、辺は交差しない）でいくつでも置ける（仕様1.367）。着地点がどれか1つの区域にあれば「内」、境界は内に含む。余裕は最も近い境界までの距離で、内を正とする。区域が重なるときは最も大きい余裕をとる。
+着地してよい範囲を、円（中心・半径）か多角形（頂点3つ以上、辺は交差しない）でいくつでも置ける（仕様1.367）。区域ごとにオンとオフを切り替えられ、オンの区域だけを判定に使う（仕様1.376）。着地点がオンの区域のどれか1つにあれば「内」、境界は内に含む。余裕は最も近い境界までの距離で、内を正とする。区域が重なるときは最も大きい余裕をとる。
 
 ```text
 φm = (φ + φ0)/2,   e2 = WGS84の離心率の2乗,  a = 6378137 m
@@ -767,7 +737,7 @@ Singleは内外と余裕、Gridは風向・風速ごとの内外の表、Monte C
 モンテカルロは同じ制約領域を再利用し、Gridの風速/風向表は索引で参照する。
 乱数系列・採用範囲、集計値・出力列・失敗/欠損の意味は保持する。
 
-画面の入力可否は次の方針で統一する。機能を計算に使うかどうかの切り替え（風・パラシュート・2段目・ペイロード・推進・ペイロード回収・強制終了など）はオフでも配下を編集・保存でき、計算への適用だけを切り替える。例外として、下部・上部フィン、TVC、制御フィン、パラシュートの追加設定はオフの間その入力群を格納（非表示）し、基準大気圧は高度補正が有効な場合（推力がファイルかつ高度補正オン）、固定シード値は乱数シードの固定がオンの場合だけ入力できる。入力方式・モデルの選択（定数/ファイル、タイマー/高度、自動/手動など）は選んだ方式の項目だけ編集できる。値が自動で決まる項目は編集できない。出力内容のスイッチはプリセットの選択中も編集できる。入力値の不備は入力可能な欄だけを常に検査して赤枠で示し、入力不可の欄は検査せず赤枠も付けない。計算開始時は実際に使う項目の不備だけを実行不可の理由とし、「入力値エラー：燃焼時間、ピッチ慣性モーメント」のように該当項目名を進行度バー上の状況表示へ赤字で示して計算を始めない（ポップアップは出さない）。計算側で見つかる入力の不備（標高タイル上の射点高度など）も同じ形式で示す。入力以外の計算失敗も「計算エラー：内容」として同じ場所に示す。状況表示は2行までで、収まらない文は2行目の末尾を「...」とし、全文をToolTipに示す。ウィンドウの幅が変わると折り返しと「...」の位置も追従する。オフにしても入力値や下位の設定は消さない。
+画面の入力可否は次の方針で統一する。機能を計算に使うかどうかの切り替え（風・パラシュート・2段目・ペイロード・推進・ペイロード回収・強制終了など）はオフでも配下を編集・保存でき、計算への適用だけを切り替える。例外として、下部・上部フィン、TVC、制御フィンはオフの間その入力群を格納（非表示）し、基準大気圧は高度補正が有効な場合（推力がファイルかつ高度補正オン）、固定シード値は乱数シードの固定がオンの場合だけ入力できる。入力方式・モデルの選択（定数/ファイル、タイマー/高度、自動/手動など）は選んだ方式の項目だけ編集できる。値が自動で決まる項目は編集できない。出力内容のスイッチはプリセットの選択中も編集できる。入力値の不備は入力可能な欄だけを常に検査して赤枠で示し、入力不可の欄は検査せず赤枠も付けない。計算開始時は実際に使う項目の不備だけを実行不可の理由とし、「入力値エラー：燃焼時間、ピッチ慣性モーメント」のように該当項目名を進行度バー上の状況表示へ赤字で示して計算を始めない（ポップアップは出さない）。計算側で見つかる入力の不備（標高タイル上の射点高度など）も同じ形式で示す。入力以外の計算失敗も「計算エラー：内容」として同じ場所に示す。状況表示は2行までで、収まらない文は2行目の末尾を「...」とし、全文をToolTipに示す。ウィンドウの幅が変わると折り返しと「...」の位置も追従する。オフにしても入力値や下位の設定は消さない。
 
 ### 11.2 外部データ
 
@@ -852,20 +822,19 @@ KMLの座標順は経度・緯度・高度である。軌道のabsolute高度と
 Gridの着地点範囲KMLは等間隔の全周風向走査だけを閉じ、部分走査は開いた線とする。着地点がない枝のKMLと、無効なパラシュート・ペイロード枝のGrid参照CSVは生成しない。カスタム出力名は全標準出力名および`debug_log.txt`との衝突を保存時・実行時に拒否する。
 共通2Dグラフの上余白は20 px、右軸なしの右余白は16 pxまたは最大X目盛文字幅の半分+4 pxを確保する。右軸の目盛とラベルに必要な幅は維持する。
 
-ballistic_animation.blendは対応する剛体軌道、parachute_animation.blendは出力選択・メインパラシュート・詳細設定がすべて有効な場合に生成する。payload_ballistic_animation.blendは打ち上げからペイロード弾道着地まで機体とペイロードの弾道を同時に保存し、機体着地後はその姿勢を保持する。カメラはペイロードを追従する。ペイロード諸元モデルは円筒で、独立したファイルモデルも指定できる。両機の表示モデルを倍率とXYZ角度で手動調整し、自動補正は設けない。新規出力はMDDを必要としない。材質・曲線・モディファイアの完全な再現は契約に含まない。[P12、P18]
+ballistic_animation.blendは機体の弾道について生成する。パラシュート降下のアニメーションは作らない。payload_ballistic_animation.blendは打ち上げからペイロード弾道着地まで機体とペイロードの弾道を同時に保存し、機体着地後はその姿勢を保持する。カメラはペイロードを追従する。ペイロード諸元モデルは円筒で、独立したファイルモデルも指定できる。両機の表示モデルを倍率とXYZ角度で手動調整し、自動補正は設けない。新規出力はMDDを必要としない。材質・曲線・モディファイアの完全な再現は契約に含まない。[P12、P18]
 
 アニメーションの選択欄は既存の出力スイッチと共通の配置を使う。既存のFollow Cameraに加え、地上の固定位置から機体を
 追うGround Cameraを追加する。初期の有効カメラはFollow Cameraとする。.blendの機体（ペイロード）オブジェクトの原点は、機体に固定した乾燥重心（structure.dry_cg、テール基準）の点とし、メッシュを乾燥重心だけ後方へずらして置く。飛行経路の線はこの点の軌跡で、Ground Cameraの姿勢は機体オブジェクトを対象にしたTrack To制約で定める（燃焼などで重心が移動しても注視点は機体上で動かない）。Follow Cameraの位置もこの点からの一定のずれで動かす。Ground Cameraの近接クリップは毎フレーム、カメラと機体の距離から機体の広がりを引いた値の1/2とし、遠方でも深度の精度を保って詳細なモデルの内部が外板から透けないようにする。Follow Cameraの近接クリップも同じ考えで定める。
 固定位置は射点を原点としてX（東）・Y（北）・Z（上）をmで指定し、既定値を15・-15・1.6とする。
-各成分の範囲は-1000000～1000000m。弾道と開傘で同じ位置を使い、軌道の開始位置には追従させない。
-カメラ位置補正とパラシュート吊り点は各入力欄の横にXYZを表示し、最小・最大の数値行を共用する。
+各成分の範囲は-1000000～1000000m。軌道の開始位置には追従させない。
+カメラ位置補正は入力欄の横にXYZを表示し、最小・最大の数値行を共用する。
 最初の数値欄の左端を他の数値欄にそろえる。カメラ位置補正は出力fpsの上に配置する。
 実モデルの外接半径と距離から焦点距離を計算し、0.8秒の前後方向平滑化と単峰の単調包絡で
 ズームの往復を抑える。焦点距離は1～5000mmで、極端に遠い場合の機体サイズは保証しない。
-地上カメラは機体を中心に収め、傘・索全体を見たい場合はFollow Cameraへ切り替える。
+地上カメラは機体を中心に収める。
 機体・ペイロードとも、モデルの原点はテール中心、ノーズ方向をZ+とし、アニメーションではこの原点を機体（ペイロード）のテール位置に置く。モデルは「構造」の寸法から実寸で作る。モデルファイルの読み込みと、倍率・角度・原点補正は廃止した（仕様1.370）。
-照明オブジェクト・照明データとその一覧参照を撤去する。機体、軌道、全景・追従・地上カメラを維持し、
-詳細回収では機体の一部として傘と索も維持する。
+照明オブジェクト・照明データとその一覧参照を撤去する。機体、軌道、全景・追従・地上カメラを維持する。
 照明に依存せず描画できるように、既定のレンダーエンジンはWorkbenchとする。
 PNGの区間指定の既定値は全体の計算開始～計算終了とし、軌道ごとの有効範囲へ切り詰める。
 保存済みの区間値は変更しない。
@@ -1007,7 +976,7 @@ S0_req = 2*m*g0 / (rho*V_target^2*CD0)        必要な公称面積（スピル�
 D0 = sqrt(4*S0/pi),  CdS = CD0*S0,  V = sqrt(2*m*g0/(rho*CD0*S0)) <= V_target,  吊索長 = 吊索長比*D0（丸めない）
 ```
 
-CD0は公称面積S0基準の形式の代表値（Knacke, Parachute Recovery Systems Design Manual, NWC TP 6575, 1991, 表5-1の範囲の中央値。半球形0.62～0.77、平面円形0.75～0.80、十字形0.60～0.85）とし、丸め後の寸法での降下速度（設計値）とCD0範囲の両端での降下速度を示す。加工刻みは型紙の寸法刻み（バロウマンと同じ0.001～100mm）で、ゴア底辺・高さ（十字形はL）を切り上げるため設計値の降下速度は目標以下になる。空気密度は設計ページの運用高度での標準大気密度とし、シミュレーター側の入力は参照しない。Dp/D0（半球形0.66、平面円形0.685、十字形0.69）は開傘時直径の目安である。スピルホール面積がS0の5%を超える場合は代表値の前提外として警告する。開傘荷重・開傘過渡、布の伸び・透過性、縫い代、実際の裁断形状は扱わない。「結果を反映」はバロウマンと共通のダイアログで、反映先（パラシュートはメイン・2段目・ペイロード、バロウマンは機体・ペイロード）をドロップダウンで選び、現在値と異なる項目だけを「項目: 現在値 → 設計値」の文字で確認してから反映する。反映した入力欄は、手動で編集を確定するか値が変わるまで青枠で示す。青枠は再起動後も維持し、保存データ・設定ファイルの読み込みでは引き継がない。パラシュートはCdSを反映し、反映先がメインで詳細設定（追加設定）がオンの場合は傘の直径（開傘時直径の推定値）と実効索長（吊索1本の有効長）も反映する。設計結果の保存は標準ダイアログでフォルダー名と場所を指定し、概要図・型紙図・result.txtを出力する。[P22-P23]
+CD0は公称面積S0基準の形式の代表値（Knacke, Parachute Recovery Systems Design Manual, NWC TP 6575, 1991, 表5-1の範囲の中央値。半球形0.62～0.77、平面円形0.75～0.80、十字形0.60～0.85）とし、丸め後の寸法での降下速度（設計値）とCD0範囲の両端での降下速度を示す。加工刻みは型紙の寸法刻み（バロウマンと同じ0.001～100mm）で、ゴア底辺・高さ（十字形はL）を切り上げるため設計値の降下速度は目標以下になる。空気密度は設計ページの運用高度での標準大気密度とし、シミュレーター側の入力は参照しない。Dp/D0（半球形0.66、平面円形0.685、十字形0.69）は開傘時直径の目安である。スピルホール面積がS0の5%を超える場合は代表値の前提外として警告する。開傘荷重・開傘過渡、布の伸び・透過性、縫い代、実際の裁断形状は扱わない。「結果を反映」はバロウマンと共通のダイアログで、反映先（パラシュートはメイン・2段目・ペイロード、バロウマンは機体・ペイロード）をドロップダウンで選び、現在値と異なる項目だけを「項目: 現在値 → 設計値」の文字で確認してから反映する。反映した入力欄は、手動で編集を確定するか値が変わるまで青枠で示す。青枠は再起動後も維持し、保存データ・設定ファイルの読み込みでは引き継がない。パラシュートはCdSを反映する。設計結果の保存は標準ダイアログでフォルダー名と場所を指定し、概要図・型紙図・result.txtを出力する。[P22-P23]
 
 ## 15. 実行、性能、終了処理
 
@@ -1036,7 +1005,7 @@ TXT本文内の同じ引数へのカーソル移動では補助入力欄を保�
 最小サイズは収納時の中央欄と文字サイズを基準に決め、上部の設定・テーマ操作は狭い幅で2行へ折り返す。下部モニターも必要幅が不足すると段組みに切り替え、操作ボタンと進行度バーの重なりを防ぐ。
 中央ページが収まらない場合はスクロールして操作する。アプリのアイコンは元のPolaris_icon.icoを使用する。
 
-出力では要求した量だけを評価し、scope・時刻・左右極限のキャッシュを共有する。CSV整形とPNG圧縮・保存の同時実行数には上限を持たせる。常に最大スレッド数が最速になるとは限らず、索剛性、共有メモリー、圧縮、ディスク待ちによって性能が変わる。
+出力では要求した量だけを評価し、scope・時刻・左右極限のキャッシュを共有する。CSV整形とPNG圧縮・保存の同時実行数には上限を持たせる。常に最大スレッド数が最速になるとは限らず、共有メモリー、圧縮、ディスク待ちによって性能が変わる。
 出力文脈内で列定義と既定のグラフ時刻列を再利用する。時刻列は最大5軌道・各65536点とし、保持する数値を合計2.5MiBに制限する。区間指定と上限を超える列は保持しない。CSVは既存の数値書式を保って行の一時リスト生成を省く。
 起動の状態同期は一度とし、独立した出力トグルと数値確定で入力欄全体の有効判定を繰り返さない。通知先のない積分では進行通知用の時計確認を省く。これらは計算式や刻みを変更しない。
 
@@ -1086,8 +1055,8 @@ TXT本文内の同じ引数へのカーソル移動では補助入力欄を保�
 
 - 大迎角・遷音速・失速・横向き落下に対する空力の実機精度は保証しない。
 - TVC角と舵角は、SILの出力に登録した軸・フィンだけが飛行中に動く。ジンバルの慣性の反力はない。プログラムがTVCかフィンを動かす場合、ペイロードの開傘後の点火指令には従わない。アニメーションの舵面とジンバルは動かない。
-- 通常回収（詳細設定オフ）の13状態は傘の吊り点モーメントを解かないため、開傘後の姿勢・BODY量は物理的な吊り下げ姿勢ではない。
-- 13状態の重心作用の傘モデルは傘の並進・姿勢を解かず、19状態詳細回収も布・後流・見かけ質量・索放出を含めない。
+- 回収の13状態は傘の吊り点モーメントを解かないため、開傘後の姿勢・BODY量は物理的な吊り下げ姿勢ではない。
+- 傘の抗力は重心に働くものとし、傘と索の運動、布、後流、見かけ質量、索の放出を含めない。
 - ジェット減衰、燃焼中の回転運動と可変慣性には独立検証の余地がある。
 - 「形状」の係数は遷音速の変化と造波抵抗を含まない。
 - 大気は気温の高度変化率を標準大気のままとし、逆転層を表さない。
@@ -1113,7 +1082,7 @@ TXT本文内の同じ引数へのカーソル移動では補助入力欄を保�
 
 |ID|ソース・定義|対応する内容|
 |---|---|---|
-|P01|Native/data/settings_schema.json|主設定531項目、フィンの1組、落下区域の1つ、SILの配線、型・単位・上下限・保存範囲|
+|P01|Native/data/settings_schema.json|主設定506項目、フィンの1組、落下区域の1つ、SILの配線、型・単位・上下限・保存範囲|
 |P02|Simulation/README.md|保守上の詳細仕様・実測比較の範囲|
 |P03|Native/data/application_schema.json、jp.json、en.json|画面・出力・数量・単位・日本語/英語辞書|
 |P04|GUI/window*.cpp、GUI/widgets.cpp、GUI/state.cpp|入力確定、履歴、保存、終了・デバッグ|
@@ -1146,7 +1115,7 @@ TXT本文内の同じ引数へのカーソル移動では補助入力欄を保�
 
 ## 付録A. 入力・設定定義の全項目
 
-主設定541項目と、一覧の中の1つが持つ項目（フィン、落下区域、SILの配線）を示す。
+主設定506項目と、一覧の中の1つが持つ項目（フィン、落下区域、SILの配線）を示す。
 
 scope略号: S=startup、H=history、V=save、E=export、1=single、G=grid、M=montecarlo、C=case_mode。Vは通常の諸元保存・GUIインポートの範囲、Eはエクスポートの範囲（Vからファイルパスを除く）、S/Hは起動復元・Undo/Redo。
 
@@ -1267,7 +1236,7 @@ scope略号: S=startup、H=history、V=save、E=export、1=single、G=grid、M=m
 |---|---|---|---|
 |area.zones / 落下区域|str / []|- / -|S,V,E,H,1,G,M|
 
-### A.7 パラシュート（22項目）
+### A.7 パラシュート（13項目）
 
 |内部キー / 表示名|型 / 既定値|単位 / 範囲・選択肢|scope|
 |---|---|---|---|
@@ -1283,18 +1252,9 @@ scope略号: S=startup、H=history、V=save、E=export、1=single、G=grid、M=m
 |para.second_timer_after_first_deploy / 2段目タイマー|float / 0|s / 0 .. 1000000|S,V,E,H,1,G,M|
 |para.second_open_altitude / 2段目開傘 高度|float / 0|m / 0 .. 1000000|S,V,E,H,1,G,M|
 |para.second_inflation_time / 2段目展開時間|float / 0|s / 0 .. 1000000|S,V,E,H,1,G,M|
-|para.detailed_enabled / 追加設定|bool / false|- / -|S,V,E,H,1,G,M|
-|para.canopy_mass / 傘・索の質量|float / 0|kg / 0 .. 100000000|S,V,E,H,1,G,M|
-|para.canopy_diameter / 傘の直径|float / 0|mm / 0 .. 100000000|S,V,E,H,1,G,M|
-|para.line_length / 実効索長|float / 0|mm / 0 .. 100000000|S,V,E,H,1,G,M|
-|para.line_stiffness / 索の剛性|float / 0|N/m / 0 .. 100000000|S,V,E,H,1,G,M|
-|para.line_damping / 索の減衰|float / 0|N s/m / 0 .. 100000000|S,V,E,H,1,G,M|
-|para.attachment_x / 吊り点 X|float / 0|mm / -100000 .. 100000000|S,V,E,H,1,G,M|
-|para.attachment_y / 吊り点 Y|float / 0|mm / -100000 .. 100000000|S,V,E,H,1,G,M|
-|para.attachment_z / 吊り点 Z|float / 0|mm / -100000 .. 100000000|S,V,E,H,1,G,M|
 |para.second_deployment_timing_offset / 第2開傘時刻偏差|float / 0|s / -1000 .. 1000|H,1,G,M|
 
-### A.8 ペイロード（87項目）
+### A.8 ペイロード（78項目）
 
 |内部キー / 表示名|型 / 既定値|単位 / 範囲・選択肢|scope|
 |---|---|---|---|
@@ -1349,15 +1309,6 @@ scope略号: S=startup、H=history、V=save、E=export、1=single、G=grid、M=m
 |payload.para.timer_after_separation / 分離後開傘時刻|float / 0|s / 0 .. 1000000|S,V,E,H,1,G,M|
 |payload.para.deployment_timing_offset / 開傘タイミング偏差|float / 0|s / -1000 .. 1000|H,1,G,M|
 |payload.para.inflation_time / 開傘時間|float / 0|s / 0 .. 1000000|S,V,E,H,1,G,M|
-|payload.para.detailed_enabled / 追加設定|bool / false|- / -|S,V,E,H,1,G,M|
-|payload.para.canopy_mass / 傘・索の質量|float / 0|kg / 0 .. 100000000|S,V,E,H,1,G,M|
-|payload.para.canopy_diameter / 傘の直径|float / 0|mm / 0 .. 100000000|S,V,E,H,1,G,M|
-|payload.para.line_length / 実効索長|float / 0|mm / 0 .. 100000000|S,V,E,H,1,G,M|
-|payload.para.line_stiffness / 索の剛性|float / 0|N/m / 0 .. 100000000|S,V,E,H,1,G,M|
-|payload.para.line_damping / 索の減衰|float / 0|N s/m / 0 .. 100000000|S,V,E,H,1,G,M|
-|payload.para.attachment_x / 吊り点 X|float / 0|mm / -100000 .. 100000000|S,V,E,H,1,G,M|
-|payload.para.attachment_y / 吊り点 Y|float / 0|mm / -100000 .. 100000000|S,V,E,H,1,G,M|
-|payload.para.attachment_z / 吊り点 Z|float / 0|mm / -100000 .. 100000000|S,V,E,H,1,G,M|
 |payload.para.second_enabled / 2段目パラシュート|bool / false|- / -|S,V,E,H,1,G,M|
 |payload.para.second_mode / 2段目展開モード|choice / Timer|- / Timer / Altitude|S,V,E,H,1,G,M|
 |payload.para.second_cds / 2段目CdS|float / 0|m² / 0 .. 1000000|S,V,E,H,1,G,M|
@@ -1592,7 +1543,7 @@ scope略号: S=startup、H=history、V=save、E=export、1=single、G=grid、M=m
 |pd.line_length_ratio / 吊索長／公称直径|float / 1|- / 0.1 .. 5|S,H|
 |pd.rounding / 加工刻み|float / 1|mm / 0.001 .. 100|S,H|
 
-### A.14 出力（159項目）
+### A.14 出力（142項目）
 
 |内部キー / 表示名|型 / 既定値|単位 / 範囲・選択肢|scope|
 |---|---|---|---|
@@ -1631,14 +1582,6 @@ scope略号: S=startup、H=history、V=save、E=export、1=single、G=grid、M=m
 |out.content.single.SoftTrajectory_png / parachute_trajectory.png|bool / true|- / -|S,H|
 |out.content.single.HardFlightTrajectory3D_png / ballistic_trajectory_3d.png|bool / true|- / -|S,H|
 |out.content.single.SoftFlightTrajectory3D_png / parachute_trajectory_3d.png|bool / true|- / -|S,H|
-|out.content.single.SoftAttitude_png / parachute_attitude.png|bool / true|- / -|S,H|
-|out.content.single.SoftAngularVelocity_png / parachute_angular_velocity.png|bool / true|- / -|S,H|
-|out.content.single.SoftAcceleration_BODY_png / parachute_acceleration_body.png|bool / true|- / -|S,H|
-|out.content.single.SoftAirVelocity_png / parachute_air_velocity.png|bool / true|- / -|S,H|
-|out.content.single.RecoveryLoads_png / recovery_loads.png|bool / true|- / -|S,H|
-|out.content.single.RecoveryLine_png / recovery_line.png|bool / true|- / -|S,H|
-|out.content.single.RecoveryCanopyVelocity_NED_png / recovery_canopy_velocity_ned.png|bool / true|- / -|S,H|
-|out.content.single.RecoverySuspensionAngle_png / recovery_suspension_angle.png|bool / true|- / -|S,H|
 |out.content.single.FST_png / static_stability.png|bool / true|- / -|S,H|
 |out.content.single.Mach_png / mach.png|bool / true|- / -|S,H|
 |out.content.single.Dynamicpressure_png / dynamic_pressure.png|bool / true|- / -|S,H|
@@ -1669,7 +1612,6 @@ scope略号: S=startup、H=history、V=save、E=export、1=single、G=grid、M=m
 |out.content.single.PayloadDescentVelocity_png / payload_parachute_velocity_ned.png|bool / true|- / -|S,H|
 |out.content.single.PayloadSoftFlightTrajectory3D_png / payload_parachute_trajectory_3d.png|bool / true|- / -|S,H|
 |out.content.single.HardFlightAnimation_blend / ballistic_animation.blend|bool / false|- / -|S,H|
-|out.content.single.SoftFlightAnimation_blend / parachute_animation.blend|bool / false|- / -|S,H|
 |out.content.grid.landing_point_csv / landing_point.csv|bool / true|- / -|S,H|
 |out.content.grid.multi_summary_csv / multi_summary.csv|bool / true|- / -|S,H|
 |out.content.grid.landing_range_hard_kml / landing_range_ballistic.kml|bool / true|- / -|S,H|
@@ -1704,14 +1646,6 @@ scope略号: S=startup、H=history、V=save、E=export、1=single、G=grid、M=m
 |out.content.custom.compare_SoftTrajectory_png / compare_parachute_trajectory.png|bool / true|- / -|S,H|
 |out.content.custom.compare_HardFlightTrajectory3D_png / compare_ballistic_trajectory_3d.png|bool / true|- / -|S,H|
 |out.content.custom.compare_SoftFlightTrajectory3D_png / compare_parachute_trajectory_3d.png|bool / true|- / -|S,H|
-|out.content.custom.compare_SoftAttitude_png / compare_parachute_attitude.png|bool / true|- / -|S,H|
-|out.content.custom.compare_SoftAngularVelocity_png / compare_parachute_angular_velocity.png|bool / true|- / -|S,H|
-|out.content.custom.compare_SoftAcceleration_BODY_png / compare_parachute_acceleration_body.png|bool / true|- / -|S,H|
-|out.content.custom.compare_SoftAirVelocity_png / compare_parachute_air_velocity.png|bool / true|- / -|S,H|
-|out.content.custom.compare_RecoveryLoads_png / compare_recovery_loads.png|bool / true|- / -|S,H|
-|out.content.custom.compare_RecoveryLine_png / compare_recovery_line.png|bool / true|- / -|S,H|
-|out.content.custom.compare_RecoveryCanopyVelocity_NED_png / compare_recovery_canopy_velocity_ned.png|bool / true|- / -|S,H|
-|out.content.custom.compare_RecoverySuspensionAngle_png / compare_recovery_suspension_angle.png|bool / true|- / -|S,H|
 |out.content.custom.compare_FST_png / compare_static_stability.png|bool / true|- / -|S,H|
 |out.content.custom.compare_Mach_png / compare_mach.png|bool / true|- / -|S,H|
 |out.content.custom.compare_Dynamicpressure_png / compare_dynamic_pressure.png|bool / true|- / -|S,H|
@@ -1798,12 +1732,13 @@ scope略号: S=startup、H=history、V=save、E=export、1=single、G=grid、M=m
 |max_rate / 最大角速度|float / 300|deg/s / 0.001 .. 1000000|
 |angle_width / 舵角|float / 0|deg / 0 .. 60|
 
-### A.17 落下区域の1つ（4項目）
+### A.17 落下区域の1つ（5項目）
 
 `area.zones`は区域の配列（JSON）で、区域ごとに`id`・`name`と次の項目を持つ。
 
 |内部キー / 表示名|型 / 既定値|単位 / 範囲・選択肢|
 |---|---|---|
+|enabled / -|bool / true|- / -|
 |shape / 形状|choice / Circle|- / Circle / Polygon|
 |latitude / 緯度|float / 0|deg / -90 .. 90|
 |longitude / 経度|float / 0|deg / -180 .. 180|
@@ -1838,10 +1773,10 @@ B.1は選択の数で、できるファイルの数ではない。inputはstate.
 
 |モード|Minimum|Standard|Full|
 |---|---|---|---|
-|Single|4|42|60|
+|Single|4|40|51|
 |Grid|6|12|12|
 |Monte Carlo|7|24|24|
-|Custom|7|38|53|
+|Custom|7|36|45|
 
 ### B.2 出力スイッチと対応ファイル
 
@@ -1891,7 +1826,6 @@ B.1は選択の数で、できるファイルの数ではない。inputはstate.
 |out.content.single.PayloadDescentVelocity_png|payload_parachute_velocity_ned.png|
 |out.content.single.PayloadSoftFlightTrajectory3D_png|payload_parachute_trajectory_3d.png|
 |out.content.single.HardFlightAnimation_blend|ballistic_animation.blend|
-|out.content.single.SoftFlightAnimation_blend|parachute_animation.blend|
 |out.content.grid.landing_point_csv|landing_point.csv|
 |out.content.grid.multi_summary_csv|multi_summary.csv|
 |out.content.grid.landing_range_hard_kml|landing_range_ballistic.kml|
@@ -1920,14 +1854,6 @@ B.1は選択の数で、できるファイルの数ではない。inputはstate.
 |out.content.montecarlo.MonteCarloScoreScatter_png|montecarlo_score_scatter.png|
 |out.content.montecarlo.MonteCarloSearchInputs_png|montecarlo_search_inputs.png|
 |out.content.montecarlo.MonteCarloSearchHistory_png|montecarlo_search_history.png|
-|out.content.single.SoftAttitude_png|parachute_attitude.png|
-|out.content.single.SoftAngularVelocity_png|parachute_angular_velocity.png|
-|out.content.single.SoftAcceleration_BODY_png|parachute_acceleration_body.png|
-|out.content.single.SoftAirVelocity_png|parachute_air_velocity.png|
-|out.content.single.RecoveryLoads_png|recovery_loads.png|
-|out.content.single.RecoveryLine_png|recovery_line.png|
-|out.content.single.RecoveryCanopyVelocity_NED_png|recovery_canopy_velocity_ned.png|
-|out.content.single.RecoverySuspensionAngle_png|recovery_suspension_angle.png|
 |out.content.custom.montecarlo_comparison_csv|montecarlo_comparison.csv|
 |out.content.custom.MonteCarloLandingComparison_png|montecarlo_landing_comparison.png|
 |out.content.custom.hard_landing_point_csv|ballistic_landing_point.csv|
@@ -1942,14 +1868,6 @@ B.1は選択の数で、できるファイルの数ではない。inputはstate.
 |out.content.custom.compare_SoftTrajectory_png|compare_parachute_trajectory.png|
 |out.content.custom.compare_HardFlightTrajectory3D_png|compare_ballistic_trajectory_3d.png|
 |out.content.custom.compare_SoftFlightTrajectory3D_png|compare_parachute_trajectory_3d.png|
-|out.content.custom.compare_SoftAttitude_png|compare_parachute_attitude.png|
-|out.content.custom.compare_SoftAngularVelocity_png|compare_parachute_angular_velocity.png|
-|out.content.custom.compare_SoftAcceleration_BODY_png|compare_parachute_acceleration_body.png|
-|out.content.custom.compare_SoftAirVelocity_png|compare_parachute_air_velocity.png|
-|out.content.custom.compare_RecoveryLoads_png|compare_recovery_loads.png|
-|out.content.custom.compare_RecoveryLine_png|compare_recovery_line.png|
-|out.content.custom.compare_RecoveryCanopyVelocity_NED_png|compare_recovery_canopy_velocity_ned.png|
-|out.content.custom.compare_RecoverySuspensionAngle_png|compare_recovery_suspension_angle.png|
 |out.content.custom.compare_FST_png|compare_static_stability.png|
 |out.content.custom.compare_Mach_png|compare_mach.png|
 |out.content.custom.compare_Dynamicpressure_png|compare_dynamic_pressure.png|
@@ -2034,10 +1952,6 @@ M=Minimum、S=Standard、F=Full。モードCustomの列は一括実行モード�
 |compare_mach.png|-|-|-|SF|
 |compare_mass.png|-|-|-|SF|
 |compare_mass_flow.png|-|-|-|F|
-|compare_parachute_acceleration_body.png|-|-|-|F|
-|compare_parachute_air_velocity.png|-|-|-|F|
-|compare_parachute_angular_velocity.png|-|-|-|F|
-|compare_parachute_attitude.png|-|-|-|SF|
 |compare_parachute_trajectory.png|-|-|-|SF|
 |compare_parachute_trajectory_3d.png|-|-|-|SF|
 |compare_parachute_velocity_ned.png|-|-|-|SF|
@@ -2056,10 +1970,6 @@ M=Minimum、S=Standard、F=Full。モードCustomの列は一括実行モード�
 |compare_payload_parachute_velocity_ned.png|-|-|-|SF|
 |compare_position_ned.png|-|-|-|F|
 |compare_propellant_mass.png|-|-|-|F|
-|compare_recovery_canopy_velocity_ned.png|-|-|-|F|
-|compare_recovery_line.png|-|-|-|F|
-|compare_recovery_loads.png|-|-|-|SF|
-|compare_recovery_suspension_angle.png|-|-|-|F|
 |compare_static_stability.png|-|-|-|SF|
 |compare_velocity_ned.png|-|-|-|F|
 |convergence.csv|-|-|SF|-|
@@ -2096,11 +2006,6 @@ M=Minimum、S=Standard、F=Full。モードCustomの列は一括実行モード�
 |montecarlo_search_history.png|-|-|SF|-|
 |montecarlo_search_inputs.png|-|-|SF|-|
 |multi_summary.csv|-|MSF|-|-|
-|parachute_acceleration_body.png|F|-|-|-|
-|parachute_air_velocity.png|F|-|-|-|
-|parachute_angular_velocity.png|F|-|-|-|
-|parachute_animation.blend|F|-|-|-|
-|parachute_attitude.png|SF|-|-|-|
 |parachute_landing_point.csv|-|-|-|MSF|
 |parachute_landing_range.kml|-|-|-|SF|
 |parachute_log.csv|SF|-|-|-|
@@ -2132,10 +2037,6 @@ M=Minimum、S=Standard、F=Full。モードCustomの列は一括実行モード�
 |payload_parachute_velocity_ned.png|SF|-|-|-|
 |position_ned.png|F|-|-|-|
 |propellant_mass.png|F|-|-|-|
-|recovery_canopy_velocity_ned.png|F|-|-|-|
-|recovery_line.png|F|-|-|-|
-|recovery_loads.png|SF|-|-|-|
-|recovery_suspension_angle.png|F|-|-|-|
 |result.txt|MSF|MSF|MSF|MSF|
 |sensitivity.csv|-|-|SF|-|
 |SIL|MSF|MSF|MSF|MSF|
@@ -2147,9 +2048,9 @@ M=Minimum、S=Standard、F=Full。モードCustomの列は一括実行モード�
 
 ## 付録C. CSV列と共通数量
 
-`application_schema.json`の`columns`は168列（Eventsを含む）。適用欄は列を持つ軌道で、実行時に値がない場合がある。
+`application_schema.json`の`columns`は126列（Eventsを含む）。適用欄は列を持つ軌道で、実行時に値がない場合がある。
 
-略号: H=弾道、S13=開傘（通常）、R19=開傘（詳細回収）、PH/PS=ペイロードの弾道・開傘。
+略号: H=弾道、S13=開傘、PH/PS=ペイロードの弾道・開傘。
 
 |CSV列|数量群|軌道|
 |---|---|---|
@@ -2174,15 +2075,6 @@ M=Minimum、S=Standard、F=Full。モードCustomの列は一括実行モード�
 |pos_NED_y[m]|position|H,S13,PH,PS|
 |pos_NED_z[m]|position|H,S13,PH,PS|
 |pos_NED_total[m]|position|H,S13,PH,PS|
-|canopy_pos_ECI_x[m]|position|-|
-|canopy_pos_ECI_y[m]|position|-|
-|canopy_pos_ECI_z[m]|position|-|
-|canopy_relative_body_x[m]|position|-|
-|canopy_relative_body_y[m]|position|-|
-|canopy_relative_body_z[m]|position|-|
-|attachment_pos_ECI_x[m]|position|-|
-|attachment_pos_ECI_y[m]|position|-|
-|attachment_pos_ECI_z[m]|position|-|
 |acc_body_x[m/s^2]|motion|H|
 |acc_body_y[m/s^2]|motion|H|
 |acc_body_z[m/s^2]|motion|H|
@@ -2215,19 +2107,6 @@ M=Minimum、S=Standard、F=Full。モードCustomの列は一括実行モード�
 |vel_air_body_y[m/s]|motion|H|
 |vel_air_body_z[m/s]|motion|H|
 |vel_air_total[m/s]|motion|H,S13|
-|canopy_airspeed[m/s]|motion|-|
-|canopy_vel_ECI_x[m/s]|motion|-|
-|canopy_vel_ECI_y[m/s]|motion|-|
-|canopy_vel_ECI_z[m/s]|motion|-|
-|canopy_vel_NED_x[m/s]|motion|-|
-|canopy_vel_NED_y[m/s]|motion|-|
-|canopy_vel_NED_z[m/s]|motion|-|
-|canopy_acc_ECI_x[m/s^2]|motion|-|
-|canopy_acc_ECI_y[m/s^2]|motion|-|
-|canopy_acc_ECI_z[m/s^2]|motion|-|
-|canopy_air_NED_x[m/s]|motion|-|
-|canopy_air_NED_y[m/s]|motion|-|
-|canopy_air_NED_z[m/s]|motion|-|
 |omega_x[rad/s]|orientation|H|
 |omega_y[rad/s]|orientation|H|
 |omega_z[rad/s]|orientation|H|
@@ -2242,8 +2121,6 @@ M=Minimum、S=Standard、F=Full。モードCustomの列は一括実行モード�
 |azimuth[deg]|orientation|H|
 |elevation[deg]|orientation|H|
 |roll[deg]|orientation|H|
-|line_inclination[deg]|orientation|-|
-|body_line_angle[deg]|orientation|-|
 |mass_fuel[kg]|mass|H,S13|
 |mass_oxidizer[kg]|mass|H,S13|
 |mass_propellant[kg]|mass|H,S13|
@@ -2255,12 +2132,6 @@ M=Minimum、S=Standard、F=Full。モードCustomの列は一括実行モード�
 |inertia_moment_y[kg*m^2]|mass|H,S13|
 |inertia_moment_z[kg*m^2]|mass|H,S13|
 |FST[%]|mass|H|
-|cg_body_x[mm]|mass|-|
-|cg_body_y[mm]|mass|-|
-|cg_body_z[mm]|mass|-|
-|inertia_offdiag_xy[kg*m^2]|mass|-|
-|inertia_offdiag_xz[kg*m^2]|mass|-|
-|inertia_offdiag_yz[kg*m^2]|mass|-|
 |mdot_propellant[kg/s]|propulsion|H,S13|
 |mdot_fuel[kg/s]|propulsion|H,S13|
 |mdot_oxidizer[kg/s]|propulsion|H,S13|
@@ -2308,19 +2179,7 @@ M=Minimum、S=Standard、F=Full。モードCustomの列は一括実行モード�
 |force_body_y[N]|forces|H|
 |force_body_z[N]|forces|H|
 |force_body_total[N]|forces|H|
-|line_tension[N]|forces|-|
-|line_length[m]|forces|-|
-|line_extension[m]|forces|-|
 |canopy_drag[N]|forces|S13,PS|
-|line_extension_rate[m/s]|forces|-|
-|line_elastic_energy[J]|forces|-|
-|line_dissipation[W]|forces|-|
-|line_force_body_x[N]|forces|-|
-|line_force_body_y[N]|forces|-|
-|line_force_body_z[N]|forces|-|
-|line_moment_body_x[N*m]|forces|-|
-|line_moment_body_y[N*m]|forces|-|
-|line_moment_body_z[N*m]|forces|-|
 
 ### C.1 集合統計の共通要約変数
 

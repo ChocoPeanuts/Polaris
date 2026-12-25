@@ -131,11 +131,6 @@ void range_warnings(Core& core,const RunConfig& c){
     Data::Array warnings;auto existing=core.diagnostics.find("model_warnings");if(existing!=core.diagnostics.end()&&std::holds_alternative<Data::Array>(existing->second.value))warnings=std::get<Data::Array>(existing->second.value);
     auto text=[](double v){std::ostringstream s;s<<std::setprecision(4)<<v;return s.str();};
     auto summary=[&](const char* key){auto found=core.summary.find(key);return found!=core.summary.end()&&std::holds_alternative<double>(found->second.value)?std::get<double>(found->second.value):-INFINITY;};
-    // The explicit integrator resolves the line oscillation of the detailed recovery: once its period is shorter
-    // than about two maximum steps, the step count follows the line stiffness instead of the configured step.
-    for(auto [recovery,flown,line]:{std::tuple{&c.recovery,std::isfinite(core.deployment),"Recovery line"},{&c.payload_recovery,!core.payload_soft.empty(),"Payload recovery line"}})if(recovery->enabled&&flown&&recovery->canopy_mass>0&&recovery->stiffness>0){
-        double frequency=std::sqrt(recovery->stiffness/recovery->canopy_mass)/(2*pi);
-        if(frequency*c.time_step_s>.5)warnings.emplace_back(Data(std::string(line)+": natural period shorter than two maximum time steps (frequency "+text(frequency)+" Hz, maximum time step "+text(c.time_step_s)+" s)"));}
     // A warning needs no continuous extremum search: take the exact ascent maxima from the summary and
     // the stored output samples (air-data fast path) for the rest of the branch.
     auto check=[&](const std::string& body,const Flight& flight,const std::string& scope,const std::vector<std::shared_ptr<Segment>>& segments,double mach,double top){

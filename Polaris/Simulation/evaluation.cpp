@@ -62,26 +62,7 @@ const std::vector<QuantityDefinition>& quantity_registry(){
         vector("drag_ned","Translation drag force","N","local NED",Forces,"translation");
         scalar("canopy_factor","First canopy inflation fraction","1",Forces,"parachute");
         scalar("canopy_cds","Combined effective canopy CdS","m^2",Forces,"parachute");
-        scalar("line_tension","Suspension-line tension","N",Forces,"coupled recovery");
-        scalar("line_length","Suspension-line length","m",Forces,"coupled recovery");
-        scalar("line_extension","Suspension-line extension","m",Forces,"coupled recovery");
-        scalar("line_extension_rate","Line length rate (signed)","m/s",Forces,"coupled recovery");
-        scalar("line_inclination","Line angle from local upward vertical","deg",Forces,"coupled recovery");
-        scalar("body_line_angle","Angle between body nose axis and suspension line","deg",Forces,"coupled recovery");
-        scalar("line_elastic_energy","Elastic line energy","J",Forces,"coupled recovery");
-        scalar("line_dissipation","Line dissipation rate","W",Forces,"coupled recovery");
-        scalar("canopy_airspeed","Canopy airspeed","m/s",Atmospheric,"coupled recovery");
         vector("cg_body","Body CG from tail origin","m","BODY",MassEngine,"rigid");
-        vector("inertia_products","Inertia tensor off-diagonal entries XY XZ YZ","kg*m^2","BODY",MassEngine,"coupled recovery");
-        vector("line_force_body","Line force on vehicle","N","BODY",Forces,"coupled recovery");
-        vector("line_moment_body","Line torque on vehicle CG","N*m","BODY",Forces,"coupled recovery");
-        vector("canopy_velocity_ned","Canopy ground-relative velocity","m/s","local NED",Coordinates,"coupled recovery");
-        vector("canopy_acceleration_eci","Canopy inertial acceleration","m/s^2","ECI",Forces,"coupled recovery");
-        vector("canopy_air_velocity_ned","Canopy air-relative velocity","m/s","local NED",Atmospheric,"coupled recovery");
-        vector("canopy_relative_body","Canopy displacement from vehicle CG","m","BODY",Coordinates,"coupled recovery");
-        vector("canopy_position_eci","Canopy position","m","ECI",Coordinates,"coupled recovery");
-        vector("canopy_velocity_eci","Canopy velocity","m/s","ECI",Coordinates,"coupled recovery");
-        vector("attachment_position_eci","Attachment position","m","ECI",Coordinates,"coupled recovery");
         vector("constrained_acceleration_eci","Tipoff constrained acceleration","m/s^2","ECI",Constraint,"tipoff");
         vector("constraint_reaction_eci","Tipoff constraint reaction","N","ECI",Constraint,"tipoff");
         scalar("tail_position","Tail travel on rail","m",Constraint,"rail");
@@ -193,20 +174,9 @@ Evaluate evaluator(std::shared_ptr<Tipoff> model){auto basic=evaluator(model->fl
     auto d=model->diagnostics(fixed<13>(y),t,side,!(mask&SensorMotion));d.base.acceleration=d.acceleration;d.base.angular_acceleration=d.angular_acceleration;auto s=flight_fields(*model->flight,fixed<13>(y),t,side,mask,&d.base);if(mask&SensorMotion)return s;
     s.put(POLARIS_QUANTITY("tail_position"),d.along-model->lower_lug);s.put(POLARIS_QUANTITY("tail_velocity"),d.along_velocity);s.put(POLARIS_QUANTITY("tail_acceleration"),d.along_acceleration);
     s.put(POLARIS_QUANTITY("constrained_acceleration_eci"),d.acceleration);s.put(POLARIS_QUANTITY("constraint_reaction_eci"),d.reaction);return s;};}
-Evaluate evaluator(std::shared_ptr<Recovery> model){return [model](double t,const State& y,int side,unsigned mask){
-    auto state=fixed<19>(y);State13 rigid;std::copy_n(y.begin(),13,rigid.begin());auto d=model->diagnostics(state,t,side,!(mask&SensorMotion));
-    auto s=flight_fields(*model->body_model(t,side),rigid,t,side,mask,&d.body);if(mask&SensorMotion)return s;s.value[CanopyDrag]=norm(d.canopy_drag_eci);
-    auto toBody=mul(d.body.c_nb,mul(d.body.kin.c_en,d.body.kin.c_ie));
-    if(mask&Coordinates){s.put(POLARIS_QUANTITY("canopy_position_eci"),d.canopy.position_eci);s.put(POLARIS_QUANTITY("canopy_velocity_eci"),d.canopy.velocity_eci);s.put(POLARIS_QUANTITY("attachment_position_eci"),d.attachment_eci);s.put(POLARIS_QUANTITY("canopy_velocity_ned"),d.canopy.velocity_ned);s.put(POLARIS_QUANTITY("canopy_relative_body"),mul(toBody,sub(d.canopy.position_eci,d.body.kin.position_eci)));}
-    if(mask&MassEngine){s.put(POLARIS_QUANTITY("cg_body"),d.cg_body);s.put(POLARIS_QUANTITY("inertia_products"),Vec3{d.inertia[1],d.inertia[2],d.inertia[5]});}
-    if(mask&Atmospheric){s.put(POLARIS_QUANTITY("canopy_airspeed"),d.canopy_air.speed);s.put(POLARIS_QUANTITY("canopy_air_velocity_ned"),d.canopy_air.velocity_ned);}
-    if(mask&Forces){s.put(POLARIS_QUANTITY("canopy_factor"),d.factor);s.put(POLARIS_QUANTITY("canopy_cds"),d.cds);s.put(POLARIS_QUANTITY("line_tension"),d.tension);s.put(POLARIS_QUANTITY("line_length"),d.line_length);s.put(POLARIS_QUANTITY("line_extension"),d.extension);
-        auto lineBody=mul(toBody,d.line_force_eci);s.put(POLARIS_QUANTITY("force_body"),add(add(d.body.thrust,d.body.aero),lineBody));s.put(POLARIS_QUANTITY("line_force_body"),lineBody);s.put(POLARIS_QUANTITY("line_moment_body"),d.line_moment_body);s.put(POLARIS_QUANTITY("canopy_acceleration_eci"),d.canopy_acceleration);s.put(POLARIS_QUANTITY("line_extension_rate"),d.extension_rate);s.put(POLARIS_QUANTITY("line_elastic_energy"),.5*model->settings.stiffness*d.extension*d.extension);s.put(POLARIS_QUANTITY("line_dissipation"),(d.tension-model->settings.stiffness*d.extension)*d.extension_rate);
-        auto delta=sub(d.canopy.position_eci,d.attachment_eci);if(d.line_length>1e-12){auto n=scale(delta,1/d.line_length);s.put(POLARIS_QUANTITY("line_inclination"),std::acos(std::clamp(-mul(d.body.kin.c_en,mul(d.body.kin.c_ie,n))[2],-1.,1.))*180/pi);s.put(POLARIS_QUANTITY("body_line_angle"),std::acos(std::clamp(mul(toBody,n)[2],-1.,1.))*180/pi);}}
-    return s;};}
 Evaluate evaluator(std::shared_ptr<RigidCanopy> model){return [model](double t,const State& y,int side,unsigned mask){
     auto state=fixed<13>(y);CanopyLoad p;auto d=model->diagnostics(state,t,side,!(mask&SensorMotion),&p);auto s=flight_fields(*model->body_model(t,side),state,t,side,mask,&d);if(mask&SensorMotion)return s;
-    s.value[CanopyDrag]=norm(p.drag_ned);if(mask&Atmospheric)s.put(POLARIS_QUANTITY("canopy_airspeed"),norm(p.air));if(mask&Forces){s.put(POLARIS_QUANTITY("canopy_factor"),p.factor);s.put(POLARIS_QUANTITY("canopy_cds"),p.cds);s.put(POLARIS_QUANTITY("drag_ned"),p.drag_ned);}return s;};}
+    s.value[CanopyDrag]=norm(p.drag_ned);if(mask&Forces){s.put(POLARIS_QUANTITY("canopy_factor"),p.factor);s.put(POLARIS_QUANTITY("canopy_cds"),p.cds);s.put(POLARIS_QUANTITY("drag_ned"),p.drag_ned);}return s;};}
 Extremum search_extremum(const std::function<double(double,int)>& function,double start,double end,bool maximum,const SearchOptions& options,size_t& count){
     if(!std::isfinite(start)||!std::isfinite(end)||end<start||options.subdivisions<2||options.time_tolerance<=0||options.max_scan_step<=0)throw std::invalid_argument("invalid extremum search interval/options");
     auto eval=[&](double t,int side){if(++count>options.budget)throw NumericalError("continuous evaluation budget exceeded");return function(t,side);};

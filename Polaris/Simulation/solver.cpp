@@ -37,7 +37,7 @@ void append(Core& c,const std::string& code,double time,std::string source="solv
         branch=source=="solver_soft_descent"?"soft":descending?"hard":"ascent";}
     else if(begins("PAYLOAD_")){body="payload";branch=begins("PAYLOAD_PARACHUTE_")||begins("PAYLOAD_SOFT_")||begins("PAYLOAD_CANOPY_")?"payload_soft":"payload_hard";}
     else if(code=="IGNITION"||code=="THRUST_START"||code=="LIFTOFF"||code=="UPPER_LUG_CLEAR"||code=="LAUNCH_CLEAR")branch="launcher";
-    else if(begins("PARACHUTE_")||begins("SOFT_")||code=="CANOPY_GROUND_CONTACT"||(code=="HARD_LANDING"&&source=="parachute"))branch="soft";
+    else if(begins("PARACHUTE_")||begins("SOFT_")||(code=="HARD_LANDING"&&source=="parachute"))branch="soft";
     else if((code=="HARD_LANDING"&&source!="ascent_ground_guard")||(code=="BURNOUT"&&source=="hard_descent"))branch="hard";
     c.events.push_back({code,time,std::move(source),std::move(details),std::move(body),std::move(branch)});
 }
@@ -69,19 +69,19 @@ Event event(std::string code,std::function<double(double,const State&)> f,int di
 // x^2(1-x), x^2(1-x)^2, x^3(1-x)^2, x^3(1-x)^3, x^4(1-x)^3 (DensePiece::at), so its own derivative is bounded,
 // not the separately interpolated velocity: r'(0) is the start velocity exactly (F0+F1=h*k0), and
 // |b_j'(x)-b_j'(0)| <= dense_rate[j] on [0,1]. |b_j(x)| <= 1 bounds the travel for the Earth-rotation term.
-double ground_speed_bound(const DensePiece& p,size_t offset=0){
-    const size_t n=p.initial.size();if(n<offset+6||p.coefficients.size()!=7*n||!(p.end>p.start))return 0;
-    double travel=0,change=0;for(size_t j=0;j<7;++j){const double* c=p.coefficients.data()+j*n;double size=norm(Vec3{c[offset],c[offset+1],c[offset+2]});travel+=size;change+=dense_rate[j]*size;}
-    Vec3 r={p.initial[offset],p.initial[offset+1],p.initial[offset+2]},v={p.initial[offset+3],p.initial[offset+4],p.initial[offset+5]};
+double ground_speed_bound(const DensePiece& p){
+    const size_t n=p.initial.size();if(n<6||p.coefficients.size()!=7*n||!(p.end>p.start))return 0;
+    double travel=0,change=0;for(size_t j=0;j<7;++j){const double* c=p.coefficients.data()+j*n;double size=norm(Vec3{c[0],c[1],c[2]});travel+=size;change+=dense_rate[j]*size;}
+    Vec3 r={p.initial[0],p.initial[1],p.initial[2]},v={p.initial[3],p.initial[4],p.initial[5]};
     return norm(sub(v,cross(Vec3{0.,0.,earth_rotation},r)))+change/(p.end-p.start)+earth_rotation*travel;
 }
 // Height above a surface changes no faster than the speed over ground times (1 + surface slope). A flat surface
 // has only the slope of the height datum (margin 0.05). On terrain tiles the slope is bounded from the grid nodes
 // around the step; where that is not possible (mixed sources, holes) a slope of 10 (84 deg) is assumed.
 constexpr double flat_rate_factor=1.05,terrain_rate_factor=11;
-double surface_rate_bound(Surface& surface,const DensePiece& p,size_t offset=0){
-    double speed=ground_speed_bound(p,offset);if(!surface.gsi||!(speed>0))return speed*flat_rate_factor;
-    State point(p.initial.begin()+std::ptrdiff_t(offset),p.initial.begin()+std::ptrdiff_t(offset)+6);auto k=kinematics(point,p.start);double step=p.end-p.start;
+double surface_rate_bound(Surface& surface,const DensePiece& p){
+    double speed=ground_speed_bound(p);if(!surface.gsi||!(speed>0))return speed*flat_rate_factor;
+    State point(p.initial.begin(),p.initial.begin()+6);auto k=kinematics(point,p.start);double step=p.end-p.start;
     // Well above the ground every scan cell is certified even with the assumed limit: the nodes need not be read.
     if(k.llh[2]-surface.resolved_height(k.llh[0],k.llh[1])>terrain_rate_factor*speed*step)return speed*terrain_rate_factor;
     double slope=surface.slope_bound(k.llh[0],k.llh[1],speed*step);
@@ -108,10 +108,9 @@ State separate(const State& y,double t,const RunConfig& cfg,Core& out,State& pay
         auto rigid=normalized_state(t,State(y.begin(),y.begin()+13));std::copy(rigid.begin(),rigid.end(),body.begin());auto k=kin(y,t);Quat q={body[9],body[10],body[11],body[12]};
         payload=rigid;
         auto c=mul(mul(transpose(k.c_ie),transpose(k.c_en)),transpose(ned_to_body(q)));auto omega=mul(c,vector(body,6));
-        // Both state sizes keep the same body-fixed points continuous, including the moving-CG rate
+        // The same body-fixed points stay continuous, including the moving-CG rate
         // (left limit before, right limit after), as launcher handoff and sensor points already do.
         Vec3 acg={0,0,a.cg},bcg={0,0,b.cg},arate={0,0,cfg.flight->mass->cg_kinematics(t,-1)[1]},brate={0,0,cfg.detached_flight->mass->cg_kinematics(t,1)[1]};
-        if(y.size()==19&&cfg.recovery.enabled){auto ap=recovery_mass_properties(*cfg.flight,cfg.recovery,t,-1),bp=recovery_mass_properties(*cfg.detached_flight,cfg.recovery,t,1);acg=ap.cg;bcg=bp.cg;arate=ap.cg_rate;brate=bp.cg_rate;}
         auto rb=mul(c,sub(bcg,acg)),rp=mul(c,sub(Vec3{0,0,cfg.flight->mass->payload_cg},acg));auto vb=add(cross(omega,rb),mul(c,sub(brate,arate))),vp=sub(cross(omega,rp),mul(c,arate));
         for(size_t i=0;i<3;++i) {body[i]+=rb[i];body[i+3]+=vb[i];payload[i]=y[i]+rp[i];payload[i+3]=y[i+3]+vp[i];}
         // Equal and opposite impulses through the two CGs: neither body gains rotation.
@@ -230,10 +229,6 @@ std::shared_ptr<Parachute> body_parachute(const RunConfig& c,double deploy,doubl
         c.flight->mass,c.detached_flight->mass,sep);
     canopy->height_datum=c.flight->height_datum;return canopy;
 }
-std::shared_ptr<Recovery> body_recovery(const RunConfig& c,double deploy,double second,double sep){
-    auto r=std::make_shared<Recovery>();r->attached=c.flight;r->detached=c.detached_flight;r->canopy_model=body_parachute(c,deploy,second,sep);r->settings=c.recovery;return r;
-}
-
 std::shared_ptr<RigidCanopy> body_rigid_canopy(const RunConfig& c,double deploy,double second,double sep){
     auto m=std::make_shared<RigidCanopy>();m->attached=c.flight;m->detached=c.detached_flight;m->canopy=body_parachute(c,deploy,second,sep);return m;
 }
@@ -321,7 +316,6 @@ std::shared_ptr<Core> run_flight_once(const RunConfig& c,PhaseMemo* memo=nullptr
         auto llh=sample_vector(row.sample,"position_llh"),position=sample_vector(row.sample,"position_eci"),velocity=sample_vector(row.sample,"velocity_eci");auto qi=POLARIS_QUANTITY("quaternion").offset;
         Quat q={row.sample.at(qi),row.sample.at(qi+1),row.sample.at(qi+2),row.sample.at(qi+3)};auto body=ned_to_body(q),to_eci=mul(mul(transpose(eci_to_ecef(t)),transpose(ecef_to_ned(llh))),transpose(body));
         auto cg=c.flight->mass->cg_kinematics(t);Vec3 center={0,0,cg[0]},rate={0,0,cg[1]},accel={0,0,cg[2]};
-        if(row.state.size()==19&&c.recovery.enabled){auto props=recovery_mass_properties(*c.flight,c.recovery,t);center=props.cg;rate=props.cg_rate;accel=props.cg_acceleration;}
         auto arm=sub(Vec3{0,0,c.flight->mass->payload_cg},center),omega=sample_vector(row.sample,"angular_velocity_body"),alpha=sample_vector(row.sample,"angular_acceleration_body");
         auto arm_rate=scale(rate,-1.),arm_accel=scale(accel,-1.);auto point=add(position,mul(to_eci,arm)),point_velocity=add(velocity,mul(to_eci,add(cross(omega,arm),arm_rate)));
         auto correction=add(add(cross(alpha,arm),cross(omega,cross(omega,arm))),add(scale(cross(omega,arm_rate),2),arm_accel));
@@ -339,10 +333,9 @@ std::shared_ptr<Core> run_flight_once(const RunConfig& c,PhaseMemo* memo=nullptr
     State tipoff_atol=flight_atol;for(size_t i=0;i<3;++i){tipoff_atol[i]=c.tipoff_position_absolute_tolerance_m;tipoff_atol[i+3]=c.tipoff_velocity_absolute_tolerance_m_s;}
     r.diagnostics["numerical_tolerances"]=Data::Object{{"relative_tolerance",c.relative_tolerance},{"translation_atol",numbers(translation_atol)},
         {"flight_atol",numbers(flight_atol)},{"tipoff_atol",numbers(tipoff_atol)},{"max_step_s",c.time_step_s},{"event_grid_s",event_grid},{"output_step_s",c.output_step_s},{"relative_scale_origin","launch site, Earth-fixed (ECI position and velocity)"},
-        {"error_groups",Data::Array{Data("position [m]"),Data("velocity [m/s]"),Data("angular rate [rad/s]"),Data("quaternion [-] (rotation angle error = 2x)"),Data("canopy position [m]"),Data("canopy velocity [m/s]")}}};
+        {"error_groups",Data::Array{Data("position [m]"),Data("velocity [m/s]"),Data("angular rate [rad/s]"),Data("quaternion [-] (rotation angle error = 2x)")}}};
     auto phase=[&](PhaseRhs f,State y,double start,double end,std::vector<Event> events,std::string name,std::string status,double base,double span,bool fixed=false,bool tipoff=false,State breaks={},Core* phase_target=nullptr,const std::string& model={}) {
         auto& phase_result=phase_target?*phase_target:r;
-        const auto& recovery=name.rfind("payload_parachute",0)==0?c.payload_recovery:c.recovery;
         auto started=Clock::now();IntegrationOptions o;o.output_step=fixed?0:c.output_step_s;o.rtol=c.relative_tolerance;
         // Time grid (spec 1.312). The launcher (RK4) and tip-off are solved at the minimum time step throughout (cells of the
         // maximum step hold the fine steps). Flight steps end on multiples of the maximum step and their events are resolved on the
@@ -357,32 +350,25 @@ std::shared_ptr<Core> run_flight_once(const RunConfig& c,PhaseMemo* memo=nullptr
         // distance and the speed over ground instead of the Earth radius and the rotation speed.
         if(!fixed&&y.size()>=6){auto site=llh_to_ecef(c.launcher->origin);size_t n=y.size();
             o.scale_origin=[site,n](double t){State s(n,0.);auto p=mul(transpose(eci_to_ecef(t)),site);auto v=cross(Vec3{0,0,earth_rotation},p);
-                for(size_t i=0;i<3;++i){s[i]=p[i];s[i+3]=v[i];if(n==19){s[13+i]=p[i];s[16+i]=v[i];}}return s;};}
-        // The step error is the largest of the group errors: position, velocity, angular rate, attitude
-        // (and the canopy position and velocity of the 19-state recovery), not one RMS over all components.
-        if(!fixed&&(y.size()==13||y.size()==19)){o.error_groups={0,0,0,1,1,1,2,2,2,3,3,3,3};if(y.size()==19)o.error_groups.insert(o.error_groups.end(),{4,4,4,5,5,5});o.group_control=c.group_error_control;}
-        if(y.size()==19){o.relative_scale_limit.assign(19,std::numeric_limits<double>::infinity());double line=recovery.line_length;for(size_t i=0;i<3;++i)o.relative_scale_limit[i]=o.relative_scale_limit[13+i]=line;o.atol.insert(o.atol.end(),translation_atol.begin(),translation_atol.end());o.post=[](double t,const State& y){auto result=y;auto rigid=normalized_state(t,State(y.begin(),y.begin()+13));std::copy(rigid.begin(),rigid.end(),result.begin());return result;};}
+                for(size_t i=0;i<3;++i){s[i]=p[i];s[i+3]=v[i];}return s;};}
+        // The step error is the largest of the group errors: position, velocity, angular rate, attitude,
+        // not one RMS over all components.
+        if(!fixed&&y.size()==13){o.error_groups={0,0,0,1,1,1,2,2,2,3,3,3,3};o.group_control=c.group_error_control;}
         if(name.rfind("soft_",0)==0){
             auto apex=event("APOGEE",[](double t,const State& s){return kin(s,t).velocity_ned[2];},1);
             apex.code="SOFT_APOGEE";apex.priority=event_priority("APOGEE");apex.terminal=false;events.push_back(std::move(apex));
         }
         if(name.rfind("payload_parachute",0)==0){auto apex=event("PAYLOAD_SOFT_APOGEE",[](double t,const State& s){return kin(s,t).velocity_ned[2];},1);apex.terminal=false;events.push_back(apex);}
         o.events=std::move(events);o.breakpoints=std::move(breaks);o.cancel=c.cancel;
-        if(y.size()==19){auto canopy_ground=ground(c,"_INTERNAL_CANOPY_GROUND");canopy_ground.value=[surface=c.surface](double t,const State& y){State point(y.begin()+13,y.begin()+19);auto k=kin(point,t);return k.llh[2]-surface->height(k.llh[0],k.llh[1]);};
-            canopy_ground.rate_bound=[surface=c.surface](const DensePiece& p){return surface_rate_bound(*surface,p,13);};o.events.push_back(std::move(canopy_ground));}
         if(!phase_target&&c.status)c.status(status,start);
         if(!phase_target&&(c.status||c.progress)){auto last=Clock::now();o.progress=[&,last,base,span,start,end,status](double value) mutable {
             auto now=Clock::now();if(now-last<std::chrono::milliseconds(50)&&value<1)return;last=now;
             if(c.status)c.status(status,start+value*(end-start));if(c.progress)c.progress(std::min(1.,base+span*value));};}
-        // The evaluation budget grows with the grid cells of the request, so a fine step alone does not exhaust it. A detailed-
-        // recovery descent that exhausts it while the error control splits the cells (more than 4 steps per cell so far) follows
-        // the line period: say so. Otherwise the general budget message stands (values: budget, steps, cells).
-        const bool line_state=y.size()==19&&recovery.enabled&&recovery.canopy_mass>0;
+        // The evaluation budget grows with the grid cells of the request, so a fine step alone does not exhaust it.
+        // The message shows the budget, the first of its values.
         auto fail=[&](const NumericalError& e){
-            std::string key=e.key,what=name+": "+e.what();State values=e.values;
-            if(line_state&&key=="#LOC_Error_SimulationBudget"&&values.size()>=3&&values[1]>4*std::max(1.,values[2])){double frequency=std::round(10*std::sqrt(recovery.stiffness/recovery.canopy_mass)/(2*pi))/10;
-                key="#LOC_Recovery_Error_LineBudget";values.resize(1);values.push_back(frequency);what+=" (recovery line natural frequency about "+std::to_string(frequency)+" Hz; the step size follows the line stiffness)";}
-            else if(key=="#LOC_Error_SimulationBudget")values.resize(std::min<size_t>(values.size(),1));
+            const std::string key=e.key,what=name+": "+e.what();State values=e.values;
+            if(key=="#LOC_Error_SimulationBudget")values.resize(std::min<size_t>(values.size(),1));
             NumericalError error(what,key,values);error.diagnostics=e.diagnostics;error.diagnostics["phase"]=name;throw error;};
         // The evaluation of this phase's states, for the logs, the summary and a program that runs along.
         const std::string scope=name.rfind("launcher",0)==0?"launcher":name.rfind("payload_parachute",0)==0?"payload_soft":
@@ -724,17 +710,7 @@ std::shared_ptr<Core> run_flight_once(const RunConfig& c,PhaseMemo* memo=nullptr
                 double second=infinity;
                 // Normal recovery is always the 13-state rigid body with canopy drag at the CG, so adding a
                 // payload no longer changes the vehicle's equations of motion (residual thrust, aero, rotation).
-                auto recovery_rhs=[&](double second,double sep){return c.recovery.enabled?rhs<Recovery,19>(body_recovery(c,deploy,second,sep)):rhs<RigidCanopy,13>(body_rigid_canopy(c,deploy,second,sep));};
-                State recovery_initial=initial_soft;if(c.recovery.enabled){auto deployed_state=body_recovery(c,deploy,infinity,r.separation)->initial(fixed<13>(initial_soft),deploy);recovery_initial.assign(deployed_state.begin(),deployed_state.end());}
-                double position_gap=norm(sub(vector(recovery_initial),vector(initial_soft))),velocity_gap=norm(sub(vector(recovery_initial,3),vector(initial_soft,3)));
-                if(c.recovery.enabled){
-                    auto model=body_recovery(c,deploy,infinity,r.separation);auto flight=model->body_model(deploy);auto before=flight->diagnostics(fixed<13>(initial_soft),deploy);
-                    auto c_bi=mul(mul(transpose(before.kin.c_ie),transpose(before.kin.c_en)),transpose(before.c_nb));auto arm=sub(c.recovery.attachment,Vec3{0,0,before.mass.cg});
-                    auto point=add(before.kin.position_eci,mul(c_bi,arm));auto point_velocity=add(before.kin.velocity_eci,mul(c_bi,sub(cross(vector(initial_soft,6),arm),Vec3{0,0,flight->mass->cg_kinematics(deploy)[1]})));
-                    auto after=model->diagnostics(fixed<19>(recovery_initial),deploy);position_gap=norm(sub(after.attachment_eci,point));velocity_gap=norm(sub(after.attachment_velocity_eci,point_velocity));
-                }
-                r.diagnostics["parachute_deployment_position_gap_m"]=position_gap;r.diagnostics["parachute_deployment_velocity_gap_m_s"]=velocity_gap;
-                if(c.recovery.enabled){State point(recovery_initial.begin()+13,recovery_initial.end());auto canopy=kin(point,deploy);if(canopy.llh[2]<=c.surface->resolved_height(canopy.llh[0],canopy.llh[1]))throw NumericalError("#LOC_Recovery_Error_InitialGround");}
+                auto recovery_rhs=[&](double second,double sep){return rhs<RigidCanopy,13>(body_rigid_canopy(c,deploy,second,sep));};
                 auto breaks=[&](double sep,double second) {State b={deploy,deploy+c.parachute_inflation_time_s};if(std::isfinite(second)){b.push_back(second);b.push_back(second+c.second_parachute_inflation_time_s);}if(std::isfinite(sep))b.push_back(sep);return b;};
                 // Canopy leg: one descent under the canopy from deployment. A separation scheduled inside it splits
                 // the leg at that instant unless a guard in `stops` fired with it (the ground wins). The real
@@ -769,14 +745,14 @@ std::shared_ptr<Core> run_flight_once(const RunConfig& c,PhaseMemo* memo=nullptr
                     auto top=event("_INTERNAL_PAYLOAD_SEPARATION_APOGEE",[](double t,const State& s){return kin(s,t).velocity_ned[2];},1);
                     Canopy spec;spec.guards={ground(c,"_INTERNAL_SECOND_CANOPY_GROUND"),std::move(top)};spec.name=spec.after="payload_separation_apogee_probe";spec.model_separation=[](bool){return infinity;};
                     const double timed=c.second_parachute_enabled&&c.second_parachute_mode=="timer"?snap(std::max(deploy,deploy+c.second_parachute_timer_after_first_s+c.second_parachute_deployment_timing_offset_s)):infinity;
-                    auto p=descend(spec,recovery_initial,timed);if(has(*p,"_INTERNAL_PAYLOAD_SEPARATION_APOGEE")){timer_sep=snap(p->end_time);if(c.controller)c.controller->separation_expected(timer_sep);}
+                    auto p=descend(spec,initial_soft,timed);if(has(*p,"_INTERNAL_PAYLOAD_SEPARATION_APOGEE")){timer_sep=snap(p->end_time);if(c.controller)c.controller->separation_expected(timer_sep);}
                 }
                 if(c.second_parachute_enabled) {
                     if(second_sil){
                         std::vector<EvaluationPhase> probes;
                         Canopy spec;spec.guards={ground(c,"_INTERNAL_SECOND_CANOPY_GROUND")};spec.stops={"_INTERNAL_SECOND_CANOPY_GROUND"};spec.name=spec.after="second_parachute_sil_probe";
                         spec.model_separation=[&](bool split){return split?timer_sep:r.separation;};spec.before_end=true;spec.probes=&probes;
-                        auto p=descend(spec,recovery_initial,infinity);
+                        auto p=descend(spec,initial_soft,infinity);
                         auto query=[&](double t){if(t<deploy)return hard_query(t);for(auto i=probes.rbegin();i!=probes.rend();++i)if(t>=i->segment->times.front()-1e-10&&t<=i->segment->end_time+1e-10){EvaluationRow row;row.state=i->segment->at(t);row.sample=i->evaluate(t,row.state,0,sensor_mask);row.status=Valid;return row;}return EvaluationRow{};};
                         // Until the second canopy is commanded the probe is the real descent, including its separation.
                         double pin=std::isfinite(r.separation)?r.separation:probes.size()>1?timer_sep:infinity;
@@ -789,9 +765,9 @@ std::shared_ptr<Core> run_flight_once(const RunConfig& c,PhaseMemo* memo=nullptr
                     else if(below_altitude(initial_soft,deploy,c.second_parachute_open_altitude_m))second=deploy;
                     else {double known=std::isfinite(r.separation)?r.separation:timer_sep;
                         Canopy spec;spec.guards={altitude("PARACHUTE_2_ALTITUDE_INTERNAL",c.second_parachute_open_altitude_m,c.flight->height_datum),ground(c,"_INTERNAL_SECOND_CANOPY_GROUND")};
-                        spec.stops={"_INTERNAL_SECOND_CANOPY_GROUND","_INTERNAL_CANOPY_GROUND"};spec.name="second_parachute_altitude_probe";spec.after="second_parachute_altitude_probe_after_separation";
+                        spec.stops={"_INTERNAL_SECOND_CANOPY_GROUND"};spec.name="second_parachute_altitude_probe";spec.after="second_parachute_altitude_probe_after_separation";
                         spec.model_separation=[&](bool split){return split?timer_sep:known;};
-                        auto s=descend(spec,recovery_initial,infinity);
+                        auto s=descend(spec,initial_soft,infinity);
                         if(has(*s,"PARACHUTE_2_ALTITUDE_INTERNAL")&&!has(*s,"_INTERNAL_SECOND_CANOPY_GROUND")) {
                             auto probe_kinematics=kin(s->end_state,s->end_time);
                             if(probe_kinematics.llh[2]-c.surface->resolved_height(probe_kinematics.llh[0],probe_kinematics.llh[1])>ground_value_tolerance_m)second=s->end_time;
@@ -805,26 +781,24 @@ std::shared_ptr<Core> run_flight_once(const RunConfig& c,PhaseMemo* memo=nullptr
                 }
                 if(std::isfinite(second))second=snap(second);
                 r.second_deployment=second;
-                Canopy descent;descent.guards={ground(c,"BODY_PARACHUTE_GROUND_INTERNAL")};descent.stops={"BODY_PARACHUTE_GROUND_INTERNAL","_INTERNAL_CANOPY_GROUND"};
+                Canopy descent;descent.guards={ground(c,"BODY_PARACHUTE_GROUND_INTERNAL")};descent.stops={"BODY_PARACHUTE_GROUND_INTERNAL"};
                 descent.name="soft_parachute_descent";descent.before="soft_parachute_descent_before_payload_separation";descent.after="soft_parachute_descent_after_payload_separation";
                 descent.status="soft_descent";descent.base=.83;descent.span=.04;descent.model_separation=[&](bool){return r.separation;};descent.real=true;
-                std::shared_ptr<Segment> soft=descend(descent,recovery_initial,second);
+                std::shared_ptr<Segment> soft=descend(descent,initial_soft,second);
                 body_end=soft->end_time;auto props=(deploy>=r.separation?c.detached_flight:c.flight)->mass->at(deploy);
-                r.diagnostics["recovery_handoff"]=Data::Object{{"time_s",deploy},{"position_gap_m",position_gap},{"velocity_gap_m_s",velocity_gap},
-                    {"continuity_reference",c.recovery.enabled?"same body-fixed line attachment point":"tracked CG"},
+                r.diagnostics["recovery_handoff"]=Data::Object{{"time_s",deploy},{"position_gap_m",0.},{"velocity_gap_m_s",0.},
+                    {"continuity_reference","tracked CG"},
                     {"position_eci_m",numbers(vector(initial_soft))},{"velocity_eci_m_s",numbers(vector(initial_soft,3))},
                     {"quaternion_xyzw",numbers(State(initial_soft.begin()+9,initial_soft.end()))},{"angular_velocity_body_rad_s",numbers(vector(initial_soft,6))},
                     {"mass_kg",props.mass},{"cg_tail_m",props.cg},{"inertia_body_kg_m2",numbers(props.inertia)},
-                    {"state_source","DOP853 event/dense solution"},{"rotation_after_deployment",c.recovery.enabled?"integrated rigid body + canopy point mass + tension-only elastic line":"integrated rigid body; canopy drag applied at CG"},
+                    {"state_source","DOP853 event/dense solution"},{"rotation_after_deployment","integrated rigid body; canopy drag applied at CG"},
                     {"canopy_policy","additive CdS, smoothstep inflation"},{"line_shock_model","not modeled"},{"canopy_cp_model","not modeled"}};
-                if(c.recovery.enabled){auto& h=std::get<Data::Object>(r.diagnostics["recovery_handoff"].value);h["line_shock_model"]="elastic-line response after prescribed line stretch; extraction impulse not modeled";h["canopy_mass_kg"]=c.recovery.canopy_mass;h["line_natural_length_m"]=c.recovery.line_length;auto corrected=recovery_mass_properties(*(deploy>=r.separation?c.detached_flight:c.flight),c.recovery,deploy);h["body_cg_tail_body_m"]=numbers(corrected.cg);h["body_inertia_tensor_kg_m2"]=numbers(corrected.inertia);h["body_mass_kg"]=corrected.mass.mass;h["tracked_cg_position_shift_m"]=norm(sub(vector(recovery_initial),vector(initial_soft)));h["tracked_cg_velocity_shift_m_s"]=norm(sub(vector(recovery_initial,3),vector(initial_soft,3)));h["relative_position_error_scale_m"]=c.recovery.line_length;h["body_cg_inertia_policy"]="stowed canopy point mass at attachment removed; body CG and full inertia tensor reconstructed";}
                 if(std::isfinite(second)) {bool reached=second<body_end-simultaneous_time_s;r.diagnostics["second_parachute_triggered"]=reached;
                     if(reached){append(r,"PARACHUTE_2_DEPLOY",second,"parachute",{{"mode",second_sil?"sil_command":c.second_parachute_mode},{"cds_m2",c.second_parachute_cds_m2}});if(second_sil)c.controller->applied(2,second);
                         if(double open=snap(second+c.second_parachute_inflation_time_s);open<=body_end+1e-12)append(r,"PARACHUTE_2_FULL_OPEN",open,"parachute");r.diagnostics["second_parachute_deploy_time_s"]=second;}
                     else r.diagnostics["second_parachute_reason"]="trigger_after_soft_landing";}
                 if(double open=snap(deploy+c.parachute_inflation_time_s);open<=body_end+1e-12)append(r,"PARACHUTE_1_FULL_OPEN",open);
-                if(has(*soft,"_INTERNAL_CANOPY_GROUND")&&!has(*soft,"BODY_PARACHUTE_GROUND_INTERNAL"))append(r,"CANOPY_GROUND_CONTACT",body_end,"parachute",{{"reason","canopy point reached ground; contact dynamics not modeled"}});
-                else if(soft->termination=="event"){double vs=std::abs(kin(soft->end_state,body_end).velocity_ned[2]);append(r,vs<=c.hard_landing_speed_m_s?"SOFT_LANDING":"HARD_LANDING",body_end,"parachute",{{"vertical_speed_m_s",vs},{"trajectory","parachute"}});r.diagnostics["soft_landing_vertical_speed_m_s"]=vs;}
+                if(soft->termination=="event"){double vs=std::abs(kin(soft->end_state,body_end).velocity_ned[2]);append(r,vs<=c.hard_landing_speed_m_s?"SOFT_LANDING":"HARD_LANDING",body_end,"parachute",{{"vertical_speed_m_s",vs},{"trajectory","parachute"}});r.diagnostics["soft_landing_vertical_speed_m_s"]=vs;}
             }
         } else {r.diagnostics["soft_trajectory_available"]=false;r.diagnostics["parachute_deployment_reason"]=main_sil?"sil_no_command":"off";}
         if(!std::isfinite(r.deployment))r.diagnostics["soft_trajectory_available"]=false;
@@ -924,15 +898,12 @@ std::shared_ptr<Core> run_flight_once(const RunConfig& c,PhaseMemo* memo=nullptr
                 bool triggered=std::isfinite(deploy)&&deploy<c.end_time_s-simultaneous_time_s&&(deploy<p->end_time-simultaneous_time_s||!has(*p,"PAYLOAD_HARD_GROUND_INTERNAL"));
                 dst.diagnostics["payload_parachute_summary"]=Data::Object{{"mode",c.payload_parachute_mode},{"triggered",triggered},{"reason",triggered?"trigger_reached":"ground_or_end_before_trigger"}};
                 if(triggered){
-                    auto z=flown_at(deploy);RunConfig child=c;child.flight=child.detached_flight=pf;child.recovery=c.payload_recovery;
+                    auto z=flown_at(deploy);RunConfig child=c;child.flight=child.detached_flight=pf;
                     child.parachute_cds_m2=c.payload_parachute_cds_m2;child.parachute_inflation_time_s=c.payload_parachute_inflation_time_s;
                     child.second_parachute_enabled=c.payload_second_parachute_enabled;child.second_parachute_cds_m2=c.payload_second_parachute_cds_m2;child.second_parachute_inflation_time_s=c.payload_second_parachute_inflation_time_s;
-                    if(child.recovery.enabled){
-                        const auto start=body_recovery(child,deploy,infinity,infinity)->initial(fixed<13>(z),deploy);z.assign(start.begin(),start.end());
-                        const auto point=kin(State(z.begin()+13,z.end()),deploy);if(point.llh[2]<=c.surface->resolved_height(point.llh[0],point.llh[1]))throw NumericalError("#LOC_Recovery_Error_InitialGround");}
                     auto descend=[&](double second,std::vector<Event> guards,const char* name,double base,double span){
                         State boundaries=engine->boundaries;for(double b:{deploy,deploy+c.payload_parachute_inflation_time_s,second,second+c.payload_second_parachute_inflation_time_s})if(std::isfinite(b))boundaries.push_back(b);
-                        return payload_phase(child.recovery.enabled?rhs<Recovery,19>(body_recovery(child,deploy,second,infinity)):rhs<RigidCanopy,13>(body_rigid_canopy(child,deploy,second,infinity)),
+                        return payload_phase(rhs<RigidCanopy,13>(body_rigid_canopy(child,deploy,second,infinity)),
                             z,deploy,c.end_time_s,std::move(guards),name,"payload_soft",base,span,false,false,std::move(boundaries));};
                     double second=infinity;
                     if(child.second_parachute_enabled){
@@ -948,7 +919,6 @@ std::shared_ptr<Core> run_flight_once(const RunConfig& c,PhaseMemo* memo=nullptr
                     if(second<soft->end_time-simultaneous_time_s){append(dst,"PAYLOAD_PARACHUTE_2_DEPLOY",second,"payload_soft",{{"mode",c.payload_second_parachute_mode},{"cds_m2",c.payload_second_parachute_cds_m2}});
                         if(double open=snap(second+c.payload_second_parachute_inflation_time_s);open<=soft->end_time+1e-12)append(dst,"PAYLOAD_PARACHUTE_2_FULL_OPEN",open,"payload_soft");}
                     if(has(*soft,"PAYLOAD_SOFT_GROUND_INTERNAL")){double vs=std::abs(kin(soft->end_state,soft->end_time).velocity_ned[2]);append(dst,"PAYLOAD_SOFT_LANDING",soft->end_time,"payload_soft",{{"vertical_speed_m_s",vs}});dst.diagnostics["payload_soft_landing_vertical_speed_m_s"]=vs;}
-                    if(has(*soft,"_INTERNAL_CANOPY_GROUND")&&!has(*soft,"PAYLOAD_SOFT_GROUND_INTERNAL"))append(dst,"PAYLOAD_CANOPY_GROUND_CONTACT",soft->end_time,"payload_soft");
                 }
             }
         }

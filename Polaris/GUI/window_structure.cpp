@@ -69,7 +69,7 @@ void Window::refresh_fins(){
                     used.push_back({{"layout","components_row"},{"label_key",first==1?"#LOC_Control_FinWidth_Label":""},{"tooltip_key","#LOC_Control_FinAngle_Tooltip"},{"items",items},{"sil_mark",true}});}
                 Json servo=Json::array();for(const char* field:{"servo_neutral","servo_ratio","max_angle","max_rate"})servo.push_back({{"layout","field"},{"key",key(set,field)}});
                 used.push_back({{"layout","field_group"},{"title_key","#LOC_Control_Servo_Title"},{"children",servo}});nodes.push_back({{"layout","toggle_section"},{"key",key(set,"control")},{"label",translated(catalog_,set.at("id")=="lower"?"#LOC_Control_LowerFins_Title":"#LOC_Control_UpperFins_Title").toStdString()},{"children",used}});}
-            render_nodes(rows,nodes);if(!widths&&nodes.empty()){auto* none=new QLabel(translated(catalog_,"#LOC_Control_NoFins"),inner);none->setProperty("muted",true);rows->addWidget(none);}
+            render_nodes(rows,nodes);
             column->addWidget(inner);ui_spacing(inner);inner->show();}
     }
     if(!built)return;for(const auto& key:fields_.uniqueKeys())if(key.contains('/'))sync_field(key);

@@ -39,7 +39,7 @@ QString branch_caption(const std::string& scope);
 // The name of a trajectory in file names, and back. file_scope: the trajectory a standard file shows.
 QString branch_file(const std::string& scope);
 std::string file_branch(const QString& name);
-std::string file_scope(const Json& metadata,const QString& file);
+std::string file_scope(const QString& file);
 void start_kml(QXmlStreamWriter&,const QString& name={});// Up to the open <Document>.
 void kml_landing_zones(QXmlStreamWriter&,const std::vector<LandingZone>&);
 QString zone_caption(const std::string& name);
@@ -104,7 +104,6 @@ std::set<std::string> output_switches(const Json& state,const Json& metadata);
 // The built-in preset with exactly these switches, or an empty text.
 std::string output_preset(const std::set<std::string>& switches,const Json& metadata);
 bool sil_output_selected(const Json& state,const Json& application_metadata,const std::string& mode={});
-bool output_applicable(const OutputContext&,const QString& filename);
 struct TrajectoryPoint {double time;Vec3 position;};
 struct TrajectoryMarker {double time;Vec3 position;QStringList codes;};
 struct TrajectoryPlot {std::vector<TrajectoryPoint> path,before_separation;std::vector<TrajectoryMarker> markers;Vec3 minimum{},maximum{};double tick_step=1,elevation_deg=15,azimuth_deg=45;bool payload=false;QString title;};

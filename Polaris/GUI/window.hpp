@@ -66,7 +66,7 @@ private:
     std::map<std::string,Json> design_applied_;void refresh_design_marks();void clear_design_mark(const QString&);
     enum Design {VehicleFins,Parachute,PayloadFins,DesignCount};static bool fin_page(int design){return design!=Parachute;}
     // input: the state the result belongs to; applied: the one after it was taken over.
-    struct DesignView {Json result=Json::object(),input=Json::object(),applied=Json::object();std::string fin="lower";ChoiceButtons* set=nullptr;QLabel* note=nullptr;QMap<QString,QLabel*> before;QPushButton *run=nullptr,*apply=nullptr,*export_button=nullptr;QLabel* status=nullptr;QProgressBar* progress=nullptr;QMap<QString,QLabel*> values;std::array<QWidget*,2> previews{};QFutureWatcher<Json> *worker=nullptr,*export_worker=nullptr;std::shared_ptr<std::atomic<bool>> cancel;};
+    struct DesignView {Json result=Json::object(),input=Json::object(),applied=Json::object();std::string fin="lower";ChoiceButtons* set=nullptr;QMap<QString,QLabel*> before,change;QPushButton *run=nullptr,*apply=nullptr,*export_button=nullptr;QLabel* status=nullptr;QProgressBar* progress=nullptr;QMap<QString,QLabel*> values;std::array<QWidget*,2> previews{};QFutureWatcher<Json> *worker=nullptr,*export_worker=nullptr;std::shared_ptr<std::atomic<bool>> cancel;};
     DesignView designs_[DesignCount];CustomOutputList* custom_list_=nullptr;
     SilPage* sil_pages_[2]={};// Of the vehicle and of the payload.
     // Structure and control pages: what follows the bodies and their fin sets.

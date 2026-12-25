@@ -156,8 +156,7 @@ std::pair<double,double> SamplingDomain::bounds(const std::string& name,std::pai
     if(name=="wind_speed_offset_m_s")return intersect(p,0,150-wind_max_);
     if(name=="lcp_percent_of_nominal"){double maximum=*std::max_element(cp_.begin(),cp_.end());return intersect(p,0,maximum>0?100*length_/maximum:INFINITY);}
     if(name=="dry_mass_kg"){
-        double minimum=included_;if(state_.value("para.enabled",false)&&state_.value("para.detailed_enabled",false))minimum+=n("para.canopy_mass");
-        p=intersect(p,std::nextafter(minimum,INFINITY),INFINITY);std::pair<double,double> q={1/p.second,1/p.first},original=q;
+        p=intersect(p,std::nextafter(included_,INFINITY),INFINITY);std::pair<double,double> q={1/p.second,1/p.first},original=q;
         for(auto lower:lower_)for(auto upper:upper_)q=linear(q,upper.first-lower.first,upper.second-lower.second);
         if(available_>=0){for(auto [a,b]:lower_)q=inertia(q,(a-center_)*.001,b*.001,available_,included_);for(auto [a,b]:upper_)q=inertia(q,(center_-a)*.001,-b*.001,available_,included_);}
         return intersect(p,q.second==original.second?p.first:1/q.second,q.first==original.first?p.second:1/q.first);

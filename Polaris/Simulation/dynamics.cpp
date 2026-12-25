@@ -228,61 +228,6 @@ TranslationDiagnostics Parachute::diagnostics(const State6& y,double t,int side)
     positive(m,"parachute instantaneous mass must be positive");
     d.acceleration=add(d.gravity,scale(d.drag_eci,1/m));return d;
 }
-std::shared_ptr<Flight> Recovery::body_model(double t,int side) const {
-    return (t>canopy_model->separation||(t==canopy_model->separation&&side>=0))?detached:attached;
-}
-namespace {
-Vec3 inertia_solve(const Mat3& inertia,const Vec3& rhs){
-    Mat3 l{};for(size_t i=0;i<3;++i)for(size_t j=0;j<=i;++j){double v=inertia[i*3+j];for(size_t k=0;k<j;++k)v-=l[i*3+k]*l[j*3+k];if(i==j){if(!std::isfinite(v)||v<=0)throw std::invalid_argument("#LOC_Recovery_Error_Inertia");l[i*3+j]=std::sqrt(v);}else l[i*3+j]=v/l[j*3+j];}
-    Vec3 y{},x{};for(size_t i=0;i<3;++i){double v=rhs[i];for(size_t j=0;j<i;++j)v-=l[i*3+j]*y[j];y[i]=v/l[i*3+i];}for(int i=2;i>=0;--i){double v=y[size_t(i)];for(int j=i+1;j<3;++j)v-=l[size_t(j*3+i)]*x[size_t(j)];x[size_t(i)]=v/l[size_t(i*3+i)];}return x;
-}
-}
-Vec3 tensor_angular_acceleration(const Vec3& omega,const Mat3& inertia,const Vec3& moment){check(omega,"Nonfinite recovery angular rate");check(inertia,"Nonfinite recovery inertia");check(moment,"Nonfinite recovery moment");return inertia_solve(inertia,sub(moment,cross(omega,mul(inertia,omega))));}
-RecoveryMassProperties recovery_mass_properties(const Flight& model,const RecoverySettings& settings,double t,int side){
-    auto sample=model.mass->engine->at(t,side);return recovery_mass_properties(model,settings,sample,model.mass->from_sample(sample),t,side);}
-RecoveryMassProperties recovery_mass_properties(const Flight& model,const RecoverySettings& settings,const EngineSample& sample,const MassProperties& mass,double t,int side){
-    RecoveryMassProperties result{};result.mass=mass;auto& p=result.mass;double total=p.mass,mc=settings.canopy_mass,mb=total-mc;positive(mb,"Recovery canopy mass must be below vehicle mass");auto original=model.mass->cg_kinematics(sample,mass,t,side);Vec3 cg={0,0,p.cg},rate={0,0,original[1]},acceleration={0,0,original[2]};auto delta=sub(cg,settings.attachment);double mr=-sample.total_rate();auto slopes=model.mass->engine->rate_derivatives(t,side);double ma=-slopes[0]-slopes[1],h=mc/mb,hr=-mc*mr/(mb*mb),ha=2*mc*mr*mr/(mb*mb*mb)-mc*ma/(mb*mb);
-    result.cg=add(cg,scale(delta,h));result.cg_rate=add(scale(rate,1+h),scale(delta,hr));result.cg_acceleration=add(add(scale(acceleration,1+h),scale(rate,2*hr)),scale(delta,ha));
-    double factor=mc*total/mb,r2=dot(delta,delta);for(size_t i=0;i<3;++i)for(size_t j=0;j<3;++j)result.inertia[i*3+j]=(i==j?p.inertia[i]:0)-factor*((i==j?r2:0)-delta[i]*delta[j]);inertia_solve(result.inertia,{});
-    p.mass=mb;p.dry_mass-=mc;p.cg=result.cg[2];for(size_t i=0;i<3;++i)p.inertia[i]=result.inertia[i*3+i];return result;
-}
-State19 Recovery::initial(const State13& y,double t) const {
-    State19 result{};std::copy(y.begin(),y.end(),result.begin());auto model=body_model(t);auto d=model->diagnostics(y,t);
-    auto c=mul(mul(transpose(d.kin.c_ie),transpose(d.kin.c_en)),transpose(d.c_nb));
-    auto arm=settings.attachment;arm[2]-=d.mass.cg;auto point=add(d.kin.position_eci,mul(c,arm));
-    auto rates=model->mass->cg_kinematics(t);auto relative=add(cross(first3(y,6),arm),Vec3{0,0,-rates[1]});auto velocity=add(d.kin.velocity_eci,mul(c,relative));
-    auto props=recovery_mass_properties(*model,settings,t);auto shift=sub(props.cg,Vec3{0,0,d.mass.cg});auto shift_rate=sub(props.cg_rate,Vec3{0,0,rates[1]});auto displacement=mul(c,shift),dv=mul(c,add(cross(first3(y,6),shift),shift_rate));for(size_t i=0;i<3;++i){result[i]+=displacement[i];result[3+i]+=dv[i];}
-    // Keep all body-fixed points continuous while changing the tracked CG.
-    // Start at line stretch. Extraction and the deployment impulse are outside this model.
-    auto direction=norm(d.air.velocity_ned)>1e-8?scale(d.air.velocity_ned,-1/norm(d.air.velocity_ned)):Vec3{0,0,-1};
-    auto offset=ned_to_eci(scale(direction,settings.line_length),d.kin);
-    for(size_t i=0;i<3;++i){result[13+i]=point[i]+offset[i];result[16+i]=velocity[i];}return result;
-}
-RecoveryDiagnostics Recovery::diagnostics(const State19& y,double t,int side) const {return diagnostics(y,t,side,true);}
-RecoveryDiagnostics Recovery::diagnostics(const State19& y,double t,int side,bool angles) const {
-    State13 body;std::copy_n(y.begin(),13,body.begin());auto model=body_model(t,side);RecoveryDiagnostics r{};r.body=model->diagnostics(body,t,side,angles);
-    auto& d=r.body;auto originalCG=Vec3{0,0,d.mass.cg};auto props=recovery_mass_properties(*model,settings,d.sample,d.mass,t,side);d.mass=props.mass;r.cg_body=props.cg;r.inertia=props.inertia;
-    auto c=mul(mul(transpose(d.kin.c_ie),transpose(d.kin.c_en)),transpose(d.c_nb));auto arm=sub(settings.attachment,props.cg);
-    auto relative=sub(cross(first3(body,6),arm),props.cg_rate);
-    r.attachment_eci=add(d.kin.position_eci,mul(c,arm));r.attachment_velocity_eci=add(d.kin.velocity_eci,mul(c,relative));
-    State6 canopy;std::copy_n(y.begin()+13,6,canopy.begin());r.canopy=kinematics(canopy,t);
-    auto delta=sub(r.canopy.position_eci,r.attachment_eci);r.line_length=norm(delta);r.extension=std::max(0.,r.line_length-settings.line_length);
-    if(r.line_length>1e-12){auto direction=scale(delta,1/r.line_length);r.extension_rate=dot(direction,sub(r.canopy.velocity_eci,r.attachment_velocity_eci));
-        if(r.extension>0)r.tension=std::max(0.,settings.stiffness*r.extension+settings.damping*r.extension_rate);r.line_force_eci=scale(direction,r.tension);}
-    auto a=air_data(r.canopy,Mat3{1,0,0,0,1,0,0,0,1},model->wind,model->reference_altitude,model->height_datum,angles);r.canopy_air=a;auto coefficients=canopy_model->coefficients(t,side);r.factor=coefficients[0];r.cds=coefficients[1];
-    r.canopy_drag_eci=ned_to_eci(drag(a.density,r.cds,a.velocity_ned),r.canopy);
-    r.canopy_acceleration=add(gravity(r.canopy.position_eci),scale(sub(r.canopy_drag_eci,r.line_force_eci),1/settings.canopy_mass));
-    d.acceleration=add(d.gravity,scale(add(d.force_eci,r.line_force_eci),1/d.mass.mass));
-    auto cg_shift=sub(originalCG,props.cg);d.aero_moment=add(d.aero_moment,cross(cg_shift,d.aero));r.line_moment_body=cross(arm,mul(transpose(c),r.line_force_eci));
-    d.total_moment=add(add(add(d.aero_moment,d.aero_damping),d.jet_damping),add(cross(cg_shift,d.thrust),r.line_moment_body));
-    d.total_moment=add(d.total_moment,d.thrust_moment);
-    d.angular_acceleration=tensor_angular_acceleration(first3(body,6),r.inertia,d.total_moment);
-    check(d.acceleration,"Nonfinite recovery acceleration");check(d.angular_acceleration,"Nonfinite recovery angular acceleration");check(r.canopy_acceleration,"Nonfinite canopy acceleration");return r;
-}
-State19 Recovery::derivative(double t,const State19& y,int side) const {
-    auto d=diagnostics(y,t,side,false);State13 body;std::copy_n(y.begin(),13,body.begin());auto derivative=rigid_derivative(body,d.body.attitude,d.body.acceleration,d.body.angular_acceleration,d.body.omega_ned);State19 result{};std::copy(derivative.begin(),derivative.end(),result.begin());
-    for(size_t i=0;i<3;++i){result[13+i]=y[16+i];result[16+i]=d.canopy_acceleration[i];}return result;
-}
 std::shared_ptr<Flight> RigidCanopy::body_model(double t,int side) const {
     return (t>canopy->separation||(t==canopy->separation&&side>=0))?detached:attached;
 }

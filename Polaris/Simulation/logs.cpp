@@ -118,13 +118,13 @@ Logs build_logs(Core& core,const RunConfig& c) {
             double speed,q,mach,factor=0,cds=0,force=0;
             if(i<common) {auto& a=i+1<common?diagnostics[pre[i]].air:boundary.air;speed=a.speed;q=a.q;mach=a.mach;}
             else {auto atm=c.flight->wind->air.at(atmosphere_height(k.llh,c.flight->height_datum));auto air=sub(k.velocity_ned,c.flight->wind->at(std::max(0.,orthometric_height(k.llh,c.flight->height_datum)-c.flight->reference_altitude)));speed=norm(air);q=.5*atm[2]*speed*speed;mach=speed/atm[3];}
-            {auto row=core.evaluation->evaluate("soft",soft.time[i],0,Forces|Orientation);if(row.status!=Valid)throw NumericalError("Recovery log evaluation failed");if(c.recovery.enabled)scalar(logs,"parachute_line_tension",row.sample.at(POLARIS_QUANTITY("line_tension").offset));
+            {auto row=core.evaluation->evaluate("soft",soft.time[i],0,Forces|Orientation);if(row.status!=Valid)throw NumericalError("Recovery log evaluation failed");
                 if(i+1>=common){factor=row.sample.at(POLARIS_QUANTITY("canopy_factor").offset);cds=row.sample.at(POLARIS_QUANTITY("canopy_cds").offset);force=row.sample.value[CanopyDrag];}
                 for(const auto& entry:std::array<std::pair<const char*,const char*>,2>{{{"parachute_quaternion","quaternion"},{"parachute_angular_velocity_body","angular_velocity_body"}}}){const auto& quantity=definition(entry.second);State v;for(size_t j=0;j<quantity.width;++j)v.push_back(row.sample.at(quantity.offset+j));vector(logs,entry.first,v);}}
             {
                 scalar(logs,"parachute_airspeed",speed);scalar(logs,"parachute_dynamic_pressure",q);scalar(logs,"parachute_mach",mach);
                 scalar(logs,"parachute_cds_factor",factor);scalar(logs,"parachute_effective_cds",cds);scalar(logs,"parachute_drag_force",force);
-                scalar(logs,"parachute_mass",(soft.time[i]>=core.separation?c.detached_flight:c.flight)->mass->at(soft.time[i]).mass-(c.recovery.enabled&&soft.time[i]>=core.deployment?c.recovery.canopy_mass:0.));
+                scalar(logs,"parachute_mass",(soft.time[i]>=core.separation?c.detached_flight:c.flight)->mass->at(soft.time[i]).mass);
             }
         }
         {logs.metadata["parachute_deploy_time_s"]=core.deployment;logs.metadata["trajectory_branch_common_sample_count"]=common;logs.metadata["trajectory_branch_predeployment_equal"]=true;}

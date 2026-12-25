@@ -10,11 +10,12 @@ AreaPage::AreaPage(const Json& catalog,QWidget* parent):QWidget(parent),catalog_
     setObjectName("area.page");auto* layout=new QVBoxLayout(this);layout->setContentsMargins(0,0,0,0);layout->setSpacing(6);
     map_=new CoordinateMap(this,0,0);map_->setObjectName("area.map");map_->setPinFixed(true);map_->setFixedHeight(ui_pixels(this,360));map_->setToolTip(translated(catalog_,"#LOC_Area_Map_Tooltip"));layout->addWidget(map_);
     auto* credits=new QLabel(QString::fromUtf8("<a href=\"https://www.openstreetmap.org/copyright\">© OpenStreetMap contributors</a>"),this);credits->setOpenExternalLinks(true);credits->setProperty("muted",true);credits->setFont(QFont("Yu Gothic UI",8));credits->setAlignment(Qt::AlignRight);layout->addWidget(credits);
-    tabs_=new SilTabs(this,catalog_,170,false,"#LOC_SIL_Add");tabs_->setObjectName("area.zones");layout->addWidget(tabs_);
-    tabs_->created=[this](){const auto id=sil_new_id();edit([&](Json& zones){zones.push_back({{"id",id},{"name",sil_new_name(zones,translated(catalog_,"#LOC_Area_NewName")).toStdString()},{"shape","Circle"},{"latitude",coordinate_number(launch_[0]).toStdString()},{"longitude",coordinate_number(launch_[1]).toStdString()},{"radius",landing_zone_schema().field("radius").at("default")},{"points",Json::array()}});});tabs_->select(QString::fromStdString(id));};
+    tabs_=new SilTabs(this,catalog_,200,true,"#LOC_SIL_Add");tabs_->setObjectName("area.zones");layout->addWidget(tabs_);
+    tabs_->created=[this](){const auto id=sil_new_id();edit([&](Json& zones){zones.push_back({{"id",id},{"name",sil_new_name(zones,translated(catalog_,"#LOC_Area_NewName")).toStdString()},{"enabled",true},{"shape","Circle"},{"latitude",coordinate_number(launch_[0]).toStdString()},{"longitude",coordinate_number(launch_[1]).toStdString()},{"radius",landing_zone_schema().field("radius").at("default")},{"points",Json::array()}});});tabs_->select(QString::fromStdString(id));};
     tabs_->renamed=[this](const QString& id,const QString& name){edit([&](Json& zones){(*sil_item(zones,id))["name"]=name.toStdString();});};
     tabs_->copied=[this](const QString& id){const auto added=sil_new_id();edit([&](Json& zones){Json copy=*sil_item(zones,id);copy["id"]=added;copy["name"]=sil_new_name(zones,QString::fromStdString(copy.at("name"))).toStdString();zones.push_back(std::move(copy));});tabs_->select(QString::fromStdString(added));};
     tabs_->removed=[this](const QString& id){edit([&](Json& zones){sil_erase(zones,id);});};tabs_->moved=[this](const QStringList& ids){edit([&](Json& zones){sil_reorder(zones,ids);});};
+    tabs_->toggled=[this](const QString& id,bool on){edit([&](Json& zones){(*sil_item(zones,id))["enabled"]=on;});};
     tabs_->selected=[this](const QString&){draw();map_->reveal();};
     map_->selected=[this](double latitude,double longitude){point(tabs_->current(),-1,latitude,longitude);};map_->moved=[this](int index,double latitude,double longitude){point(tabs_->current(),index,latitude,longitude);};
 }
@@ -32,21 +33,21 @@ void AreaPage::setState(const Json& state){
     std::array<double,2> launch=launch_;try{launch={std::stod(state.at("launch.latitude").is_string()?state.at("launch.latitude").get<std::string>():state.at("launch.latitude").dump()),std::stod(state.at("launch.longitude").is_string()?state.at("launch.longitude").get<std::string>():state.at("launch.longitude").dump())};}catch(const std::exception&){}
     const auto text=state.at(landing_zones_key).get<std::string>();const bool moved=!shown_||launch!=launch_;if(!moved&&text==text_)return;
     launch_=launch;text_=text;try{zones_=landing_zone_list(state);}catch(const std::exception&){zones_=Json::array();}
-    QList<SilTabs::Item> items;for(const auto& zone:zones_){const auto problem=landing_zone_problem(zone);items<<SilTabs::Item{QString::fromStdString(zone.at("id")),QString::fromStdString(zone.value("name",std::string{})),false,problem.empty()?QString{}:translated(catalog_,problem)};}
+    QList<SilTabs::Item> items;for(const auto& zone:zones_){const auto problem=landing_zone_problem(zone);items<<SilTabs::Item{QString::fromStdString(zone.at("id")),QString::fromStdString(zone.value("name",std::string{})),landing_zone_enabled(zone),problem.empty()?QString{}:translated(catalog_,problem)};}
     tabs_->setItems(items);for(const auto& zone:zones_)fill(zone);tabs_->setMaximumHeight(items.isEmpty()?tabs_->tabBar()->sizeHint().height()+ui_pixels(this,10):QWIDGETSIZE_MAX);
     if(moved)map_->setPosition(launch[0],launch[1],false);draw();if(moved)map_->fit();shown_=true;
 }
 void AreaPage::draw(){
     // A zone that is not finished is drawn as far as its numbers go.
     const auto& schema=landing_zone_schema();std::vector<LandingZone> shapes;int current=-1;
-    for(const auto& zone:zones_){LandingZone shape;shape.circle=zone.value("shape",std::string("Circle"))=="Circle";
+    for(const auto& zone:zones_){LandingZone shape;shape.enabled=landing_zone_enabled(zone);shape.circle=zone.value("shape",std::string("Circle"))=="Circle";
         try{if(shape.circle){shape.latitude=schema.numeric_value("latitude",zone.at("latitude"));shape.longitude=schema.numeric_value("longitude",zone.at("longitude"));shape.radius=schema.numeric_value("radius",zone.at("radius"));}
             else for(const auto& at:zone.at("points"))shape.points.push_back({schema.numeric_value("latitude",at.at(0)),schema.numeric_value("longitude",at.at(1))});}catch(const std::exception&){shape.circle=false;shape.points.clear();}
         if(QString::fromStdString(zone.at("id"))==tabs_->current())current=int(shapes.size());shapes.push_back(std::move(shape));}
     map_->setZones(shapes,current);
 }
 void AreaPage::fill(const Json& zone){
-    const auto id=QString::fromStdString(zone.at("id"));auto* pane=tabs_->pane(id);if(!pane)return;auto shown=zone;shown.erase("name");
+    const auto id=QString::fromStdString(zone.at("id"));auto* pane=tabs_->pane(id);if(!pane)return;auto shown=zone;shown.erase("name");shown.erase("enabled");
     // Only a pane whose zone changed elsewhere (or in its form) is built again.
     const auto text=QString::fromStdString(shown.dump());if(pane->property("zone").toString()==text)return;
     const bool circle=zone.value("shape",std::string("Circle"))=="Circle";const auto points=zone.value("points",Json::array());const auto form=circle?QString("circle"):QString::number(points.size());const bool built=pane->property("form").toString()==form;pane->setProperty("zone",text);pane->setProperty("form",form);

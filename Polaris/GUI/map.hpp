@@ -19,7 +19,7 @@ public:
     std::function<void(int,double,double)> moved;// A corner (or the centre) of the current zone was dragged to a point.
     void setPosition(double latitude,double longitude,bool center);
     void setPinFixed(bool fixed){pin_fixed_=fixed;}// A click does not move the pin.
-    void setZones(const std::vector<app::LandingZone>&,int current);// Their outlines; the current one with its corners.
+    void setZones(const std::vector<app::LandingZone>&,int current);// Their outlines, dashed and empty for a zone that is off; the current one with its corners.
     void fit();// Shows the pin and every zone.
     void reveal();// Moves to the current zone when no part of it is in view.
     std::array<double,2> centre()const;// Latitude, longitude.

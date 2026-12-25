@@ -62,7 +62,6 @@ QMap<QString,QStringList> Window::input_context_errors(){
         for(const char* key:{"payload.structure.length","payload.structure.diameter","payload.structure.dry_mass","payload.structure.inertia_pitch","payload.structure.inertia_yaw","payload.structure.inertia_roll"})positive(key);
         within("payload.structure.dry_cg","payload.structure.length");
         within("payload.mount_position","structure.length");if(state_["payload.aero.cp_source"]=="Constant")within("payload.aero.const_cp","payload.structure.length");
-        within("payload.para.attachment_z","payload.structure.length");for(auto key:{"payload.para.canopy_mass","payload.para.canopy_diameter","payload.para.line_length","payload.para.line_stiffness"})positive(key);
         {
             for(const char* key:{"payload.prop.fuel_cg","payload.prop.oxidizer_cg_filled","payload.prop.oxidizer_tank_port"})within(key,"payload.structure.length");
             less_equal("payload.prop.fuel_inner_diameter","payload.prop.fuel_outer_diameter");less_equal("payload.prop.fuel_outer_diameter","payload.structure.diameter");less_equal("payload.prop.fuel_length","payload.structure.length");less_equal("payload.engine.nozzle_exit_diameter","payload.structure.diameter");
@@ -72,7 +71,6 @@ QMap<QString,QStringList> Window::input_context_errors(){
             bool propulsion=state_["payload.engine.enabled"]==true,fuel=propulsion&&state_["payload.engine.type"]!="Liquid",oxidizer=propulsion&&state_["payload.engine.type"]=="Solid";
             double structural=n("payload.structure.dry_mass")-(fuel?n("payload.prop.fuel_mass_before_burn"):0)-(oxidizer?n("payload.prop.oxidizer_mass_before_burn"):0);
             if(structural<=0)mark({"payload.structure.dry_mass"},message("#LOC_Input_StructuralMass"));
-            check({"payload.para.canopy_mass"},[&](){if(n("payload.para.canopy_mass")>=structural)mark({"payload.para.canopy_mass"},message("#LOC_Recovery_Error_Mass"));});
         });
         // The vehicle inputs describe the whole vehicle: a payload that reaches its tip is its front, a shorter one is inside.
         if(state_["payload.enabled"]==true){
@@ -102,11 +100,7 @@ QMap<QString,QStringList> Window::input_context_errors(){
         bool fuel=state_["engine.type"]!="Liquid",oxidizer=state_["engine.type"]=="Solid";
         double structural=n("structure.dry_mass")-(fuel?n("prop.fuel_mass_before_burn"):0)-(oxidizer?n("prop.oxidizer_mass_before_burn"):0);
         if(structural<=0){mark({"structure.dry_mass"},message("#LOC_Input_StructuralMass"));if(fuel)mark({"prop.fuel_mass_before_burn"},message("#LOC_Input_StructuralMass"));if(oxidizer)mark({"prop.oxidizer_mass_before_burn"},message("#LOC_Input_StructuralMass"));}
-        check({"para.canopy_mass"},[&](){if(n("para.canopy_mass")>=structural)mark({"para.canopy_mass"},message("#LOC_Recovery_Error_Mass"));});
     });
-    {
-        within("para.attachment_z","structure.length");for(auto key:{"para.canopy_mass","para.canopy_diameter","para.line_length","para.line_stiffness"})positive(key);
-    }
     if(state_["engine.thrust_source"]=="Constant"){positive("engine.const_thrust");positive("engine.burn_time");}
     // Editable inputs are always checked (power law and grid ranges stay editable with any model or mode).
     less_equal("wind.reference_height","wind.max_altitude");

@@ -38,7 +38,7 @@ public:
     std::string str(const Block& b,const std::string& field)const{return string(b.bytes,offset(type(b),field));}
     void write(const QString& path)const{qsizetype size=17;for(const auto& b:blocks){if(b.bytes.size()>512*1024*1024-size-32)throw std::runtime_error("Animation output budget exceeded");size+=32+b.bytes.size();}QByteArray bytes;bytes.reserve(size);bytes.append("BLENDER17-01v0501");for(const auto& b:blocks){QByteArray header(32,0);std::memcpy(header.data(),b.code.constData(),4);put(header,4,b.dna);put(header,8,b.pointer);put(header,16,int64_t(b.bytes.size()));put(header,24,b.count);bytes.append(header);bytes.append(b.bytes);}save_output_bytes(path,bytes);}
 };
-// position: the tail centre (the CG for Soft). cg: the body-fixed point at the dry CG, which is the Blender object
+// position: the tail centre. cg: the body-fixed point at the dry CG, which is the Blender object
 // origin of the vehicle (shift_to_initial_cg), the flight path and the camera target.
 struct Frame{double number;Vec3 position;Quat rotation;double time;Vec3 cg{};};
 Block& attribute_data(Document& doc,const Block& mesh,const std::string& wanted){
@@ -71,12 +71,12 @@ std::pair<Vec3,Quat> flight_pose(const OutputContext& ctx,const EvaluationRow& r
     return {{at(p.offset+1),at(p.offset),site_height(ctx)-at(p.offset+2)},{at(q.offset),at(q.offset+1),at(q.offset+2),at(q.offset+3)}};
 }
 Quat rotation(const Quat& q){const Mat3 enu={0,1,0,1,0,0,0,0,-1};auto matrix=mul(enu,transpose(ned_to_body(q)));auto result=body_to_quaternion(transpose(matrix));return {result[3],result[0],result[1],result[2]};}
-std::vector<Frame> frames(const OutputContext& ctx,int fps,const std::string& scope){auto [begin,end]=ctx.range(scope);if(end<=begin)throw std::invalid_argument("Animation requires a nonempty trajectory");size_t count=size_t(std::ceil((end-begin)*fps));if(count>2000000)throw std::invalid_argument("Animation frame budget exceeded");State times;times.reserve(count+1);for(size_t i=0;i<count;++i)times.push_back(begin+double(i)/fps);times.push_back(end);std::vector<Frame> result;Vec3 cg0{};for(double t:times){if(ctx.config.cancel&&ctx.config.cancel())throw Cancelled();const auto& row=ctx.cached_evaluation(scope,t,0,Coordinates|Orientation|(scope=="soft"?MassEngine|Forces:MassEngine));if(row.status!=Valid)throw NumericalError("Animation trajectory query failed: "+row.error);auto [pos,raw]=flight_pose(ctx,row);auto rot=rotation(raw);/* The camera target is the body-fixed point at the dry CG: it does not move along the body as the CG shifts. */const auto& cgd=POLARIS_QUANTITY("cg_body");Vec3 cgv={row.sample.at(cgd.offset),row.sample.at(cgd.offset+1),row.sample.at(cgd.offset+2)};if(result.empty())cg0=Vec3{0,0,ctx.config.flight->mass->dry_cg};auto shift=mul(transpose(ned_to_body(raw)),sub(cg0,cgv));Vec3 cg=add(pos,Vec3{shift[1],shift[0],-shift[2]});
-        // Model origins are the tail centre: Hard places the origin at the tail, as PayloadHard and Soft do; Soft keeps the CG here for recovery_objects.
-        if(scope=="hard"){auto c=ned_to_body(raw);pos=add(pos,scale(Vec3{c[7],c[6],-c[8]},-row.sample.at(POLARIS_QUANTITY("cg_tail").offset)));}if(!result.empty()){double dot=0;for(size_t j=0;j<4;++j)dot+=rot[j]*result.back().rotation[j];if(dot<0)for(auto& x:rot)x=-x;}for(double x:pos)if(!std::isfinite(x))throw NumericalError("Nonfinite animation position");result.push_back({1+(t-begin)*fps,pos,rot,t,cg});}return result;}
+std::vector<Frame> frames(const OutputContext& ctx,int fps){auto [begin,end]=ctx.range("hard");if(end<=begin)throw std::invalid_argument("Animation requires a nonempty trajectory");size_t count=size_t(std::ceil((end-begin)*fps));if(count>2000000)throw std::invalid_argument("Animation frame budget exceeded");State times;times.reserve(count+1);for(size_t i=0;i<count;++i)times.push_back(begin+double(i)/fps);times.push_back(end);std::vector<Frame> result;Vec3 cg0{};for(double t:times){if(ctx.config.cancel&&ctx.config.cancel())throw Cancelled();const auto& row=ctx.cached_evaluation("hard",t,0,Coordinates|Orientation|MassEngine);if(row.status!=Valid)throw NumericalError("Animation trajectory query failed: "+row.error);auto [pos,raw]=flight_pose(ctx,row);auto rot=rotation(raw);/* The camera target is the body-fixed point at the dry CG: it does not move along the body as the CG shifts. */const auto& cgd=POLARIS_QUANTITY("cg_body");Vec3 cgv={row.sample.at(cgd.offset),row.sample.at(cgd.offset+1),row.sample.at(cgd.offset+2)};if(result.empty())cg0=Vec3{0,0,ctx.config.flight->mass->dry_cg};auto shift=mul(transpose(ned_to_body(raw)),sub(cg0,cgv));Vec3 cg=add(pos,Vec3{shift[1],shift[0],-shift[2]});
+        // Model origins are the tail centre.
+        {auto c=ned_to_body(raw);pos=add(pos,scale(Vec3{c[7],c[6],-c[8]},-row.sample.at(POLARIS_QUANTITY("cg_tail").offset)));}if(!result.empty()){double dot=0;for(size_t j=0;j<4;++j)dot+=rot[j]*result.back().rotation[j];if(dot<0)for(auto& x:rot)x=-x;}for(double x:pos)if(!std::isfinite(x))throw NumericalError("Nonfinite animation position");result.push_back({1+(t-begin)*fps,pos,rot,t,cg});}return result;}
 }
 namespace {
-struct Pose{Vec3 position{},size={1,1,1};Quat rotation={1,0,0,0};};
+struct Pose{Vec3 position{};Quat rotation={1,0,0,0};};
 void reindex(Document& doc){doc.pointers.clear();size_t owner=0;for(size_t i=0;i<doc.blocks.size();++i){auto& b=doc.blocks[i];if(b.code!="DATA")owner=i;b.owner=owner;if(b.pointer&&!doc.pointers.emplace(std::make_pair(owner,b.pointer),i).second)throw std::runtime_error("Duplicate animation pointer");}}
 // New Blender pointers only need to be unique within one file. Each write_blend restarts this thread's sequence, so a
 // file's bytes do not depend on other animation files or on earlier runs, and animation files can be written in parallel.
@@ -193,19 +193,10 @@ void ground_camera(Document& doc,const Document& original,const std::vector<Fram
     auto objectAt=std::find_if(copies.begin(),copies.end(),[&](const Block& b){return b.pointer==object;});copies.insert(objectAt+1,constraint.begin(),constraint.end());
     insert_blocks(doc,copies);append_objects(doc,{object});
 }
-void add_scale_channels(Document& doc,std::vector<Block>& blocks){
-    auto find=[&](uint64_t p)->Block&{for(auto& b:blocks)if(b.pointer==p)return b;throw std::runtime_error("Missing cloned animation data");};
-    uint64_t bag=0,group=0;std::vector<uint64_t> curves;
-    for(const auto& b:blocks){if(doc.type(b)=="ActionChannelBag")bag=b.pointer;if(doc.type(b)=="bActionGroup")group=b.pointer;if(doc.type(b)=="FCurve")curves.push_back(b.pointer);}
-    if(curves.size()!=7||!bag||!group)throw std::runtime_error("Unexpected rocket action layout");auto prototype=find(curves.front());
-    for(int i=0;i<3;++i){auto curve=prototype;curve.pointer=new_pointer();doc.set(curve,"array_index",int32_t(i));auto keys=find(doc.get<uint64_t>(prototype,"*bezt"));keys.pointer=new_pointer();auto path=find(doc.get<uint64_t>(prototype,"*rna_path"));path.pointer=new_pointer();path.bytes=QByteArray("scale\0",6);path.count=6;doc.set(curve,"*bezt",keys.pointer);doc.set(curve,"*rna_path",path.pointer);curves.push_back(curve.pointer);blocks.push_back(std::move(curve));blocks.push_back(std::move(keys));blocks.push_back(std::move(path));}
-    auto& channelbag=find(bag);auto& array=find(doc.get<uint64_t>(channelbag,"**fcurve_array"));array.bytes.resize(qsizetype(curves.size()*8));array.count=curves.size();for(size_t i=0;i<curves.size();++i)put(array.bytes,i*8,curves[i]);doc.set(channelbag,"fcurve_array_num",int32_t(curves.size()));doc.set(find(group),"fcurve_range_length",int32_t(curves.size()));
-    for(size_t i=0;i<curves.size();++i){auto& curve=find(curves[i]);doc.set(curve,"*prev",i?curves[i-1]:uint64_t(0));doc.set(curve,"*next",i+1<curves.size()?curves[i+1]:uint64_t(0));}
-}
 void animate(Document& doc,size_t owner,const std::vector<Frame>& frames,const std::vector<Pose>& poses){
     for(auto& b:doc.blocks)if(b.owner==owner&&doc.type(b)=="FCurve"){auto property=string(doc.block(b,doc.get<uint64_t>(b,"*rna_path")).bytes);int c=doc.get<int32_t>(b,"array_index");if(c<0||c>=(property=="rotation_quaternion"?4:3))throw std::runtime_error("Invalid animation channel");
-        if(property!="location"&&property!="rotation_quaternion"&&property!="scale")throw NumericalError("Invalid recovery animation transform");
-        set_keys(doc,b,doc.block(b,doc.get<uint64_t>(b,"*bezt")),frames,[&](size_t i){double v=property=="location"?poses[i].position[c]:property=="rotation_quaternion"?poses[i].rotation[c]:poses[i].size[c];if(!std::isfinite(v))throw NumericalError("Invalid recovery animation transform");return v;});
+        if(property!="location"&&property!="rotation_quaternion")throw NumericalError("Invalid animation transform");
+        set_keys(doc,b,doc.block(b,doc.get<uint64_t>(b,"*bezt")),frames,[&](size_t i){double v=property=="location"?poses[i].position[c]:poses[i].rotation[c];if(!std::isfinite(v))throw NumericalError("Invalid animation transform");return v;});
     }
 }
 // The template is read once per process.
@@ -268,7 +259,7 @@ void animate_vehicle(Document& doc,const OutputContext& ctx,const std::vector<Fr
     std::vector<Pose> poses;poses.reserve(samples.size());std::vector<Vec3> cg_path;cg_path.reserve(samples.size());
     for(const auto& sample:samples){if(ctx.config.cancel&&ctx.config.cancel())throw Cancelled();auto f=component_frame(ctx,sample.time,sample.number,false);
         if(!poses.empty()&&std::inner_product(f.rotation.begin(),f.rotation.end(),poses.back().rotation.begin(),0.)<0)for(auto& x:f.rotation)x=-x;
-        poses.push_back({f.cg,{1,1,1},f.rotation});cg_path.push_back(f.cg);}
+        poses.push_back({f.cg,f.rotation});cg_path.push_back(f.cg);}
     animate(doc,named_id(doc,"bAction","ACVehicle Action"),samples,poses);
     auto& object=doc.blocks[named_id(doc,"Object","OBVehicle")];for(size_t i=0;i<3;++i)put(object.bytes,doc.offset("Object","loc[3]")+i*4,float(poses.front().position[i]));
     for(size_t i=0;i<4;++i)put(object.bytes,doc.offset("Object","quat[4]")+i*4,float(poses.front().rotation[i]));
@@ -284,43 +275,23 @@ void track_payload(Document& doc,uint64_t target){
     auto constraint=track_constraint(doc,doc.blocks[object],target,"Track Payload");
     size_t end=object+1;while(end<doc.blocks.size()&&doc.blocks[end].code=="DATA")++end;doc.blocks.insert(doc.blocks.begin()+end,constraint.begin(),constraint.end());reindex(doc);
 }
-void recovery_objects(Document& doc,const std::vector<Frame>& frames,const OutputContext& ctx){
-    auto object=named_id(doc,"Object","OBRocket"),mesh=named_id(doc,"Mesh","MERocket Mesh"),action=named_id(doc,"bAction","ACRocketAction");
-    ModelMesh canopy,line;constexpr uint32_t sectors=16,rings=4;
-    for(uint32_t ring=0;ring<rings;++ring){double theta=(pi/2)*(1-double(ring)/rings);for(uint32_t i=0;i<sectors;++i){double a=2*pi*i/sectors;canopy.vertices.push_back({.5*std::sin(theta)*std::cos(a),.5*std::sin(theta)*std::sin(a),.3*std::cos(theta)});if(ring+1<rings)canopy.faces.push_back({ring*sectors+i,ring*sectors+(i+1)%sectors,(ring+1)*sectors+(i+1)%sectors,(ring+1)*sectors+i});else canopy.faces.push_back({ring*sectors+i,ring*sectors+(i+1)%sectors,rings*sectors});}}
-    canopy.vertices.push_back({0,0,.3});canopy.materials.resize(canopy.faces.size(),3);
-    for(int end=0;end<2;++end)for(int i=0;i<3;++i)line.vertices.push_back({.012*std::cos(2*pi*i/3),.012*std::sin(2*pi*i/3),double(end)});for(uint32_t i=0;i<3;++i)line.faces.push_back({i,(i+1)%3,3+(i+1)%3,3+i});line.materials.resize(line.faces.size(),1);
-    std::array<uint64_t,2> objects{};
-    for(size_t i=0;i<2;++i){auto copies=clone_assembly(doc,{object,mesh,action});add_scale_channels(doc,copies);for(auto& b:copies){auto type=doc.type(b);if(b.code!="DATA"){auto name=type=="Object"?(i?"OBRecovery Line":"OBRecovery Canopy"):type=="Mesh"?(i?"MERecovery Line":"MERecovery Canopy"):(i?"ACRecovery Line":"ACRecovery Canopy");text_field(doc,b,"ID","name[258]",name);if(type=="Object"){objects[i]=b.pointer;doc.set(b,"*parent",uint64_t(0));}}}
-        insert_blocks(doc,copies);
-        auto newmesh=named_id(doc,"Mesh",i?"MERecovery Line":"MERecovery Canopy");replace_mesh(doc,doc.blocks[newmesh],i?line:canopy);
-    }
-    append_objects(doc,{objects[0],objects[1]});
-    std::array<std::vector<Pose>,3> poses;for(auto& p:poses)p.reserve(frames.size());
-    for(const auto& frame:frames){if(ctx.config.cancel&&ctx.config.cancel())throw Cancelled();const auto& row=ctx.cached_evaluation("soft",frame.time,0,Coordinates|Orientation|MassEngine|Forces);const auto& q=POLARIS_QUANTITY("quaternion");Quat attitude;for(size_t i=0;i<4;++i)attitude[i]=row.sample.at(q.offset+i);const auto& p=POLARIS_QUANTITY("position_eci");const auto& v=POLARIS_QUANTITY("velocity_eci");auto k=kinematics(State6{row.sample.at(p.offset),row.sample.at(p.offset+1),row.sample.at(p.offset+2),row.sample.at(v.offset),row.sample.at(v.offset+1),row.sample.at(v.offset+2)},frame.time);auto toBody=mul(ned_to_body(attitude),mul(k.c_en,k.c_ie));const auto& cgDefinition=POLARIS_QUANTITY("cg_body");Vec3 cg={row.sample.at(cgDefinition.offset),row.sample.at(cgDefinition.offset+1),row.sample.at(cgDefinition.offset+2)};Quat bodyq={frame.rotation[1],frame.rotation[2],frame.rotation[3],frame.rotation[0]};auto toWorld=transpose(ned_to_body(bodyq));
-        Vec3 attachment=sub(ctx.config.recovery.attachment,cg);Vec3 center=attachment;double factor=0;if(row.state.size()==19){center=mul(toBody,Vec3{row.state[13]-row.state[0],row.state[14]-row.state[1],row.state[15]-row.state[2]});factor=std::sqrt(std::clamp(row.sample.at(POLARIS_QUANTITY("canopy_factor").offset),0.,1.));}auto start=add(frame.position,mul(toWorld,attachment)),finish=add(frame.position,mul(toWorld,center));auto delta=sub(finish,start);double distance=norm(delta);Vec3 axis=distance>1e-12?scale(delta,1/distance):Vec3{0,0,1};auto u=cross(std::abs(axis[2])<.9?Vec3{0,0,1}:Vec3{0,1,0},axis);u=scale(u,1/norm(u));auto w=cross(axis,u);Mat3 basis={u[0],w[0],axis[0],u[1],w[1],axis[1],u[2],w[2],axis[2]};auto raw=body_to_quaternion(transpose(basis));Quat orientation={raw[3],raw[0],raw[1],raw[2]};if(!poses[1].empty()){double d=0;for(size_t i=0;i<4;++i)d+=orientation[i]*poses[1].back().rotation[i];if(d<0)for(auto& x:orientation)x=-x;}
-        poses[0].push_back({frame.cg,{1,1,1},frame.rotation});double diameter=ctx.config.recovery.canopy_diameter*factor;poses[1].push_back({finish,{diameter,diameter,diameter},orientation});poses[2].push_back({start,{factor>0?1.:0.,factor>0?1.:0.,distance},orientation});
-    }
-    for(size_t i=0;i<3;++i){auto owner=named_id(doc,"bAction",i==0?"ACRocketAction":i==1?"ACRecovery Canopy":"ACRecovery Line");animate(doc,owner,frames,poses[i]);auto obj=named_id(doc,"Object",i==0?"OBRocket":i==1?"OBRecovery Canopy":"OBRecovery Line");auto& b=doc.blocks[obj];for(size_t c=0;c<3;++c){put(b.bytes,doc.offset("Object","loc[3]")+c*4,float(poses[i][0].position[c]));put(b.bytes,doc.offset("Object","size[3]")+c*4,float(poses[i][0].size[c]));}for(size_t c=0;c<4;++c)put(b.bytes,doc.offset("Object","quat[4]")+c*4,float(poses[i][0].rotation[c]));}
-}
-
 }
 void write_blend(const OutputContext& ctx,const QString& path,const std::string& scope){const auto& schema=settings_schema();auto number=[&](const std::string& key){return schema.numeric_value(key,ctx.state.at(key));};
     next_pointer=first_pointer;bool payload=scope=="payload_hard";if(payload&&(!ctx.config.payload_flight||!ctx.available("payload_hard")))throw std::invalid_argument("Payload animation requires a separated payload trajectory");
     int fps=int(number("out.animation_fps"));if(fps<1||fps>240)throw std::invalid_argument("Animation FPS outside 1..240");double length=number(payload?"payload.structure.length":"structure.length")*.001,diameter=number(payload?"payload.structure.diameter":"structure.diameter")*.001;if(length<=0||diameter<=0)throw std::invalid_argument("Invalid animation structure dimensions");
-    double camera_span=scope=="soft"?length+ctx.config.recovery.line_length+ctx.config.recovery.canopy_diameter:length;const auto& original=animation_template();Document doc=original;remove_template_ids(doc,{{"Object","OBLight"},{"Material","MAMaterial"}});strip_custom_properties(doc);
+    const auto& original=animation_template();Document doc=original;remove_template_ids(doc,{{"Object","OBLight"},{"Material","MAMaterial"}});strip_custom_properties(doc);
     auto geometry=animation_model(ctx,payload,length,diameter);shift_to_dry_cg(geometry,payload?ctx.config.payload_flight->mass->dry_cg:ctx.config.flight->mass->dry_cg);
     // Frame cameras from the whole vehicle: payload-sized framing magnifies a small payload.
     double radius=payload?.5*std::hypot(ctx.config.flight->length,number("structure.diameter")*.001):.5*std::hypot(length,diameter);if(!std::isfinite(radius)||radius<=0)throw std::invalid_argument("Invalid animation camera bounds");
-    camera_span=scope=="soft"?std::max(camera_span,2*radius):2*radius;
+    const double camera_span=2*radius;
     Vec3 camera_location={number("out.animation_camera_x"),number("out.animation_camera_y"),site_height(ctx)+number("out.animation_camera_z")};
     for(auto& b:doc.blocks)if(doc.type(b)=="Mesh"&&string(b.bytes,doc.offset("ID","name[258]"))=="MERocket Mesh")replace_mesh(doc,b,geometry);
     if(payload){auto vehicle=animation_model(ctx,false,ctx.config.flight->length,number("structure.diameter")*.001,false);shift_to_dry_cg(vehicle,ctx.config.flight->mass->dry_cg);add_vehicle(doc,vehicle);}
     // Bound the final keyframes before allocating/evaluating them, including the new lens channel.
     constexpr size_t budget=512*1024*1024;size_t fixed=17+1024*1024;for(const auto& block:doc.blocks){if(size_t(block.bytes.size())+32>budget-fixed)throw std::invalid_argument("Animation exceeds 512 MiB; reduce model size");fixed+=size_t(block.bytes.size())+32;}
     auto bounds=ctx.range(scope);if(payload)bounds.first=ctx.range("hard").first;
-    double count=std::ceil((bounds.second-bounds.first)*fps)+1+(payload?2:0);size_t frameBytes=(scope=="soft"?31:payload?18:11)*doc.layout("BezTriple").size+(payload?2:1)*doc.layout("BPoint").size;if(!std::isfinite(count)||count<2)throw std::invalid_argument("Animation requires a finite nonempty trajectory");if(count>double((budget-fixed)/frameBytes))throw std::invalid_argument("Animation exceeds 512 MiB; reduce animation FPS");
-    auto samples=payload?payload_frames(ctx,fps):frames(ctx,fps,scope);double duration=samples.back().number;if(duration>std::numeric_limits<int32_t>::max())throw std::invalid_argument("Animation frame range overflow");int32_t last=std::max(2,int32_t(std::ceil(duration)));size_t channels=0,rocket_owner=0;uint64_t rocket_layers=0;
+    double count=std::ceil((bounds.second-bounds.first)*fps)+1+(payload?2:0);size_t frameBytes=(payload?18:11)*doc.layout("BezTriple").size+(payload?2:1)*doc.layout("BPoint").size;if(!std::isfinite(count)||count<2)throw std::invalid_argument("Animation requires a finite nonempty trajectory");if(count>double((budget-fixed)/frameBytes))throw std::invalid_argument("Animation exceeds 512 MiB; reduce animation FPS");
+    auto samples=payload?payload_frames(ctx,fps):frames(ctx,fps);double duration=samples.back().number;if(duration>std::numeric_limits<int32_t>::max())throw std::invalid_argument("Animation frame range overflow");int32_t last=std::max(2,int32_t(std::ceil(duration)));size_t channels=0,rocket_owner=0;uint64_t rocket_layers=0;
     for(auto& b:doc.blocks)if(doc.type(b)=="Object"&&string(b.bytes,doc.offset("ID","name[258]"))=="OBRocket"){
         auto& mesh=doc.block(b,doc.get<uint64_t>(b,"*data"));auto& layer=doc.block(mesh,load<uint64_t>(mesh.bytes,doc.offset("Mesh","attribute_storage")+doc.offset("AttributeStorage","*dna_attributes")));rocket_layers=layer.pointer;rocket_owner=layer.owner;
     }
@@ -333,15 +304,11 @@ void write_blend(const OutputContext& ctx,const QString& path,const std::string&
         else if(b.code=="REND"){put(b.bytes,0,int32_t(1));put(b.bytes,4,last);}
         else if(type=="Object"){auto name=string(b.bytes,doc.offset("ID","name[258]"));if(name=="OBFollow Camera"){for(int j=0;j<3;++j)put(b.bytes,doc.offset("Object","loc[3]")+j*4,float(samples.front().cg[j]+(j==0?3:j==1?-4:2)*camera_span));}if(name=="OBRocket"){for(int j=0;j<3;++j)put(b.bytes,doc.offset("Object","loc[3]")+j*4,float(samples.front().cg[j]));for(int j=0;j<4;++j)put(b.bytes,doc.offset("Object","quat[4]")+j*4,float(samples.front().rotation[j]));}}
     }
-if(channels!=10)throw std::runtime_error("Incomplete animation template channels");if(scope=="soft")recovery_objects(doc,samples,ctx);if(payload)animate_vehicle(doc,ctx,samples);
-// The ground camera follows the vehicle centre. With the detailed recovery the canopy hangs a line length above the
-// attachment, so the zoom also covers the line and canopy; otherwise the canopy leaves the frame at a distance.
-// The lens shows about radius/0.42 on each side of the centre, so radius = reach/2 keeps the canopy inside with margin.
-double framing=scope=="soft"&&ctx.config.recovery.enabled?std::max(radius,.5*(.5*length+ctx.config.recovery.line_length+ctx.config.recovery.canopy_diameter)):radius;
+if(channels!=10)throw std::runtime_error("Incomplete animation template channels");if(payload)animate_vehicle(doc,ctx,samples);
 auto target=doc.blocks[named_id(doc,"Object","OBRocket")].pointer;
-// Reach: how far the drawn assembly extends from the tracked CG point (the whole body either way, plus line and canopy).
-double reach=1.2*length+(scope=="soft"&&ctx.config.recovery.enabled?ctx.config.recovery.line_length+ctx.config.recovery.canopy_diameter:0.);
-ground_camera(doc,original,samples,framing,reach,camera_location,target,ctx.config.cancel);
+// Reach: how far the drawn assembly extends from the tracked CG point (the whole body either way).
+double reach=1.2*length;
+ground_camera(doc,original,samples,radius,reach,camera_location,target,ctx.config.cancel);
 // The Follow Camera keeps a fixed offset from the CG point: its near clip is half the clearance to the assembly.
 {auto& follow=doc.blocks[named_id(doc,"Camera","CAFollow Camera")];doc.set(follow,"clipsta",float(std::max(.1,.5*(norm(Vec3{3,-4,2})*camera_span-reach))));}
 // The Follow Camera is the active camera; the Ground Camera stays available.

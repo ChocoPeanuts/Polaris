@@ -86,7 +86,6 @@ struct IntegrationOptions {
     // points of `fine` (default grid), the minimum time step of the solver.
     double grid=0,fine=0;
     State atol;
-    State relative_scale_limit; // Optional component caps for relative-error scaling.
     // Optional reference state at time t. The relative term of the error scale then uses |y_i - origin_i(t)|
     // instead of |y_i|, so the tolerance does not depend on where the coordinate origin is (an ECI position
     // carries the Earth radius; its relative tolerance would otherwise be metres wide). Components that are
