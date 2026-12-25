@@ -23,6 +23,11 @@ Window::Window(Storage storage,QWidget* parent):QMainWindow(parent),schema_(sett
     const auto lost=normalize_file_sources();
     structure_timer_.setSingleShot(true);connect(&structure_timer_,&QTimer::timeout,this,[this](){refresh_structure();});cache_timer_.setSingleShot(true);connect(&cache_timer_,&QTimer::timeout,this,[this](){save_cache(false);});setWindowTitle("Polaris");resize(ui_pixels(this,1480),ui_pixels(this,930));apply_theme(QString::fromStdString(ui_cache_.value("theme",std::string("Light"))));build();history_.reset(state_);show_file_fallback(lost);qApp->installEventFilter(this);
 }
+std::unique_ptr<Window> Window::open(){
+    try{return std::make_unique<Window>(Storage{settings_schema()});}catch(const std::exception& error){
+        Storage storage{settings_schema()};const auto aside=storage.drop_input(error.what());if(aside.isEmpty())throw;
+        try{return std::make_unique<Window>(std::move(storage));}catch(const std::exception&){QFile::rename(aside,aside.section(".unreadable-",0,0));throw;}}
+}
 Window::~Window(){qApp->removeEventFilter(this);stop_workers();}
 bool Window::working()const{
     auto running=[](const QFutureWatcher<Json>* worker){return worker&&worker->isRunning();};

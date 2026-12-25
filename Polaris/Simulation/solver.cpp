@@ -498,7 +498,7 @@ std::shared_ptr<Core> run_flight_once(const RunConfig& c,PhaseMemo* memo=nullptr
                 // This is not a position nudge or a clamp of free-flight acceleration.
                 rail={0.,0.};released=false;
             }
-            throw NumericalError("launcher contact event budget exceeded","#LOC_Error_SimulationBudget",{1000.});
+            throw NumericalError("calculation limit reached; check the time steps, inertia, thrust, aerodynamic coefficients and descent inputs","#LOC_Error_SimulationBudget",{1000.});
         };
         std::shared_ptr<Segment> clear;State y;Data::Object tip;
         if(!c.tipoff_enabled) {

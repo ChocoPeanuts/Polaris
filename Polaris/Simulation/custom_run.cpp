@@ -274,7 +274,8 @@ Json run_custom(const StateSchema& schema,Json baseline,const Json& metadata,con
             if(row.contains("cases")){size_t valid=0,open=0;for(const auto& record:row.at("cases")){valid+=record.value("simulation_success",false);open+=!record.value("early_termination",std::string{}).empty();}s+=report_row("Cases",QString::number(row.at("cases").size()))+report_row("Valid Cases",QString::number(valid));if(open)s+=report_row("Cases Ended Early",QString::number(open));}
             if(row.at("mode")=="Monte Carlo"&&row.contains("sampler"))s+=report_row("Seed",text(row.at("sampler").at("seed")));
             if(row.contains("summary"))s+='\n'+flight_summary_text(row.at("summary"));}
-        for(auto [title,lines]:{std::pair{"Generated Files",&generated},{"Warnings",&warnings},{"Errors",&errors}})s+='\n'+report_section(title)+(lines->isEmpty()?QString("None"):lines->join('\n'))+'\n';return s;};
+        QStringList failures;for(const auto& error:errors)failures<<error_caption(error.toStdString());
+        for(auto [title,lines]:{std::pair{"Generated Files",&generated},{"Warnings",&warnings},{"Errors",&failures}})s+='\n'+report_section(title)+(lines->isEmpty()?QString("None"):lines->join('\n'))+'\n';return s;};
     try{
         files->start();directory=files->directory;stopped(cancel);report({"prepare"});auto jobs=custom_jobs(baseline);validate_custom_jobs(schema,baseline,jobs);auto environment=load_environment(cache,[cancel](){return cancel->load();});
         for(const auto& job:jobs){if(!job.value("enabled",true))continue;stopped(cancel);auto input=custom_effective_state(schema,baseline,job);

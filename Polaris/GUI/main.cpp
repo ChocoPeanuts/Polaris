@@ -58,6 +58,6 @@ extern "C" __declspec(dllexport) int polaris_run(const PolarisHost* host){
     struct JoinWorkers {~JoinWorkers(){QThreadPool::globalInstance()->waitForDone();}} joinWorkers;
     try{polaris::desktop::open_application_log();
     polaris::desktop::application_log("start",QString("Polaris %1%2, %3 (%4), Qt %5, pid %6, threads %7").arg(polaris::app::application_version,polaris::app::developer_version()?" (Developer)":"",QSysInfo::prettyProductName(),QSysInfo::kernelVersion(),qVersion()).arg(QCoreApplication::applicationPid()).arg(QThread::idealThreadCount()));
-    QElapsedTimer startup;startup.start();polaris::desktop::Window window{polaris::desktop::Storage{polaris::app::settings_schema()}};app.setProperty("startup_ms",startup.nsecsElapsed()/1e6);polaris::desktop::application_log("window.ready",QString("%1 ms").arg(app.property("startup_ms").toDouble()));
+    QElapsedTimer startup;startup.start();auto opened=polaris::desktop::Window::open();auto& window=*opened;app.setProperty("startup_ms",startup.nsecsElapsed()/1e6);polaris::desktop::application_log("window.ready",QString("%1 ms").arg(app.property("startup_ms").toDouble()));
     polaris::desktop::set_taskbar_identity(&window);window.showMaximized();QTimer::singleShot(0,&window,[](){polaris::desktop::announce_start();});return app.exec();}catch(const std::exception& error){std::cerr<<error.what()<<'\n';QMessageBox::critical(nullptr,"Polaris",polaris::desktop::error_text(polaris::desktop::interface_catalog(),error.what()));return 1;}
 }

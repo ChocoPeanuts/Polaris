@@ -1,6 +1,7 @@
 #pragma once
 #include "GUI/widgets.hpp"
 #include "Simulation/sil_codes.hpp"
+#include <QStackedWidget>
 #include <QLayout>
 #include <QMap>
 #include <QMenu>
@@ -60,7 +61,7 @@ private:bool bad_=false;
 };
 // Tabs of equal width, each with its name and •••, between two arrows that move the row, and 新規 at the right end. Double-click or ••• renames; dragging reorders.
 // Views of one item; the wheel does not change the chosen one.
-class SilViews final:public QTabWidget {public:explicit SilViews(QWidget*);};
+class SilViews final:public QTabWidget {public:explicit SilViews(QWidget*);QWidget* pages()const{return findChild<QStackedWidget*>("qt_tabwidget_stackedwidget",Qt::FindDirectChildrenOnly);}};// pages: the parent of a page, so that it is not styled a second time when it is added.
 class SilTabs final:public QTabWidget {
 public:
     struct Item {QString id,name;bool on=false;QString error;};// error: shown in red, with this tooltip.

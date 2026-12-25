@@ -159,7 +159,7 @@ EvaluationSample flight_fields(const Flight& model,const State13& y,double t,int
     return s;
 }
 Extremum refine(const std::function<double(double,int)>& f,double a,double b,bool maximum,const SearchOptions& o,size_t& count){
-    auto eval=[&](double t){if(++count>o.budget)throw NumericalError("continuous evaluation budget exceeded");return f(t,0);};
+    auto eval=[&](double t){if(++count>o.budget)throw NumericalError("calculation limit reached; check the time steps, inertia, thrust, aerodynamic coefficients and descent inputs");return f(t,0);};
     Extremum best;auto consider=[&](double t,double v){if(better(v,t,best,maximum))best={true,v,t,0,0,{}};};
     constexpr double ratio=.6180339887498948482;double c=b-ratio*(b-a),d=a+ratio*(b-a),fc=eval(c),fd=eval(d);
     for(int i=0;i<100&&b-a>o.time_tolerance;++i){consider(c,fc);consider(d,fd);bool left=maximum?fc>=fd:fc<=fd;
@@ -179,7 +179,7 @@ Evaluate evaluator(std::shared_ptr<RigidCanopy> model){return [model](double t,c
     s.value[CanopyDrag]=norm(p.drag_ned);if(mask&Forces){s.put(POLARIS_QUANTITY("canopy_factor"),p.factor);s.put(POLARIS_QUANTITY("canopy_cds"),p.cds);s.put(POLARIS_QUANTITY("drag_ned"),p.drag_ned);}return s;};}
 Extremum search_extremum(const std::function<double(double,int)>& function,double start,double end,bool maximum,const SearchOptions& options,size_t& count){
     if(!std::isfinite(start)||!std::isfinite(end)||end<start||options.subdivisions<2||options.time_tolerance<=0||options.max_scan_step<=0)throw std::invalid_argument("invalid extremum search interval/options");
-    auto eval=[&](double t,int side){if(++count>options.budget)throw NumericalError("continuous evaluation budget exceeded");return function(t,side);};
+    auto eval=[&](double t,int side){if(++count>options.budget)throw NumericalError("calculation limit reached; check the time steps, inertia, thrust, aerodynamic coefficients and descent inputs");return function(t,side);};
     Extremum best;auto consider=[&](double t,int side,double v){if(better(v,t,best,maximum))best={true,v,t,0,side,{}};};
     if(start==end){consider(start,0,eval(start,0));return best;}
     // The same sampling density everywhere: `subdivisions` samples per max_scan_step (at least 2 per piece). A piece of the
@@ -187,7 +187,7 @@ Extremum search_extremum(const std::function<double(double,int)>& function,doubl
     // are not each sampled 9 times. Every local bracket is still refined below.
     double cells=std::ceil(double(options.subdivisions)*(end-start)/options.max_scan_step);
     size_t n=std::max<size_t>(2,std::isfinite(cells)&&cells<double(options.budget)?size_t(cells):options.budget);
-    if(n+1>options.budget-count)throw NumericalError("continuous search sampling budget exceeded");
+    if(n+1>options.budget-count)throw NumericalError("calculation limit reached; check the time steps, inertia, thrust, aerodynamic coefficients and descent inputs");
     State time(n+1),value(n+1);for(size_t i=0;i<=n;++i){time[i]=i==n?end:start+(end-start)*double(i)/n;int side=i==0?1:i==n?-1:0;value[i]=eval(time[i],side);consider(time[i],side,value[i]);}
     // Every detected local bracket is refined. This is not a global unimodality assumption.
     for(size_t i=1;i<n;++i){double x=value[i-1],y=value[i],z=value[i+1];if(!std::isfinite(x)||!std::isfinite(y)||!std::isfinite(z))continue;
@@ -273,7 +273,7 @@ std::vector<Extremum> EvaluationContext::search_registered(const std::string& sc
         for(const auto& phase:phases){if(!selected(phase,scope,deployment,payload_deployment))continue;int id=int(&phase-phases.data());
             double first=std::max(start,phase.segment->times.front()),last=std::min(end,phase_end(phase,scope,deployment,payload_deployment));
             for(const auto& reset:phase.segment->resets){if(reset.time<first||reset.time>last)continue;
-                for(int side:{-1,1}){if(++count>options.budget)throw NumericalError("continuous evaluation budget exceeded");
+                for(int side:{-1,1}){if(++count>options.budget)throw NumericalError("calculation limit reached; check the time steps, inertia, thrust, aerodynamic coefficients and descent inputs");
                     auto row=evaluate(scope,reset.time,side,mask,id);if(row.status==Failed)throw NumericalError(row.error);if(row.status!=Valid)continue;
                     for(size_t i=0;i<fields.size();++i){double v=row.sample.at(fields[i]);if(absolute)v=std::abs(v);
                         if(better(v,reset.time,best[i],maximum))best[i]={true,v,reset.time,row.sample.value[Altitude],side,phase.name,id};}

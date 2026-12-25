@@ -82,7 +82,7 @@ protected:
 class ComponentSections:public QGroupBox {
 public:
     ComponentSections(QWidget* parent,const QList<QPair<QString,QString>>& choices):QGroupBox(parent){
-        setProperty("component_sections",true);
+        setProperty("component_sections",true);ensurePolished();// The box takes the margins of its own style only when it was styled before.
         setStyleSheet(ui_style("QGroupBox[component_sections=\"true\"] {margin-top:16px;padding-top:12px;}",this));
         auto* body=new QVBoxLayout(this);body->setContentsMargins(10,18,10,10);body->setSpacing(0);
         stack_=new ActiveSectionStack(this);stack_->setObjectName("component.pages");stack_->setFrameShape(QFrame::NoFrame);body->addWidget(stack_);
@@ -95,6 +95,7 @@ public:
         });
         setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Fixed);
     }
+    QWidget* pages()const{return stack_;}// The parent of a section: filled there, it is not styled a second time when it is added.
     void addSection(QWidget* content){stack_->addWidget(content);}
     int current()const{return stack_->currentIndex();}
     std::function<void(int)> shown;

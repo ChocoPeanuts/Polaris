@@ -29,6 +29,7 @@ public:
     // Changes the registered output presets, [{"name","on":[switches]}], on the file as it is now (another window may have changed it), and returns them.
     Json edit_output_presets(const std::function<void(Json& presets)>& edit);
     void remove_inputs();void remove_settings();
+    QString drop_input(const std::string& reason);// Sets the input aside and starts without it. Where the file is then, empty when there was none.
     // Files left by an interrupted write, and what is made again when it is needed: the maps, the elevations and the SIL builds.
     void remove_temporary();
 private:

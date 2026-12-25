@@ -55,7 +55,7 @@ void add_debug_programs(Json& values,const Json& state)try{
 Storage::Storage(const StateSchema& schema):schema_(schema){
     data={{"state",Json::object()},{"design_applied",Json::object()},{"settings",Json::object()},{"window",Json::object()},{"slots",Json::array()},{"output_presets",Json::array()}};
     auto load=[this](const QString& path,const std::function<void(const Json&)>& use){if(!QFile::exists(path))return;try{use(read(path));}catch(const std::exception& error){set_aside(path,error.what());}};
-    load(input_file(),[this](const Json& file){auto state=schema_.readable(file.at("state"),"cache");auto marks=file.value("design_applied",Json::object());if(!marks.is_object())throw std::invalid_argument("Invalid design marks");data["state"]=std::move(state);data["design_applied"]=std::move(marks);});
+    load(input_file(),[this](const Json& file){if(!file.at("state").is_object())throw std::invalid_argument("Invalid state");auto state=schema_.readable(file.at("state"),"cache");auto marks=file.value("design_applied",Json::object());if(!marks.is_object())throw std::invalid_argument("Invalid design marks");data["state"]=std::move(state);data["design_applied"]=std::move(marks);});
     load(settings_file(),[this](const Json& file){
         if(!file.value("ui_settings",Json::object()).is_object()||(file.contains("theme")&&!file.at("theme").is_string())||!file.value("slot_order",Json::array()).is_array())throw std::invalid_argument("Invalid settings");data["settings"]=file;});
     load(window_file(),[this](const Json& file){
@@ -63,7 +63,7 @@ Storage::Storage(const StateSchema& schema):schema_(schema){
     load(presets_file(),[this](const Json& file){data["output_presets"]=checked_presets(file);});
     // The order is a list of names: a slot it does not know follows at the end.
     std::map<std::string,Json> slots;std::vector<std::string> order;
-    auto slot=[&](const std::string& id){load(slot_path(id),[&](const Json& file){auto state=schema_.readable(file.at("state"),"settings");if(!file.at("name").is_string()||(file.contains("version")&&!file.at("version").is_string()))throw std::invalid_argument("Invalid slot");Json value={{"id",id},{"name",file.at("name")},{"version",file.value("version",std::string{})},{"state",std::move(state)}};written_[slot_path(id)]=slot_content(value).dump();slots.emplace(id,std::move(value));slot_files_.insert(id);});};
+    auto slot=[&](const std::string& id){load(slot_path(id),[&](const Json& file){if(!file.at("state").is_object())throw std::invalid_argument("Invalid state");auto state=schema_.readable(file.at("state"),"settings");if(!file.at("name").is_string()||(file.contains("version")&&!file.at("version").is_string()))throw std::invalid_argument("Invalid slot");Json value={{"id",id},{"name",file.at("name")},{"version",file.value("version",std::string{})},{"state",std::move(state)}};written_[slot_path(id)]=slot_content(value).dump();slots.emplace(id,std::move(value));slot_files_.insert(id);});};
     for(const auto& file:QDir(slots_directory()).entryInfoList({"*.json"},QDir::Files,QDir::Time|QDir::Reversed)){auto id=file.completeBaseName().toStdString();if(!valid_slot_id(id)||id==StateStore::debug_id)continue;slot(id);order.push_back(id);}
     if(developer_version()){
         const auto path=slot_path(StateStore::debug_id);if(!QFileInfo::exists(path))try{seed_debug_specs(path);}catch(const std::exception& error){qWarning()<<"Debug specs not copied:"<<error.what();}
@@ -81,6 +81,9 @@ Json Storage::read(const QString& path){
 void Storage::set_aside(const QString& path,const std::string& reason){
     qWarning()<<"User data:"<<path<<reason.c_str();if(locked_.count(path)){recovered<<path;return;}
     auto aside=path+".unreadable-"+QDateTime::currentDateTimeUtc().toString("yyyyMMddHHmmsszzz");if(QFile::rename(path,aside))recovered<<aside;else{locked_.insert(path);recovered<<path;}
+}
+QString Storage::drop_input(const std::string& reason){
+    if(!QFile::exists(input_file())||locked_.count(input_file()))return {};set_aside(input_file(),reason);data["state"]=Json::object();data["design_applied"]=Json::object();return locked_.count(input_file())?QString{}:recovered.back();
 }
 void Storage::write(const QString& path,const Json& value){
     if(locked_.count(path))return;auto text=value.dump();auto& last=written_[path];if(text==last&&QFile::exists(path))return;

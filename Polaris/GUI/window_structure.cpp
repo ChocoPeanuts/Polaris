@@ -25,15 +25,15 @@ void Window::body_node(QVBoxLayout* layout,const Json& node,const std::string& k
     if(kind=="body_sections"){
         const auto id=QString::fromStdString(node.at("id"));auto* tabs=new SilViews(parent);tabs->setObjectName(id);
         for(const auto& entry:node.at("bodies")){
-            auto* pane=new TabPage(tabs);auto* content=new QVBoxLayout(pane);content->setContentsMargins(10,12,10,10);content->setSpacing(4);if(entry.contains("enable_key"))render_nodes(content,Json::array({{{"layout","toggle_button_row"},{"key",entry.at("enable_key")}}}));
+            auto* pane=new TabPage(tabs->pages());auto* content=new QVBoxLayout(pane);content->setContentsMargins(10,12,10,10);content->setSpacing(4);if(entry.contains("enable_key"))render_nodes(content,Json::array({{{"layout","toggle_button_row"},{"key",entry.at("enable_key")}}}));
             QList<QPair<QString,QString>> choices;for(const auto& section:entry.at("sections"))choices.push_back({translated(catalog_,section.at("title_key")),QString::number(choices.size())});
             auto* sections=new ComponentSections(pane,choices);sections->setObjectName(id+"."+QString::fromStdString(entry.at("body")));
-            for(const auto& section:entry.at("sections")){auto* widget=new QWidget(sections);auto* rows=new QVBoxLayout(widget);rows->setContentsMargins(0,0,0,0);rows->setSpacing(12);render_nodes(rows,section.at("children"));rows->addStretch();sections->addSection(widget);}
+            for(const auto& section:entry.at("sections")){auto* widget=new QWidget(sections->pages());auto* rows=new QVBoxLayout(widget);rows->setContentsMargins(0,0,0,0);rows->setSpacing(12);render_nodes(rows,section.at("children"));rows->addStretch();sections->addSection(widget);}
             sections->shown=[this,tabs](int){hold_page(tabs);tabs->updateGeometry();refresh_outline();};content->addWidget(sections);content->addStretch();tabs->addTab(pane,translated(catalog_,entry.at("title_key")));}
         connect(tabs,&QTabWidget::currentChanged,this,[this,tabs](int){hold_page(tabs);fit_tabs(tabs);refresh_outline();});fit_tabs(tabs);tabs->setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Fixed);layout->addWidget(tabs);return;}
     if(kind=="fin_sets"){
         // One tab per set, and the optimisation beside them; it designs the set that was open last.
-        auto* tabs=new SilViews(parent);tabs->setObjectName("structure.fins."+body);auto page=[&](const QString& title){auto* pane=new TabPage(tabs);auto* rows=new QVBoxLayout(pane);rows->setContentsMargins(10,12,10,10);rows->setSpacing(12);tabs->addTab(pane,title);return rows;};
+        auto* tabs=new SilViews(parent);tabs->setObjectName("structure.fins."+body);auto page=[&](const QString& title){auto* pane=new TabPage(tabs->pages());auto* rows=new QVBoxLayout(pane);rows->setContentsMargins(10,12,10,10);rows->setSpacing(12);tabs->addTab(pane,title);return rows;};
         for(const auto& id:fin_set_ids()){
             const auto name=translated(catalog_,fin_set_title(id));auto* own=page(name);auto* group=new QGroupBox(name,own->parentWidget());group->setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Fixed);auto* rows=new QVBoxLayout(group);rows->setContentsMargins(10,18,10,10);rows->setSpacing(8);
             auto* first=new QGridLayout;first->setContentsMargins(0,0,0,0);first->setHorizontalSpacing(8);first->setColumnStretch(1,1);first->setProperty("form_grid",true);rows->addLayout(first);first->addWidget(new QLabel(name,group),0,0);

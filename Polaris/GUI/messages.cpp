@@ -3,6 +3,8 @@
 #include "GUI/log.hpp"
 #include "GUI/storage.hpp"
 #include "GUI/widgets.hpp"
+#include "Simulation/custom_run.hpp"
+#include "Simulation/request.hpp"
 #include <QDir>
 #include <QLocale>
 namespace polaris::desktop {
@@ -44,7 +46,6 @@ constexpr Failure failures[]={
     {"Cannot reserve the SIL build workspace","#LOC_Error_Sil_Folder"},
     {"SIL program of the debug specs missing","#LOC_Error_Debug_Specs"},
     {"wind table must be finite and ordered","#LOC_Error_Csv_Wind_Height"},
-    {"derivative evaluation budget exceeded","#LOC_Error_Flight_Integration"},
     {"Event is unavailable for trajectory: ","#LOC_Error_Output_Event"},
     {"The file was saved in a later format","#LOC_Error_File_Later"},
     {"Offset wind speed outside 0..150 m/s","#LOC_Error_Wind_Speed"},
@@ -124,6 +125,7 @@ constexpr Failure failures[]={
     {"Plot tick budget exceeded","#LOC_Error_Output_Settings"},
     {"Invalid extremum interval","#LOC_Error_Output_Expression"},
     {"Animation exceeds 512 MiB","#LOC_Error_Model_Size"},
+    {"calculation limit reached","#LOC_Error_Flight_Integration"},
     {"Negative measured thrust","#LOC_Error_Csv_Thrust_Negative"},
     {"Unknown template field: ","#LOC_Error_Output_Expression"},
     {"Invalid Mach CSV header","#LOC_Error_Csv_Mach_Header"},
@@ -184,7 +186,13 @@ constexpr Failure failures[]={
 }
 const Json& interface_catalog(){return resource_json(QLocale().language()==QLocale::Japanese?"jp.json":"en.json");}
 QString error_text(const Json& catalog,const QString& error){
-    if(error.startsWith("#LOC_"))return translated(catalog,error.toStdString());application_log("error",error);
+    application_log("error",error);
+    // A dictionary key, possibly behind the name of a case or a run. Behind input_error_prefix come the fields.
+    if(const auto at=error.indexOf("#LOC_");at>=0){
+        const auto text=error.mid(at).section('\n',0,0);const auto prefix=QString::fromLatin1(input_error_prefix);
+        if(text.startsWith(prefix)){QStringList names;for(const auto& key:text.mid(prefix.size()).split(',',Qt::SkipEmptyParts)){QString name=key;for(const auto& item:custom_input_fields())if(item.at("key")==key.toStdString()){name=input_name(item,catalog).label;break;}names<<name;}
+            return translated(catalog,"#LOC_Dialog_InputError_Message").replace("<<1>>",names.join(translated(catalog,"#LOC_Common_ListSeparator")));}
+        return translated(catalog,text.toStdString());}
     for(const auto& item:failures)if(const auto text=QString::fromLatin1(item.text);error.contains(text))return translated(catalog,item.key).replace("<<1>>",error.mid(error.indexOf(text)+text.size()).trimmed());
     return translated(catalog,"#LOC_Error_Internal").replace("<<1>>",QDir::toNativeSeparators(user_directory()+"/polaris_log.txt"));
 }

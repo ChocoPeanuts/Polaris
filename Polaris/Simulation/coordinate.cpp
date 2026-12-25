@@ -94,8 +94,8 @@ Vec3 llh_from_ecef(const Vec3& p,double& latitude,double& sl,double& cl) {
     double x=p[0],y=p[1],z=p[2],horizontal=std::hypot(x,y);
     if(horizontal==0&&z==0) throw std::invalid_argument("LLH is undefined at the Earth centre");
     constexpr double b=earth_a*(1-earth_f),ep2=(earth_a*earth_a-b*b)/(b*b);
-    double theta=std::atan2(z*earth_a,horizontal*b);
-    double st=std::sin(theta),ct=std::cos(theta);
+    // Sine and cosine of the angle atan2(z*a, horizontal*b), from which the iteration starts.
+    const double u=z*earth_a,v=horizontal*b,length=std::sqrt(u*u+v*v),st=u/length,ct=v/length;
     latitude=std::atan2(z+ep2*b*st*st*st,horizontal-earth_e2*earth_a*ct*ct*ct);
     double longitude=std::atan2(y,x);
     double sine_of=std::numeric_limits<double>::quiet_NaN(),sine=0,root=0;

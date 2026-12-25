@@ -167,7 +167,7 @@ std::shared_ptr<Segment> advance(Rhs rhs,State y,double start,double end,bool fi
         if(e.kind==EventKind::ScheduledTime){if(!std::isfinite(e.scheduled_time))throw std::invalid_argument("non-finite scheduled time");}
         else if(!e.value)throw std::invalid_argument("missing event function");
     }
-    auto value=[&](const Event& e,double t,const State& y){if(++stats.evaluations>o.max_event_evaluations)throw NumericalError("event evaluation budget exceeded");return event_value(e,t,y);};
+    auto value=[&](const Event& e,double t,const State& y){if(++stats.evaluations>o.max_event_evaluations)throw NumericalError("calculation limit reached; check the time steps, inertia, thrust, aerodynamic coefficients and descent inputs");return event_value(e,t,y);};
     auto tolerance=[&](const Event& e){return e.value_tolerance<0?o.value_tolerance:e.value_tolerance;};
     auto out=std::make_shared<Segment>();out->post=o.post;y=post(start,y,o.post);out->times={start};out->states={y};
     // One shared copy of the right-hand sides: the per-step closure then fits std::function's inline storage.
@@ -183,7 +183,7 @@ std::shared_ptr<Segment> advance(Rhs rhs,State y,double start,double end,bool fi
     };
     Rhs active_rhs=rhs;
     size_t count=0;auto f=[&](double t,const State& s,State& v) {
-        if(++count>o.max_evaluations)throw NumericalError("derivative evaluation budget exceeded","#LOC_Error_SimulationBudget",{double(o.max_evaluations),double(stats.accepted_steps),std::ceil((t-start)/grid)});
+        if(++count>o.max_evaluations)throw NumericalError("calculation limit reached; check the time steps, inertia, thrust, aerodynamic coefficients and descent inputs","#LOC_Error_SimulationBudget",{double(o.max_evaluations),double(stats.accepted_steps),std::ceil((t-start)/grid)});
         if(o.cancel&&o.cancel())throw Cancelled();active_rhs(t,s,v);
         if(v.size()!=y.size())throw NumericalError("derivative returned an invalid shape");finite(v);
     };
@@ -210,7 +210,7 @@ std::shared_ptr<Segment> advance(Rhs rhs,State y,double start,double end,bool fi
     std::vector<bool> latched(o.events.size(),false);
     auto emit=[&](Trigger event){
         auto index=event.event_index;if(event.time==last_event[index])return;
-        if(out->events.size()>=o.max_events)throw NumericalError("event record budget exceeded");
+        if(out->events.size()>=o.max_events)throw NumericalError("calculation limit reached; check the time steps, inertia, thrust, aerodynamic coefficients and descent inputs");
         last_event[index]=event.time;latched[index]=true;out->events.push_back(std::move(event));
     };
     std::vector<size_t> event_order(o.events.size());for(size_t i=0;i<event_order.size();++i)event_order[i]=i;

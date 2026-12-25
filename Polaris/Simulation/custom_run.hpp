@@ -3,6 +3,7 @@
 namespace polaris::desktop {
 const Json& custom_input_groups();
 const Json& custom_input_fields();// The inputs a custom condition can change, in the order of the pages.
+QString custom_input_caption(const std::string& key);// The name of an input in the outputs.
 const Json& custom_text_inputs();// What a custom TXT can read of the inputs of one flight: such rows with identifier (input.<key>, "/" as ".") and kind.
 std::string custom_reference_key(const std::string& key);
 Json normalize_custom_job(const StateSchema&,Json job);

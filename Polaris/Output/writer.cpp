@@ -91,7 +91,15 @@ QString early_termination(const Core& core,const RunConfig& c){
     if(open.empty())return {};
     return QString("End time of %1 s reached before %2 (%3)").arg(QString::number(c.end_time_s,'g',10),summary.value("apogee_time_s",Json(nullptr)).is_number()?"landing":"apogee",open.join(", "));
 }
-QString error_caption(const std::string& error){static const Json& catalog=resource_json("en.json");return QString::fromStdString(catalog.value(error,error)).trimmed().replace('\n',"; ");}
+// A text of the program in the words of the outputs: a dictionary key inside it (behind the name of a case or a run) becomes its text, and
+// the fields behind input_error_prefix become their names.
+QString error_caption(const std::string& error){
+    static const Json& catalog=resource_json("en.json");static const QRegularExpression fields(QRegularExpression::escape(input_error_prefix)+"([\\w.,-]*)"),key("#LOC_\\w+");
+    auto text=QString::fromStdString(error);
+    for(auto match=fields.match(text);match.hasMatch();match=fields.match(text)){QStringList names;for(const auto& name:match.captured(1).split(',',Qt::SkipEmptyParts))names<<custom_input_caption(name.toStdString());text.replace(match.capturedStart(),match.capturedLength(),"Check the inputs: "+names.join(", "));}
+    for(auto match=key.match(text);match.hasMatch();match=key.match(text,match.capturedStart()+1))if(auto found=catalog.find(match.captured().toStdString());found!=catalog.end())text.replace(match.capturedStart(),match.capturedLength(),QString::fromStdString(found->get<std::string>()));
+    return text.trimmed().replace('\n',"; ");
+}
 QString failure_text(const Json& state,const Json& result){
     const auto mode=state.value("sim.mode",std::string("Single"));const auto title=QString("Polaris %1 Result").arg(mode=="Single"?QString("Simulation"):QString::fromStdString(mode));const bool aborted=result.value("aborted",false);
     return title+'\n'+QString(title.size(),'=')+"\n\n"+report_section("Run")+report_row("Polaris Version",QString::fromStdString(version_label()))+report_row("Model",QString::fromStdString(state.value("out.name",std::string{})))+report_row("Status",aborted?"ABORTED":"FAILED")

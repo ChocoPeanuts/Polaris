@@ -331,7 +331,7 @@ public:
         moved=false;auto before=std::count_if(std::begin(commands),std::end(commands),[](double t){return std::isfinite(t);});
         uint32_t ahead=0,first=0;// Ticks prepared while the program ran the ones before them; unused once it gives a command.
         while(next()<=until+same_time){
-            cancelled(stop_);if(tick_>=20000000)throw NumericalError("SIL control tick budget exceeded");double start=next();const uint32_t count=ahead?ahead:prepare(query,tick_,until,first);
+            cancelled(stop_);if(tick_>=20000000)throw NumericalError("calculation limit reached; check the time steps, inertia, thrust, aerodynamic coefficients and descent inputs");double start=next();const uint32_t count=ahead?ahead:prepare(query,tick_,until,first);
             give(count,first);const auto last=last_;ahead=0;first=batch_-first;
             if(count==batch_&&!move)try{ahead=prepare(query,tick_+count,until,first);}catch(const std::exception&){ahead=0;}
             const uint32_t taken=accept(start);if(taken<count||!ahead){last_=last;ahead=0;}last_tick=start+double(taken-1)*step_;
@@ -459,7 +459,7 @@ struct SilProgram::Impl {
 };
 SilProgram::SilProgram(const Json& state,std::shared_ptr<std::atomic<bool>> stop,bool capture_output):impl_(std::make_shared<Impl>()){
     auto& impl=*impl_;impl.stop=std::move(stop);impl.capture_output=capture_output;impl.use=sil_use(state);auto codes=sil_codes(state);auto boards=sil_boards(state),sensors=sil_sensors(state),libraries=sil_libraries(state);
-    if(auto problems=sil_problems(state);!problems.empty()){auto detail=problems[0];detail["category"]="settings";auto text="SIL "+detail.at("name").get<std::string>()+": "+detail.at("key").get<std::string>();throw SilError(text,std::move(detail));}
+    if(auto problems=sil_problems(state);!problems.empty()){auto detail=problems[0];detail["category"]="settings";auto text=QString::fromStdString(resource_json("en.json").at(detail.at("key").get<std::string>()).get<std::string>());text.replace("<<1>>",QString::fromStdString(detail.at("name").get<std::string>())).replace("<<2>>",QString::fromStdString(detail.at("value").get<std::string>()));throw SilError("SIL: "+text.toStdString(),std::move(detail));}
     std::set<QString> folders;std::vector<std::shared_ptr<Program>> programs;
     for(const auto& id:sil_active(state)){
         auto program=std::make_shared<Program>();program->code=*sil_find(*codes,id);

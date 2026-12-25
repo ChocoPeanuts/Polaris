@@ -46,6 +46,12 @@ bool StateSchema::known_choice(const Json& field,const Json& value) const{
 }
 Json StateSchema::readable(const Json& saved,const std::string& profile) const{
     auto values=filter(saved,profile);Json::object_t result;result.reserve(values.size());
+    // A value of another kind is damage: the caller sets the file aside. A text that holds a list is read once here, with the kind of its default.
+    for(auto it=values.begin();it!=values.end();++it){
+        const auto& item=field(it.key());const auto& value=it.value();const bool text=item.at("type")=="str";if(value.is_structured()||(text&&!value.is_string()))throw std::invalid_argument("Invalid value: "+it.key());
+        if(!text||value.get_ref<const std::string&>().empty())continue;const auto standard=item.value("default",std::string{});if(standard.empty()||(standard[0]!='['&&standard[0]!='{'))continue;
+        if(Json::parse(value.get_ref<const std::string&>()).type()!=Json::parse(standard).type())throw std::invalid_argument("Invalid value: "+it.key());
+    }
     for(auto it=values.begin();it!=values.end();++it)if(known_choice(field(it.key()),it.value()))result.emplace_back(it.key(),it.value());return Json(std::move(result));
 }
 std::vector<std::string> StateSchema::missing(const Json& saved,const std::string& profile) const{

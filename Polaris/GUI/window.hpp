@@ -24,6 +24,7 @@ class AreaPage;
 class Window:public QMainWindow{
 public:
     explicit Window(Storage storage,QWidget* parent=nullptr);
+    static std::unique_ptr<Window> open();// With the saved data; an input the window cannot show is set aside.
     ~Window()override;
 protected:
     bool eventFilter(QObject*,QEvent*)override;

@@ -14,7 +14,7 @@ C++17 / Qt Widgetsによるロケットのシミュレーション・設計ア�
 |[変更履歴](Simulation/HISTORY.md)|仕様の版ごとの変更と確認|
 |[SILのコード接続](Simulation/SIL.md)|プログラム、配線、ライブラリ|
 |[出力](Output/README.md)|TXT・CSV・PNG・KML・Blenderの定義|
-|[設計](Design/README.md)|バロウマン、パラシュート|
+|[設計](Design/README.md)|フィン最適化|
 |[配布・起動・更新](Launcher/README.md)|バージョン、フォルダー、インストール、配布物|
 
 ## 構成
@@ -66,9 +66,8 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\build_polaris.ps1 -Ver
 ## 計算の限界
 
 - 数値の比較は実際の飛行の精度を認証するものではない。[技術仕様書](Polaris_Technical_Specification.md)の第16章に範囲を示す。
-- 実測との比較の決まりと、使える資料は[実測比較の節](Simulation/README.md#実測比較の基準と適用範囲の検討)にまとめる。
-- バロウマンの大きい範囲の探索は近似で、最良であることを保証しない。
-- 外部の3Dモデルは静的なメッシュだけを扱い、材質やテクスチャを完全には再現しない。
+- 実測との比較の決まりと、使える資料は[実測比較の節](Simulation/README.md#実測比較の基準)にまとめる。
+- フィン最適化の大きい範囲の探索は近似で、最良であることを保証しない。
 
 ## 今後
 

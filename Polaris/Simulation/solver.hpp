@@ -60,7 +60,7 @@ struct RunConfig {
     // Time grid (specs 1.312, 1.333). Flight steps end on multiples of time_step_s (the maximum step). Scheduled times (timers,
     // burnout, commands) are raised to multiples of min_time_step_s, a step in which an event may have occurred is resolved on that
     // finer grid, and the launcher is solved at it. With both steps equal, an event is the end of the step in which its sign changed.
-    double time_step_s=.01,min_time_step_s=1e-5,output_step_s=.01,relative_tolerance=1e-8,
+    double time_step_s=.05,min_time_step_s=1e-4,output_step_s=.01,relative_tolerance=1e-8,
            position_absolute_tolerance_m=1e-4,velocity_absolute_tolerance_m_s=1e-6,
            angular_rate_absolute_tolerance_rad_s=1e-9,quaternion_absolute_tolerance=1e-11,
            tipoff_position_absolute_tolerance_m=1e-5,tipoff_velocity_absolute_tolerance_m_s=1e-7,
