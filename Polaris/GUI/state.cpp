@@ -142,7 +142,7 @@ void HistoryJournal::begin_edit(const std::string& key){if(std::find(keys_.begin
 bool HistoryJournal::finish_edit(const std::string& key,const Json& state){if(!edits_.erase(key))return false;return commit(committed_,state,key);}
 bool HistoryJournal::commit(const Json& before,const Json& after,const std::string& target){
     // Diff from the journal's last committed state, including any pending edit exactly once.
-    auto first=committed_.empty()?snapshot(before):committed_,last=snapshot(after);HistoryEntry entry{Json::object(),Json::object(),""};committed_=last;edits_.clear();
+    auto first=committed_.empty()?snapshot(before):committed_,last=snapshot(after);HistoryEntry entry{Json::object(),Json::object(),"",quick};committed_=last;edits_.clear();
     for(const auto& key:keys_){auto old=first.value(key,Json(nullptr)),value=last.value(key,Json(nullptr));if(old==value)continue;
         if(numeric_keys_.count(key)){auto a=history_number(old),b=history_number(value);if(a&&b&&*a==*b)continue;}
         entry.before[key]=old;entry.after[key]=value;

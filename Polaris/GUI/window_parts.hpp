@@ -95,7 +95,7 @@ public:
         });
         setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Fixed);
     }
-    QWidget* pages()const{return stack_;}// The parent of a section: filled there, it is not styled a second time when it is added.
+    QStackedWidget* pages()const{return stack_;}// The parent of a section: filled there, it is not styled a second time when it is added.
     void addSection(QWidget* content){stack_->addWidget(content);}
     int current()const{return stack_->currentIndex();}
     std::function<void(int)> shown;

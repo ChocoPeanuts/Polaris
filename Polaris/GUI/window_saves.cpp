@@ -45,7 +45,24 @@ void Window::replay_history(bool redo){
     for(auto it=value->after.begin();it!=value->after.end();++it)invalidate_design(QString::fromStdString(it.key()));
     apply_state(&before);request_cache_save();reveal_history(*value);
 }
+namespace {
+void focus_field(QWidget* target){
+    QWidget* focus=target;if(focus->focusPolicy()==Qt::NoFocus)for(auto* child:target->findChildren<QWidget*>())if(child->isVisible()&&child->isEnabled()&&child->focusPolicy()!=Qt::NoFocus){focus=child;break;}
+    if(focus->isEnabled()&&focus->focusPolicy()!=Qt::NoFocus){focus->setFocus(Qt::OtherFocusReason);if(auto* line=qobject_cast<QLineEdit*>(focus))line->selectAll();}
+    for(auto* parent=target->parentWidget();parent;parent=parent->parentWidget())if(auto* scroll=qobject_cast<QScrollArea*>(parent)){if(scroll->widget()->layout())scroll->widget()->layout()->activate();scroll->ensureWidgetVisible(target,ui_pixels(target,24),ui_pixels(target,24));}
+}
+}
+// What was entered in the quick run panel is shown there, and the page stays.
+void Window::reveal_quick(const HistoryEntry& entry){
+    if(quick_body_->isHidden())toggle_panel(true);
+    const auto key=QString::fromStdString(!entry.target.empty()?entry.target:entry.after.contains("out.preset")?std::string("out.preset"):entry.after.begin().key());
+    QTimer::singleShot(0,this,[this,key,generation=++history_reveal_generation_](){
+        if(generation!=history_reveal_generation_)return;
+        for(auto* field:fields_.values(key))if(quick_panel_->isAncestorOf(field)&&field->isVisible()){focus_field(field);return;}
+    });
+}
 void Window::reveal_history(const HistoryEntry& entry){
+    if(entry.quick){reveal_quick(entry);return;}
     if(entry.after.size()!=1&&!(entry.after.size()==2&&(entry.after.contains(fin_off_key(false))||entry.after.contains(fin_off_key(true)))))return; // Bulk actions preserve the current page and scroll position.
     QString key=QString::fromStdString(entry.target);
     if(key.startsWith("sil.")||(key.isEmpty()&&QString::fromStdString(entry.after.begin().key()).startsWith("sil."))){if(auto* sil=changed_sil_page())show_sil(sil==sil_pages_[1]);return;}
@@ -70,9 +87,7 @@ void Window::reveal_history(const HistoryEntry& entry){
         auto controller=parent->property("visible_by").toString();if(controller.isEmpty())controller=parent->property("history_controller").toString();if(!controller.isEmpty())for(auto* field:fields_.values(controller))if(field->isVisible()&&page->isAncestorOf(field)){target=field;break;}
         }
         if(!target->isVisible())return;
-        QWidget* focus=target;if(focus->focusPolicy()==Qt::NoFocus)for(auto* child:target->findChildren<QWidget*>())if(child->isVisible()&&child->isEnabled()&&child->focusPolicy()!=Qt::NoFocus){focus=child;break;}
-        if(focus->isEnabled()&&focus->focusPolicy()!=Qt::NoFocus){focus->setFocus(Qt::OtherFocusReason);if(auto* line=qobject_cast<QLineEdit*>(focus))line->selectAll();}
-        for(auto* parent=target->parentWidget();parent;parent=parent->parentWidget())if(auto* scroll=qobject_cast<QScrollArea*>(parent)){if(scroll->widget()->layout())scroll->widget()->layout()->activate();scroll->ensureWidgetVisible(target,ui_pixels(this,24),ui_pixels(this,24));}
+        focus_field(target);
     });
 }
 void Window::clear_save_selection(){saves_->clearSelection();saves_->setCurrentIndex(QModelIndex{});saves_->viewport()->update();selected_save_.clear();store_.select("");update_save_action();request_cache_save();}

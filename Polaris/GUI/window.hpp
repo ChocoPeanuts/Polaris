@@ -47,7 +47,7 @@ private:
     void request_cache_save();
     void apply_values(const Json&);void show_unread(const Json& saved);
     void layout_sidebar();void toggle_panel(bool right);void filter_saves();
-    void replay_history(bool redo);void reveal_history(const HistoryEntry&);
+    void replay_history(bool redo);void reveal_history(const HistoryEntry&);void reveal_quick(const HistoryEntry&);
     bool working()const;void stop_workers();
     void commit_focused_edit();
     void version_chosen(QComboBox*);

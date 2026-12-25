@@ -83,7 +83,8 @@ void Window::refresh_fin_design(bool payload){
 // The designed fins over the present ones, while the optimisation tab shows a result that was not taken over yet.
 std::optional<FinOverlay> Window::fin_overlay()const{
     auto* bodies=findChild<QTabWidget*>("structure.bodies");if(!bodies)return {};const bool payload=bodies->currentIndex()==1;const int kind=payload?PayloadFins:VehicleFins;const auto& v=designs_[kind];auto* tabs=findChild<QTabWidget*>(payload?"structure.fins.payload":"structure.fins.vehicle");
-    if(!v.run||v.worker->isRunning()||!tabs||tabs->currentIndex()!=int(fin_set_ids().size())||!design_current(kind)||!design_matches(kind,v.input))return {};
+    auto* sections=dynamic_cast<ComponentSections*>(findChild<QWidget*>(payload?"structure.bodies.payload":"structure.bodies.vehicle"));
+    if(!v.run||v.worker->isRunning()||!tabs||!sections||!sections->pages()->currentWidget()->isAncestorOf(tabs)||tabs->currentIndex()!=int(fin_set_ids().size())||!design_current(kind)||!design_matches(kind,v.input))return {};
     auto shape=[](const Json& fin){FinShape f;f.count=fin.at("count");f.thickness=fin.at("thickness_m");f.root=fin.at("root_chord_m");f.tip=fin.at("tip_chord_m");f.trailing=fin.at("trailing_edge_axial_m");f.span=fin.at("span_m");f.offset=fin.at("offset_tail_m");f.azimuth=fin.at("azimuth_deg").get<double>()*pi/180;return f;};
     const auto &best=v.result.at("best"),&conf=best.at("configuration");FinOverlay r;r.payload=payload;r.id=v.fin;r.fin=shape(best.at("fin"));r.cg=conf.at("launch_cg_tail_m");r.cp=best.at("aerodynamics").at("cp_tail_m");r.margin=conf.at("stability_margin_percent");return r;
 }

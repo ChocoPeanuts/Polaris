@@ -37,10 +37,11 @@ const StateSchema& settings_schema();
 }
 
 namespace polaris::app {
-struct HistoryEntry{Json before,after;std::string target;};
+struct HistoryEntry{Json before,after;std::string target;bool quick=false;};// quick: entered in the quick run panel.
 class HistoryJournal{
 public:
     explicit HistoryJournal(const StateSchema&,size_t limit=300);
+    bool quick=false;// Where the next steps are entered.
     Json snapshot(const Json&) const;
     void reset(const Json&);
     void begin_edit(const std::string& key);

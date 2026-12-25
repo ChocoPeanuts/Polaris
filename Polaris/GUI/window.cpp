@@ -108,7 +108,7 @@ bool Window::save_cache(bool notify){cache_timer_.stop();try{
     Json window={{"selected_slot",selected_save_.toStdString()}};for(const char* key:{"sidebar_visible","quick_visible"})window[key]=ui_cache_.value(key,true);
     storage_.save(history_.cache_snapshot(state_),Json(design_applied_),{{"theme",ui_cache_.at("theme")},{"ui_settings",ui_settings()}},window,store_.slots());return true;
 }catch(const std::exception& e){qWarning()<<"Cache save failed:"<<e.what();if(notify)QMessageBox::warning(this,translated(catalog_,"#LOC_Error_SaveFailed"),error_text(catalog_,e.what()));return false;}}
-void Window::commit_focused_edit(){for(auto* page:sil_pages_)if(page)page->flush();if(auto* focus=QApplication::focusWidget();focus&&isAncestorOf(focus)){auto key=focus->property("state_key").toString();focus->clearFocus();if(!key.isEmpty())history_.finish_edit(setting_store(state_,key.toStdString()),state_);}}
+void Window::commit_focused_edit(){for(auto* page:sil_pages_)if(page)page->flush();if(auto* focus=QApplication::focusWidget();focus&&isAncestorOf(focus)){auto key=focus->property("state_key").toString();focus->clearFocus();QScopedValueRollback<bool> origin(history_.quick,quick_panel_&&quick_panel_->isAncestorOf(focus));if(!key.isEmpty())history_.finish_edit(setting_store(state_,key.toStdString()),state_);}}
 void Window::closeEvent(QCloseEvent* event){commit_focused_edit();if(!restart_prepared_&&!save_cache()){event->ignore();return;}application_log("window.close");cache_timer_.stop();elapsed_timer_.stop();stop_workers();QMainWindow::closeEvent(event);}
 void Window::build(){
     auto tr=[&](const char* key){return translated(catalog_,key);};

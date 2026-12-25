@@ -9,7 +9,8 @@ std::set<std::string> preset_on(const Json& item,const Json& files){std::set<std
 }
 QWidget* Window::output_preset_choice(QWidget* parent,bool compact){
     auto* combo=dropdown(parent,{},{},compact?130:170,false);combo->setObjectName("out.preset.registered");combo->setPlaceholderText(translated(catalog_,"#LOC_Output_Preset_Label"));combo->setProperty("chosen",false);combo->setProperty("registers",!compact);output_choices_<<combo;
-    connect(combo,&QComboBox::activated,this,[this,combo](int row){
+    connect(combo,&QComboBox::activated,this,[this,combo,compact](int row){
+        QScopedValueRollback<bool> origin(history_.quick,compact);
         if(row==int(output_presets_.size())){refresh_output_presets();register_output_preset();return;}
         output_preset_name_=combo->itemText(row);if(auto* item=preset(output_presets_,output_preset_name_))set_output_switches(preset_on(*item,output_["output"]["file_map"]));});
     choice_more(combo,[this,combo](int row,QMenu& menu){
