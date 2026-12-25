@@ -30,7 +30,7 @@ CustomRunEditor::CustomRunEditor(const StateSchema& schema,const Json& baseline,
     const auto chosen=output_switches(baseline_,application_layout());for(const auto& item:application_layout().at("output").at("file_map").items())output_state_[item.key()]=chosen.count(item.key())>0;
     output_state_.update(job_.value("output_settings",Json::object()));output_state_["out.preset"]="Custom";
     // Page, body and section are the menus; the text names the last two, and the page only where the rest would be the same.
-    QMap<QString,int> named;for(const auto& item:custom_input_rows()){
+    QMap<QString,int> named;for(const auto& item:custom_input_fields()){
         const auto key=item.at("key").get<std::string>();if(!setting_defined(schema_,key))continue;const auto name=input_name(item,catalog_);const auto code=QString::fromStdString(key);
         categories_[code]=name.path;all_choices_.push_back({(name.path.mid(1)<<name.label).join(" / "),code});++named[all_choices_.back().first];
     }

@@ -156,7 +156,7 @@ constexpr int choice_no_more_role=Qt::UserRole+20;
 // Keep the selected value and inline completion; browse categories in a separate popup.
 void choice_categories(QComboBox*,const QMap<QString,QStringList>&,const QString& searchPlaceholder);
 QMap<QString,QStringList> quantity_categories(const Json&,const Json&);
-// The menus (page, body, section) and the name of an input: a row of custom_input_rows().
+// The menus (page, body, section) and the name of an input: a row of custom_input_fields().
 struct InputName {QStringList path;QString label;};
 InputName input_name(const Json& item,const Json& catalog);
 QList<QPair<QString,QString>> quantity_choices(const Json&,const Json&,const std::string& scope,bool events=false);

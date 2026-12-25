@@ -2,8 +2,7 @@
 #include "Simulation/run_simulation.hpp"
 namespace polaris::desktop {
 const Json& custom_input_groups();
-const Json& custom_input_fields();
-const Json& custom_input_rows();// Both of them and the fields of the fin sets, in the order of the pages.
+const Json& custom_input_fields();// The inputs a custom condition can change, in the order of the pages.
 const Json& custom_text_inputs();// What a custom TXT can read of the inputs of one flight: such rows with identifier (input.<key>, "/" as ".") and kind.
 std::string custom_reference_key(const std::string& key);
 Json normalize_custom_job(const StateSchema&,Json job);
