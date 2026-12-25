@@ -152,18 +152,19 @@ inline std::array<double,2> datum_heights(const Vec3& llh,const std::shared_ptr<
 inline double orthometric_height(const Vec3& llh,const std::shared_ptr<HeightDatum>& datum){return datum?datum->orthometric(llh):llh[2];}
 inline double atmosphere_height(const Vec3& llh,const std::shared_ptr<HeightDatum>& datum){return datum?datum->atmosphere_height(llh):llh[2];}
 struct MassProperties {
-    double mass,dry_mass,fuel,oxidizer,propellant,cg,propellant_cg,oxidizer_cg;
+    double mass,dry_mass,fuel,oxidizer,propellant,cg,propellant_cg,fuel_cg,oxidizer_cg;
     Vec3 inertia,inertia_rate;
 };
 struct MassModel {
     std::shared_ptr<Engine> engine;
-    double dry_mass,dry_cg,fuel_cg,oxidizer_filled_cg,oxidizer_port;
+    double dry_mass,dry_cg,fuel_filled_cg,fuel_port,oxidizer_filled_cg,oxidizer_port;// The CG of a propellant moves to its port as it is used; a fuel grain has its port at its CG.
     Vec3 dry_inertia;
     double fuel_roll_unit,fuel_pitch_unit,exit_diameter,payload_mass,payload_cg;
     Vec3 payload_inertia{};
-    bool includes_fuel,includes_oxidizer;
-    MassModel(std::shared_ptr<Engine>,double,double,Vec3,double,double,double,double,double,
-              double,bool,bool,double,double);
+    bool includes_fuel;// Only a fuel grain: its CG does not move.
+    MassModel(std::shared_ptr<Engine>,double,double,Vec3,double,double,double,double,double,double,
+              double,bool,double,double);
+    double fuel_position(double) const;
     double oxidizer_position(double) const;
     MassProperties at(double) const;
     MassProperties from_sample(const EngineSample&) const;

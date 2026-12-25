@@ -72,7 +72,7 @@ Json array(const State& x){return Json(x);}
 State cumulative(const State& t,const State& y){State v(t.size(),0);for(size_t i=1;i<t.size();++i)v[i]=v[i-1]+(y[i-1]+y[i])*.5*(t[i]-t[i-1]);return v;}
 Json engine(const Input& in){
     double f0=in.n("prop.fuel_mass_before_burn"),f1=in.n("prop.fuel_mass_after_burn"),o0=in.n("prop.oxidizer_mass_before_burn"),o1=in.n("prop.oxidizer_mass_after_burn");
-    // Either component may be unused (e.g. a commercial solid motor given as one propellant mass), but not both.
+    // Either component may be unused (a solid motor has no oxidizer), but not both.
     positive(f0-f1,"fuel consumption",true);positive(o0-o1,"oxidizer consumption",true);positive((f0-f1)+(o0-o1),"propellant consumption");
     State t,thrust,weight;bool correction=false,mdot=false;
     auto source=in.text("engine.thrust_source");
@@ -146,13 +146,14 @@ Json wind(const Input& in,double declination){
 }
 Json mass(const Input& in,const Json& eng,double length){
     auto mode=in.text("engine.type");if(mode!="Liquid"&&mode!="Solid"&&mode!="Hybrid")throw std::invalid_argument("Invalid engine mass definition");
-    bool fi=mode!="Liquid",oi=mode=="Solid";double dry=in.n("structure.dry_mass"),cg=in.position("structure.dry_cg",length);
+    const bool tank=mode=="Liquid";double dry=in.n("structure.dry_mass"),cg=in.position("structure.dry_cg",length);
     double outer=in.m("prop.fuel_outer_diameter"),inner=in.m("prop.fuel_inner_diameter"),fuel_length=in.m("prop.fuel_length");if(inner>outer)throw std::invalid_argument("Fuel inner diameter exceeds outer diameter");
     double d2=outer*outer+inner*inner;
+    const double fuel_cg=in.position("prop.fuel_cg",length);
     return {{"engine",eng},{"dry_mass",dry},{"dry_cg",cg},{"dry_inertia",State{in.n("structure.inertia_pitch"),in.n("structure.inertia_yaw"),in.n("structure.inertia_roll")}},
-        {"fuel_cg",in.position("prop.fuel_cg",length)},{"oxidizer_filled_cg",in.position("prop.oxidizer_cg_filled",length)},{"oxidizer_port",in.position("prop.oxidizer_tank_port",length)},
+        {"fuel_cg",fuel_cg},{"fuel_port",tank?in.position("prop.fuel_tank_port",length):fuel_cg},{"oxidizer_filled_cg",in.position("prop.oxidizer_cg_filled",length)},{"oxidizer_port",in.position("prop.oxidizer_tank_port",length)},
         {"fuel_roll_unit",d2/8},{"fuel_pitch_unit",d2/16+fuel_length*fuel_length/12},{"exit_diameter",in.m("engine.nozzle_exit_diameter")},
-        {"includes_fuel",fi},{"includes_oxidizer",oi},{"payload_mass",0.},{"payload_cg",cg}};
+        {"includes_fuel",!tank},{"payload_mass",0.},{"payload_cg",cg}};
 }
 std::string altitude_mode(std::string mode){if(mode=="Timer")return "timer";if(mode=="Absolute Altitude"||mode=="Altitude")return "absolute_altitude";throw std::invalid_argument("Invalid altitude trigger mode");}
 }
@@ -196,7 +197,7 @@ void derive_first_stage(Json& model){
     for(const char* branch:{"launcher","flight"}){auto& m=model[branch]["mass"];store(m,left);m["payload_mass"]=initial.mass;m["payload_cg"]=mount+initial.cg;m["payload_inertia"]=initial.inertia;}
     store(detached["mass"],left);
     const auto& me=detached["mass"];
-    if(!(left.mass-(me.at("includes_fuel").get<bool>()?me.at("engine").at("initial_fuel").get<double>():0)-(me.at("includes_oxidizer").get<bool>()?me.at("engine").at("initial_oxidizer").get<double>():0)>0))throw std::invalid_argument("#LOC_Input_StageMass");
+    if(!(left.mass-(me.at("includes_fuel").get<bool>()?me.at("engine").at("initial_fuel").get<double>():0)>0))throw std::invalid_argument("#LOC_Input_StageMass");
     // Aerodynamics: a payload that is the front of the vehicle leaves the outer shape, and the remaining front is a flat face. One inside changes nothing.
     std::optional<Carried> own;if(exposed)own.emplace(payload,mount);
     const Curve all_cd=read_curve(whole.at("cd")),all_cna=read_curve(whole.at("cna")),all_cp=read_curve(whole.at("cp"));
@@ -352,6 +353,11 @@ Json effective_simulation_state(const StateSchema& schema,const Json& state){
         if(value(prefix+"engine.thrust_source")=="File"){reset(prefix+"engine.const_thrust");reset(prefix+"engine.burn_time");}
         else {reset(prefix+"engine.thrust_file");result[prefix+"engine.altitude_correction"]=false;}
         if(!enabled(prefix+"engine.altitude_correction"))reset(prefix+"engine.reference_pressure");
+        // A solid motor has no oxidizer. A liquid fuel is in a tank like the oxidizer, the others are grains.
+        const auto type=value(prefix+"engine.type");
+        if(type=="Solid")for(const char* key:{"oxidizer_mass_before_burn","oxidizer_mass_after_burn","oxidizer_cg_filled","oxidizer_cg_filled_base","oxidizer_tank_port","oxidizer_tank_port_base"})reset(prefix+"prop."+key);
+        if(type=="Liquid")for(const char* key:{"fuel_outer_diameter","fuel_inner_diameter","fuel_length"})reset(prefix+"prop."+key);
+        else for(const char* key:{"fuel_tank_port","fuel_tank_port_base"})reset(prefix+"prop."+key);
     };
     propulsion("");
     if(!enabled("para.enabled"))resetPrefix("para.","para.enabled");
@@ -447,7 +453,7 @@ Json resolve_gui_state(const StateSchema& schema,const Json& state,const Json& e
             if(child.m("prop.fuel_length")>pl||child.m("prop.fuel_outer_diameter")>pd||child.m("engine.nozzle_exit_diameter")>pd)throw std::invalid_argument("Payload propulsion geometry exceeds body dimensions");
             pe=engine(child);
         }
-        else {pe=eng;for(const char* key:{"thrust","mass_flow_weight","fuel_rate","oxidizer_rate","cumulative_fuel","cumulative_oxidizer"})pe[key]=State{0,0};pe["times"]=State{0,1};for(const char* key:{"initial_fuel","final_fuel","initial_oxidizer","final_oxidizer","exit_area"})pe[key]=0.;pe["altitude_correction"]=false;pe["enabled"]=false;local["engine.type"]="Liquid";for(const char* key:{"prop.fuel_cg","prop.oxidizer_cg_filled","prop.oxidizer_tank_port"}){local[key]="0";local[std::string(key)+"_base"]="Tail";}for(const char* key:{"prop.fuel_outer_diameter","prop.fuel_inner_diameter","prop.fuel_length","engine.nozzle_exit_diameter"})local[key]="0";}
+        else {pe=eng;for(const char* key:{"thrust","mass_flow_weight","fuel_rate","oxidizer_rate","cumulative_fuel","cumulative_oxidizer"})pe[key]=State{0,0};pe["times"]=State{0,1};for(const char* key:{"initial_fuel","final_fuel","initial_oxidizer","final_oxidizer","exit_area"})pe[key]=0.;pe["altitude_correction"]=false;pe["enabled"]=false;local["engine.type"]="Liquid";for(const char* key:{"prop.fuel_cg","prop.fuel_tank_port","prop.oxidizer_cg_filled","prop.oxidizer_tank_port"}){local[key]="0";local[std::string(key)+"_base"]="Tail";}for(const char* key:{"prop.fuel_outer_diameter","prop.fuel_inner_diameter","prop.fuel_length","engine.nozzle_exit_diameter"})local[key]="0";}
         auto cm=mass(child,pe,pl);double mount=payload_mount=in.position("payload.mount_position",length);
         // A payload that reaches the tip of the vehicle is its front; a shorter one is inside.
         if(mount+pl>length*1.001)throw std::invalid_argument("#LOC_Input_PayloadFront");exposed=mount+pl>=length*.99;
@@ -535,7 +541,7 @@ BodySummary body_summary(const StateSchema& schema,const Json& state,bool payloa
     // The CG at launch does not depend on the thrust curve. A body without a motor gets a negligible one.
     for(const std::string prefix:{"","payload."}){
         if(!prefix.empty()&&!stack)continue;input[prefix+"engine.thrust_source"]="Constant";input[prefix+"engine.const_thrust"]=1;input[prefix+"engine.burn_time"]=1;input[prefix+"engine.altitude_correction"]=false;
-        const bool off=(payload||!prefix.empty())&&state.at("payload.engine.enabled")!=true;double used=0;if(!off)for(const char* kind:{"fuel","oxidizer"})used+=schema.numeric_value(prefix+"prop."+kind+"_mass_before_burn",input.at(prefix+"prop."+kind+"_mass_before_burn"))-schema.numeric_value(prefix+"prop."+kind+"_mass_after_burn",input.at(prefix+"prop."+kind+"_mass_after_burn"));
+        const bool off=(payload||!prefix.empty())&&state.at("payload.engine.enabled")!=true;double used=0;if(!off)for(const char* kind:{"fuel","oxidizer"})if(kind[0]!='o'||input.at(prefix+"engine.type")!="Solid")used+=schema.numeric_value(prefix+"prop."+kind+"_mass_before_burn",input.at(prefix+"prop."+kind+"_mass_before_burn"))-schema.numeric_value(prefix+"prop."+kind+"_mass_after_burn",input.at(prefix+"prop."+kind+"_mass_after_burn"));
         if(prefix.empty()&&!(used>0)){for(auto it=schema.fields().begin();it!=schema.fields().end();++it)if(it.key().rfind("prop.",0)==0)input[it.key()]=it.value().at("default");input["engine.type"]="Liquid";input["prop.fuel_mass_before_burn"]=1e-9;}}
     if(payload)input["payload.enabled"]=false;
     if(shape)for(const std::string prefix:{"","payload."}){for(const char* key:{"cd","cna","cp","damping"})input[prefix+"aero."+key+"_source"]="Shape";for(const char* key:{"pitch","yaw","roll"})input[prefix+"structure.inertia_"+key]=prefix.empty()?1e5:1e-3;}

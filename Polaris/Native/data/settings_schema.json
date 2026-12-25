@@ -1382,6 +1382,28 @@
         "montecarlo"
       ]
     },
+    "prop.fuel_tank_port": {
+      "type": "float",
+      "ui": "numeric",
+      "label_key": "#LOC_Structure_Fuel_Tank_Port_Label",
+      "tooltip_key": "#LOC_Structure_Fuel_Tank_Port_Tooltip",
+      "page": "structure",
+      "default": "0",
+      "unit": "mm",
+      "min": 0,
+      "max": 1000000,
+      "decimals": 6,
+      "entry_max_width": 12,
+      "state_scope": [
+        "startup",
+        "save",
+        "export",
+        "history",
+        "single",
+        "grid",
+        "montecarlo"
+      ]
+    },
     "structure.inertia_roll": {
       "type": "float",
       "ui": "numeric",
@@ -3586,6 +3608,24 @@
       "ui": "text",
       "label_key": "#LOC_Structure_Fuel_CG_Label",
       "tooltip_key": "#LOC_Structure_Fuel_CG_Tooltip",
+      "page": "structure",
+      "default": "Tail",
+      "base_selector": true,
+      "state_scope": [
+        "startup",
+        "save",
+        "export",
+        "history",
+        "single",
+        "grid",
+        "montecarlo"
+      ]
+    },
+    "prop.fuel_tank_port_base": {
+      "type": "str",
+      "ui": "text",
+      "label_key": "#LOC_Structure_Fuel_Tank_Port_Label",
+      "tooltip_key": "#LOC_Structure_Fuel_Tank_Port_Tooltip",
       "page": "structure",
       "default": "Tail",
       "base_selector": true,
@@ -6836,6 +6876,28 @@
         "montecarlo"
       ]
     },
+    "payload.prop.fuel_tank_port": {
+      "type": "float",
+      "ui": "numeric",
+      "label_key": "#LOC_Structure_Fuel_Tank_Port_Label",
+      "tooltip_key": "#LOC_Structure_Fuel_Tank_Port_Tooltip",
+      "page": "structure",
+      "default": "0",
+      "unit": "mm",
+      "min": 0,
+      "max": 1000000,
+      "decimals": 6,
+      "entry_max_width": 12,
+      "state_scope": [
+        "startup",
+        "save",
+        "export",
+        "history",
+        "single",
+        "grid",
+        "montecarlo"
+      ]
+    },
     "payload.structure.inertia_roll": {
       "type": "float",
       "ui": "numeric",
@@ -7969,6 +8031,28 @@
       "type": "str",
       "ui": "text",
       "label_key": "#LOC_Structure_Fuel_CG_Label",
+      "tooltip_key": "#LOC_Payload_PositionReference_Tooltip",
+      "page": "structure",
+      "default": "Tail",
+      "base_selector": true,
+      "state_scope": [
+        "startup",
+        "save",
+        "export",
+        "history",
+        "single",
+        "grid",
+        "montecarlo"
+      ],
+      "choice_tooltips": {
+        "Nose": "#LOC_Payload_FrontBase_Tooltip",
+        "Tail": "#LOC_Payload_RearBase_Tooltip"
+      }
+    },
+    "payload.prop.fuel_tank_port_base": {
+      "type": "str",
+      "ui": "text",
+      "label_key": "#LOC_Structure_Fuel_Tank_Port_Label",
       "tooltip_key": "#LOC_Payload_PositionReference_Tooltip",
       "page": "structure",
       "default": "Tail",

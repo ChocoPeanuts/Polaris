@@ -54,10 +54,10 @@ ReleaseのコードはO2・`/fp:strict`でコンパイルする。通常の起�
 外側のフォルダーで実行する。公開版は`-Kind release`、開発版は`-Kind dev`。
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\build_polaris.ps1 -Version v1.0.1 -Kind release
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\build_polaris.ps1 -Version v1.1.1 -Kind release
 ```
 
-`../outputs/Polaris-v1.0.1-Windows-x64.zip`ができる（`-OutputDirectory`で変更）。使った番号ではもう作れない。中身、番号の決め方、公開の手順は[配布・起動・更新](Launcher/README.md)を参照する。ライセンスの文は`CMakeLists.txt`が1つの`LICENSES.txt`にまとめる。
+`../outputs/Polaris-v1.1.1-Windows-x64.zip`ができる（`-OutputDirectory`で変更）。使った番号ではもう作れない。中身、番号の決め方、公開の手順は[配布・起動・更新](Launcher/README.md)を参照する。ライセンスの文は`CMakeLists.txt`が1つの`LICENSES.txt`にまとめる。
 
 ## 確認と一時ファイル
 

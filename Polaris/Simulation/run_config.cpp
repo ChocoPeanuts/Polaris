@@ -33,10 +33,10 @@ std::shared_ptr<MassModel> mass(const Json& j){
     };
     closure(engine->times,engine->fuel_rate,engine->cumulative_fuel,f0-f1);closure(engine->times,engine->oxidizer_rate,engine->cumulative_oxidizer,o0-o1);
     auto inertia=vector(j,"dry_inertia");for(double v:inertia)positive(v,"dry_inertia");
-    double dry=number(j,"dry_mass");positive(dry,"dry_mass");bool fi=boolean(j,"includes_fuel"),oi=boolean(j,"includes_oxidizer");
-    positive(dry-(fi?f0:0)-(oi?o0:0),"structural_mass");positive(number(j,"payload_mass"),"payload_mass",true);
+    double dry=number(j,"dry_mass");positive(dry,"dry_mass");const bool grain=boolean(j,"includes_fuel");if(grain&&number(j,"fuel_port")!=number(j,"fuel_cg"))throw std::invalid_argument("A fuel grain must not move");
+    positive(dry-(grain?f0:0),"structural_mass");positive(number(j,"payload_mass"),"payload_mass",true);
     positive(number(j,"fuel_roll_unit"),"fuel_roll_unit",true);positive(number(j,"fuel_pitch_unit"),"fuel_pitch_unit",true);positive(number(j,"exit_diameter"),"exit_diameter",true);
-    auto result=std::make_shared<MassModel>(engine,dry,number(j,"dry_cg"),inertia,number(j,"fuel_cg"),number(j,"oxidizer_filled_cg"),number(j,"oxidizer_port"),number(j,"fuel_roll_unit"),number(j,"fuel_pitch_unit"),number(j,"exit_diameter"),fi,oi,number(j,"payload_mass"),number(j,"payload_cg"));
+    auto result=std::make_shared<MassModel>(engine,dry,number(j,"dry_cg"),inertia,number(j,"fuel_cg"),number(j,"fuel_port"),number(j,"oxidizer_filled_cg"),number(j,"oxidizer_port"),number(j,"fuel_roll_unit"),number(j,"fuel_pitch_unit"),number(j,"exit_diameter"),grain,number(j,"payload_mass"),number(j,"payload_cg"));
     if(j.contains("payload_inertia")){result->payload_inertia=vector(j,"payload_inertia");for(double v:result->payload_inertia)positive(v,"payload inertia",true);}
     return result;
 }

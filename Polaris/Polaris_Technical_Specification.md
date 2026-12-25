@@ -2,7 +2,7 @@
 
 SPARK Platform for Integrated Computational Analysis
 
-文書版: 1.159 / 対象アプリ: v1.0.1 / 更新日: 2026-12-25
+文書版: 1.160 / 対象アプリ: v1.1.1 / 更新日: 2026-12-26
 
 対象: Windows x64 / C++17 / Qt Widgets
 
@@ -189,7 +189,7 @@ T(t,h) = T_original(t) + [p_ref - p_ambient(h)] * Ae
 
 ### 5.2 質量、重心、慣性
 
-初期・最終の燃料質量と酸化剤質量の差を指定消費量とする。固体では、推進剤をまとめて燃料か酸化剤の一方に入れてよい（もう一方は0）。液体とハイブリッドは両方とも正とする。推力履歴を時間配分の重みに用い、積分した流量が指定消費量と一致するよう構成する。Ispを入力して質量流量を決めるモデルではない。推力・燃焼時間だけを変更すれば、実効平均Ispも変わり得る。
+初期・最終の燃料質量と酸化剤質量の差を指定消費量とする。固体は推進剤をまとめて燃料に入れ、酸化剤の入力は使わない（0とする）。液体とハイブリッドは両方とも正とする。推力履歴を時間配分の重みに用い、積分した流量が指定消費量と一致するよう構成する。Ispを入力して質量流量を決めるモデルではない。推力・燃焼時間だけを変更すれば、実効平均Ispも変わり得る。
 
 推力CSVの3列目が `mdot[kg/s]` の場合は、推力の代わりにその推進剤質量流量を時間配分に用いる。mdotの積分と指定消費量（燃料＋酸化剤）の差が1%を超えればエラーとし、1%以内なら指定消費量へ正規化する。燃料と酸化剤の配分は指定消費量の比で一定とする。Monte Carloの推力の誤差はmdotに適用せず、燃焼時間の誤差は消費量を保ったまま時間軸を伸縮する。
 
@@ -197,11 +197,11 @@ T(t,h) = T_original(t) + [p_ref - p_ambient(h)] * Ae
 |---|---|
 |Liquid|燃料・酸化剤とも含めない|
 |Hybrid|燃料を含み、酸化剤を含めない|
-|Solid|燃料・酸化剤をともに含む|
+|Solid|燃料（推進剤のすべて）を含む|
 
-ペイロードを使う場合、機体の乾燥質量・重心・慣性はペイロードを含む全機の値とし、1段目の値は乾燥ペイロードを平行軸の定理で引いて求める（第8.2節）。ペイロードの推進剤は、ペイロード自身のエンジン方式に従って数える。燃料重心は固定、酸化剤重心は残量に応じて充填位置から口金へ移動する。通常の剛体モデルは主慣性軸を仮定する。
+ペイロードを使う場合、機体の乾燥質量・重心・慣性はペイロードを含む全機の値とし、1段目の値は乾燥ペイロードを平行軸の定理で引いて求める（第8.2節）。ペイロードの推進剤は、ペイロード自身のエンジン方式に従って数える。酸化剤重心は残量に応じて充填位置から口金へ移動する（自身の慣性は持たない）。燃料は、固体とハイブリッドでは重心が動かない中空円筒、液体では酸化剤と同じタンクの扱いとし、残量m、初期質量m₀、充填時の重心x_f、口金x_pから x=x_p+(m/m₀)(x_f−x_p) とする。通常の剛体モデルは主慣性軸を仮定する。
 
-ペイロード自身の乾燥質量・乾燥重心・3軸慣性と、機体に対する後端搭載位置を入力する。乾燥重心・充填時酸化剤重心・タンク口金・燃料重心・空力中心の前端/後端基準はすべてペイロード自身であり、切替には単体全長を使う。CPファイルも同じ単体基準で、搭載位置だけは機体の前端/後端が基準となる。搭載中は燃焼前の単体質量・重心・慣性を機体へ合成する。
+ペイロード自身の乾燥質量・乾燥重心・3軸慣性と、機体に対する後端搭載位置を入力する。乾燥重心・酸化剤重心・燃料重心・各タンク口金・空力中心の前端/後端基準はすべてペイロード自身であり、切替には単体全長を使う。CPファイルも同じ単体基準で、搭載位置だけは機体の前端/後端が基準となる。搭載中は燃焼前の単体質量・重心・慣性を機体へ合成する。
 
 ```text
 m_total = sum(m_i)
@@ -356,7 +356,7 @@ M_damping_BODY = Q*S_ref*L^2/(2*V)
 
 成分順はBODYのX=ピッチ、Y=ヨー、Z=ロールであり、ClpをX成分へ割り当てない。omega_relは局所NEDに対するBODY角速度、V=0では減衰モーメントを0とする。ロール・ピッチ・ヨーはすべて全長基準である。GUIは減衰の大きさを入力し、計算境界で負の係数とする。設計側の表示は符号付き係数で、飛行入力への反映はその大きさを使う。直径基準の係数をそのまま入力してはいけない。
 
-ジェット減衰M_jetは、瞬間重心まわりの開放系角運動量（排気はノズル出口で機体と共回転）から M_jet = −İω − ṁ r_e×(ω×r_e) − ṁ(R_e²/2)ω_roll とする。İはMassModel::inertia_derivativeの全対角慣性の符号付き微分（搭載ペイロード・移動酸化剤重心を含む）、r_eは重心から後端x=0のノズル出口までの軸方向距離、R_eはノズル出口半径である。推進剤を点質量とすると古典式−ṁ(r_e²−r_p²)ωに一致する。燃焼室・ノズル内流れの詳細や排気の旋回は解かず、減衰係数だけで実飛行の回転減衰を保証しない。[P09-P10]
+ジェット減衰M_jetは、瞬間重心まわりの開放系角運動量（排気はノズル出口で機体と共回転）から M_jet = −İω − ṁ r_e×(ω×r_e) − ṁ(R_e²/2)ω_roll とする。İはMassModel::inertia_derivativeの全対角慣性の符号付き微分（搭載ペイロードと、移動する酸化剤・液体燃料の重心を含む）、r_eは重心から後端x=0のノズル出口までの軸方向距離、R_eはノズル出口半径である。推進剤を点質量とすると古典式−ṁ(r_e²−r_p²)ωに一致する。燃焼室・ノズル内流れの詳細や排気の旋回は解かず、減衰係数だけで実飛行の回転減衰を保証しない。[P09-P10]
 
 ### 6.4 運動方程式の右辺を1回求める順序
 
@@ -1139,9 +1139,10 @@ scope略号: S=startup、H=history、V=save、E=export、1=single、G=grid、M=m
 
 |内部キー / 表示名|型 / 既定値|単位 / 範囲・選択肢|scope|
 |---|---|---|---|
-|prop.oxidizer_cg_filled / 充填時酸化剤重心位置|float / 0|mm / 0 .. 1000000|S,V,E,H,1,G,M|
+|prop.oxidizer_cg_filled / 酸化剤重心位置|float / 0|mm / 0 .. 1000000|S,V,E,H,1,G,M|
 |prop.oxidizer_tank_port / 酸化剤タンク口金位置|float / 0|mm / -1000000 .. 1000000|S,V,E,H,1,G,M|
 |prop.fuel_cg / 燃料重心位置|float / 0|mm / 0 .. 1000000|S,V,E,H,1,G,M|
+|prop.fuel_tank_port / 燃料タンク口金位置|float / 0|mm / 0 .. 1000000|S,V,E,H,1,G,M|
 |engine.thrust_tilt_x / 推力軸の傾き X|float / 0|deg / -30 .. 30|S,V,E,H,1,G,M|
 |engine.thrust_tilt_y / 推力軸の傾き Y|float / 0|deg / -30 .. 30|S,V,E,H,1,G,M|
 |engine.thrust_offset_x / 推力線の偏心 X|float / 0|mm / -1000000 .. 1000000|S,V,E,H,1,G,M|
@@ -1161,9 +1162,10 @@ scope略号: S=startup、H=history、V=save、E=export、1=single、G=grid、M=m
 |prop.fuel_outer_diameter / 燃料外径|float / 0|mm / 0 .. 1000000|S,V,E,H,1,G,M|
 |prop.fuel_inner_diameter / 燃料内径|float / 0|mm / 0 .. 1000000|S,V,E,H,1,G,M|
 |prop.fuel_length / 燃料長さ|float / 0|mm / 0 .. 1000000|S,V,E,H,1,G,M|
-|prop.oxidizer_cg_filled_base / 充填時酸化剤重心位置|str / Tail|- / -|S,V,E,H,1,G,M|
+|prop.oxidizer_cg_filled_base / 酸化剤重心位置|str / Tail|- / -|S,V,E,H,1,G,M|
 |prop.oxidizer_tank_port_base / 酸化剤タンク口金位置|str / Tail|- / -|S,V,E,H,1,G,M|
 |prop.fuel_cg_base / 燃料重心位置|str / Tail|- / -|S,V,E,H,1,G,M|
+|prop.fuel_tank_port_base / 燃料タンク口金位置|str / Tail|- / -|S,V,E,H,1,G,M|
 
 ### A.3 空力（14項目）
 
@@ -1257,9 +1259,10 @@ scope略号: S=startup、H=history、V=save、E=export、1=single、G=grid、M=m
 |payload.structure.diameter / 直径|float / 0|mm / 0.1 .. 100000|S,V,E,H,1,G,M|
 |payload.structure.dry_mass / 乾燥質量|float / 0|kg / 0 .. 100000|S,V,E,H,1,G,M|
 |payload.structure.dry_cg / 乾燥重心|float / 0|mm / 0 .. 1000000|S,V,E,H,1,G,M|
-|payload.prop.oxidizer_cg_filled / 充填時酸化剤重心位置|float / 0|mm / 0 .. 1000000|S,V,E,H,1,G,M|
+|payload.prop.oxidizer_cg_filled / 酸化剤重心位置|float / 0|mm / 0 .. 1000000|S,V,E,H,1,G,M|
 |payload.prop.oxidizer_tank_port / 酸化剤タンク口金位置|float / 0|mm / -1000000 .. 1000000|S,V,E,H,1,G,M|
 |payload.prop.fuel_cg / 燃料重心位置|float / 0|mm / 0 .. 1000000|S,V,E,H,1,G,M|
+|payload.prop.fuel_tank_port / 燃料タンク口金位置|float / 0|mm / 0 .. 1000000|S,V,E,H,1,G,M|
 |payload.structure.inertia_roll / ロール慣性モーメント(Izz)|float / 0|kg m² / 0 .. 1000000000|S,V,E,H,1,G,M|
 |payload.structure.inertia_pitch / ピッチ慣性モーメント(Ixx)|float / 0|kg m² / 0 .. 1000000000|S,V,E,H,1,G,M|
 |payload.aero.cd_source / Cdモデル|choice / Constant|- / Shape / Constant / File|S,V,E,H,1,G,M|
@@ -1308,9 +1311,10 @@ scope略号: S=startup、H=history、V=save、E=export、1=single、G=grid、M=m
 |payload.para.second_inflation_time / 2段目開傘時間|float / 0|s / 0 .. 1000000|S,V,E,H,1,G,M|
 |payload.para.second_deployment_timing_offset / 2段目開傘時刻偏差|float / 0|s / -1000 .. 1000|H,1,G,M|
 |payload.structure.dry_cg_base / 乾燥重心|str / Tail|- / -|S,V,E,H,1,G,M|
-|payload.prop.oxidizer_cg_filled_base / 充填時酸化剤重心位置|str / Tail|- / -|S,V,E,H,1,G,M|
+|payload.prop.oxidizer_cg_filled_base / 酸化剤重心位置|str / Tail|- / -|S,V,E,H,1,G,M|
 |payload.prop.oxidizer_tank_port_base / 酸化剤タンク口金位置|str / Tail|- / -|S,V,E,H,1,G,M|
 |payload.prop.fuel_cg_base / 燃料重心位置|str / Tail|- / -|S,V,E,H,1,G,M|
+|payload.prop.fuel_tank_port_base / 燃料タンク口金位置|str / Tail|- / -|S,V,E,H,1,G,M|
 |payload.aero.const_cp_base / 定数CP位置の基準|str / Nose|- / -|S,V,E,H,1,G,M|
 |payload.structure.inertia_yaw / ヨー慣性モーメント(Iyy)|float / 0|kg m² / 0 .. 1000000000|S,V,E,H,1,G,M|
 |payload.mount_position / 搭載位置（ペイロード後端）|float / 0|mm / 0 .. 1000000|S,V,E,H,1,G,M|

@@ -87,18 +87,18 @@ double SamplingDomain::n(const std::string& key)const{return schema_.numeric_val
 double SamplingDomain::tail(const std::string& key)const{double value=n(key);return position_reference(state_.value(key+"_base",Json("Tail")),key)=="Nose"?length_-value:value;}
 double SamplingDomain::nominal(const Parameter& p)const{return std::isfinite(p.fixed)?p.fixed:setting_number(schema_,effective_,p.target);}
 SamplingDomain::SamplingDomain(const StateSchema& schema,const Json& state,const Json& resolved):schema_(schema),state_(state),effective_(effective_simulation_state(schema,state)){
-    length_=n("structure.length");auto mode=state_.at("engine.type").get<std::string>();fuel_=mode=="Liquid"?0:n("prop.fuel_mass_before_burn");oxidizer_=mode=="Solid"?n("prop.oxidizer_mass_before_burn"):0;included_=fuel_+oxidizer_;
+    length_=n("structure.length");auto mode=state_.at("engine.type").get<std::string>();fuel_=mode=="Liquid"?0:n("prop.fuel_mass_before_burn");included_=fuel_;
     // The dry payload is part of the dry whole vehicle like the included propellant: what is left is the first-stage structure.
     auto& parts=parts_;if(resolved.contains("stage")){front_=resolved.at("stage").at("exposed").get<bool>();mount_=resolved.at("stage").at("mount").get<double>()*1000;const auto& stage=resolved.at("stage");const auto &p=resolved.at("payload_flight").at("mass"),&i=p.at("dry_inertia");
         parts.push_back({p.at("dry_mass"),(stage.at("mount").get<double>()+p.at("dry_cg").get<double>())*1000,std::max(i[0].get<double>(),i[1].get<double>()),i[2]});
     }
     for(const auto& part:parts)included_+=part.mass;
     double cg=n("structure.dry_cg"),width=n("uncertainty.dry_cg_width");for(const auto& p:fixed_parameters())if(p.name=="dry_cg_mm"&&uncertainty_relative(p,state_))width=std::abs(cg)*width/100;auto range=intersect({cg-width,cg+width},0,length_);if(position_reference(state_.value("structure.dry_cg_base",Json("Tail")),"structure.dry_cg")=="Nose")range={length_-range.second,length_-range.first};lower_={{range.first,0}};upper_={{range.second,0}};
-    if(included_>0){double fuelcg=tail("prop.fuel_cg"),oxcg=tail("prop.oxidizer_cg_filled"),moment=fuel_*fuelcg+oxidizer_*oxcg;for(const auto& part:parts)moment+=part.mass*part.cg;center_=moment/included_;lower_.push_back({0,moment});upper_.push_back({length_,moment-included_*length_});
-        double od=n("prop.fuel_outer_diameter")*.001,id=n("prop.fuel_inner_diameter")*.001,L=n("prop.fuel_length")*.001,roll=(od*od+id*id)/8,pitch=(od*od+id*id)/16+L*L/12,variance=(fuel_*(fuelcg-center_)*(fuelcg-center_)+oxidizer_*(oxcg-center_)*(oxcg-center_))*1e-6;
+    if(included_>0){double fuelcg=tail("prop.fuel_cg"),moment=fuel_*fuelcg;for(const auto& part:parts)moment+=part.mass*part.cg;center_=moment/included_;lower_.push_back({0,moment});upper_.push_back({length_,moment-included_*length_});
+        double od=n("prop.fuel_outer_diameter")*.001,id=n("prop.fuel_inner_diameter")*.001,L=n("prop.fuel_length")*.001,roll=(od*od+id*id)/8,pitch=(od*od+id*id)/16+L*L/12,variance=fuel_*(fuelcg-center_)*(fuelcg-center_)*1e-6;
         double included_pitch=fuel_*pitch,included_roll=fuel_*roll;for(const auto& part:parts){variance+=part.mass*(part.cg-center_)*(part.cg-center_)*1e-6;included_pitch+=part.pitch;included_roll+=part.roll;}
         available_=std::min(n("structure.inertia_pitch"),n("structure.inertia_yaw"))-included_pitch-variance;if(available_<=0||n("structure.inertia_roll")<=included_roll)throw std::invalid_argument("Measured inertia incompatible with included propellant");
-        if(!parts_.empty()){parts_.push_back({fuel_,fuelcg,pitch,roll});parts_.push_back({oxidizer_,oxcg,0,0});}}
+        if(!parts_.empty())parts_.push_back({fuel_,fuelcg,pitch,roll});}
     auto cp=resolved.at("flight").at("cp");if(cp.is_number())cp_.push_back(cp.get<double>()*1000);else for(const auto& value:cp.at("values"))cp_.push_back(value.get<double>()*1000);
     auto minimum=[](const Json& q){if(q.is_number())return q.get<double>();double low=INFINITY;for(const auto& x:q.at("values"))low=std::min(low,x.get<double>());return low;};cd_min_=minimum(resolved.at("flight").at("cd"));cna_min_=minimum(resolved.at("flight").at("cna"));
     // Largest share of the whole-vehicle coefficient that leaves with the payload: a sampled whole may not fall below it.

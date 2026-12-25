@@ -217,7 +217,7 @@ QString specification_text(const OutputContext& ctx,bool payload){
         number("Root Chord",fin("root"),"mm",1);number("Tip Chord",fin("tip"),"mm",1);if(angle)number("Trailing Edge Angle",fin("trailing_angle"),"deg",2);else number("Trailing Edge Offset",fin("trailing"),"mm",1);number("Span",fin("span"),"mm",1);number("Offset Angle",fin("azimuth"),"deg",2);
         if(app::fin_value(set,"control")==true)row("Control Surface","Yes");
     }
-    group("Mass");number("Dry Mass",value("structure.dry_mass"),"kg");if(mass.includes_fuel||mass.includes_oxidizer)row("Included in Dry Mass",mass.includes_fuel&&mass.includes_oxidizer?"Fuel, Oxidizer":mass.includes_fuel?"Fuel":"Oxidizer");
+    group("Mass");number("Dry Mass",value("structure.dry_mass"),"kg");if(mass.includes_fuel)row("Included in Dry Mass","Fuel");
     number("Dry CG from Tail",position("structure.dry_cg"),"mm",1);number("Roll Moment of Inertia (Izz)",value("structure.inertia_roll"),"kg m^2",5);number("Pitch Moment of Inertia (Ixx)",value("structure.inertia_pitch"),"kg m^2",5);number("Yaw Moment of Inertia (Iyy)",value("structure.inertia_yaw"),"kg m^2",5);
     if(!payload)for(auto [label,key]:{std::pair{"Upper Launch Lug from Tail","structure.upper_lug"},{"Lower Launch Lug from Tail","structure.lower_lug"}})number(label,position(key),"mm",1);
     const auto& engine=*mass.engine;

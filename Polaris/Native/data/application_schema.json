@@ -620,21 +620,28 @@
                           "label_key": "#LOC_Structure_Fuel_CG_Label"
                         },
                         {
+                          "layout": "base_toggle_field",
+                          "key": "prop.fuel_tank_port",
+                          "base_key": "prop.fuel_tank_port_base",
+                          "row": 3,
+                          "label_key": "#LOC_Structure_Fuel_Tank_Port_Label"
+                        },
+                        {
                           "layout": "field",
                           "key": "prop.fuel_outer_diameter",
-                          "row": 3,
+                          "row": 4,
                           "label_key": "#LOC_Propulsion_Fuel_OD_Label"
                         },
                         {
                           "layout": "field",
                           "key": "prop.fuel_inner_diameter",
-                          "row": 4,
+                          "row": 5,
                           "label_key": "#LOC_Propulsion_Fuel_ID_Label"
                         },
                         {
                           "layout": "field",
                           "key": "prop.fuel_length",
-                          "row": 5,
+                          "row": 6,
                           "label_key": "#LOC_Propulsion_Fuel_Length_Label"
                         }
                       ]
@@ -1071,21 +1078,28 @@
                           "label_key": "#LOC_Structure_Fuel_CG_Label"
                         },
                         {
+                          "layout": "base_toggle_field",
+                          "key": "payload.prop.fuel_tank_port",
+                          "base_key": "payload.prop.fuel_tank_port_base",
+                          "row": 3,
+                          "label_key": "#LOC_Structure_Fuel_Tank_Port_Label"
+                        },
+                        {
                           "layout": "field",
                           "key": "payload.prop.fuel_outer_diameter",
-                          "row": 3,
+                          "row": 4,
                           "label_key": "#LOC_Propulsion_Fuel_OD_Label"
                         },
                         {
                           "layout": "field",
                           "key": "payload.prop.fuel_inner_diameter",
-                          "row": 4,
+                          "row": 5,
                           "label_key": "#LOC_Propulsion_Fuel_ID_Label"
                         },
                         {
                           "layout": "field",
                           "key": "payload.prop.fuel_length",
-                          "row": 5,
+                          "row": 6,
                           "label_key": "#LOC_Propulsion_Fuel_Length_Label"
                         }
                       ]

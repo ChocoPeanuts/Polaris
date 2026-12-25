@@ -29,7 +29,7 @@ public:
 private:
     struct SamplingParameter {Parameter parameter;bool active;double nominal,original,half,width;std::string key,unit;};
     std::vector<SamplingParameter> parameters_;
-    const StateSchema& schema_;Json state_,effective_;double length_,fuel_,oxidizer_,included_,center_=0,available_=-1,wind_min_=std::numeric_limits<double>::infinity(),wind_max_=0,cd_min_=0,cna_min_=0,cd_share_=0,cna_share_=0,thrust_max_=0,burn_time_=0;std::vector<std::pair<double,double>> lower_,upper_;State cp_;std::shared_ptr<const SamplingDomain> payload_;
+    const StateSchema& schema_;Json state_,effective_;double length_,fuel_,included_,center_=0,available_=-1,wind_min_=std::numeric_limits<double>::infinity(),wind_max_=0,cd_min_=0,cna_min_=0,cd_share_=0,cna_share_=0,thrust_max_=0,burn_time_=0;std::vector<std::pair<double,double>> lower_,upper_;State cp_;std::shared_ptr<const SamplingDomain> payload_;
     // Parts that are not first-stage structure [kg, mm from the tail, kg m2]: the dry payload (first when there is one), the included propellant.
     struct Part{double mass,cg,pitch,roll;};std::vector<Part> parts_;double mount_=0;bool front_=false;// front_: the payload is the front of the vehicle
     bool stage_fits(double mass,double cg,double payload_mass,double payload_cg)const;

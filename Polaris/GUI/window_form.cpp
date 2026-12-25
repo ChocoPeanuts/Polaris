@@ -4,7 +4,7 @@
 namespace polaris::desktop {
 void Window::refresh_enabled(){auto b=[&](const char* key){auto v=state_.value(key,Json(false));return v.is_boolean()?v.get<bool>():v==1;};auto mode=state_.value("sim.mode",std::string("Single"));
     auto rules=Json::object();auto enable=[&](const char* key,bool value){rules[key]=value;};
-    // Input availability follows the selected input method or model only (constant/file, timer/altitude, auto/manual, ...).
+    // Input availability follows the selected input method or model only (constant/file, timer/altitude, auto/manual, the engine mode, ...).
     // Switches that only choose whether a feature is used (wind, parachute, payload, propulsion, ...) never lock inputs, so conditions
     // can be prepared before use; the calculation ignores the inputs of features that are off. Exceptions by request: the reference
     // pressure follows altitude correction, the fixed seed follows its switch, and the minimum time step follows the dynamic time step.
@@ -15,6 +15,13 @@ void Window::refresh_enabled(){auto b=[&](const char* key){auto v=state_.value(k
     enable("launch.magnetic_declination",state_["launch.magnetic_declination_mode"]=="Manual");
     for(const std::string kind:{"cd","cna","cp"}){const bool constant=state_["aero."+kind+"_source"]=="Constant";rules["aero.const_"+kind]=constant;if(kind=="cp")enable("aero.const_cp_base",constant);}
     for(const char* key:{"aero.clp","aero.cmq","aero.cnr"})rules[key]=state_["aero.damping_source"]=="Constant";
+    // The engine mode decides the propellants: a solid motor has no oxidizer, and only a liquid fuel is in a tank.
+    for(const std::string body:{"","payload."}){
+        const auto prop=body+"prop.";const bool tank=state_[body+"engine.type"]=="Liquid",oxidizer=state_[body+"engine.type"]!="Solid";
+        for(const char* key:{"oxidizer_mass_before_burn","oxidizer_mass_after_burn","oxidizer_cg_filled","oxidizer_cg_filled_base","oxidizer_tank_port","oxidizer_tank_port_base"})rules[prop+key]=oxidizer;
+        for(const char* key:{"fuel_tank_port","fuel_tank_port_base"})rules[prop+key]=tank;
+        for(const char* key:{"fuel_outer_diameter","fuel_inner_diameter","fuel_length"})rules[prop+key]=!tank;
+    }
     // A mark at the angles a program moves: the entered one holds until its first command.
     const auto use=sil_use(state_);QSet<QString> moving;auto driven=[&](const std::string& key,bool moved){if(moved)moving<<QString::fromStdString(key);};
     driven("control.tvc_x",use.targets[SilTvcX]);driven("control.tvc_y",use.targets[SilTvcY]);driven("payload.control.tvc_x",use.targets[SilPayloadTvcX]);driven("payload.control.tvc_y",use.targets[SilPayloadTvcY]);

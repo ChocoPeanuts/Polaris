@@ -178,11 +178,15 @@ double GeoidGrid::at(double latitude,double longitude) const {
         if(!std::isfinite(v))throw std::domain_error("geoid correction is undefined at this coordinate");result+=weights[k]*v;}
     return result;
 }
-MassModel::MassModel(std::shared_ptr<Engine> e,double md,double x,Vec3 inertia,double xf,double xo,double port,
-                     double roll_unit,double pitch_unit,double exit,bool fuel,bool oxidizer,double payload,double xp)
-    :engine(std::move(e)),dry_mass(md),dry_cg(x),fuel_cg(xf),oxidizer_filled_cg(xo),oxidizer_port(port),
+MassModel::MassModel(std::shared_ptr<Engine> e,double md,double x,Vec3 inertia,double xf,double fuel_tank_port,double xo,double port,
+                     double roll_unit,double pitch_unit,double exit,bool fuel,double payload,double xp)
+    :engine(std::move(e)),dry_mass(md),dry_cg(x),fuel_filled_cg(xf),fuel_port(fuel_tank_port),oxidizer_filled_cg(xo),oxidizer_port(port),
      dry_inertia(inertia),fuel_roll_unit(roll_unit),fuel_pitch_unit(pitch_unit),exit_diameter(exit),
-     payload_mass(payload),payload_cg(xp),includes_fuel(fuel),includes_oxidizer(oxidizer) {}
+     payload_mass(payload),payload_cg(xp),includes_fuel(fuel) {}
+double MassModel::fuel_position(double m) const {
+    if(engine->initial_fuel<=0) return fuel_port;
+    return fuel_port+std::clamp(m/engine->initial_fuel,0.,1.)*(fuel_filled_cg-fuel_port);
+}
 double MassModel::oxidizer_position(double m) const {
     if(engine->initial_oxidizer<=0) return oxidizer_port;
     return oxidizer_port+std::clamp(m/engine->initial_oxidizer,0.,1.)*(oxidizer_filled_cg-oxidizer_port);
@@ -191,19 +195,18 @@ MassProperties MassModel::from_sample(const EngineSample& s) const {
     double mf=s.fuel,mo=s.oxidizer,mf0=engine->initial_fuel,mo0=engine->initial_oxidizer;
     if(!std::isfinite(mf)||!std::isfinite(mo)||mf<0||mo<0||mf>mf0||mo>mo0)
         throw std::invalid_argument("Remaining propellant must be within initial mass");
-    double xo=oxidizer_position(mo),xo0=oxidizer_position(mo0);
-    double included_f=includes_fuel?mf0:0,included_o=includes_oxidizer?mo0:0;
-    double mass=dry_mass+mf-included_f+mo-included_o;
+    double xf=fuel_position(mf),xo=oxidizer_position(mo);
+    double included=includes_fuel?mf0:0;
+    double mass=dry_mass+mf-included+mo;
     positive(mass,"mass must be finite and positive");
-    double moment=dry_mass*dry_cg+(mf-included_f)*fuel_cg;
-    moment+=mo*xo-included_o*xo0;
+    double moment=dry_mass*dry_cg+(mf-included)*xf;
+    moment+=mo*xo;
     double cg=moment/mass,mp=mf+mo;
-    double xp=mp>std::max(1e-12,(mf0+mo0)*1e-12)?(mf*fuel_cg+mo*xo)/mp:cg;
+    double xp=mp>std::max(1e-12,(mf0+mo0)*1e-12)?(mf*xf+mo*xo)/mp:cg;
     double roll=dry_inertia[2]+mf*fuel_roll_unit;
     double pitch=dry_inertia[0]+dry_mass*(dry_cg-cg)*(dry_cg-cg)+mf*fuel_pitch_unit
-                 +mf*(fuel_cg-cg)*(fuel_cg-cg)+mo*(xo-cg)*(xo-cg);
-    if(includes_fuel) {roll-=mf0*fuel_roll_unit;pitch-=mf0*fuel_pitch_unit+mf0*(fuel_cg-cg)*(fuel_cg-cg);}
-    if(includes_oxidizer) pitch-=mo0*(xo0-cg)*(xo0-cg);
+                 +mf*(xf-cg)*(xf-cg)+mo*(xo-cg)*(xo-cg);
+    if(includes_fuel) {roll-=mf0*fuel_roll_unit;pitch-=mf0*fuel_pitch_unit+mf0*(xf-cg)*(xf-cg);}
     Vec3 inertia={pitch,pitch+(dry_inertia[1]-dry_inertia[0]),roll};
     if(payload_mass>0) {
         double total=mass+payload_mass,attached=(mass*cg+payload_mass*payload_cg)/total;
@@ -213,21 +216,25 @@ MassProperties MassModel::from_sample(const EngineSample& s) const {
     }
     for(double i:inertia) positive(i,"measured dry inertias are inconsistent with engine mode and propellant geometry");
     Vec3 rate={s.fuel_rate*fuel_pitch_unit,s.fuel_rate*fuel_pitch_unit,s.fuel_rate*fuel_roll_unit};
-    return {mass,dry_mass,mf,mo,mp,cg,xp,xo,inertia,rate};
+    return {mass,dry_mass,mf,mo,mp,cg,xp,xf,xo,inertia,rate};
 }
 MassProperties MassModel::at(double t) const {return from_sample(engine->at(t));}
 Vec3 MassModel::cg_kinematics(double t,int side) const {auto s=engine->at(t,side);return cg_kinematics(s,from_sample(s),t,side);}
 Vec3 MassModel::cg_kinematics(const EngineSample& s,const MassProperties& p,double t,int side) const {
     auto slopes=engine->rate_derivatives(t,side);
     double fr=-s.fuel_rate,orr=-s.oxidizer_rate,fa=-slopes[0],oa=-slopes[1];
-    double xr=0,xa=0;
+    double xr=0,xa=0,fuel_xr=0,fuel_xa=0;
     if(s.active&&engine->initial_oxidizer>0) {
         double per_mass=(oxidizer_filled_cg-oxidizer_port)/engine->initial_oxidizer;
         xr=orr*per_mass;xa=oa*per_mass;
     }
+    if(s.active&&engine->initial_fuel>0) {
+        double per_mass=(fuel_filled_cg-fuel_port)/engine->initial_fuel;
+        fuel_xr=fr*per_mass;fuel_xa=fa*per_mass;
+    }
     double mr=fr+orr,ma=fa+oa;
-    double moment_r=fr*fuel_cg+orr*p.oxidizer_cg+s.oxidizer*xr;
-    double moment_a=fa*fuel_cg+oa*p.oxidizer_cg+2*orr*xr+s.oxidizer*xa;
+    double moment_r=fr*p.fuel_cg+orr*p.oxidizer_cg+s.oxidizer*xr+s.fuel*fuel_xr;
+    double moment_a=fa*p.fuel_cg+oa*p.oxidizer_cg+2*orr*xr+s.oxidizer*xa+2*fr*fuel_xr+s.fuel*fuel_xa;
     double rate=(moment_r-p.cg*mr)/p.mass;
     return {p.cg,rate,(moment_a-p.cg*ma-2*rate*mr)/p.mass};
 }
@@ -238,11 +245,13 @@ Vec3 MassModel::inertia_derivative(const EngineSample& s,const MassProperties& p
     double fr=-s.fuel_rate,orr=-s.oxidizer_rate;
     double xr=s.active&&engine->initial_oxidizer>0?
         orr*(oxidizer_filled_cg-oxidizer_port)/engine->initial_oxidizer:0.;
+    double fuel_xr=s.active&&engine->initial_fuel>0?
+        fr*(fuel_filled_cg-fuel_port)/engine->initial_fuel:0.;
     // Differentiate the SAME diagonal inertia model about its instantaneous CG.
     // The common CG-rate term cancels because sum(m_i*(x_i-CG))=0,
     // including the signed initial components and attached payload.
-    double rf=fuel_cg-p.cg,ro=p.oxidizer_cg-p.cg;
-    double transverse=fr*(fuel_pitch_unit+rf*rf)+orr*ro*ro+2*s.oxidizer*ro*xr;
+    double rf=p.fuel_cg-p.cg,ro=p.oxidizer_cg-p.cg;
+    double transverse=fr*(fuel_pitch_unit+rf*rf)+orr*ro*ro+2*s.oxidizer*ro*xr+2*s.fuel*rf*fuel_xr;
     return {transverse,transverse,fr*fuel_roll_unit};
 }
 Vec3 MassModel::jet_moment(const Vec3& omega,double,const EngineSample& s,const MassProperties& p) const {

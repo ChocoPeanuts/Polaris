@@ -37,7 +37,7 @@ QMap<QString,QStringList> Window::input_context_errors(){
     auto within=[&](const char* key,const char* length){check({key,length},[&](){if(n(key)<0||n(key)>n(length))mark({key},message("#LOC_Input_WithinBody").replace("<<1>>",numeric_text(n(length))));});};
     auto ordered=[&](const char* lo,const char* hi){check({lo,hi},[&](){if(n(lo)>n(hi))mark({lo,hi},message("#LOC_Input_OrderedRange"));});};
     auto less_equal=[&](const char* a,const char* b){check({a,b},[&](){if(n(a)>n(b))mark({a,b},message("#LOC_Input_LessEqual").replace("<<1>>",label(a)).replace("<<2>>",label(b)));});};
-    for(auto key:{"structure.dry_cg","prop.fuel_cg","prop.oxidizer_cg_filled","prop.oxidizer_tank_port","structure.upper_lug","structure.lower_lug"})within(key,"structure.length");
+    for(auto key:{"structure.dry_cg","structure.upper_lug","structure.lower_lug"})within(key,"structure.length");
     // The lower lug rests at the launch point: it must not lie ahead of the upper lug (with tip-off they must also differ).
     check({"structure.upper_lug","structure.lower_lug","structure.length"},[&](){
         auto tail=[&](const char* key){return state_[std::string(key)+"_base"]=="Nose"?n("structure.length")-n(key):n(key);};
@@ -63,13 +63,12 @@ QMap<QString,QStringList> Window::input_context_errors(){
         within("payload.structure.dry_cg","payload.structure.length");
         within("payload.mount_position","structure.length");if(state_["payload.aero.cp_source"]=="Constant")within("payload.aero.const_cp","payload.structure.length");
         {
-            for(const char* key:{"payload.prop.fuel_cg","payload.prop.oxidizer_cg_filled","payload.prop.oxidizer_tank_port"})within(key,"payload.structure.length");
-            less_equal("payload.prop.fuel_inner_diameter","payload.prop.fuel_outer_diameter");less_equal("payload.prop.fuel_outer_diameter","payload.structure.diameter");less_equal("payload.prop.fuel_length","payload.structure.length");less_equal("payload.engine.nozzle_exit_diameter","payload.structure.diameter");
+            less_equal("payload.engine.nozzle_exit_diameter","payload.structure.diameter");
             if(state_["payload.engine.thrust_source"]=="Constant"){positive("payload.engine.const_thrust");positive("payload.engine.burn_time");}
         }
-        check({"payload.structure.dry_mass","payload.prop.fuel_mass_before_burn","payload.prop.oxidizer_mass_before_burn"},[&](){
-            bool propulsion=state_["payload.engine.enabled"]==true,fuel=propulsion&&state_["payload.engine.type"]!="Liquid",oxidizer=propulsion&&state_["payload.engine.type"]=="Solid";
-            double structural=n("payload.structure.dry_mass")-(fuel?n("payload.prop.fuel_mass_before_burn"):0)-(oxidizer?n("payload.prop.oxidizer_mass_before_burn"):0);
+        check({"payload.structure.dry_mass","payload.prop.fuel_mass_before_burn"},[&](){
+            const bool fuel=state_["payload.engine.enabled"]==true&&state_["payload.engine.type"]!="Liquid";
+            double structural=n("payload.structure.dry_mass")-(fuel?n("payload.prop.fuel_mass_before_burn"):0);
             if(structural<=0)mark({"payload.structure.dry_mass"},message("#LOC_Input_StructuralMass"));
         });
         // The vehicle inputs describe the whole vehicle: a payload that reaches its tip is its front, a shorter one is inside.
@@ -81,25 +80,26 @@ QMap<QString,QStringList> Window::input_context_errors(){
                 const auto front=body_front(schema_,state_,false);if(!front||!front->mount)return;
                 if(!front->exposed&&n("payload.structure.diameter")>n("structure.diameter"))mark({"payload.structure.diameter"},message("#LOC_Input_PayloadInsideFairing"));
                 if(front->exposed&&n("structure.nose_diameter")<=0)mark({"structure.nose_diameter"},message("#LOC_Input_NoseFace"));});
-            check({"structure.dry_mass","payload.structure.dry_mass","prop.fuel_mass_before_burn","prop.oxidizer_mass_before_burn"},[&](){
-                const double propellant=(state_["engine.type"]!="Liquid"?n("prop.fuel_mass_before_burn"):0)+(state_["engine.type"]=="Solid"?n("prop.oxidizer_mass_before_burn"):0);
+            check({"structure.dry_mass","payload.structure.dry_mass","prop.fuel_mass_before_burn"},[&](){
+                const double propellant=state_["engine.type"]!="Liquid"?n("prop.fuel_mass_before_burn"):0;
                 if(n("structure.dry_mass")<=n("payload.structure.dry_mass")+propellant)mark({"structure.dry_mass"},message("#LOC_Input_StageMass"));});
         }
     }
-    less_equal("prop.fuel_inner_diameter","prop.fuel_outer_diameter");less_equal("prop.fuel_outer_diameter","structure.diameter");less_equal("prop.fuel_length","structure.length");less_equal("engine.nozzle_exit_diameter","structure.diameter");
-    // A solid motor may put its whole propellant in one of the two; the others burn both.
+    less_equal("engine.nozzle_exit_diameter","structure.diameter");
+    // The propellants of the engine mode: a solid motor has no oxidizer, the others burn both. Only a liquid fuel is in a tank.
     for(const std::string body:{"","payload."}){
-        const std::string fuel=body+"prop.fuel_mass_",oxidizer=body+"prop.oxidizer_mass_",keys[2][2]={{fuel+"before_burn",fuel+"after_burn"},{oxidizer+"before_burn",oxidizer+"after_burn"}};
-        const bool solid=state_[body+"engine.type"]=="Solid";
-        check({keys[0][0].c_str(),keys[0][1].c_str(),keys[1][0].c_str(),keys[1][1].c_str()},[&](){
-            const double used[2]={n(keys[0][0].c_str())-n(keys[0][1].c_str()),n(keys[1][0].c_str())-n(keys[1][1].c_str())};
-            for(int i=0;i<2;++i)if(used[i]<0||(used[i]==0&&(!solid||used[1-i]<=0)))mark({keys[i][0].c_str(),keys[i][1].c_str()},message("#LOC_Input_Consumption"));});
+        const auto type=state_[body+"engine.type"];const bool solid=type=="Solid",tank=type=="Liquid";const std::string prop=body+"prop.",length=body+"structure.length",diameter=body+"structure.diameter";
+        auto inside=[&](const char* key){within((prop+key).c_str(),length.c_str());};
+        inside("fuel_cg");if(tank)inside("fuel_tank_port");if(!solid)for(const char* key:{"oxidizer_cg_filled","oxidizer_tank_port"})inside(key);
+        if(!tank){const auto outer=prop+"fuel_outer_diameter";less_equal((prop+"fuel_inner_diameter").c_str(),outer.c_str());less_equal(outer.c_str(),diameter.c_str());less_equal((prop+"fuel_length").c_str(),length.c_str());}
+        for(const char* kind:{"fuel","oxidizer"}){if(solid&&*kind=='o')continue;const auto before=prop+kind+"_mass_before_burn",after=prop+kind+"_mass_after_burn";
+            check({before.c_str(),after.c_str()},[&](){if(n(before.c_str())<=n(after.c_str()))mark({before.c_str(),after.c_str()},message("#LOC_Input_Consumption"));});}
     }
     for(auto key:{"structure.dry_mass","structure.inertia_pitch","structure.inertia_yaw","structure.inertia_roll","launch.rail_length"})positive(key);
-    check({"structure.dry_mass","prop.fuel_mass_before_burn","prop.oxidizer_mass_before_burn"},[&](){
-        bool fuel=state_["engine.type"]!="Liquid",oxidizer=state_["engine.type"]=="Solid";
-        double structural=n("structure.dry_mass")-(fuel?n("prop.fuel_mass_before_burn"):0)-(oxidizer?n("prop.oxidizer_mass_before_burn"):0);
-        if(structural<=0){mark({"structure.dry_mass"},message("#LOC_Input_StructuralMass"));if(fuel)mark({"prop.fuel_mass_before_burn"},message("#LOC_Input_StructuralMass"));if(oxidizer)mark({"prop.oxidizer_mass_before_burn"},message("#LOC_Input_StructuralMass"));}
+    check({"structure.dry_mass","prop.fuel_mass_before_burn"},[&](){
+        const bool fuel=state_["engine.type"]!="Liquid";
+        double structural=n("structure.dry_mass")-(fuel?n("prop.fuel_mass_before_burn"):0);
+        if(structural<=0){mark({"structure.dry_mass"},message("#LOC_Input_StructuralMass"));if(fuel)mark({"prop.fuel_mass_before_burn"},message("#LOC_Input_StructuralMass"));}
     });
     if(state_["engine.thrust_source"]=="Constant"){positive("engine.const_thrust");positive("engine.burn_time");}
     // Editable inputs are always checked (power law and grid ranges stay editable with any model or mode).
