@@ -29,15 +29,20 @@ CustomRunEditor::CustomRunEditor(const StateSchema& schema,const Json& baseline,
     output_state_=baseline_;
     const auto chosen=output_switches(baseline_,application_layout());for(const auto& item:application_layout().at("output").at("file_map").items())output_state_[item.key()]=chosen.count(item.key())>0;
     output_state_.update(job_.value("output_settings",Json::object()));output_state_["out.preset"]="Custom";
-    QMap<QString,QStringList> pages;for(const auto& group:custom_input_groups())for(const auto& page:group.at("pages"))pages[QString::fromStdString(page.get<std::string>())]={translated(catalog_,application_layout().at("pages").at(page.get<std::string>()).at("title_key"))};
-    Json inputs=custom_input_fields();for(auto& item:custom_fin_fields(baseline_))inputs.push_back(std::move(item));
-    for(const auto& item:inputs){
+    // The fin sets follow the other inputs of their body: those of the vehicle stand before the payload.
+    Json inputs=Json::array(),fins=custom_fin_fields();auto add_fins=[&](const std::string& page,bool payload){for(auto& item:fins)if(!item.is_null()&&item.at("page")==page&&item.contains("body_key")==payload){inputs.push_back(std::move(item));item=nullptr;}};
+    std::string page;bool payload=false;for(const auto& item:custom_input_fields()){const auto next=item.at("page").get<std::string>();const bool body=item.contains("body_key");if(!page.empty()&&(next!=page||body!=payload))add_fins(page,payload);page=next;payload=body;inputs.push_back(item);}
+    for(const auto& item:fins)if(!item.is_null())inputs.push_back(item);
+    QMap<QString,int> named;for(const auto& item:inputs){
         auto key=item.at("key").get<std::string>();if(!setting_defined(schema_,key))continue;const auto& field=setting_field(schema_,key);auto label=translated(catalog_,item.value("label_key",field.at("label_key").get<std::string>()));
         if(item.contains("parent_label_key"))label=translated(catalog_,item.at("parent_label_key"))+" / "+label;
-        auto section=translated(catalog_,item.value("section_key",std::string{}));const auto body=translated(catalog_,item.value("body_key",std::string{}));if(item.contains("set_key")){section=translated(catalog_,item.at("set_key"));if(field.at("label_key")==setting_field(schema_,"structure.fins//angle_width").at("label_key"))section=translated(catalog_,"#LOC_Uncertainty_Page_Title")+" / "+section;}auto unit=field.contains("variation_unit_key")?std::string{}:field.value("unit",std::string{});auto code=QString::fromStdString(key);
-        all_choices_.push_back({(body.isEmpty()?QString{}:body+" / ")+(section.isEmpty()?QString{}:section+" / ")+label+(unit.empty()?QString{}:" ["+translated(catalog_,unit)+"]"),code});
-        if(item.contains("category_key")){categories_[code]={translated(catalog_,item.at("category_key"))};if(!section.isEmpty())categories_[code]<<section;}else{categories_[code]=pages.value(QString::fromStdString(item.value("page",field.value("page",std::string{}))));if(!body.isEmpty())categories_[code]<<body;if(item.contains("set_key"))categories_[code]<<translated(catalog_,item.at("set_key"));}
+        const auto section=translated(catalog_,item.value("section_key",std::string{})),body=translated(catalog_,item.value("body_key",std::string{}));auto unit=field.contains("variation_unit_key")?std::string{}:field.value("unit",std::string{});auto code=QString::fromStdString(key);
+        // Page, body and section are the menus; the text names the last two, and the page only where the rest would be the same.
+        auto& path=categories_[code];path<<translated(catalog_,item.contains("category_key")?item.at("category_key"):application_layout().at("pages").at(item.value("page",field.value("page",std::string{}))).at("title_key"));
+        for(const auto& part:{body,section})if(!part.isEmpty()&&part!=path.back())path<<part;
+        all_choices_.push_back({path.mid(1).join(" / ")+(path.size()>1?" / ":"")+label+(unit.empty()?QString{}:" ["+translated(catalog_,unit)+"]"),code});++named[all_choices_.back().first];
     }
+    for(auto& choice:all_choices_)if(named.value(choice.first)>1)choice.first=categories_.value(choice.second).front()+" / "+choice.first;
     for(auto& row:job_["overrides"]){auto type=setting_field(schema_,row.at("key").get<std::string>()).at("type").get<std::string>();if(type!="float"&&type!="int")continue;auto value=row.value("value",Json(""));auto raw=value_text(value);bool offset=raw.startsWith('+')||raw.startsWith('-');if(raw.startsWith('=')){raw.remove(0,1);offset=false;}row["operation"]=offset?"offset":"set";if(row.contains("value"))row["value"]=raw.toStdString();}
     setObjectName("custom.run.editor");setWindowTitle(translated(catalog_,"#LOC_CustomRun_Edit"));resize(ui_pixels(this,1000),ui_pixels(this,650));setMinimumSize(ui_pixels(this,760),ui_pixels(this,440));
     auto* layout=new QVBoxLayout(this);auto* form=new QGridLayout;name_=new QLineEdit(QString::fromStdString(job_.value("name",std::string{})),this);name_->setObjectName("custom.run.name");form->addWidget(new QLabel(translated(catalog_,"#LOC_Common_Name_Label"),this),0,0);form->addWidget(name_,0,1);

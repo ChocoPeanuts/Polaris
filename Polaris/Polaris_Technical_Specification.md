@@ -2,7 +2,7 @@
 
 SPARK Platform for Integrated Computational Analysis
 
-文書版: 1.152 / 対象アプリ: v0.1.2 / 更新日: 2026-12-25
+文書版: 1.153 / 対象アプリ: v0.1.2 / 更新日: 2026-12-25
 
 対象: Windows x64 / C++17 / Qt Widgets
 
@@ -659,7 +659,7 @@ Single・Grid・Monte Carloの名前付き実行条件を登録順に計算す�
 
 親のSingle比較は30種類の標準グラフを個別選択し、子の保存設定とは独立に数値系列から描き直す。ユーザー定義PNGもout.custom_compare_outputsで個別選択できる。こちらの既定はオフで、通常プリセット・Single側の有効フラグから自動選択しない。TXT/CSVは親の比較図にしない。各図は適用可能なSingleが2条件以上ある場合だけ生成する。軸・系列・区間・凡例は共通処理を使い、定義が一致しない比較は失敗として報告する。
 
-Gridの親統合はballistic/parachute/payload_ballistic/payload_parachute別の_landing_point.csvと_landing_range.kmlを使う。CSVは上書き条件、風速・風向、緯度・経度の順で、位置基準がある場合は対応する列を追加する。KMLは走査順（開始から時計回り）の着地点を結び、等間隔の全周走査だけを閉じ、部分走査は開いた線、一方向は同一座標2点の退化線とする。conditions.csvは作らない。
+Gridの親統合はballistic/parachute/payload_ballistic/payload_parachute別の_landing_point.csvと_landing_range.kmlを使う。CSVは上書き条件、風速・風向、緯度・経度の順で、位置基準がある場合は対応する列を追加する。終了時間までに着地しないケースは表に含めず、件数を`result.txt`の注意に書く。計算に失敗したケースがある軌道の統合ファイルは作らない。KMLは走査順（開始から時計回り）の着地点を結び、等間隔の全周走査だけを閉じ、部分走査は開いた線、一方向は同一座標2点の退化線とする。conditions.csvは作らない。
 
 Monte Carloの各条件は独立したケース・統計を保持する。親montecarlo_comparison.csvは条件名・試行/完了/失敗/未実行数・実seed・上書き値・実効幅・数量別の件数/欠測/平均/標準偏差/分位点等を記録する。統計のない条件も状態行を残し、条件間の標本を混合しない。montecarlo_landing_comparison.pngは条件別の色、枝別記号、等縮尺のEast/North軸、標本95%領域と件数を示す。2σ楕円や将来確率の信頼領域ではない。既存結果を再利用し、両ファイルは独立に選択できる。[P20、P25]
 
@@ -1665,7 +1665,7 @@ scope略号: S=startup、H=history、V=save、E=export、1=single、G=grid、M=m
 
 ### A.15 フィンの1か所（25項目）
 
-`structure.fins`・`payload.structure.fins`は、オンにしたフィンの配列（JSON）で、要素ごとに`id`（`lower`=フィン1、`upper`=フィン2）と次の項目を持つ。書かれていない項目は既定値を使う。オフにしたフィンの値は同じ形で`structure.fins_off`・`payload.structure.fins_off`に残る。1項目は`structure.fins/<id>/<項目>`の形のキーで参照する。
+`structure.fins`・`payload.structure.fins`は、オンにしたフィンの配列（JSON）で、要素ごとに`id`（`lower`=フィン1、`upper`=フィン2）と次の項目を持つ。書かれていない項目は既定値を使う。オフのフィンの値は同じ形で`structure.fins_off`・`payload.structure.fins_off`に持ち、オフのままでも編集できる。計算には使わない。1項目は`structure.fins/<id>/<項目>`の形のキーで参照する。
 
 |内部キー / 表示名|型 / 既定値|単位 / 範囲・選択肢|
 |---|---|---|

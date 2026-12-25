@@ -35,10 +35,16 @@ void Window::body_node(QVBoxLayout* layout,const Json& node,const std::string& k
         // One tab per set, and the optimisation beside them; it designs the set that was open last.
         auto* tabs=new SilViews(parent);tabs->setObjectName("structure.fins."+body);auto page=[&](const QString& title){auto* pane=new TabPage(tabs);auto* rows=new QVBoxLayout(pane);rows->setContentsMargins(10,12,10,10);rows->setSpacing(12);tabs->addTab(pane,title);return rows;};
         for(const auto& id:fin_set_ids()){
-            const auto name=translated(catalog_,fin_set_title(id));auto* own=page(name);auto* section=new ToggleSection(own->parentWidget());section->group->hide();auto* text=new QLabel(name,section->head);section->head->layout()->addWidget(text);
-            auto* toggle=new Toggle(section->head);toggle->setFixedSize(ui_pixels(this,52),ui_pixels(this,28));toggle->setObjectName(QString::fromStdString(fin_key(payload,id,"on")));toggle->setAccessibleName(name);section->head->layout()->addWidget(toggle);
+            const auto name=translated(catalog_,fin_set_title(id));auto* own=page(name);auto* group=new QGroupBox(name,own->parentWidget());group->setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Fixed);auto* rows=new QVBoxLayout(group);rows->setContentsMargins(10,18,10,10);rows->setSpacing(8);
+            auto* first=new QGridLayout;first->setContentsMargins(0,0,0,0);first->setHorizontalSpacing(8);first->setColumnStretch(1,1);first->setProperty("form_grid",true);rows->addLayout(first);first->addWidget(new QLabel(name,group),0,0);
+            auto* toggle=new Toggle(group);toggle->setFixedSize(ui_pixels(this,52),ui_pixels(this,28));toggle->setObjectName(QString::fromStdString(fin_key(payload,id,"on")));toggle->setAccessibleName(name);first->addWidget(toggle,0,1,Qt::AlignLeft);fin_toggles_[payload][id]=toggle;
             connect(toggle,&QToolButton::toggled,this,[this,payload,id](bool on){apply_values(fin_switch(state_,payload,id,on));});
-            auto* rows=new QVBoxLayout(section->group);rows->setContentsMargins(8,18,8,8);rows->setSpacing(0);section->place();own->addWidget(section);own->addStretch();fin_sections_[payload][id]=section;}
+            auto key=[&](const char* field){return fin_key(payload,id,field);};Json fields=Json::array();
+            fields.push_back({{"layout","slider_entry_row"},{"key",key("count")},{"from_",2},{"to",8},{"integer",true},{"width",4},{"entry_first",true}});fields.push_back({{"layout","field"},{"key",key("thickness")}});fields.push_back({{"layout","base_toggle_field"},{"key",key("position")}});
+            for(const char* field:{"root","tip"})fields.push_back({{"layout","field"},{"key",key(field)}});
+            fields.push_back({{"layout","choice_stack_row"},{"mode_key",key("trailing_mode")},{"items",{{{"value","length"},{"key",key("trailing")}},{{"value","angle"},{"key",key("trailing_angle")}}}}});
+            for(const char* field:{"span","azimuth"})fields.push_back({{"layout","field"},{"key",key(field)}});
+            render_nodes(rows,fields);own->addWidget(group);own->addStretch();}
         auto* last=page(translated(catalog_,"#LOC_FinDesign_Title"));build_fin_design(last,payload);last->addStretch();
         connect(tabs,&QTabWidget::currentChanged,this,[this,tabs,payload](int current){hold_page(tabs);fit_tabs(tabs);if(current<int(fin_set_ids().size()))choose_fin(payload,fin_set_ids()[size_t(current)]);refresh_outline();});fit_tabs(tabs);tabs->setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Fixed);layout->addWidget(tabs);return;}
     // The groups of the control fins and the widths of their angles follow the sets: refresh_fins fills them.
@@ -49,15 +55,7 @@ void Window::refresh_fins(){
     bool built=false;std::optional<WidgetUpdateGuard> updates;QList<QWidget*> changed;auto build=[&](QWidget* widget){built=true;changed<<widget;if(!updates)updates.emplace(this);};
     for(bool payload:{false,true}){
         const auto sets=fin_sets(state_,payload);auto key=[&](const Json& set,const char* field){return fin_key(payload,set.at("id").get<std::string>(),field);};
-        for(auto& [id,section]:fin_sections_[payload]){
-            const Json* set=nullptr;for(const auto& each:*sets)if(each.at("id")==id)set=&each;const bool on=set,filled=!section->group->isHidden();
-            if(auto* toggle=section->head->findChild<QToolButton*>()){QSignalBlocker block(toggle);toggle->setChecked(on);}if(on==filled)continue;build(section);
-            auto* column=static_cast<QVBoxLayout*>(section->group->layout());while(auto* item=column->takeAt(0)){if(auto* old=item->widget()){drop_fields(old);old->hide();old->deleteLater();}delete item;}section->group->setVisible(on);if(!on)continue;
-            Json rows=Json::array();rows.push_back({{"layout","slider_entry_row"},{"key",key(*set,"count")},{"from_",2},{"to",8},{"integer",true},{"width",4},{"entry_first",true}});rows.push_back({{"layout","field"},{"key",key(*set,"thickness")}});rows.push_back({{"layout","base_toggle_field"},{"key",key(*set,"position")}});
-            for(const char* field:{"root","tip"})rows.push_back({{"layout","field"},{"key",key(*set,field)}});
-            rows.push_back({{"layout","choice_stack_row"},{"mode_key",key(*set,"trailing_mode")},{"items",{{{"value","length"},{"key",key(*set,"trailing")}},{{"value","angle"},{"key",key(*set,"trailing_angle")}}}}});
-            for(const char* field:{"span","azimuth"})rows.push_back({{"layout","field"},{"key",key(*set,field)}});
-            auto* inner=new QWidget(section->group);auto* lines=new QVBoxLayout(inner);lines->setContentsMargins(0,0,0,0);lines->setSpacing(0);render_nodes(lines,rows);column->addWidget(inner);ui_spacing(inner);inner->show();}
+        for(auto& [id,toggle]:fin_toggles_[payload]){QSignalBlocker block(toggle);toggle->setChecked(std::any_of(sets->begin(),sets->end(),[&id=id](const Json& set){return set.at("id")==id;}));}
         for(const char* kind:{"control_fins","fin_widths"})if(auto* box=findChild<QWidget*>(QString(kind)+(payload?".payload":".vehicle"))){
             const bool widths=box->property("fin_rows")=="fin_widths";QStringList made;for(const auto& set:*sets)made<<QString::fromStdString(set.at("id"))<<(widths?QString(fin_value(set,"control")==true?"1":"0"):QString::number(fin_count(set)));if(box->property("made")==made&&!box->property("made").isNull())continue;
             build(box);box->setProperty("made",made);drop_fields(box);auto* column=static_cast<QVBoxLayout*>(box->layout());while(auto* item=column->takeAt(0)){if(auto* old=item->widget()){old->hide();old->deleteLater();}delete item;}

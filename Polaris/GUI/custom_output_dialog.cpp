@@ -62,10 +62,10 @@ void CustomOutputList::refresh(){
 void CustomOutputList::menu(int row,const QPoint& global){
     auto specs=Json::parse(state_().at("out.custom_outputs").get<std::string>());if(row<0||row>=int(specs.size()))return;
     auto* menu=popup_menu(this);menu->setObjectName("custom.outputs.menu");
-    menu->addAction(translated(catalog_,"#LOC_Button_Edit"),this,[this,row](){edit(row);});
-    menu->addAction(translated(catalog_,"#LOC_Button_Duplicate"),this,[this,row](){duplicate(row);});
+    menu_action(menu,translated(catalog_,"#LOC_Button_Edit"),this,[this,row](){edit(row);});
+    menu_action(menu,translated(catalog_,"#LOC_Button_Duplicate"),this,[this,row](){duplicate(row);});
     menu->addSeparator();
-    menu->addAction(translated(catalog_,"#LOC_Button_Delete"),this,[this,row](){auto specs=Json::parse(state_().at("out.custom_outputs").get<std::string>());if(row<int(specs.size())){specs.erase(specs.begin()+row);store(specs);}});
+    menu_action(menu,translated(catalog_,"#LOC_Button_Delete"),this,[this,row](){auto specs=Json::parse(state_().at("out.custom_outputs").get<std::string>());if(row<int(specs.size())){specs.erase(specs.begin()+row);store(specs);}});
     menu->popup(global);
 }
 void CustomOutputList::edit(int index){EditingRowGuard highlight(table_,index);try{auto specs=Json::parse(state_().at("out.custom_outputs").get<std::string>());auto draft=index>=0?specs.at(index):Json::object();auto metadata=active_output_metadata(metadata_,state_());CustomEditor editor(draft,metadata,catalog_,this);if(editor.exec()!=QDialog::Accepted)return;auto value=editor.result();for(size_t i=0;i<specs.size();++i)if(int(i)!=index&&custom_output_filename(specs[i]).normalized(QString::NormalizationForm_KC).toCaseFolded()==custom_output_filename(value).normalized(QString::NormalizationForm_KC).toCaseFolded())throw std::invalid_argument("#LOC_Desktop_DuplicateOutput");if(index<0)specs.push_back(value);else specs[index]=value;store(specs);}catch(const std::exception& e){QMessageBox::warning(this,translated(catalog_,"#LOC_Common_Settings_Label"),error_text(catalog_,e.what()));}}

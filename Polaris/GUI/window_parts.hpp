@@ -106,8 +106,6 @@ private:
     ActiveSectionStack* stack_;
     ChoiceButtons* selector_;
 };
-// The state field that holds a key: that of the list for a key of a fin set.
-inline std::string stored_key(const std::string& key){return key.substr(0,key.find('/'));}
 // A page whose sections differ in height: its contents neither change their width nor move when another section is chosen.
 class SectionScroll final:public QScrollArea {
 public:

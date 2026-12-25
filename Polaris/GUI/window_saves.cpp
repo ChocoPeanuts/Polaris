@@ -49,10 +49,10 @@ void Window::reveal_history(const HistoryEntry& entry){
     if(entry.after.size()!=1&&!(entry.after.size()==2&&(entry.after.contains(fin_off_key(false))||entry.after.contains(fin_off_key(true)))))return; // Bulk actions preserve the current page and scroll position.
     QString key=QString::fromStdString(entry.target);
     if(key.startsWith("sil.")||(key.isEmpty()&&QString::fromStdString(entry.after.begin().key()).startsWith("sil."))){if(auto* sil=changed_sil_page())show_sil(sil==sil_pages_[1]);return;}
-    if(const auto list=entry.after.begin().key();list==fin_list_key(false)||list==fin_list_key(true)){// One changed field of one set, otherwise the switch of the set.
-        const bool payload=list==fin_list_key(true);key=QString::fromStdString(list);Json one,other;one[list]=entry.before.at(list);other[list]=entry.after.at(list);const auto a=fin_sets(one,payload),b=fin_sets(other,payload);int count=0;std::string found;
+    if(const auto list=entry.after.begin().key();list==fin_list_key(false)||list==fin_list_key(true)||list==fin_off_key(false)||list==fin_off_key(true)){// One changed field of one set, on or off, otherwise the switch of the set.
+        const bool payload=list.rfind("payload.",0)==0,off=list==fin_off_key(payload);key=QString::fromStdString(list);Json one,other;one[fin_list_key(payload)]=entry.before.at(list);other[fin_list_key(payload)]=entry.after.at(list);const auto a=fin_sets(one,payload),b=fin_sets(other,payload);int count=0;std::string found;
         auto held=[](const Json& sets,const std::string& id)->const Json*{for(const auto& set:sets)if(set.at("id")==id)return &set;return nullptr;};
-        for(const auto& id:fin_set_ids()){auto *old=held(*a,id),*now=held(*b,id);if(!old!=!now){++count;found=fin_key(payload,id,"count");}
+        for(const auto& id:fin_set_ids()){auto *old=held(*a,id),*now=held(*b,id);static const Json untouched=Json::object();if(off&&now&&!old)old=&untouched;if(off&&old&&!now)now=&untouched;if(!old!=!now){++count;found=fin_key(payload,id,"count");}
             if(old&&now)for(auto it=fin_schema().fields().begin();it!=fin_schema().fields().end();++it)if(fin_value(*old,it.key())!=fin_value(*now,it.key())){++count;found=fin_key(payload,id,it.key());}}
         if(count==1)key=QString::fromStdString(found);}
     if(key.isEmpty()||!setting_defined(schema_,key.toStdString()))for(auto it=entry.after.begin();it!=entry.after.end();++it){auto candidate=QString::fromStdString(it.key());if(schema_.has_field(candidate.toStdString())){key=candidate;break;}}

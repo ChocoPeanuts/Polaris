@@ -121,11 +121,11 @@ const std::unordered_map<std::string,std::string>& custom_input_index(){
     return index;
 }
 }
-Json custom_fin_fields(const Json& state){
+Json custom_fin_fields(){
     Json result=Json::array();
-    for(bool payload:{false,true}){const auto sets=fin_sets(state,payload);for(const auto& set:*sets)for(auto it=fin_schema().fields().begin();it!=fin_schema().fields().end();++it){
-        const auto& field=it.key();if(field=="position_base")continue;Json item={{"key",fin_key(payload,set.at("id").get<std::string>(),field)},{"page",it.value().at("page")},{"set_key",fin_set_title(set.at("id").get<std::string>())}};
-        if(payload)item["body_key"]="#LOC_Common_Payload_Label";result.push_back(std::move(item));}}
+    for(bool payload:{false,true})for(const auto& id:fin_set_ids())for(auto it=fin_schema().fields().begin();it!=fin_schema().fields().end();++it){
+        const auto& field=it.key();if(field=="position_base")continue;Json item={{"key",fin_key(payload,id,field)},{"page",it.value().at("page")},{"section_key",fin_set_title(id)}};
+        if(payload)item["body_key"]="#LOC_Common_Payload_Label";result.push_back(std::move(item));}
     return result;
 }
 std::string custom_reference_key(const std::string& key){if(auto fin=fin_key(key))return fin->field=="position"?key+"_base":std::string{};const auto& index=custom_input_index();auto found=index.find(key);return found==index.end()?std::string{}:found->second;}
@@ -137,12 +137,12 @@ Json normalize_custom_job(const StateSchema& schema,Json job){
     if(!job.contains("overrides")||!job.at("overrides").is_array())throw std::invalid_argument("#LOC_CustomRun_InvalidJobs");
     if(job.contains("override_output")&&!job.at("override_output").is_boolean())throw std::invalid_argument("#LOC_CustomRun_InvalidOutput");
     if(job.contains("output_settings")){auto& settings=job.at("output_settings");if(!settings.is_object())throw std::invalid_argument("#LOC_CustomRun_InvalidOutput");
-        for(auto it=settings.begin();it!=settings.end();++it)if(!custom_output_setting_allowed(schema,it.key()))throw std::invalid_argument("#LOC_CustomRun_InvalidOutput");}
+        settings=custom_output_settings(schema,settings);}// A setting that no longer exists is left out, as in the saved states.
     std::set<std::string> existing;Json rows=Json::array();rows.get_ref<Json::array_t&>().reserve(job.at("overrides").size());
     for(auto item:job.at("overrides")){
-        auto key=item.at("key").get<std::string>();if(!existing.insert(key).second||!custom_override_allowed(schema,key))throw std::invalid_argument("#LOC_CustomRun_InvalidOverride");
+        auto key=item.at("key").get<std::string>();if(!setting_defined(schema,key))continue;if(!existing.insert(key).second||!custom_override_allowed(schema,key))throw std::invalid_argument("#LOC_CustomRun_InvalidOverride");
         auto requested=item.value("operation",std::string("set"));if(requested!="set"&&requested!="offset")throw std::invalid_argument("#LOC_CustomRun_InvalidOverride");
-        if(setting_defined(schema,key)&&item.contains("value")){
+        if(item.contains("value")){
             auto type=setting_field(schema,key).at("type").get<std::string>();
             if(type=="int"||type=="float"){
                 auto value=text(item.at("value")).trimmed();auto operation=item.value("operation",std::string{});
@@ -270,13 +270,14 @@ Json run_custom(const StateSchema& schema,Json baseline,const Json& metadata,con
         }
         for(auto& [name,plot]:plots){stopped(cancel);if(!plot.valid)continue;if(plot.jobs.size()<2){warnings<<"Comparison skipped (fewer than two applicable Single jobs): "+name;continue;}auto file="compare_"+name;image(directory+"/"+file,plot.paths.empty()?plot_image(plot.curves,plot.x,plot.left,plot.right,plot.options):trajectory_comparison_image(plot.paths));generated<<file;}
         const std::array<std::string,4> branches={"hard","soft","payload_hard","payload_soft"};
-        for(const auto& branch:branches){auto csv=branch_file(branch)+"_landing_point.csv",kml=branch_file(branch)+"_landing_range.kml";if(!selected.contains(csv)&&!selected.contains(kml))continue;Json rows=Json::array();bool complete=true,haveGrid=false;
+        for(const auto& branch:branches){auto csv=branch_file(branch)+"_landing_point.csv",kml=branch_file(branch)+"_landing_range.kml";if(!selected.contains(csv)&&!selected.contains(kml))continue;Json rows=Json::array();bool complete=true,haveGrid=false;size_t flying=0;// Cases that had not landed at the end time: they have no point, and are no failure.
             for(size_t i=0;i<inputs.size();++i){if(active[i].at("mode")!="Grid"||!landing_branch_enabled(inputs[i],branch))continue;haveGrid=true;const auto& result=outcomes[i];if(!result.value("success",false)){complete=false;continue;}
-                for(const auto& record:result.at("cases")){auto s=record.value("summary",Json::object());auto lat=s.value(branch+"_landing_latitude_deg",Json(nullptr)),lng=s.value(branch+"_landing_longitude_deg",Json(nullptr)),time=s.value(branch+"_landing_time_s",Json(nullptr));if(!record.value("success",false)||!finite(lat)||!finite(lng)||!finite(time)){complete=false;continue;}
+                for(const auto& record:result.at("cases")){auto s=record.value("summary",Json::object());auto lat=s.value(branch+"_landing_latitude_deg",Json(nullptr)),lng=s.value(branch+"_landing_longitude_deg",Json(nullptr)),time=s.value(branch+"_landing_time_s",Json(nullptr));if(!record.value("success",false)){complete=false;continue;}if(!finite(lat)||!finite(lng)||!finite(time)){++flying;continue;}
                     Json conditions=Json::object();for(const auto& key:columns){if(!has_setting(inputs[i],key)){conditions[column_name(key)]=nullptr;continue;}auto v=setting_value(inputs[i],key);const auto& f=setting_field(schema,key);if(f.at("type")=="float"||f.at("type")=="int")try{v=setting_number(schema,inputs[i],key);}catch(const std::exception&){if(setting_value(effective_simulation_state(schema,inputs[i]),key)==v)throw;}conditions[column_name(key)]=v;}conditions["vel"]=record.at("samples").at("wind_speed_m_s");conditions["der"]=record.at("samples").at("wind_direction_deg");rows.push_back({{"job",active[i].at("name")},{"case_id",record.at("case_id")},{"vel",conditions.at("vel")},{"der",conditions.at("der")},{"conditions",conditions},{"lat",lat},{"lng",lng}});
                 }
             }
-            stopped(cancel);if(!haveGrid){warnings<<"Not applicable: "+csv+" / "+kml;continue;}if(!complete||rows.empty()){errors<<"Incomplete Grid landing results: "+QString::fromStdString(branch);continue;}
+            stopped(cancel);if(!haveGrid){warnings<<"Not applicable: "+csv+" / "+kml;continue;}if(!complete){errors<<"Incomplete Grid landing results: "+QString::fromStdString(branch);continue;}
+            if(flying)warnings<<QString("No landing before the end time: %1, %2 Grid cases").arg(QString::fromStdString(branch)).arg(flying);if(rows.empty())continue;
             if(selected.contains(csv)){QStringList header;for(const auto& key:columns)header<<csv_field(QString::fromStdString(column_name(key)));header<<"wind_speed[m/s]"<<"wind_direction[deg]"<<"latitude[deg]"<<"longitude[deg]";QString contents=header.join(',')+'\n';for(const auto& row:rows){QStringList values;const auto& conditions=row.at("conditions");for(const auto& key:columns)values<<cell(conditions.at(column_name(key)));values<<cell(conditions.at("vel"))<<cell(conditions.at("der"))<<cell(row.at("lat"))<<cell(row.at("lng"));contents+=values.join(',')+'\n';}save(directory+"/"+csv,csv_bytes(contents));generated<<csv;}
             if(selected.contains(kml)){save(directory+"/"+kml,range_kml(rows).toUtf8());generated<<kml;}
         }

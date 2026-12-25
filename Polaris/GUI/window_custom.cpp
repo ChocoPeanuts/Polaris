@@ -31,7 +31,7 @@ void Window::refresh_custom_jobs(){
 void Window::edit_custom_job(int index){EditingRowGuard highlight(custom_jobs_,index);try{auto jobs=custom_jobs(state_);auto baseline=state_;baseline["__runtime"]=ui_settings();CustomRunEditor editor(schema_,baseline,index<0?Json::object():jobs.at(index),catalog_,this);if(editor.exec()!=QDialog::Accepted)return;if(index<0)jobs.push_back(editor.result());else jobs[index]=editor.result();validate_custom_jobs(schema_,baseline,jobs,false);update_field("sim.custom_jobs",jobs.dump());}catch(const std::exception& e){QMessageBox::warning(this,translated(catalog_,"#LOC_CustomRun_Title"),error_text(catalog_,e.what()));}}
 void Window::custom_job_menu(int row,const QPoint& global){
     if(row<0||size_t(row)>=custom_jobs(state_).size())return;
-    auto* menu=popup_menu(this);menu->addAction(translated(catalog_,"#LOC_Button_Edit"),this,[this,row](){edit_custom_job(row);});
-    menu->addAction(translated(catalog_,"#LOC_Button_Delete"),this,[this,row](){auto jobs=custom_jobs(state_);if(size_t(row)>=jobs.size())return;jobs.erase(jobs.begin()+row);update_field("sim.custom_jobs",jobs.dump());});menu->popup(global);
+    auto* menu=popup_menu(this);menu_action(menu,translated(catalog_,"#LOC_Button_Edit"),this,[this,row](){edit_custom_job(row);});
+    menu_action(menu,translated(catalog_,"#LOC_Button_Delete"),this,[this,row](){auto jobs=custom_jobs(state_);if(size_t(row)>=jobs.size())return;jobs.erase(jobs.begin()+row);update_field("sim.custom_jobs",jobs.dump());});menu->popup(global);
 }
 }

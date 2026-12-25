@@ -175,7 +175,8 @@ private:
     }
     void markRows(){
         for(int list:{0,1})for(int row=0;row<int(cards_[list].size());++row){QStringList tips;for(const auto& problem:problems_)if(problem.value("list",std::string{})==(list?"outputs":"parts")&&problem.value("index",-1)==row)if(auto tip=text(problem.at("key")).replace("<<1>>",qt(problem.value("name",std::string{}))).replace("<<2>>",qt(problem.value("value",std::string{})));!tips.contains(tip))tips<<tip;cards_[list][size_t(row)].frame->setBad(!tips.isEmpty(),tips.join('\n'));}
-        if(board_choice_)board_choice_->setStyleSheet(board()?QString{}:"QComboBox {border:2px solid #e05252;}");
+        // Setting a style lays the box out anew, which shows on the screen: only when it changes, and finished before the next picture.
+        if(const QString sheet=board()?QString{}:"QComboBox {border:2px solid #e05252;}";board_choice_&&board_choice_->styleSheet()!=sheet){WidgetUpdateGuard updates(page_);board_choice_->setStyleSheet(sheet);settle_layouts(page_);}
         if(picture_){picture_->board->setBoard(board()?*board():Json::object(),uses());picture_->fit();}
     }
     Choices pinChoices(const std::string& role)const{// Pins made for the role first, then every other digital pin.
@@ -232,7 +233,7 @@ private:
     FlowLayout* card(int list,SilCard*& frame){frame=new SilCard(lists_[list]->parentWidget());auto* column=new QVBoxLayout(frame);column->setContentsMargins(8,5,8,5);column->setSpacing(2);auto* row=new QHBoxLayout;column->addLayout(row);row->setSpacing(8);auto* line=new FlowLayout;line->setSpacing(8);row->addLayout(line,1);return line;}
     void finishCard(const char* list,SilCard* frame){
         frame->more=more_button(frame,catalog_);static_cast<QHBoxLayout*>(frame->layout()->itemAt(0)->layout())->addWidget(frame->more,0,Qt::AlignTop);
-        connect(frame->more,&QToolButton::clicked,this,[this,list,frame](){const size_t row=size_t(frame->row);auto* menu=popup_menu(this);if(const auto& rows=code_.at(list);list==std::string("parts")&&row<rows.size()&&(sil_card(rows[row])||sil_find(sensors_,rows[row].value("type",std::string{}))))menu->addAction(text("#LOC_SIL_Details"),this,[this,row](){details(row);});menu->addAction(text("#LOC_Button_Delete"),this,[this,list,row](){auto& rows=code_[list];if(row<rows.size())rows.erase(rows.begin()+row);touch(true);});popup_below(menu,frame->more);});
+        connect(frame->more,&QToolButton::clicked,this,[this,list,frame](){const size_t row=size_t(frame->row);auto* menu=popup_menu(this);if(const auto& rows=code_.at(list);list==std::string("parts")&&row<rows.size()&&(sil_card(rows[row])||sil_find(sensors_,rows[row].value("type",std::string{}))))menu_action(menu,text("#LOC_SIL_Details"),this,[this,row](){details(row);});menu_action(menu,text("#LOC_Button_Delete"),this,[this,list,row](){auto& rows=code_[list];if(row<rows.size())rows.erase(rows.begin()+row);touch(true);});popup_below(menu,frame->more);});
     }
     void details(size_t row){
         if(row>=code_.at("parts").size())return;const auto before=code_.at("parts")[row];PartDialog dialog(catalog_,before,sensors_,partName(before),window());dialog.exec();if(auto value=dialog.part();value!=before){code_["parts"][row]=std::move(value);touch(true);}

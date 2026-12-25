@@ -3,7 +3,7 @@
 namespace polaris::desktop {
 const Json& custom_input_groups();
 const Json& custom_input_fields();
-Json custom_fin_fields(const Json& state);// The same for the fields of its fin sets: {key, page, set_key, body_key}.
+Json custom_fin_fields();// The same for the fields of its fin sets: {key, page, section_key, body_key}.
 std::string custom_reference_key(const std::string& key);
 Json normalize_custom_job(const StateSchema&,Json job);
 QStringList selected_single_comparisons(const Json& state,const Json& metadata);

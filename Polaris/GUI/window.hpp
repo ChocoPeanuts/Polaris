@@ -18,7 +18,6 @@ class QGridLayout;
 class QScrollArea;
 namespace polaris::desktop {
 class SilPage;
-class ToggleSection;
 class StructureOutline;
 struct FinOverlay;
 class AreaPage;
@@ -70,7 +69,7 @@ private:
     DesignView designs_[DesignCount];CustomOutputList* custom_list_=nullptr;
     SilPage* sil_pages_[2]={};// Of the vehicle and of the payload.
     // Structure and control pages: what follows the bodies and their fin sets.
-    StructureOutline* outline_=nullptr;std::map<std::string,ToggleSection*> fin_sections_[2];QTimer structure_timer_;
+    StructureOutline* outline_=nullptr;std::map<std::string,Toggle*> fin_toggles_[2];QTimer structure_timer_;
     void body_node(QVBoxLayout*,const Json& node,const std::string& kind);void refresh_fins();void refresh_structure();void refresh_outline();std::array<std::optional<BodySummary>,2> summaries_;void show_outline();void show_sil(bool payload);SilPage* changed_sil_page();
     void drop_fields(QWidget* owner);void align_labels(QWidget* root);void fill_height(QScrollArea*);QString fin_label(const std::string& key)const;
     QWidget* custom_comparisons_=nullptr;

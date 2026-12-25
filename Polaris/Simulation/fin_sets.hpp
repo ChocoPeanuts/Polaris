@@ -24,9 +24,10 @@ struct FinKey {bool payload=false;std::string id,field;};
 std::optional<FinKey> fin_key(const std::string& key);
 std::string fin_key(bool payload,const std::string& id,const std::string& field);
 bool has_setting(const Json& state,const std::string& key);
-bool setting_defined(const StateSchema&,const std::string& key);  // whether or not the set exists
+bool setting_defined(const StateSchema&,const std::string& key);  // whether or not the set is on
 const Json& setting_field(const StateSchema&,const std::string& key);
-Json setting_value(const Json& state,const std::string& key);
+Json setting_value(const Json& state,const std::string& key);          // of a set that is off, too
+std::string setting_store(const Json& state,const std::string& key);  // the state field that holds it
 double setting_number(const StateSchema&,const Json& state,const std::string& key);
 void set_setting(Json& state,const std::string& key,const Json& value);
 bool fin_used(const Json& set);// Also without the coefficients of the shape: a control fin set, or one of two fins, whose lift depends on the direction.

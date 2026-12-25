@@ -118,6 +118,8 @@ QToolButton* remove_button(QWidget*,const Json& catalog);// ×
 void no_default_buttons(QWidget* window);// Enter in a field presses none of its buttons.
 void move_row(Json& rows,int from,int to);
 QMenu* popup_menu(QWidget* parent);// Deleted when it closes.
+// Runs once the menu has closed and its event has returned: a dialog opened inside the event would outlive the menu.
+QAction* menu_action(QMenu* menu,const QString& text,QObject* context,std::function<void()> run);
 void popup_below(QMenu*,const QWidget* button);
 void edit_menu(QMenu&,QWidget* field,const Json& catalog,bool can_undo,bool can_redo,const std::function<void(bool redo)>& history);// Undo, redo, cut, copy, paste, delete, select all.
 void full_value_tooltip(QLineEdit*);

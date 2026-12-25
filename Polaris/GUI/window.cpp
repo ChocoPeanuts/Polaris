@@ -41,7 +41,7 @@ void Window::apply_theme(const QString& theme){
     for(auto* table:findChildren<QTableWidget*>()){auto panel=palette;panel.setColor(QPalette::Base,panel.color(QPalette::Window));table->setPalette(panel);}ui_cache_["theme"]=dark?"dark":"light";if(theme_button_)theme_button_->setText(translated(catalog_,dark?"#LOC_Theme_Light":"#LOC_Theme_Dark"));update();request_cache_save();
 }
 void Window::apply_state(const Json* previous,QWidget* added){
-    auto changed=[&](const QString& key){auto code=stored_key(key.toStdString());return !previous||previous->at(code)!=state_.at(code);};
+    auto changed=[&](const QString& key){const auto code=key.toStdString();if(!previous)return true;const auto fin=fin_key(code);auto differs=[&](const std::string& at){return previous->at(at)!=state_.at(at);};return fin?differs(fin_list_key(fin->payload))||differs(fin_off_key(fin->payload)):differs(code);};
     refresh_fins();
     for(const auto& key:fields_.uniqueKeys())if(changed(key)){
         if(added){bool present=false;for(auto* field:fields_.values(key))present|=added->isAncestorOf(field);if(!present)continue;}
@@ -68,7 +68,7 @@ void Window::update_field(const QString& key,const Json& value){auto code=key.to
             set_setting(state_,position,QString::number(span-old,'g',16).toStdString());
         }catch(const std::exception&){state_=before;sync_field(key);return;}
     }
-    bool dragging=false;for(auto* widget:fields_.values(key))if(auto* slider=qobject_cast<QSlider*>(widget))dragging|=slider->isSliderDown();if(dragging)history_.begin_edit(stored_key(code));else history_.commit(before,state_,stored_key(code));invalidate_design(key);apply_state(&before);request_cache_save();}
+    bool dragging=false;for(auto* widget:fields_.values(key))if(auto* slider=qobject_cast<QSlider*>(widget))dragging|=slider->isSliderDown();if(dragging)history_.begin_edit(setting_store(state_,code));else history_.commit(before,state_,setting_store(state_,code));invalidate_design(key);apply_state(&before);request_cache_save();}
 void Window::apply_values(const Json& values){
     commit_focused_edit();auto before=state_;state_.update(values);const auto lost=normalize_file_sources();history_.commit(before,state_);
     for(auto it=values.begin();it!=values.end();++it)if(before.at(it.key())!=state_.at(it.key()))invalidate_design(QString::fromStdString(it.key()));
@@ -103,7 +103,7 @@ bool Window::save_cache(bool notify){cache_timer_.stop();try{
     Json window={{"selected_slot",selected_save_.toStdString()}};for(const char* key:{"sidebar_visible","quick_visible"})window[key]=ui_cache_.value(key,true);
     storage_.save(history_.cache_snapshot(state_),Json(design_applied_),{{"theme",ui_cache_.at("theme")},{"ui_settings",ui_settings()}},window,store_.slots());return true;
 }catch(const std::exception& e){qWarning()<<"Cache save failed:"<<e.what();if(notify)QMessageBox::warning(this,translated(catalog_,"#LOC_Error_SaveFailed"),error_text(catalog_,e.what()));return false;}}
-void Window::commit_focused_edit(){for(auto* page:sil_pages_)if(page)page->flush();if(auto* focus=QApplication::focusWidget();focus&&isAncestorOf(focus)){auto key=focus->property("state_key").toString();focus->clearFocus();if(!key.isEmpty())history_.finish_edit(stored_key(key.toStdString()),state_);}}
+void Window::commit_focused_edit(){for(auto* page:sil_pages_)if(page)page->flush();if(auto* focus=QApplication::focusWidget();focus&&isAncestorOf(focus)){auto key=focus->property("state_key").toString();focus->clearFocus();if(!key.isEmpty())history_.finish_edit(setting_store(state_,key.toStdString()),state_);}}
 void Window::closeEvent(QCloseEvent* event){commit_focused_edit();if(!restart_prepared_&&!save_cache()){event->ignore();return;}application_log("window.close");cache_timer_.stop();elapsed_timer_.stop();stop_workers();QMainWindow::closeEvent(event);}
 void Window::build(){
     auto tr=[&](const char* key){return translated(catalog_,key);};
