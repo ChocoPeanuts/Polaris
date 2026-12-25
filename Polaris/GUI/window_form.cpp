@@ -50,12 +50,14 @@ void Window::refresh_enabled(){auto b=[&](const char* key){auto v=state_.value(k
     if(quick_mc_)quick_mc_->setVisible(mode=="Monte Carlo");for(auto* stack:findChildren<QStackedWidget*>("output.mode.files"))stack->setCurrentIndex(mode=="Single"?0:mode=="Grid"?1:2);for(auto* stack:findChildren<QStackedWidget*>("range.trailing"))stack->setCurrentIndex(state_["bw.trailing_edge_mode"]=="angle"?1:0);
 }
 namespace {
+// The wheel scrolls the page and never changes the value.
+class PageSlider:public QSlider{public:using QSlider::QSlider;protected:void wheelEvent(QWheelEvent* event)override{event->ignore();}};
 // Slider that also reports value changes made while its signals are blocked (state sync, Undo/Redo), for an attached readout.
 // The handle marks the boundary between two shares: the groove left of it (left share) is drawn in `left`, the part right of it
 // (right share) in `right`. The value is the right share in steps; the appearance is inverted so the handle sits at the boundary.
 // It draws its own groove and tick marks (one per step, longer at both ends and the middle): the application style sheet hides the
 // native ticks and colours only one side.
-class BalanceSlider:public QSlider{public:using QSlider::QSlider;std::function<void(int)> changed;QColor left,right;
+class BalanceSlider:public PageSlider{public:using PageSlider::PageSlider;std::function<void(int)> changed;QColor left,right;
 protected:void sliderChange(SliderChange change)override{QSlider::sliderChange(change);if(change==SliderValueChange&&changed)changed(value());}
     void paintEvent(QPaintEvent*)override{QStyleOptionSlider option;initStyleOption(&option);auto handle=style()->subControlRect(QStyle::CC_Slider,&option,QStyle::SC_SliderHandle,this);const int span=width()-handle.width();QPainter painter(this);painter.setRenderHint(QPainter::Antialiasing);
         const double middle=handle.center().y(),start=handle.width()/2.,end=width()-handle.width()/2.,boundary=handle.center().x(),thickness=4;painter.setPen(Qt::NoPen);
@@ -70,7 +72,7 @@ QWidget* Window::make_field(const QString& key,QWidget* parent,const Json& node,
     auto* box=new QWidget(parent);box->setObjectName("field."+key);auto* row=new QHBoxLayout(box);row->setContentsMargins(0,0,0,0);row->setSpacing(6);
     auto reg=[&](QWidget* widget,const QString& name){widget->setObjectName(name);widget->setProperty("state_key",name);choice_tooltips(widget,setting_field(schema_,name.toStdString()),catalog_);fields_.insert(name,widget);if(dynamic_cast<DateTimeInput*>(widget))for(auto* entry:widget->findChildren<QLineEdit*>())entry->setProperty("state_key",name);};
     bool full=type=="path"||(item.contains("entry_max_width")&&item["entry_max_width"].is_null());QWidget* control=nullptr;
-    QSlider* slider=nullptr;if(kind=="slider_entry_row"){slider=new QSlider(Qt::Horizontal,box);slider->setFixedWidth(ui_pixels(this,150));double resolution=node.value("integer",false)?1.:node.value("resolution",.01);slider->setProperty("resolution",resolution);slider->setRange(int(std::round(node.value("from_",0.)/resolution)),int(std::round(node.value("to",1.)/resolution)));reg(slider,key);if(!node.value("entry_first",false))row->addWidget(slider);connect(slider,&QSlider::sliderPressed,this,[this,key](){history_.begin_edit(stored_key(key.toStdString()));});connect(slider,&QSlider::sliderReleased,this,[this,key](){history_.finish_edit(stored_key(key.toStdString()),state_);request_cache_save();});connect(slider,&QSlider::valueChanged,this,[this,key,resolution](int value){update_field(key,QString::number(value*resolution,'g',12).toStdString());});}
+    QSlider* slider=nullptr;if(kind=="slider_entry_row"){slider=new PageSlider(Qt::Horizontal,box);slider->setFixedWidth(ui_pixels(this,150));double resolution=node.value("integer",false)?1.:node.value("resolution",.01);slider->setProperty("resolution",resolution);slider->setRange(int(std::round(node.value("from_",0.)/resolution)),int(std::round(node.value("to",1.)/resolution)));reg(slider,key);if(!node.value("entry_first",false))row->addWidget(slider);connect(slider,&QSlider::sliderPressed,this,[this,key](){history_.begin_edit(stored_key(key.toStdString()));});connect(slider,&QSlider::sliderReleased,this,[this,key](){history_.finish_edit(stored_key(key.toStdString()),state_);request_cache_save();});connect(slider,&QSlider::valueChanged,this,[this,key,resolution](int value){update_field(key,QString::number(value*resolution,'g',12).toStdString());});}
     if(kind=="error_field"||kind=="uncertainty_row"){auto* sign=new QLabel(translated(catalog_,"#LOC_UI_PlusMinus"),box);sign->setObjectName("sign."+key);row->addWidget(sign);variation_signs_.insert(key,sign);}
     if(type=="bool"){auto* toggle=new Toggle(box);toggle->setFixedSize(ui_pixels(this,52),ui_pixels(this,28));control=toggle;connect(toggle,&QToolButton::toggled,this,[this,key](bool value){update_field(key,value);});}
     else if(item.contains("choices")){
