@@ -110,7 +110,7 @@ struct IntegrationOptions {
     struct Cut {double time=std::numeric_limits<double>::infinity();bool stop=false;};
     std::function<Cut(double from,double until,const std::function<State(double)>& state)> follow;
     std::function<double(double)> next_change;
-    // Lower limits: the derivative and sample budgets grow with the number of grid cells of the request (64 evaluations and
+    // Lower limits: the budgets of derivatives, samples and event values grow with the number of grid cells of the request (64 evaluations and
     // 2 samples per cell), so a fine step over a long descent is not cut short by a fixed count.
     size_t max_evaluations=1000000,max_samples=1000000,max_event_evaluations=2000000,max_events=100000;
 };

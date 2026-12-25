@@ -134,7 +134,9 @@ bool SamplingDomain::stage_fits(double mass,double cg,double payload_mass,double
     const double x=moment/left;return x>=0&&x<=length_&&pitch-left*(x-cg)*(x-cg)*1e-6>0;
 }
 std::pair<double,double> SamplingDomain::bounds(const std::string& name,std::pair<double,double> p,const Json& sampled)const{
-    if(name.rfind("payload_",0)==0){if(!payload_)return p;Json local=Json::object();for(auto it=sampled.begin();it!=sampled.end();++it)if(it.key().rfind("payload_",0)==0)local[it.key().substr(8)]=it.value();p=payload_->bounds(name.substr(8),p,local);
+    if(name.rfind("payload_",0)==0){if(!payload_)return p;Json local=Json::object();for(auto it=sampled.begin();it!=sampled.end();++it)if(it.key().rfind("payload_",0)==0)local[it.key().substr(8)]=it.value();
+        auto same=name.substr(8);if(same.rfind("parachute_",0)==0)same="first_"+same;// the name of the first canopy on the vehicle
+        p=payload_->bounds(same,p,local);
         if(parts_.empty())return p;
         // The payload leaves the whole vehicle drawn before it: the first stage must still be possible. The nominal payload is, so each end is moved toward it.
         auto shrink=[&](double nominal,auto&& fits){auto edge=[&](double end){if(fits(end))return end;double good=std::clamp(nominal,p.first,p.second),bad=end;for(int i=0;i<60;++i){const double mid=(good+bad)/2;(fits(mid)?good:bad)=mid;}return good;};p={edge(p.first),edge(p.second)};};

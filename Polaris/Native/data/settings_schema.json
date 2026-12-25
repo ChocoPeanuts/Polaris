@@ -2996,7 +2996,7 @@
       "label_key": "#LOC_Simulation_Time_Step_Label",
       "tooltip_key": "#LOC_Simulation_Time_Step_Tooltip",
       "page": "solver",
-      "default": "0.05",
+      "default": "0.01",
       "unit": "s",
       "min": 0.001,
       "max": 1000,

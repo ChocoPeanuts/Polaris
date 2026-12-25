@@ -476,7 +476,7 @@ std::shared_ptr<Core> run_flight_once(const RunConfig& c,PhaseMemo* memo=nullptr
                     auto lift=phase(PhaseRhs{[](double,const State&,State& out){out.assign(2,0.);},{}},rail,start,end,{lift_event},
                         "launcher_hold_to_liftoff"+suffix,"liftoff",0,.05,true,false,{},nullptr,"hold");
                     r.launcher.push_back(lift);
-                    if(!has(*lift,"_INTERNAL_LAUNCHER_RELEASE"))throw NumericalError("The vehicle did not lift off before burnout",
+                    if(!has(*lift,"_INTERNAL_LAUNCHER_RELEASE"))throw NumericalError(end<burn?"The vehicle did not lift off before the end time":"The vehicle did not lift off before burnout",
                         first_release?"#LOC_Error_NoLiftoff":"#LOC_Error_LauncherStalled",first_release?State{lift->end_time}:State{lift->end_time,c.launcher->rail});
                     rail=lift->end_state;start=lift->end_time;released=true;
                 }
@@ -607,7 +607,7 @@ std::shared_ptr<Core> run_flight_once(const RunConfig& c,PhaseMemo* memo=nullptr
         std::shared_ptr<Segment> apex;
         auto ascent_guard=[&](const Segment& s) {if(!has(s,"_INTERNAL_ASCENT_GROUND"))return false;
             append(r,"HARD_LANDING",s.end_time,"ascent_ground_guard");append(r,"SIMULATION_END",s.end_time);r.status="FAILED";r.termination="ground_contact_before_apogee";
-            r.diagnostics["error"]="Ground contact occurred before the expected apogee boundary";return true;};
+            r.diagnostics["error"]="The vehicle landed before the apogee";return true;};
         // Hard leg: powered ascent, coast and the ballistic descent of the vehicle are one sequence of steps.
         // Reaching the configured end before the counterfactual apex must not discard timer recovery or an
         // already separated payload in that interval.

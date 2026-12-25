@@ -774,7 +774,7 @@ void write_collection_outputs(const StateSchema& schema,const Json& state,const 
                 for(const char* name:{"score","fit_term","nominal_term","rank","closest"})columns.push_back({std::string("comparison_")+name,std::string("comparison.")+name});}
             Json rows=Json::array();for(size_t i=0;i<records.size();++i){const auto& r=records[i];Json row=r.at("samples");row.update(r.value("summary",Json::object()));row.update(r.value("events",Json::object()));
                 for(auto& value:row)if(value.is_number_float()&&std::abs(value.get<double>())<1e-7)value=0.;
-                row["case_id"]=r.at("case_id");row["success"]=r.value("success",false);row["failure_category"]=r.value("failure_category",std::string{});row["error"]=r.value("error",std::string{});
+                row["case_id"]=r.at("case_id");row["success"]=r.value("success",false);row["failure_category"]=r.value("failure_category",std::string{});row["error"]=error_caption(r.value("error",std::string{})).toStdString();
                 if(auto found=r.find("deviations");found!=r.end())for(auto it=found->begin();it!=found->end();++it)row["deviation."+it.key()]=it.value();
                 for(const auto& b:branches)if(const auto check=zones.empty()?std::nullopt:landing_check(zones,r,b)){row[b+".inside"]=int(check->inside);row[b+".margin"]=check->margin;}
                 if(comparing){const auto& cmp=compared[i];auto num=[](double v){return std::isfinite(v)?Json(v):Json(nullptr);};for(size_t k=0;k<comparison.items.size();++k){const auto& item=comparison.items[k];row[item.id+".error"]=num(cmp.error[k]);if(item.point){row[item.id+".east"]=num(cmp.east[k]);row[item.id+".north"]=num(cmp.north[k]);}}

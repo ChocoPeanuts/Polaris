@@ -158,9 +158,11 @@ std::shared_ptr<Segment> advance(Rhs rhs,State y,double start,double end,bool fi
     const double grid=o.grid>0?o.grid:o.max_step,fine=std::min(grid,o.fine>0?o.fine:grid);const bool refine=fine<grid*(1-1e-9);
     EventStatistics stats;stats.grid=grid;stats.fine=fine;
     // Budgets scale with the window: 64 evaluations per cell, and for fixed steps shorter than the cell (launcher at the minimum
-    // time step) 8 per fine step (4 per RK4 step, the rest for the cell ends and the known boundaries).
+    // time step) 8 per fine step (4 per RK4 step, the rest for the cell ends and the known boundaries). Every event is evaluated
+    // at least once per cell or fine step.
     {double cells=std::ceil((end-start)/grid),evaluations=64*cells;if(fixed&&o.max_step<grid)evaluations=std::max(evaluations,8*std::ceil((end-start)/o.max_step));
-     if(std::isfinite(cells)){o.max_evaluations=std::max(o.max_evaluations,size_t(std::min(evaluations,1e12)));o.max_samples=std::max(o.max_samples,size_t(std::min(2*cells+16,1e12)));}}
+     if(std::isfinite(cells)){o.max_evaluations=std::max(o.max_evaluations,size_t(std::min(evaluations,1e12)));o.max_samples=std::max(o.max_samples,size_t(std::min(2*cells+16,1e12)));
+        o.max_event_evaluations=std::max(o.max_event_evaluations,size_t(std::min(evaluations*double(o.events.size()),1e12)));}}
     for(const auto& e:o.events){
         if(!std::isfinite(e.coincidence_tolerance)||e.coincidence_tolerance<0)throw std::invalid_argument("invalid coincidence tolerance");
         if(e.direction<-1||e.direction>1||!std::isfinite(e.value_tolerance)||(e.value_tolerance!=-1&&e.value_tolerance<=0))throw std::invalid_argument("invalid event contract: "+e.code);
