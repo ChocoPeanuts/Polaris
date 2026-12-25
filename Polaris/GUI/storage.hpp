@@ -17,15 +17,15 @@ QString developer_folder();
 // only outputs that name a fin these specs do not have are set again.
 void add_debug_programs(Json& values,const Json& state);
 
-// User data on disk. A file holds the items of the version that wrote it, and no others.
+// User data on disk. A file holds the items of the version that wrote it, and in "newer" those a later version has written there before.
 class Storage{
 public:
     explicit Storage(const StateSchema& schema);
-    // {"state","design_applied","settings","window","slots","output_presets"} as read at start.
+    // {"state","newer","design_applied","settings","window","slots","output_presets"} as read at start.
     Json data=Json::object();
     QStringList recovered;// Damaged files, moved aside.
     // Writes what changed since the last call.
-    void save(const Json& state,const Json& design_applied,const Json& settings,const Json& window,const Json& slots);
+    void save(const Json& state,const Json& newer,const Json& design_applied,const Json& settings,const Json& window,const Json& slots);
     // Changes the registered output presets, [{"name","on":[switches]}], on the file as it is now (another window may have changed it), and returns them.
     Json edit_output_presets(const std::function<void(Json& presets)>& edit);
     void remove_inputs();void remove_settings();

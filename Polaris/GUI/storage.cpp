@@ -4,6 +4,7 @@
 #include "Simulation/fin_sets.hpp"
 #include "Simulation/sil_codes.hpp"
 #include <QDateTime>
+#include <QVersionNumber>
 #include <QDebug>
 #include <QDir>
 #include <QFile>
@@ -23,7 +24,18 @@ QString window_file(){return user_directory()+"/window.json";}
 QString presets_file(){return user_directory()+"/output_presets.json";}
 QString slots_directory(){return user_directory()+"/slots";}
 // A slot without its id, which is the name of its file.
-Json slot_content(const Json& slot){return {{"name",slot.at("name")},{"version",slot.at("version")},{"state",slot.at("state")}};}
+Json slot_content(const Json& slot){Json file={{"name",slot.at("name")},{"version",slot.at("version")},{"state",slot.at("state")}};if(auto newer=slot.find("newer");newer!=slot.end()&&!newer->empty())file["newer"]=*newer;return file;}
+// What a file of inputs holds: "state", and in "newer" the items this version does not have, {"version","state"}, empty without them.
+// Items a later version wrote are kept until it reads them again; those of an earlier version are retired and dropped.
+Json saved_items(const StateSchema& schema,const Json& file){
+    auto number=[](const std::string& version){return QVersionNumber::fromString(QString::fromStdString(version).mid(1));};
+    if(!file.at("state").is_object())throw std::invalid_argument("Invalid state");auto state=file.at("state");auto version=file.value("version",std::string{});
+    if(auto kept=file.find("newer");kept!=file.end()){
+        if(!kept->at("state").is_object())throw std::invalid_argument("Invalid newer items");const auto writer=kept->at("version").get<std::string>();if(number(version)<number(writer))version=writer;
+        for(const auto& [key,value]:kept->at("state").items())if(!state.contains(key))state[key]=value;}
+    Json newer=Json::object();if(number(application_version)<number(version)){Json items=Json::object();for(const auto& [key,value]:state.items())if(!schema.has_field(key))items[key]=value;if(!items.empty())newer={{"version",version},{"state",std::move(items)}};}
+    return {{"state",std::move(state)},{"newer",std::move(newer)}};
+}
 Json checked_presets(const Json& file){
     const auto& presets=file.at("presets");if(!presets.is_array())throw std::invalid_argument("Invalid output presets");
     for(const auto& preset:presets){if(!preset.at("name").is_string()||!preset.at("on").is_array())throw std::invalid_argument("Invalid output preset");for(const auto& key:preset.at("on"))if(!key.is_string())throw std::invalid_argument("Invalid output preset");}
@@ -53,9 +65,9 @@ void add_debug_programs(Json& values,const Json& state)try{
     if(changed)values["sil.codes"]=codes.dump();
 }catch(const std::exception& error){qWarning()<<"Debug programs not added:"<<error.what();}
 Storage::Storage(const StateSchema& schema):schema_(schema){
-    data={{"state",Json::object()},{"design_applied",Json::object()},{"settings",Json::object()},{"window",Json::object()},{"slots",Json::array()},{"output_presets",Json::array()}};
+    data={{"state",Json::object()},{"newer",Json::object()},{"design_applied",Json::object()},{"settings",Json::object()},{"window",Json::object()},{"slots",Json::array()},{"output_presets",Json::array()}};
     auto load=[this](const QString& path,const std::function<void(const Json&)>& use){if(!QFile::exists(path))return;try{use(read(path));}catch(const std::exception& error){set_aside(path,error.what());}};
-    load(input_file(),[this](const Json& file){if(!file.at("state").is_object())throw std::invalid_argument("Invalid state");auto saved=file.at("state");const bool broken=sil_drop_broken(saved);auto state=schema_.readable(saved,"cache");auto marks=file.value("design_applied",Json::object());if(!marks.is_object())throw std::invalid_argument("Invalid design marks");data["state"]=std::move(state);data["design_applied"]=std::move(marks);if(broken)set_aside(input_file(),"Invalid SIL data",true);});
+    load(input_file(),[this](const Json& file){auto items=saved_items(schema_,file);auto& saved=items.at("state");const bool broken=sil_drop_broken(saved);auto state=schema_.readable(saved,"cache");auto marks=file.value("design_applied",Json::object());if(!marks.is_object())throw std::invalid_argument("Invalid design marks");data["state"]=std::move(state);data["newer"]=std::move(items.at("newer"));data["design_applied"]=std::move(marks);if(broken)set_aside(input_file(),"Invalid SIL data",true);});
     load(settings_file(),[this](const Json& file){
         if(!file.value("ui_settings",Json::object()).is_object()||(file.contains("theme")&&!file.at("theme").is_string())||!file.value("slot_order",Json::array()).is_array())throw std::invalid_argument("Invalid settings");data["settings"]=file;});
     load(window_file(),[this](const Json& file){
@@ -63,7 +75,7 @@ Storage::Storage(const StateSchema& schema):schema_(schema){
     load(presets_file(),[this](const Json& file){data["output_presets"]=checked_presets(file);});
     // The order is a list of names: a slot it does not know follows at the end.
     std::map<std::string,Json> slots;std::vector<std::string> order;
-    auto slot=[&](const std::string& id){load(slot_path(id),[&](const Json& file){if(!file.at("state").is_object())throw std::invalid_argument("Invalid state");auto state=schema_.readable(file.at("state"),"settings");if(!file.at("name").is_string()||(file.contains("version")&&!file.at("version").is_string()))throw std::invalid_argument("Invalid slot");Json value={{"id",id},{"name",file.at("name")},{"version",file.value("version",std::string{})},{"state",std::move(state)}};written_[slot_path(id)]=slot_content(value).dump();slots.emplace(id,std::move(value));slot_files_.insert(id);});};
+    auto slot=[&](const std::string& id){load(slot_path(id),[&](const Json& file){auto items=saved_items(schema_,file);auto state=schema_.readable(items.at("state"),"settings");if(!file.at("name").is_string()||(file.contains("version")&&!file.at("version").is_string()))throw std::invalid_argument("Invalid slot");Json value={{"id",id},{"name",file.at("name")},{"version",file.value("version",std::string{})},{"state",std::move(state)},{"newer",std::move(items.at("newer"))}};written_[slot_path(id)]=slot_content(value).dump();slots.emplace(id,std::move(value));slot_files_.insert(id);});};
     for(const auto& file:QDir(slots_directory()).entryInfoList({"*.json"},QDir::Files,QDir::Time|QDir::Reversed)){auto id=file.completeBaseName().toStdString();if(!valid_slot_id(id)||id==StateStore::debug_id)continue;slot(id);order.push_back(id);}
     if(developer_version()){
         const auto path=slot_path(StateStore::debug_id);if(!QFileInfo::exists(path))try{seed_debug_specs(path);}catch(const std::exception& error){qWarning()<<"Debug specs not copied:"<<error.what();}
@@ -83,14 +95,14 @@ void Storage::set_aside(const QString& path,const std::string& reason,bool copy)
     auto aside=path+".unreadable-"+QDateTime::currentDateTimeUtc().toString("yyyyMMddHHmmsszzz");if(copy?QFile::copy(path,aside):QFile::rename(path,aside))recovered<<aside;else{locked_.insert(path);recovered<<path;}
 }
 QString Storage::drop_input(const std::string& reason){
-    if(!QFile::exists(input_file())||locked_.count(input_file()))return {};set_aside(input_file(),reason);data["state"]=Json::object();data["design_applied"]=Json::object();return locked_.count(input_file())?QString{}:recovered.back();
+    if(!QFile::exists(input_file())||locked_.count(input_file()))return {};set_aside(input_file(),reason);data["state"]=data["newer"]=data["design_applied"]=Json::object();return locked_.count(input_file())?QString{}:recovered.back();
 }
 void Storage::write(const QString& path,const Json& value){
     if(locked_.count(path))return;auto text=value.dump();auto& last=written_[path];if(text==last&&QFile::exists(path))return;
     auto file=file_path(path);std::filesystem::create_directories(file.parent_path());auto content=value;content["format"]=file_format;package::replace_file(file,content.dump(1)+'\n');last=std::move(text);
 }
-void Storage::save(const Json& state,const Json& design_applied,const Json& settings,const Json& window,const Json& slots){
-    write(input_file(),{{"version",application_version},{"state",schema_.filter(state,"cache")},{"design_applied",design_applied}});
+void Storage::save(const Json& state,const Json& newer,const Json& design_applied,const Json& settings,const Json& window,const Json& slots){
+    Json input={{"version",application_version},{"state",schema_.filter(state,"cache")},{"design_applied",design_applied}};if(!newer.empty())input["newer"]=newer;write(input_file(),input);
     std::set<std::string> present;Json order=Json::array();
     for(const auto& slot:slots){auto id=slot.at("id").get<std::string>();present.insert(id);if(id!=StateStore::debug_id)order.push_back(id);
         write(slot_path(id),slot_content(slot));slot_files_.insert(id);}

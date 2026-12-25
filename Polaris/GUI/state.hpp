@@ -59,7 +59,7 @@ private:
 }
 
 namespace polaris::app {
-// The save slots. Each keeps its state as saved, including the fields of other versions, and the version that saved it last.
+// The save slots, each with the version that saved it last. "newer": see saved_items() in storage.cpp; it goes with the state.
 class StateStore{
 public:
     // The slot of the debug specifications: always the first one, and only its values can be changed.
@@ -70,13 +70,14 @@ public:
     void restore(const Json& slots,const std::string& selected);
     const std::string& selected()const{return selected_;}
     const Json& slots()const{return slots_;}
-    std::string add(const std::string& name,const Json& state);
+    std::string add(const std::string& name,const Json& state,const Json& newer);
     std::string duplicate(const std::string& id,const std::string& name);
-    void overwrite(const std::string& id,const Json& state);
+    void overwrite(const std::string& id,const Json& state,const Json& newer);
     void rename(const std::string& id,const std::string& name);
     void remove(const std::string& id);
     void move(const std::string& id,size_t target);
     Json load(const std::string& id,const Json& defaults)const;const Json& saved(const std::string& id)const{return slots_[index(id)].at("state");}
+    Json newer(const std::string& id)const{return slots_[index(id)].value("newer",Json::object());}
     void select(const std::string& id);
 private:
     StateSchema schema_;Json slots_=Json::array();std::string selected_;

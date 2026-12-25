@@ -114,6 +114,8 @@ constexpr Failure failures[]={
     {"Cannot write debug_log.txt","#LOC_Error_Output_Write"},
     {"No CSV quantities selected","#LOC_Error_Output_Settings"},
     {"Invalid thrust CSV header","#LOC_Error_Csv_Thrust_Header"},
+    {"Invalid motor file","#LOC_Error_Motor_Format"},
+    {"Several motors in the motor file","#LOC_Error_Motor_Several"},
     {"Nonpositive engine factor","#LOC_Error_Samples_None"},
     {"Grid axis budget exceeded","#LOC_Error_Cases_Grid"},
     {"Cannot create output root","#LOC_Error_Output_Folder"},

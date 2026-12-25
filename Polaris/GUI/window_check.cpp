@@ -1,5 +1,6 @@
 // Checks of the inputs and their messages.
 #include "GUI/window_parts.hpp"
+#include "GUI/messages.hpp"
 #include "Simulation/landing_area.hpp"
 namespace polaris::desktop {
 bool reference_available(const Json& state,const char* key){auto path=input_path(state.value(key,std::string{}));QFileInfo file(path_string(path));return !path.empty()&&file.isFile()&&file.isReadable();}
@@ -12,7 +13,16 @@ void Window::show_file_fallback(const QStringList& keys,bool run){
     show_status_error(true);status_->setText(translated(catalog_,run?"#LOC_Status_FileFallbackRun":"#LOC_Status_FileFallback").replace("<<1>>",input_error_names(codes).join(translated(catalog_,"#LOC_Common_ListSeparator"))));}
 void Window::normalize_file_source(const QString& edited){for(const auto& link:fileSources)if((edited==link.source||edited==link.path)&&state_[link.source]=="File"&&!reference_available(state_,link.path)){state_[link.source]=link.fallback;sync_field(link.source);}}
 QStringList Window::missing_files(const Json& state){QStringList keys;for(const auto& link:fileSources)if(calculation_file(link)&&state.value(link.source,Json())=="File"&&!reference_available(state,link.path))keys<<QString::fromUtf8(link.path);return keys;}
-void Window::apply_reference_file(const QString& key,const QString& path){auto before=state_;state_[key.toStdString()]=path.toStdString();for(const auto& link:fileSources)if(key==link.path){state_[link.source]="File";}history_.commit(before,state_,key.toStdString());invalidate_design(key);apply_state();request_cache_save();}
+// A motor file of a solid motor also sets the propellant, which is entered as the fuel; with an oxidizer its share is not known.
+void Window::apply_reference_file(const QString& key,const QString& path){
+    auto before=state_;QStringList changed{key};
+    if(key.endsWith("engine.thrust_file")&&motor_file(file_path(path)))try{
+        const auto body=key.chopped(18).toStdString();const double propellant=motor_propellant(file_path(path));
+        if(state_[body+"engine.type"]=="Solid")for(const auto& [mass,value]:{std::pair{body+"prop.fuel_mass_before_burn",propellant},{body+"prop.fuel_mass_after_burn",0.}}){state_[mass]=QString::number(value,'g',9).toStdString();changed<<QString::fromStdString(mass);}
+    }catch(const std::exception& error){QMessageBox::warning(this,translated(catalog_,"#LOC_Error_LoadFailed"),error_text(catalog_,error.what()));return;}
+    state_[key.toStdString()]=path.toStdString();for(const auto& link:fileSources)if(key==link.path){state_[link.source]="File";}
+    history_.commit(before,state_,key.toStdString());for(const auto& item:changed){clear_design_mark(item);invalidate_design(item);}apply_state();request_cache_save();
+}
 void Window::refresh_input_validity(){
     if(auto* entry=dynamic_cast<NumericEntry*>(QApplication::focusWidget());entry&&entry->window()==this&&entry->property("state_edited").toBool())return;
     auto errors=input_context_errors();

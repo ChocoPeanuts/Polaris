@@ -33,7 +33,7 @@ protected:
     void closeEvent(QCloseEvent*)override;
     void resizeEvent(QResizeEvent*)override;
 private:
-    StateSchema schema_;Storage storage_;Json state_;const Json &output_,&catalog_;QTranslator qt_translator_;Json ui_cache_;HistoryJournal history_;StateStore store_;
+    StateSchema schema_;Storage storage_;Json state_,newer_=Json::object();const Json &output_,&catalog_;QTranslator qt_translator_;Json ui_cache_;HistoryJournal history_;StateStore store_;
     QMultiMap<QString,QWidget*> fields_;ReorderTable* saves_=nullptr;StatusLabel* status_;QProgressBar* progress_;QPushButton *run_;bool running_=false;QFutureWatcher<Json>* watcher_=nullptr;std::shared_ptr<std::atomic<bool>> cancel_;
     QStackedWidget* pages_;QMap<QString,QWidget*> page_widgets_;QWidget* center_;QWidget *sidebar_=nullptr,*sidebar_body_=nullptr,*sidebar_host_=nullptr,*quick_mc_;
     QWidget *quick_panel_=nullptr,*quick_body_=nullptr,*quick_host_=nullptr;int quick_width_=550;

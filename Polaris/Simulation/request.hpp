@@ -32,6 +32,9 @@ struct BodySummary{static constexpr double mach=.3;double length,cg,cp,cd,clp,cm
 // With `shape` every coefficient comes from the outer shape, whatever source is chosen; the moments of inertia are not needed then.
 BodySummary body_summary(const StateSchema&,const Json& state,bool payload,bool shape=false);
 Json resolve_wind(const StateSchema&,const Json& state,double declination);
+// The thrust file is a RASP motor file (.eng), which also gives the mass of the propellant [kg].
+bool motor_file(const std::filesystem::path&);
+double motor_propellant(const std::filesystem::path&);
 Json read_gui_state(const StateSchema&,const Json& input,const std::filesystem::path& source={});
 std::string local_datetime();
 std::string default_downloads_directory();

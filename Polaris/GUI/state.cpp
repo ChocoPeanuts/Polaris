@@ -171,15 +171,15 @@ void StateStore::restore(const Json& saved,const std::string& selected){
     for(const auto& slot:saved){
         auto id=slot.value("id",std::string{});if(!valid_slot_id(id)||!ids.insert(id).second)continue;
         auto name=slot.value("name",std::string{});if(name.empty())name="Save "+std::to_string(slots.size()+1);
-        slots.push_back({{"id",id},{"name",name},{"version",slot.value("version",std::string{})},{"state",slot.at("state")}});
+        slots.push_back({{"id",id},{"name",name},{"version",slot.value("version",std::string{})},{"state",slot.at("state")},{"newer",slot.value("newer",Json::object())}});
     }
     for(auto it=slots.begin();it!=slots.end();++it)if(it->at("id")==debug_id){std::rotate(slots.begin(),it,it+1);break;}
     slots_=std::move(slots);selected_=ids.count(selected)?selected:std::string{};
 }
-std::string StateStore::add(const std::string& name,const Json& state){if(name.empty())throw std::invalid_argument("Save name is empty");auto id=uuid();slots_.push_back({{"id",id},{"name",name},{"version",application_version},{"state",schema_.filter(state,"settings")}});selected_=id;return id;}
+std::string StateStore::add(const std::string& name,const Json& state,const Json& newer){if(name.empty())throw std::invalid_argument("Save name is empty");auto id=uuid();slots_.push_back({{"id",id},{"name",name},{"version",application_version},{"state",schema_.filter(state,"settings")},{"newer",newer}});selected_=id;return id;}
 std::string StateStore::duplicate(const std::string& source,const std::string& name){if(name.empty())throw std::invalid_argument("Save name is empty");auto slot=slots_[index(source)];auto id=uuid();slot["id"]=id;slot["name"]=name;slots_.push_back(std::move(slot));selected_=id;return id;}
 void StateStore::add_debug(const std::string& name,const Json& state){if(!has_debug())slots_.insert(slots_.begin(),Json{{"id",debug_id},{"name",name},{"version",application_version},{"state",schema_.filter(state,"settings")}});}
-void StateStore::overwrite(const std::string& id,const Json& state){auto& slot=slots_[index(id)];slot["state"]=schema_.filter(state,"settings");slot["version"]=application_version;}
+void StateStore::overwrite(const std::string& id,const Json& state,const Json& newer){auto& slot=slots_[index(id)];slot["newer"]=newer;slot["state"]=schema_.filter(state,"settings");slot["version"]=application_version;}
 void StateStore::rename(const std::string& id,const std::string& name){if(id==debug_id)return;if(name.empty())throw std::invalid_argument("Save name is empty");slots_[index(id)]["name"]=name;}
 void StateStore::remove(const std::string& id){if(id==debug_id)return;auto i=index(id);slots_.erase(slots_.begin()+i);if(selected_==id)selected_.clear();}
 void StateStore::move(const std::string& id,size_t target){if(id==debug_id||(target==0&&has_debug()))return;auto i=index(id);if(target>=slots_.size())throw std::out_of_range("Save target index");auto slot=slots_[i];slots_.erase(slots_.begin()+i);slots_.insert(slots_.begin()+target,std::move(slot));}

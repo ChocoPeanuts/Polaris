@@ -140,7 +140,7 @@ void Window::build_settings_page(QVBoxLayout* layout){
             // A running operation may be using the temporary files.
             const bool kept=switches[0]->isChecked()&&working();
             if(switches[0]->isChecked()&&!kept){map_images().clear();storage_.remove_temporary();history_.reset(state_);}
-            if(switches[1]->isChecked()){storage_.remove_inputs();state_=defaults();history_.reset(state_);apply_state();}
+            if(switches[1]->isChecked()){storage_.remove_inputs();state_=defaults();newer_=Json::object();history_.reset(state_);apply_state();}
             if(switches[2]->isChecked()){auto slots=store_.slots();for(const auto& item:slots)store_.remove(item.at("id"));selected_save_.clear();refresh_saves();}
             if(switches[3]->isChecked()&&!output_presets_.empty())edit_output_presets([](Json& presets){presets.clear();});
             if(switches[4]->isChecked()){

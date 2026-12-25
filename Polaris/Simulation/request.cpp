@@ -17,6 +17,7 @@
 #include <windows.h>
 #endif
 namespace polaris::app {
+bool motor_file(const std::filesystem::path& path){auto type=path.extension().u8string();std::transform(type.begin(),type.end(),type.begin(),[](unsigned char c){return char(std::tolower(c));});return type==".eng";}
 namespace {
 std::string trim(std::string s){auto first=s.find_first_not_of(" \t\r\n"),last=s.find_last_not_of(" \t\r\n");return first==std::string::npos?std::string{}:s.substr(first,last-first+1);}
 double parse(const std::string& value){double n;std::istringstream s(trim(value));s.imbue(std::locale::classic());s>>n;if(!s||!(s>>std::ws).eof()||!std::isfinite(n))throw std::invalid_argument("Invalid finite CSV number: "+value);return n;}
@@ -39,10 +40,12 @@ struct Input {
     std::filesystem::path file(const std::string& key) const{auto p=input_path(text(key),base);if(p.empty())throw std::invalid_argument("File is required: "+key);return p;}
 };
 using Rows=std::vector<std::vector<std::string>>;
-Rows parse_csv(const std::filesystem::path& path,const std::function<bool()>& cancel){
+std::string read_text(const std::filesystem::path& path,const std::function<bool()>& cancel){
     std::ifstream stream(path,std::ios::binary);if(!stream)throw std::runtime_error("Cannot open CSV: "+path.u8string());
-    std::string input;std::array<char,65536> chunk;while(stream){if(cancel&&cancel())throw Cancelled();stream.read(chunk.data(),chunk.size());input.append(chunk.data(),size_t(stream.gcount()));}if(stream.bad())throw std::runtime_error("Cannot read CSV: "+path.u8string());if(input.compare(0,3,"\xef\xbb\xbf")==0)input.erase(0,3);
-    Rows rows;std::vector<std::string> row;std::string cell;bool quoted=false,closed=false;
+    std::string input;std::array<char,65536> chunk;while(stream){if(cancel&&cancel())throw Cancelled();stream.read(chunk.data(),chunk.size());input.append(chunk.data(),size_t(stream.gcount()));}if(stream.bad())throw std::runtime_error("Cannot read CSV: "+path.u8string());if(input.compare(0,3,"\xef\xbb\xbf")==0)input.erase(0,3);return input;
+}
+Rows parse_csv(const std::filesystem::path& path,const std::function<bool()>& cancel){
+    const auto input=read_text(path,cancel);Rows rows;std::vector<std::string> row;std::string cell;bool quoted=false,closed=false;
     auto finish=[&](){row.push_back(trim(cell));cell.clear();closed=false;};
     auto newline=[&](){finish();bool blank=true;for(const auto& s:row)if(!s.empty())blank=false;if(!blank)rows.push_back(row);row.clear();};
     for(size_t i=0;i<input.size();++i){if(i%65536==0&&cancel&&cancel())throw Cancelled();char c=input[i];
@@ -56,6 +59,19 @@ Rows parse_csv(const std::filesystem::path& path,const std::function<bool()>& ca
     // A value without a column: a decimal comma would otherwise be read as a whole number.
     for(const auto& values:rows)for(size_t i=rows[0].size();i<values.size();++i)if(!values[i].empty())throw std::invalid_argument("CSV row longer than its header");return rows;
 }
+// A RASP motor file (.eng): ';' starts a comment, then one line of name, diameter [mm], length [mm], delays, propellant [kg], total [kg] and
+// maker, then rows of time [s] and thrust [N]. The ignition at (0, 0) is not written there. The rows are given as those of a thrust CSV.
+struct Motor {double propellant=0;Rows rows;};
+Motor parse_motor(const std::filesystem::path& path,const std::function<bool()>& cancel){
+    std::istringstream lines(read_text(path,cancel));std::string line;Motor motor;
+    while(std::getline(lines,line,'\n')){
+        std::istringstream words(line.substr(0,line.find(';')));std::vector<std::string> row;for(std::string word;words>>word;)row.push_back(word);if(row.empty())continue;
+        if(motor.rows.empty()){if(row.size()<7)throw std::invalid_argument("Invalid motor file");motor.propellant=parse(row[4]);if(!(motor.propellant>0))throw std::invalid_argument("Invalid motor file");motor.rows={{"time[s]","thrust[N]"}};continue;}
+        if(row.size()>=7)throw std::invalid_argument("Several motors in the motor file");if(row.size()!=2)throw std::invalid_argument("Invalid motor file");
+        if(motor.rows.size()==1&&parse(row[0])>0)motor.rows.push_back({"0","0"});motor.rows.push_back(std::move(row));
+    }
+    if(motor.rows.size()<3)throw std::invalid_argument("Invalid motor file");return motor;
+}
 std::shared_ptr<const Rows> csv(const std::filesystem::path& path,const std::function<bool()>& cancel){
     struct Entry{uintmax_t size;std::filesystem::file_time_type modified;std::shared_ptr<const Rows> rows;size_t bytes;};
     static std::timed_mutex mutex;static std::map<std::filesystem::path,Entry> cache;static size_t retained=0;
@@ -63,7 +79,7 @@ std::shared_ptr<const Rows> csv(const std::filesystem::path& path,const std::fun
     if(std::error_code failure;!std::filesystem::is_regular_file(path,failure))throw std::runtime_error("Cannot open CSV: "+path.u8string());
     auto key=std::filesystem::weakly_canonical(path);auto size=std::filesystem::file_size(key);auto modified=std::filesystem::last_write_time(key);auto hit=cache.find(key);
     if(hit!=cache.end()&&hit->second.size==size&&hit->second.modified==modified)return hit->second.rows;
-    if(hit!=cache.end()){retained-=hit->second.bytes;cache.erase(hit);}auto rows=std::make_shared<const Rows>(parse_csv(key,cancel));
+    if(hit!=cache.end()){retained-=hit->second.bytes;cache.erase(hit);}auto rows=std::make_shared<const Rows>(motor_file(key)?parse_motor(key,cancel).rows:parse_csv(key,cancel));
     if(size!=std::filesystem::file_size(key)||modified!=std::filesystem::last_write_time(key))throw std::runtime_error("Input CSV changed while reading: "+path.u8string());
     size_t bytes=sizeof(Rows)+rows->capacity()*sizeof(Rows::value_type);for(const auto& row:*rows){bytes+=row.capacity()*sizeof(std::string);for(const auto& cell:row)bytes+=cell.capacity();}
     constexpr size_t budget=32*1024*1024;if(bytes<=budget){while(!cache.empty()&&(retained+bytes>budget||cache.size()>=16)){retained-=cache.begin()->second.bytes;cache.erase(cache.begin());}cache.emplace(key,Entry{size,modified,rows,bytes});retained+=bytes;}return rows;
@@ -322,6 +338,7 @@ void set_control(const StateSchema& schema,const Json& state,const Json& samples
     if(auto payload=model.find("payload_flight");payload!=model.end()&&payload->is_object()&&payload->contains("gimbal"))(*payload)["gimbal"]["angles_deg"]=gimbal(true);
 }
 Json resolve_wind(const StateSchema& schema,const Json& state,double declination){auto active=effective_simulation_state(schema,state);return wind(Input{schema,active,std::filesystem::current_path()},declination);}
+double motor_propellant(const std::filesystem::path& path){return parse_motor(path,{}).propellant;}
 Json read_gui_state(const StateSchema& schema,const Json& input,const std::filesystem::path& source){
     if(input.contains("polaris_gui"))return schema.extract(input,source,StateImportScope::SimulationCase);
     if(input.is_object()&&input.contains("state")&&input.at("state").is_object())return input.at("state");
