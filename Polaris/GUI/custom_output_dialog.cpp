@@ -255,12 +255,14 @@ public:
             if(timeSlot){if(name!="min"&&name!="max")continue;auto value=name+"[?]";add(translated(catalog_,function.label_key),value,{translated(catalog_,"#LOC_Common_Functions_Label")});result.tooltips[value]=function_tooltip(function,catalog_);continue;}
             // min/max always mean an extremum of one series in the insertion UI.
             if(expected==TextExpected::Series&&(name=="min"||name=="max"))continue;
-            QString category=translated(catalog_,name=="large"||name=="small"||name=="if"?"#LOC_Common_Comparison_Label":name.endsWith("_deg")?"#LOC_Output_Custom_Expression_Degrees":name.endsWith("_rad")?"#LOC_Output_Custom_Expression_Radians":name=="round"||name=="floor"||name=="ceil"||name=="trunc"||name=="fixed"?"#LOC_Output_Custom_Expression_Rounding":"#LOC_Output_Custom_Expression_Arithmetic");
+            QString category=translated(catalog_,name=="if"?"#LOC_Common_Comparison_Label":name.endsWith("_deg")?"#LOC_Output_Custom_Expression_Degrees":name.endsWith("_rad")?"#LOC_Output_Custom_Expression_Radians":name=="round"||name=="floor"||name=="ceil"||name=="trunc"||name=="fixed"?"#LOC_Output_Custom_Expression_Rounding":"#LOC_Output_Custom_Expression_Arithmetic");
             auto value=function_scaffold(function,expected);
             // A series slot offers only abs, so it sits directly under Functions.
             QStringList path{translated(catalog_,"#LOC_Common_Functions_Label")};if(expected!=TextExpected::Series)path<<category;
             add(translated(catalog_,function.label_key),value,path);
             result.tooltips[value]=function_tooltip(function,catalog_);
+            // max and min also take values: these two rows insert that form.
+            if(name=="if")for(auto [insert,label]:{std::pair{"max[0,0]","#LOC_Output_Custom_Function_MaxValue"},{"min[0,0]","#LOC_Output_Custom_Function_MinValue"}})add(translated(catalog_,label),insert,path);
         }const auto functions=translated(catalog_,"#LOC_Common_Functions_Label");std::stable_partition(result.rows.begin(),result.rows.end(),[&](const auto& row){const auto path=result.categories.value(row.second);return !path.isEmpty()&&path.front()==functions;});cache_[key]=result;return result;
     }
 };
@@ -428,7 +430,7 @@ class InlineTextEditor:public QWidget {
         auto previous=text.mid(span.begin,span.end-span.begin);int bracket=value.indexOf('[');auto name=value.left(bracket);if(!userSelection_&&previous!="?"&&!previous.trimmed().isEmpty()&&bracket>=0&&expression_function(name)){
             auto inspect=inspect_template_expression(meta_,previous);bool series=series_source(meta_,previous),numeric=inspect.error.isEmpty()&&inspect.kind=="number";auto ctx=text_context(meta_,text,span.begin);auto expected=span_type(meta_,ctx,span,text);
             bool timed=expression_event(meta_,previous.trimmed());auto parsed=inspect.elements;if(!parsed.empty()){const auto& first=parsed.front();timed|=series_extremum(meta_,first,previous)&&first.begin==0&&first.end==previous.size()&&numeric;}
-            bool wrap=name=="min"||name=="max"?series:name=="time"?timed:name=="abs"&&expected==TextExpected::Series?series:numeric;if(wrap){auto scaffold=inspect_template_expression(meta_,value);if(!scaffold.elements.empty()&&!scaffold.elements.front().arguments.empty()){auto first=scaffold.elements.front().arguments.front();
+            bool wrap=value.endsWith("[?]")&&(name=="min"||name=="max")?series:name=="time"?timed:name=="abs"&&expected==TextExpected::Series?series:numeric;if(wrap){auto scaffold=inspect_template_expression(meta_,value);if(!scaffold.elements.empty()&&!scaffold.elements.front().arguments.empty()){auto first=scaffold.elements.front().arguments.front();
                 // Only a placeholder argument absorbs the old value; time[max[?]] keeps its nested extremum.
                 if(!value.mid(first.begin,first.end-first.begin).contains('['))value.replace(first.begin,first.end-first.begin,previous);}}
         }

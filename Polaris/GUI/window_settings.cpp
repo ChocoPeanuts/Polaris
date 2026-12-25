@@ -118,34 +118,31 @@ void Window::build_settings_page(QVBoxLayout* layout){
         check->setText(tr("#LOC_Update_Check_Button"));version->setFixedWidth(width);holder->setFixedWidth(width);
         update->addWidget(holder,line,1,Qt::AlignLeft);connect(check,&QPushButton::clicked,this,[this](){check_online(true);});}
     if(auto* box=update->parentWidget())box->installEventFilter(new ShownHook(box,[this](){if(!online_checked_)check_online(false);}));
-    auto* cache=group("#LOC_Settings_Cache_Section_Title");QList<QRadioButton*> switches;
-    for(auto name:{"Temporary","Inputs","Saves","Preferences","Maps"}){
+    auto* cache=group("#LOC_Settings_Data_Section_Title");QList<QRadioButton*> switches;
+    for(auto name:{"Temporary","Inputs","Slots","Presets","Preferences"}){
         auto* card=new QFrame(pane);card->setObjectName(QString("cache.card.")+name);card->setStyleSheet("QFrame[cache_card=\"true\"] {background:palette(alternate-base);border:1px solid palette(mid);border-radius:5px;}");card->setProperty("cache_card",true);
         auto* row=new QHBoxLayout(card);row->setContentsMargins(14,12,14,12);row->setSpacing(14);auto* choice=new QRadioButton(card);choice->setAutoExclusive(false);choice->setStyleSheet(ui_style("QRadioButton::indicator {width:20px;height:20px;border:1px solid palette(mid);border-radius:11px;background:palette(base);} QRadioButton::indicator:checked {border-color:palette(highlight);background:palette(highlight);}",this));choice->setObjectName(QString("cache.select.")+name);choice->setCursor(Qt::PointingHandCursor);row->addWidget(choice,0,Qt::AlignVCenter);switches<<choice;
-        auto* text=new QVBoxLayout;auto label="#LOC_Settings_Cache_"+std::string(name)+"_Label",tip="#LOC_Settings_Cache_"+std::string(name)+"_Tooltip";auto* title=new QLabel(tr(label.c_str()),card);auto font=title->font();font.setBold(true);title->setFont(font);title->setWordWrap(true);text->addWidget(title);card->setToolTip(tr(tip.c_str()));row->addLayout(text,1);cache->addWidget(card,switches.size()-1,0,1,2);
+        auto* text=new QVBoxLayout;auto label="#LOC_Settings_Data_"+std::string(name)+"_Label",tip="#LOC_Settings_Data_"+std::string(name)+"_Tooltip";auto* title=new QLabel(tr(label.c_str()),card);auto font=title->font();font.setBold(true);title->setFont(font);title->setWordWrap(true);text->addWidget(title);card->setToolTip(tr(tip.c_str()));row->addLayout(text,1);cache->addWidget(card,switches.size()-1,0,1,2);
     }
-    auto* clear=new QPushButton(tr("#LOC_Settings_Cache_Clear_Button"),pane);clear->setObjectName("cache.clear");clear->setEnabled(false);cache->addWidget(clear,switches.size(),0,1,2,Qt::AlignLeft);for(auto* choice:switches)connect(choice,&QRadioButton::toggled,clear,[switches,clear](){bool selected=false;for(auto* choice:switches)selected|=choice->isChecked();clear->setEnabled(selected);});
+    auto* clear=new QPushButton(tr("#LOC_Settings_Data_Clear_Button"),pane);clear->setObjectName("cache.clear");clear->setEnabled(false);cache->addWidget(clear,switches.size(),0,1,2,Qt::AlignLeft);for(auto* choice:switches)connect(choice,&QRadioButton::toggled,clear,[switches,clear](){bool selected=false;for(auto* choice:switches)selected|=choice->isChecked();clear->setEnabled(selected);});
     refresh_versions();
     connect(clear,&QPushButton::clicked,this,[this,switches,decimals](){
-        QStringList selected;const char* labels[]={"#LOC_Settings_Cache_Temporary_Label","#LOC_Settings_Cache_Inputs_Label","#LOC_Settings_Cache_Saves_Label","#LOC_Settings_Cache_Preferences_Label","#LOC_Settings_Cache_Maps_Label"};for(int i=0;i<5;++i)if(switches[i]->isChecked())selected<<translated(catalog_,labels[i]);if(selected.empty())return;
-        if(!ui_confirm(this,catalog_,translated(catalog_,"#LOC_Settings_Cache_Section_Title"),translated(catalog_,"#LOC_Settings_Cache_Confirm_Message").replace("<<1>>",selected.join('\n'))))return;
+        QStringList selected;const char* labels[]={"#LOC_Settings_Data_Temporary_Label","#LOC_Settings_Data_Inputs_Label","#LOC_Settings_Data_Slots_Label","#LOC_Settings_Data_Presets_Label","#LOC_Settings_Data_Preferences_Label"};for(int i=0;i<switches.size();++i)if(switches[i]->isChecked())selected<<translated(catalog_,labels[i]);if(selected.empty())return;
+        if(!ui_confirm(this,catalog_,translated(catalog_,"#LOC_Settings_Data_Section_Title"),translated(catalog_,"#LOC_Settings_Data_Confirm_Message").replace("<<1>>",selected.join('\n'))))return;
         try{
-            int removed=0;const bool active=working();bool protectedTemporary=active&&switches[0]->isChecked();
-            if(switches[0]->isChecked()&&!active){
-                map_images().clear();
-                removed=storage_.remove_temporary();
-                history_.reset(state_);
-            }
+            // A running operation may be using the temporary files.
+            const bool kept=switches[0]->isChecked()&&working();
+            if(switches[0]->isChecked()&&!kept){map_images().clear();storage_.remove_temporary();history_.reset(state_);}
             if(switches[1]->isChecked()){storage_.remove_inputs();state_=defaults();history_.reset(state_);apply_state();}
-            if(switches[2]->isChecked()){auto slots=store_.slots();for(const auto& item:slots)store_.remove(item.at("id"));selected_save_.clear();refresh_saves();if(!output_presets_.empty())edit_output_presets([](Json& presets){presets.clear();});}
-            if(switches[3]->isChecked()){
+            if(switches[2]->isChecked()){auto slots=store_.slots();for(const auto& item:slots)store_.remove(item.at("id"));selected_save_.clear();refresh_saves();}
+            if(switches[3]->isChecked()&&!output_presets_.empty())edit_output_presets([](Json& presets){presets.clear();});
+            if(switches[4]->isChecked()){
                 storage_.remove_settings();ui_cache_["ui_settings"]={{"language",property("language").toString().toStdString()}};
                 {QSignalBlocker blocked(decimals);decimals->setCurrentIndex(decimals->findData("-1"));}apply_theme("light");ui_cache_["sidebar_visible"]=ui_cache_["quick_visible"]=true;sidebar_overlay_=quick_overlay_=false;layout_sidebar();
             }
-            if(switches[4]->isChecked()){map_images().clear();if(!QDir(map_folder()).removeRecursively())throw std::runtime_error("Cannot remove the maps");}
             if(!save_cache())return;for(auto* choice:switches)choice->setChecked(false);
-            QMessageBox::information(this,translated(catalog_,"#LOC_Settings_Cache_Section_Title"),translated(catalog_,protectedTemporary?"#LOC_Settings_Cache_Active_Run_Message":"#LOC_Settings_Cache_Complete_Message").replace("<<1>>",QString::number(removed)));
-        }catch(const std::exception& e){QMessageBox::warning(this,translated(catalog_,"#LOC_Settings_Cache_Section_Title"),error_text(catalog_,e.what()));}
+            QMessageBox::information(this,translated(catalog_,"#LOC_Settings_Data_Section_Title"),translated(catalog_,kept?"#LOC_Settings_Data_Active_Run_Message":"#LOC_Settings_Data_Complete_Message"));
+        }catch(const std::exception& e){QMessageBox::warning(this,translated(catalog_,"#LOC_Settings_Data_Section_Title"),error_text(catalog_,e.what()));}
     });
 }
 }

@@ -28,16 +28,13 @@ double launch_coordinate(const Json& state,const char* key){
     throw std::invalid_argument(std::string("Invalid launch coordinate: ")+key);
 }
 void save(const QString& path,const QString& text){save_output_bytes(path,text.toUtf8());}
-// The keys of the calculation in a table: hard and soft are the ballistic and the parachute descent.
-std::string output_name(std::string name){
-    for(auto [from,to]:std::initializer_list<std::pair<std::string,const char*>>{{"hard","ballistic"},{"soft","parachute"}})for(size_t at=0;(at=name.find(from,at))!=std::string::npos;){
-        auto bound=[&](size_t i){return i>=name.size()||name[i]=='_'||name[i]=='.';};if((at==0||bound(at-1))&&bound(at+from.size()))name.replace(at,from.size(),to);++at;}
-    return name;
-}
-void table(const QString& path,const Json& rows,const std::vector<std::string>& headers){QStringList line;for(const auto& h:headers)line<<str(output_name(h));QString text=line.join(',')+'\n';for(const auto& row:rows){line.clear();for(const auto& h:headers){const bool key=h=="summary_key"||h=="variable_id"||h=="branch";const auto value=row.value(h,Json(nullptr));line<<cell(key&&value.is_string()?Json(output_name(value.get<std::string>())):value);}text+=line.join(',')+'\n';}save(path,text);}
+// Column title and the key of its value.
+using Columns=std::vector<std::pair<std::string,std::string>>;
+std::string column_title(const std::string& key){auto [name,unit]=output_variable(key);return name+"["+unit+"]";}
+void table(const QString& path,const Json& rows,const Columns& columns){QStringList line;for(const auto& [title,key]:columns)line<<csv_field(str(title));QString text=line.join(',')+'\n';for(const auto& row:rows){line.clear();for(const auto& [title,key]:columns)line<<cell(row.value(key,Json(nullptr)));text+=line.join(',')+'\n';}save(path,text);}
 QString report_number(const Json& value){return finite(value)?QString::number(value.get<double>(),'f',3):QString("N/A");}
 QString report_label(const std::string& key){QString result=str(key);result.replace('_',' ');result.replace('.',' ');if(!result.isEmpty())result[0]=result[0].toUpper();return result;}
-QString summary_plot_label(const Json& metadata,const std::string& key){
+QString summary_plot_label(const std::string& key){
     static const std::map<std::string,QString> labels={
         {"launch_clear_time_s","Launcher clear time"},{"launch_clear_velocity_m_s","Launcher clear velocity"},{"launch_clear_acceleration_m_s2","Launcher clear acceleration"},
         {"apogee_time_s","Apogee time"},{"apogee_altitude_m","Apogee altitude"},{"apogee_downrange_m","Apogee downrange"},{"apogee_air_velocity_m_s","Apogee airspeed"},
@@ -46,16 +43,12 @@ QString summary_plot_label(const Json& metadata,const std::string& key){
         {"soft_landing_time_s","Parachute landing time"},{"soft_landing_downrange_m","Parachute landing downrange"},
         {"payload_hard_landing_time_s","Payload ballistic landing time"},{"payload_hard_landing_downrange_m","Payload ballistic landing downrange"},
         {"payload_soft_landing_time_s","Payload parachute landing time"},{"payload_soft_landing_downrange_m","Payload parachute landing downrange"}};
-    auto found=labels.find(key);return found==labels.end()?report_label(metadata.at("summary_variables").at(key).at("variable_id")):found->second;
+    auto found=labels.find(key);return found==labels.end()?report_label(output_name(key)):found->second;
 }
-QString summary_plot_axis(const Json& metadata,const std::string& key){auto unit=str(metadata.at("summary_variables").at(key).at("unit"));if(unit=="1")unit="-";unit.replace("^2","²");return summary_plot_label(metadata,key)+" ["+unit+"]";}
-// text: also the status of every quantile interval bound.
-std::vector<std::string> statistics_columns(bool text=true){
-    std::vector<std::string> columns={"variable_id","summary_key","unit","count","missing_count","mean","mean_ci95_low","mean_ci95_high","std_sample","min","p05","p05_ci95_low","p05_ci95_high","p50","p50_ci95_low","p50_ci95_high","p95","p95_ci95_low","p95_ci95_high","max"};
-    if(!text)return columns;
-    for(const char* q:{"p05","p50","p95"})for(const char* side:{"low","high"}){auto key=std::string(q)+"_ci95_"+side;columns.push_back(key+"_status");columns.push_back(key+"_rank");}return columns;
-}
-void image(const QString& path,const QImage& img){save_output_image(path,img);}
+QString summary_plot_axis(const std::string& key){auto unit=str(output_variable(key).second);unit.replace("^2","²");return summary_plot_label(key)+" ["+unit+"]";}
+const Columns statistics_columns={{"variable","variable"},{"unit","unit"},{"count","count"},{"missing_count","missing_count"},{"mean","mean"},{"mean_ci95_low","mean_ci95_low"},{"mean_ci95_high","mean_ci95_high"},{"std_sample","std_sample"},{"min","min"},{"p05","p05"},{"p05_ci95_low","p05_ci95_low"},{"p05_ci95_high","p05_ci95_high"},{"p50","p50"},{"p50_ci95_low","p50_ci95_low"},{"p50_ci95_high","p50_ci95_high"},{"p95","p95"},{"p95_ci95_low","p95_ci95_low"},{"p95_ci95_high","p95_ci95_high"},{"max","max"}};
+// A figure without data is a null image and is not written.
+void image(const QString& path,const QImage& img){if(!img.isNull())save_output_image(path,img);}
 bool simulation_succeeded(const Json& record){return record.value("simulation_success",record.value("success",false));}
 State values(const Json& records,const std::string& key){State result;for(const auto& r:records)if(simulation_succeeded(r)){auto s=r.find("summary");if(s!=r.end()){auto v=s->find(key);if(v!=s->end()&&finite(*v))result.push_back(v->get<double>());}}return result;}
 double quantile(const State& sorted,double p){double i=std::clamp(p,0.,1.)*(sorted.size()-1);size_t a=size_t(i),b=size_t(std::ceil(i));return sorted[a]+(sorted[b]-sorted[a])*(i-a);}
@@ -76,7 +69,7 @@ std::pair<Json,Json> wilson(size_t passing,size_t total){if(!total)return {nullp
 Json landing_point(const Json& record,const std::string& branch){if(!record.value("simulation_success",record.value("success",false)))return nullptr;auto found=record.find("summary");if(found==record.end())return nullptr;const auto& s=*found;auto lat=s.value(branch+"_landing_latitude_deg",Json(nullptr)),lon=s.value(branch+"_landing_longitude_deg",Json(nullptr)),alt=s.value(branch+"_landing_altitude_m",Json(nullptr));if(!finite(lat)||!finite(lon))return nullptr;return {{"case_id",record.at("case_id")},{"latitude",lat},{"longitude",lon},{"altitude",finite(alt)?alt:Json(0.)}};}
 std::optional<LandingCheck> landing_check(const std::vector<LandingZone>& zones,const Json& record,const std::string& branch){const auto point=landing_point(record,branch);return point.is_null()?std::nullopt:check_landing(zones,point.at("latitude"),point.at("longitude"));}
 Json points(const Json& records,const std::string& branch){Json rows=Json::array();for(const auto& record:records){auto point=landing_point(record,branch);if(!point.is_null())rows.push_back(std::move(point));}return rows;}
-std::vector<std::string> summary_keys(const Json& metadata){std::vector<std::string> result;for(auto it=metadata.at("summary_variables").begin();it!=metadata.at("summary_variables").end();++it)result.push_back(it.key());return result;}
+std::vector<std::string> summary_keys(const Json& metadata){return metadata.at("summary_variables").get<std::vector<std::string>>();}
 QColor color(size_t i){static const char* palette[]={"#d62728","#1f77b4","#ff7f0e","#2ca02c","#9467bd","#8c564b","#e377c2","#7f7f7f","#bcbd22","#17becf","#aec7e8","#ffbb78","#98df8a"};return QColor(palette[i%13]);}
 
 // Axis labels of sampled inputs (cases.csv sample keys); the launch azimuth is shown as an offset from the nominal azimuth.
@@ -100,10 +93,12 @@ const std::map<std::string,QString>& sampled_input_axes(){
         {"payload_tvc_x_deg","Payload TVC X [deg]"},{"payload_tvc_y_deg","Payload TVC Y [deg]"}};
     return labels;
 }
+}
 // Label of a sampled value as recorded in cases.csv (the azimuth is the absolute sampled azimuth there).
 QString sample_axis_label(const std::string& key){if(key=="launch_azimuth_deg")return "Launch azimuth [deg]";if(key=="dry_cg_mm")return "Dry CG [mm]";const bool payload=key.rfind("payload_",0)==0;
     static const QRegularExpression fin("^(?:payload_)?fin_(\\d+)_(\\d+)_deg");if(const auto match=fin.match(QString::fromStdString(key));match.hasMatch())return QString(payload?"Payload fin set %1, fin %2 [deg]":"Fin set %1, fin %2 [deg]").arg(match.captured(1),match.captured(2));
-    auto found=sampled_input_axes().find(key);return found==sampled_input_axes().end()?report_label(key):found->second;}
+    auto found=sampled_input_axes().find(key);if(found!=sampled_input_axes().end())return found->second;const auto [name,unit]=output_variable(key);return report_label(name)+" ["+str(unit)+"]";}
+namespace {
 QString sensitivity_short_label(const std::string& key){auto label=sample_axis_label(key);int unit=label.lastIndexOf(" [");return unit>0?label.left(unit):label;}
 // Comparison mode (comparison.mode): Off writes the dispersion outputs; Nominal and Input write the same comparison outputs, comparing every
 // case with the nominal flight or with the input values. There are no tolerances: cases are ranked by a score (see compare_cases) and the
@@ -199,12 +194,11 @@ QString fixed(double value,int decimals=3){return std::isfinite(value)?QString::
 QString fixed(const Json& value,int decimals=3){return finite(value)?fixed(value.get<double>(),decimals):QString("N/A");}
 // Differences carry an explicit sign (+ for positive values).
 QString signed_fixed(double value,int decimals=3){auto text=fixed(value,decimals);return std::isfinite(value)&&value>0?"+"+text:text;}
-QString unit_text(const Json& unit){auto text=unit.is_string()?str(unit.get<std::string>()):QString{};return text.isEmpty()||text=="1"?QString("-"):text;}
 QString branch_label(const std::string& branch){static const std::map<std::string,QString> labels={{"hard","Body ballistic"},{"soft","Body parachute"},{"payload_hard","Payload ballistic"},{"payload_soft","Payload parachute"}};auto found=labels.find(branch);return found==labels.end()?str(branch):found->second;}
-QString report_outcomes(const Json& stats,const Json& metadata){
+QString report_outcomes(const Json& stats){
     const QStringList headers={"Quantity","Unit","Valid","Median","P05","P95","Mean","SD"};
     std::vector<QStringList> rows;
-    for(const auto& row:stats){auto key=row.at("summary_key").get<std::string>();QStringList cells={summary_plot_label(metadata,key),unit_text(row.at("unit")),cell(row.at("count")),fixed(row.at("p50")),fixed(row.at("p05")),fixed(row.at("p95")),fixed(row.at("mean")),finite(row.value("std_sample",Json(nullptr)))?QString::number(row.at("std_sample").get<double>(),'g',4):QString("N/A")};
+    for(const auto& row:stats){auto key=row.at("summary_key").get<std::string>();QStringList cells={summary_plot_label(key),str(row.at("unit")),cell(row.at("count")),fixed(row.at("p50")),fixed(row.at("p05")),fixed(row.at("p95")),fixed(row.at("mean")),finite(row.value("std_sample",Json(nullptr)))?QString::number(row.at("std_sample").get<double>(),'g',4):QString("N/A")};
         rows.push_back(cells);}
     return text_table(headers,rows);
 }
@@ -214,14 +208,14 @@ QString report_grid_outcomes(const Json& records,const Json& metadata){
     for(const auto& key:summary_keys(metadata)){size_t count=0;double low=INFINITY,high=-INFINITY;const Json* lowCase=nullptr;const Json* highCase=nullptr;
         for(const auto& r:records){if(!simulation_succeeded(r)||!r.contains("summary"))continue;auto v=r.at("summary").value(key,Json(nullptr));if(!finite(v))continue;++count;double x=v.get<double>();if(x<low){low=x;lowCase=&r;}if(x>high){high=x;highCase=&r;}}
         if(!count)continue;auto wind=[](const Json* r,const char* name){auto v=r->at("samples").value(name,Json(nullptr));return finite(v)?QString::number(v.get<double>(),'g',6):QString("N/A");};
-        rows.push_back({summary_plot_label(metadata,key),unit_text(metadata.at("summary_variables").at(key).at("unit")),QString::number(count),fixed(low),wind(lowCase,"wind_speed_m_s"),wind(lowCase,"wind_direction_deg"),fixed(high),wind(highCase,"wind_speed_m_s"),wind(highCase,"wind_direction_deg")});}
+        rows.push_back({summary_plot_label(key),str(output_variable(key).second),QString::number(count),fixed(low),wind(lowCase,"wind_speed_m_s"),wind(lowCase,"wind_direction_deg"),fixed(high),wind(highCase,"wind_speed_m_s"),wind(highCase,"wind_direction_deg")});}
     return rows.empty()?QString("  None.\n"):text_table({"Quantity","Unit","Valid","Min","at [m/s]","from [deg]","Max","at [m/s]","from [deg]"},rows);
 }
 QString report_landing(const Json& regions){
     if(regions.empty())return "  None.\n";
     std::vector<QStringList> rows;
-    for(const auto& r:regions)rows.push_back({branch_label(r.at("branch")),QString::number(r.at("case_count").get<size_t>()),QString::number(r.at("inside_cases").get<size_t>()),fixed(r.at("empirical_coverage_percent"),1),number_text(r.at("center_latitude_deg").get<double>(),9),number_text(r.at("center_longitude_deg").get<double>(),10),fixed(r.at("semi_major_m"),1),fixed(r.at("semi_minor_m"),1),fixed(r.value("major_axis_bearing_deg",Json(nullptr)),1),str(r.at("geometry")),str(r.at("status"))});
-    return text_table({"Branch","Valid","Inside","Inside [%]","Center lat [deg]","Center lon [deg]","Semi-major [m]","Semi-minor [m]","Bearing [deg]","Shape","Status"},rows);
+    for(const auto& r:regions)rows.push_back({branch_label(r.at("branch")),QString::number(r.at("case_count").get<size_t>()),QString::number(r.at("inside_cases").get<size_t>()),fixed(r.at("empirical_coverage_percent"),1),number_text(r.at("center_latitude_deg").get<double>(),9),number_text(r.at("center_longitude_deg").get<double>(),10),fixed(r.at("semi_major_m"),1),fixed(r.at("semi_minor_m"),1),fixed(r.value("major_axis_bearing_deg",Json(nullptr)),1),str(r.at("geometry"))});
+    return text_table({"Branch","Valid","Inside","Inside [%]","Center lat [deg]","Center lon [deg]","Semi-major [m]","Semi-minor [m]","Bearing [deg]","Shape"},rows);
 }
 // Best case of every search run (run 0: the uniformly drawn cases); records.size() when the run has no scored case.
 struct RunBest {size_t run=0,cases=0,best=0;};
@@ -288,7 +282,7 @@ QString report_convergence(const Json& records,const Json& metadata){
     std::vector<QStringList> rows;size_t previousN=0;
     for(const auto& key:summary_keys(metadata)){auto found=grouped.find(key);if(found==grouped.end())continue;const auto& last=found->second.back();if(!last.contains("p95"))continue;QString change="N/A";
         if(found->second.size()>1){const auto& previous=found->second[found->second.size()-2];previousN=previous.at("checkpoint_cases").get<size_t>();if(finite(previous.value("p95",Json(nullptr)))&&finite(last.at("p95")))change=signed_fixed(last.at("p95").get<double>()-previous.at("p95").get<double>());}
-        rows.push_back({summary_plot_label(metadata,key),unit_text(last.at("unit")),fixed(last.at("p95")),fixed(last.value("p95_ci95_low",Json(nullptr))),fixed(last.value("p95_ci95_high",Json(nullptr))),change});}
+        rows.push_back({summary_plot_label(key),last.contains("unit")?str(last.at("unit")):QString("-"),fixed(last.at("p95")),fixed(last.value("p95_ci95_low",Json(nullptr))),fixed(last.value("p95_ci95_high",Json(nullptr))),change});}
     if(rows.empty())return "  None.\n";
     return text_table({"Quantity","Unit","P95","P95 95% low","P95 95% high",previousN?QString("Change since n=%1").arg(previousN):QString("Change")},rows);
 }
@@ -314,6 +308,8 @@ QString collection_report(const StateSchema& schema,const Json& state,const Json
     text+=heading("Summary");
     text+=field("Version",QString::fromStdString(version_label()));
     text+=field("Cases",QString("%1 requested | %2 valid | %3 failed | %4 output-only failed").arg(records.size()).arg(successful).arg(records.size()-successful).arg(outputFailed));
+    std::map<std::string,size_t> ended;for(const auto& r:records)if(simulation_succeeded(r))if(auto reason=r.value("early_termination",std::string{});!reason.empty())++ended[reason];
+    for(const auto& [reason,count]:ended)text+=field("Ended early",QString("%1 case%2 | %3").arg(count).arg(count==1?"":"s").arg(str(reason)));
     if(monte){text+=field("Completion",(records.empty()?QString("N/A"):fixed(100.*successful/records.size(),1)+" %")+" (Wilson 95%: "+fixed(low,1)+" .. "+fixed(high,1)+" %)")+field("Seed",QString::number(seed));
         QStringList widths;for(const auto& parameter:uncertainty_parameters(state))if(uncertainty_active(parameter,state)){double width=setting_number(schema,state,parameter.width);if(width>0){auto key=uncertainty_sample_key(parameter,state);widths<<sensitivity_short_label(key)+(uncertainty_one_sided(key)?" + ":" +/- ")+QString::number(width,'g',6)+" "+str(uncertainty_width_unit(parameter,state));}}
         text+=field("Distribution",normal_sampling(state)?QString("normal (3 sigma = width, cut at the width)"):QString("uniform"));
@@ -325,13 +321,13 @@ QString collection_report(const StateSchema& schema,const Json& state,const Json
         if(!speeds.empty()&&!directions.empty())text+=field("Wind grid",QString("%1 speeds (%2 .. %3 m/s) x %4 directions (%5 .. %6 deg)").arg(speeds.size()).arg(QString::number(*speeds.begin(),'g',6),QString::number(*speeds.rbegin(),'g',6)).arg(directions.size()).arg(QString::number(*directions.begin(),'g',6),QString::number(*directions.rbegin(),'g',6)));}
     const bool search=monte&&c.enabled();
     if(search){text+=next("Best case")+report_best(schema,state,records,rows);text+=next("Comparison items")+report_items(c,records,rows);text+=next("Search runs")+report_runs(schema,state,c,records,rows);text+=next("Closest cases")+report_closest(schema,state,c,records,rows);text+=next("Sampled inputs")+report_sampling(schema,state,records);}
-    else text+=next("Outcomes")+(monte?report_outcomes(stats,metadata):report_grid_outcomes(records,metadata));
+    else text+=next("Outcomes")+(monte?report_outcomes(stats):report_grid_outcomes(records,metadata));
     if(const auto zones=landing_zones(state);!search&&!zones.empty())text+=next("Landing area")+report_landing_area(state,records,zones,monte);
     if(monte&&!search){text+=next("Landing regions (sample 95%)")+report_landing(regions);
         text+=next("Sampled inputs")+report_sampling(schema,state,records);
         text+=next("Sampling stability")+report_convergence(records,metadata);
         if(sensitivity)text+=next("Sensitivity (first-order index, bootstrap 95%)")+report_sensitivity(*sensitivity);}
-    text+=next("Failures");std::vector<QStringList> failures;for(const auto& r:records)if(!simulation_succeeded(r))failures.push_back({str(r["case_id"]),"simulation",str(r.value("error",std::string("failed")))});for(const auto& r:records)if(simulation_succeeded(r)&&!r.value("success",false))failures.push_back({str(r["case_id"]),"output only",str(r.value("error",r.value("sil_output_error",std::string("output failed"))))});
+    text+=next("Failures");std::vector<QStringList> failures;for(const auto& r:records)if(!simulation_succeeded(r))failures.push_back({str(r["case_id"]),"simulation",error_caption(r.value("error",std::string("failed")))});for(const auto& r:records)if(simulation_succeeded(r)&&!r.value("success",false))failures.push_back({str(r["case_id"]),"output only",str(r.value("error",r.value("sil_output_error",std::string("output failed"))))});
     text+=failures.empty()?QString("  None.\n"):text_table({"Case","Kind","Error"},failures);
     return text;
 }
@@ -387,7 +383,7 @@ std::vector<SensitivityRow> collection_sensitivity(const StateSchema& schema,con
     // Periodic inputs sampled over at least a half turn.
     std::vector<char> periodic(inputs.size(),0);for(size_t j=0;j<inputs.size();++j)if(inputs[j]=="launch_azimuth_deg"||inputs[j]=="wind_direction_offset_deg")for(const auto& r:records){auto ranges=r.find("sampling_ranges");if(ranges!=r.end()&&ranges->contains(inputs[j])){const auto& range=ranges->at(inputs[j]);periodic[j]=range.at("effective_max").get<double>()-range.at("effective_min").get<double>()>=180-1e-9;break;}}
     struct Response {std::string key;QString label,unit;std::function<double(const Json&)> value;};std::vector<Response> responses;
-    for(const auto& key:summary_keys(metadata))responses.push_back({key,summary_plot_label(metadata,key),unit_text(metadata.at("summary_variables").at(key).at("unit")),[key](const Json& r){auto s=r.find("summary");if(s==r.end())return std::numeric_limits<double>::quiet_NaN();auto v=s->find(key);return v!=s->end()&&finite(*v)?v->get<double>():std::numeric_limits<double>::quiet_NaN();}});
+    for(const auto& key:summary_keys(metadata))responses.push_back({key,summary_plot_label(key),str(output_variable(key).second),[key](const Json& r){auto s=r.find("summary");if(s==r.end())return std::numeric_limits<double>::quiet_NaN();auto v=s->find(key);return v!=s->end()&&finite(*v)?v->get<double>():std::numeric_limits<double>::quiet_NaN();}});
     // Landing points split along and across the mean landing direction of the cases (from the launch point; across: positive to the right).
     const double lat0=state.contains("launch.latitude")?schema.numeric_value("launch.latitude",state.at("launch.latitude")):0,lon0=state.contains("launch.longitude")?schema.numeric_value("launch.longitude",state.at("launch.longitude")):0;
     for(const auto& branch:branches){double east=0,north=0;size_t count=0;for(const auto& r:records){if(r.value("search_run",size_t(0)))continue;auto point=landing_point(r,branch);if(point.is_null())continue;auto d=local_offset(point.at("latitude"),point.at("longitude"),lat0,lon0);east+=d.x();north+=d.y();++count;}
@@ -417,10 +413,10 @@ std::vector<SensitivityRow> collection_sensitivity(const StateSchema& schema,con
 Json sensitivity_table(const StateSchema& schema,const Json& state,const std::vector<SensitivityRow>& rows){
     std::map<std::string,std::pair<double,std::string>> widths;for(const auto& parameter:uncertainty_parameters(state))if(uncertainty_active(parameter,state))widths[uncertainty_sample_key(parameter,state)]={setting_number(schema,state,parameter.width),uncertainty_width_unit(parameter,state)};
     auto num=[](double v){return std::isfinite(v)?Json(v):Json(nullptr);};Json out=Json::array();
-    for(const auto& row:rows){auto w=widths.find(row.input);out.push_back({{"summary_key",row.response},{"quantity",row.response_label.toStdString()},{"unit",row.unit.toStdString()},{"input",row.input},{"input_label",sample_axis_label(row.input).toStdString()},{"input_width",w==widths.end()?Json(nullptr):Json(w->second.first)},{"input_width_unit",w==widths.end()?Json(nullptr):Json(w->second.second)},{"cases",row.cases},{"bins",row.bins?Json(row.bins):Json(nullptr)},{"first_order_index",num(row.index)},{"first_order_ci95_low",num(row.low)},{"first_order_ci95_high",num(row.high)},{"first_order_rank",row.rank?Json(row.rank):Json(nullptr)},{"srrc",num(row.srrc)},{"rank_regression_r2",num(row.r2)}});}
+    for(const auto& row:rows){auto w=widths.find(row.input);out.push_back({{"variable",output_variable(row.response).first},{"unit",row.unit.toStdString()},{"input",output_variable(row.input).first},{"input_width",w==widths.end()?Json(nullptr):Json(w->second.first)},{"input_width_unit",w==widths.end()?Json(nullptr):Json(w->second.second)},{"cases",row.cases},{"bins",row.bins?Json(row.bins):Json(nullptr)},{"first_order_index",num(row.index)},{"first_order_ci95_low",num(row.low)},{"first_order_ci95_high",num(row.high)},{"first_order_rank",row.rank?Json(row.rank):Json(nullptr)},{"srrc",num(row.srrc)},{"rank_regression_r2",num(row.r2)}});}
     return out;
 }
-const std::vector<std::string> sensitivity_columns={"summary_key","quantity","unit","input","input_label","input_width","input_width_unit","cases","bins","first_order_index","first_order_ci95_low","first_order_ci95_high","first_order_rank","srrc","rank_regression_r2"};
+const Columns sensitivity_columns={{"variable","variable"},{"unit","unit"},{"input","input"},{"input_width","input_width"},{"input_width_unit","input_width_unit"},{"cases","cases"},{"bins","bins"},{"first_order_index","first_order_index"},{"first_order_ci95_low","first_order_ci95_low"},{"first_order_ci95_high","first_order_ci95_high"},{"first_order_rank","first_order_rank"},{"srrc","srrc"},{"rank_regression_r2","rank_regression_r2"}};
 QString report_sensitivity(const std::vector<SensitivityRow>& rows){
     std::vector<QStringList> table;std::vector<std::string> order;std::map<std::string,std::vector<const SensitivityRow*>> grouped;for(const auto& row:rows){if(!grouped.count(row.response))order.push_back(row.response);grouped[row.response].push_back(&row);}
     for(const auto& key:order){auto group=grouped[key];std::stable_sort(group.begin(),group.end(),[](const auto* a,const auto* b){return (a->rank?a->rank:SIZE_MAX)<(b->rank?b->rank:SIZE_MAX);});
@@ -433,9 +429,9 @@ QString report_sensitivity(const std::vector<SensitivityRow>& rows){
 QImage sensitivity_image(const std::vector<SensitivityRow>& rows){
     static const std::vector<std::string> shown={"launch_clear_velocity_m_s","apogee_altitude_m","max_dynamic_pressure_pa","hard_landing_along_m","hard_landing_across_m","soft_landing_along_m","soft_landing_across_m"};
     std::vector<std::vector<const SensitivityRow*>> panels;for(const auto& key:shown){std::vector<const SensitivityRow*> group;for(const auto& row:rows)if(row.response==key)group.push_back(&row);if(!group.empty())panels.push_back(group);}
-    const size_t inputs=panels.empty()?1:panels.front().size();const int columns=2,width=1700,panelHeight=130+int(inputs)*40,header=70;const int panelRows=std::max(1,int((panels.size()+1)/2));
+    if(panels.empty())return {};
+    const size_t inputs=panels.front().size();const int columns=2,width=1700,panelHeight=130+int(inputs)*40,header=70;const int panelRows=std::max(1,int((panels.size()+1)/2));
     auto img=canvas(width,header+panelRows*panelHeight+20);QPainter p(&img);plot_title(p,width,"First-order sensitivity indices of the sampled inputs");
-    if(panels.empty()){p.setFont(plot_font(22));centered(p,{40,double(header+20),double(width-80),60},"No active input has a nonzero sampling width, or no case succeeded.");return img;}
     for(size_t k=0;k<panels.size();++k){const auto& group=panels[k];double left=(k%columns)*(width/columns),top=header+(k/columns)*panelHeight;QRectF area(left+290,top+70,width/columns-380,double(group.size())*40);
         p.setPen(Qt::black);p.setFont(plot_font(19,QFont::DemiBold));centered(p,{left+20,top+4,double(width/columns-40),60},group.front()->response_label+QString("\n%1 cases, rank regression R2 %2").arg(group.front()->cases).arg(fixed(group.front()->r2,2)));
         p.setFont(plot_font(14));for(int t=0;t<=4;++t){double x=area.left()+area.width()*t/4.;p.setPen(QPen(QColor("#dddddd"),1));p.drawLine(QPointF(x,area.top()),QPointF(x,area.bottom()));p.setPen(Qt::black);centered(p,{x-30,area.bottom()+2,60,22},QString::number(t/4.,'f',2));}
@@ -448,8 +444,8 @@ QImage sensitivity_image(const std::vector<SensitivityRow>& rows){
     return img;
 }
 QImage distributions(const Json& records,const Json& metadata){
-    std::vector<std::string> keys;for(const auto& k:summary_keys(metadata))if(!values(records,k).empty())keys.push_back(k);constexpr int columns=3,cellWidth=580,cellHeight=355;auto img=canvas(columns*cellWidth,std::max(450,int((keys.size()+columns-1)/columns)*cellHeight+110));QPainter p(&img);p.setRenderHint(QPainter::Antialiasing);p.setFont(plot_font(26,QFont::DemiBold));centered(p,{0,10,double(img.width()),38},"Monte Carlo outcome distributions");if(keys.empty())centered(p,{0,70,double(img.width()),260},"No valid simulation results");
-    for(size_t i=0;i<keys.size();++i){auto v=values(records,keys[i]);std::sort(v.begin(),v.end());double lo=v.front(),hi=v.back(),p05=quantile(v,.05),median=quantile(v,.5),p95=quantile(v,.95);if(lo==hi){lo-=.5;hi+=.5;}size_t bins=std::max<size_t>(1,std::min<size_t>(50,size_t(std::ceil(std::sqrt(v.size())))));std::vector<size_t> counts(bins);for(double value:v)++counts[std::min(bins-1,size_t((value-lo)/(hi-lo)*bins))];double maximum=100.*(*std::max_element(counts.begin(),counts.end()))/v.size();auto x=plot_axis(lo,hi,false,4),y=plot_axis(0,maximum,true,4);double left=(i%columns)*cellWidth,top=60+(i/columns)*cellHeight;QRectF r(left+75,top+38,460,205);auto px=[&](double value){return r.left()+(value-x.lower)/(x.upper-x.lower)*r.width();};auto py=[&](double value){return r.bottom()-(value-y.lower)/(y.upper-y.lower)*r.height();};p.setFont(plot_font(17));centered(p,{left+30,top,520,30},summary_plot_axis(metadata,keys[i]));p.fillRect(QRectF(px(p05),r.top(),px(p95)-px(p05),r.height()),QColor("#e7f1fa"));
+    std::vector<std::string> keys;for(const auto& k:summary_keys(metadata))if(!values(records,k).empty())keys.push_back(k);if(keys.empty())return {};constexpr int columns=3,cellWidth=580,cellHeight=355;auto img=canvas(columns*cellWidth,std::max(450,int((keys.size()+columns-1)/columns)*cellHeight+110));QPainter p(&img);p.setRenderHint(QPainter::Antialiasing);p.setFont(plot_font(26,QFont::DemiBold));centered(p,{0,10,double(img.width()),38},"Monte Carlo outcome distributions");
+    for(size_t i=0;i<keys.size();++i){auto v=values(records,keys[i]);std::sort(v.begin(),v.end());double lo=v.front(),hi=v.back(),p05=quantile(v,.05),median=quantile(v,.5),p95=quantile(v,.95);if(lo==hi){lo-=.5;hi+=.5;}size_t bins=std::max<size_t>(1,std::min<size_t>(50,size_t(std::ceil(std::sqrt(v.size())))));std::vector<size_t> counts(bins);for(double value:v)++counts[std::min(bins-1,size_t((value-lo)/(hi-lo)*bins))];double maximum=100.*(*std::max_element(counts.begin(),counts.end()))/v.size();auto x=plot_axis(lo,hi,false,4),y=plot_axis(0,maximum,true,4);double left=(i%columns)*cellWidth,top=60+(i/columns)*cellHeight;QRectF r(left+75,top+38,460,205);auto px=[&](double value){return r.left()+(value-x.lower)/(x.upper-x.lower)*r.width();};auto py=[&](double value){return r.bottom()-(value-y.lower)/(y.upper-y.lower)*r.height();};p.setFont(plot_font(17));centered(p,{left+30,top,520,30},summary_plot_axis(keys[i]));p.fillRect(QRectF(px(p05),r.top(),px(p95)-px(p05),r.height()),QColor("#e7f1fa"));
         for(double tick:x.ticks){double pos=px(tick);p.setPen(QColor("#dddddd"));p.drawLine(QPointF(pos,r.top()),QPointF(pos,r.bottom()));p.setPen(Qt::black);centered(p,{pos-46,r.bottom()+4,92,23},x.label(tick));}for(double tick:y.ticks){double pos=py(tick);p.setPen(QColor("#dddddd"));p.drawLine(QPointF(r.left(),pos),QPointF(r.right(),pos));p.setPen(Qt::black);p.drawText(QRectF(left+7,pos-11,60,22),Qt::AlignRight|Qt::AlignVCenter,y.label(tick)+"%");}
         for(size_t j=0;j<bins;++j){double a=px(lo+(hi-lo)*j/bins),b=px(lo+(hi-lo)*(j+1)/bins),value=100.*counts[j]/v.size();p.fillRect(QRectF(a,py(value),std::max(1.,b-a-1),r.bottom()-py(value)),QColor(31,119,180,170));}p.setBrush(Qt::NoBrush);p.setPen(Qt::black);p.drawRect(r);auto line=[&](double value,QColor color,Qt::PenStyle style){if(value<x.lower||value>x.upper)return;p.setPen(QPen(color,2.3,style));p.drawLine(QPointF(px(value),r.top()),QPointF(px(value),r.bottom()));};line(median,QColor("#df7b19"),Qt::SolidLine);
         p.setFont(plot_font(16));centered(p,{left+35,r.bottom()+38,510,53},QString("n=%1 | missing=%2 | median %3\nP05 %4 .. P95 %5").arg(v.size()).arg(records.size()-v.size()).arg(report_number(median),report_number(p05),report_number(p95)));
@@ -461,7 +457,7 @@ QString landing_regions_kml(const std::string& branch,const Json& regions,const 
     QString text;QXmlStreamWriter x(&text);start_kml(x,"Monte Carlo "+branch_caption(branch)+" sample 95% landing region");
     for(const auto& r:regions)if(r.at("branch")==branch){
         x.writeStartElement("Placemark");x.writeTextElement("name",QString("Sample 95% %1: %2% observed").arg(str(r.at("geometry"))).arg(r.at("empirical_coverage_percent").get<double>(),0,'f',2));
-        x.writeStartElement("ExtendedData");for(const char* key:{"empirical_coverage_percent","inside_cases","case_count","semi_major_m","semi_minor_m","status"}){x.writeStartElement("Data");x.writeAttribute("name",key);x.writeTextElement("value",str(r.at(key).is_string()?r.at(key).get<std::string>():r.at(key).dump()));x.writeEndElement();}x.writeEndElement();
+        x.writeStartElement("ExtendedData");for(auto [title,key]:{std::pair{"empirical_coverage[%]","empirical_coverage_percent"},{"inside_cases","inside_cases"},{"case_count","case_count"},{"semi_major[m]","semi_major_m"},{"semi_minor[m]","semi_minor_m"}}){x.writeStartElement("Data");x.writeAttribute("name",title);x.writeTextElement("value",str(r.at(key).dump()));x.writeEndElement();}x.writeEndElement();
         x.writeStartElement("Style");x.writeStartElement("LineStyle");x.writeTextElement("color",branch.find("soft")!=std::string::npos?"ffb4771f":"ff2827d6");x.writeTextElement("width","3");x.writeEndElement();x.writeStartElement("PolyStyle");x.writeTextElement("color",branch.find("soft")!=std::string::npos?"33b4771f":"332827d6");x.writeEndElement();x.writeEndElement();
         auto geometry=r.at("geometry").get<std::string>();x.writeStartElement(geometry=="ellipse"?"Polygon":geometry=="line"?"LineString":"Point");x.writeTextElement("altitudeMode","clampToGround");if(geometry=="ellipse"){x.writeStartElement("outerBoundaryIs");x.writeStartElement("LinearRing");}QString coords;for(const auto& p:r.at("outline"))coords+=number(p[1])+","+number(p[0])+",0 ";x.writeTextElement("coordinates",coords.trimmed());if(geometry=="ellipse"){x.writeEndElement();x.writeEndElement();}x.writeEndElement();x.writeEndElement();
     }kml_landing_zones(x,zones);x.writeEndElement();x.writeEndElement();x.writeEndDocument();return text;
@@ -481,7 +477,8 @@ QImage monte_carlo_landing_plot(const Json& records,const Json& nominal,const Js
     // bests: best case of each search run, the best of all last. The comparison version draws no sample region.
     const bool search=comparison.enabled();
     const auto zones=landing_zones(state);const std::array<QString,4> names={"Body: ballistic landing","Body: parachute landing","Payload: ballistic landing","Payload: parachute landing"};std::vector<size_t> shown;std::array<Json,4> sets;
-    for(size_t i=0;i<4;++i){sets[i]=points(records,branches[i]);if(!sets[i].empty()||landing_branch_enabled(state,branches[i]))shown.push_back(i);}
+    for(size_t i=0;i<4;++i){sets[i]=points(records,branches[i]);if(!sets[i].empty())shown.push_back(i);}
+    if(shown.empty())return {};
     // Legend shared by all panels; point and region colours follow each panel's branch.
     std::vector<PlotLegendEntry> legend={{"Valid landing points (panel colour)",QColor("#7f7f7f"),Qt::SolidLine,LegendSymbol::Dot}};if(!search){legend.push_back({"Sample 95% region (outline)",QColor("#7f7f7f"),Qt::SolidLine,LegendSymbol::Line});legend.push_back({"Sample center",QColor("#7f7f7f"),Qt::SolidLine,LegendSymbol::Cross});}
     if(comparison.nominal())legend.push_back({"Nominal landing point",Qt::black,Qt::SolidLine,LegendSymbol::Diamond});
@@ -509,7 +506,7 @@ QImage monte_carlo_landing_plot(const Json& records,const Json& nominal,const Js
         if(input||(finite(nlat)&&finite(nlon))){auto q=input?point(xy(input->latitude,input->longitude)):point(xy(nlat,nlon));p.setPen(QPen(Qt::black,2.2));p.setBrush(Qt::NoBrush);p.drawPolygon(QPolygonF{q+QPointF(0,-8),q+QPointF(8,0),q+QPointF(0,8),q+QPointF(-8,0)});}// outline only, so the best cases stay visible
         if(region){auto q=point(xy(region->at("center_latitude_deg"),region->at("center_longitude_deg")));p.setPen(QPen(ink,2));p.drawLine(q-QPointF(6,0),q+QPointF(6,0));p.drawLine(q-QPointF(0,6),q+QPointF(0,6));}
         p.setPen(QPen(Qt::black,2.5));auto launch=point({0,0});p.drawPolygon(QPolygonF{launch+QPointF(0,-7),launch+QPointF(-6,5),launch+QPointF(6,5)});p.restore();
-        QString caption=QString("Valid landings: %1 / %2").arg(sets[branch].size()).arg(records.size());if(region)caption+=QString("  |  Inside: %1 (%2%)\n95% %3: semi-axes %4 / %5 m").arg(region->at("inside_cases").get<size_t>()).arg(region->at("empirical_coverage_percent").get<double>(),0,'f',2).arg(str(region->at("geometry"))).arg(region->at("semi_major_m").get<double>(),0,'f',2).arg(region->at("semi_minor_m").get<double>(),0,'f',2);else if(!search)caption+="\nNo landing region available";centered(p,{left+30,top+780,840,65},caption);
+        QString caption=QString("Valid landings: %1 / %2").arg(sets[branch].size()).arg(records.size());if(region)caption+=QString("  |  Inside: %1 (%2%)\n95% %3: semi-axes %4 / %5 m").arg(region->at("inside_cases").get<size_t>()).arg(region->at("empirical_coverage_percent").get<double>(),0,'f',2).arg(str(region->at("geometry"))).arg(region->at("semi_major_m").get<double>(),0,'f',2).arg(region->at("semi_minor_m").get<double>(),0,'f',2);centered(p,{left+30,top+780,840,65},caption);
     }
     p.setFont(plot_font(17));const double legendTop=125+rows*870;draw_plot_legend(p,{(width-legendSize.width())/2,legendTop},legend,legendWidth);
     return img;
@@ -518,10 +515,9 @@ QImage monte_carlo_landing_plot(const Json& records,const Json& nominal,const Js
 // Inputs of the best cases inside their ranges: one track per sampled input (-100 % .. +100 % of the width; light: admissible part).
 QImage search_inputs_image(const StateSchema& schema,const Json& state,const Json& records,const std::vector<CaseComparison>& rows){
     auto keys=sampled_keys(schema,state);auto runs=run_bests(records,rows);runs.erase(std::remove_if(runs.begin(),runs.end(),[&](const auto& b){return b.best==records.size();}),runs.end());
-    std::sort(runs.begin(),runs.end(),[&](const auto& a,const auto& b){return rows[a.best].rank<rows[b.best].rank;});const size_t total=runs.size();if(runs.size()>8)runs.resize(8);
-    const int rowHeight=92,header=235,width=1500;auto img=canvas(width,header+std::max<int>(1,int(keys.size()))*rowHeight+110);QPainter p(&img);p.setRenderHint(QPainter::Antialiasing);
+    std::sort(runs.begin(),runs.end(),[&](const auto& a,const auto& b){return rows[a.best].rank<rows[b.best].rank;});const size_t total=runs.size();if(runs.size()>8)runs.resize(8);if(keys.empty()||runs.empty())return {};
+    const int rowHeight=92,header=235,width=1500;auto img=canvas(width,header+int(keys.size())*rowHeight+110);QPainter p(&img);p.setRenderHint(QPainter::Antialiasing);
     p.setFont(plot_font(26,QFont::DemiBold));centered(p,{20,10,double(width-40),40},"Inputs of the best case of each run");
-    if(keys.empty()||runs.empty()){p.setFont(plot_font(22));centered(p,{40,double(header),double(width-80),60},keys.empty()?"No active input has a nonzero sampling width.":"No case could be scored.");return img;}
     auto ink=[&](size_t k){return k==0?input_ink:runs[k].run==0?QColor("#7f7f7f"):color(k);};
     std::vector<PlotLegendEntry> legend;for(size_t k=0;k<runs.size();++k)legend.push_back({QString("%1: %2, rank %3, score %4").arg(runs[k].run?QString("Run %1").arg(runs[k].run):QString("Uniform"),str(records[runs[k].best].at("case_id"))).arg(rows[runs[k].best].rank).arg(fixed(rows[runs[k].best].score,4)),ink(k),Qt::SolidLine,LegendSymbol::Dot});
     p.setFont(plot_font(17));draw_plot_legend(p,{60,58},legend,width-120);
@@ -537,9 +533,9 @@ QImage search_inputs_image(const StateSchema& schema,const Json& state,const Jso
 }
 // Best score so far against the number of cases (logarithmic score axis), with every scored case as a dot.
 QImage search_history_image(const Json& records,const std::vector<CaseComparison>& rows){
-    const int width=1300,height=760;auto img=canvas(width,height);QPainter p(&img);plot_title(p,width,"Search history");
     double low=INFINITY,high=-INFINITY;for(const auto& row:rows)if(std::isfinite(row.score)&&row.score>0){low=std::min(low,row.score);high=std::max(high,row.score);}
-    if(!std::isfinite(low)){p.setFont(plot_font(22));centered(p,{40,200,double(width-80),60},"No case could be scored.");return img;}
+    if(!std::isfinite(low))return {};
+    const int width=1300,height=760;auto img=canvas(width,height);QPainter p(&img);plot_title(p,width,"Search history");
     int bottom=int(std::floor(std::log10(low))),top=int(std::ceil(std::log10(high)));if(top<=bottom)top=bottom+1;QRectF area(130,190,width-190,height-300);auto xAxis=plot_axis(0,double(rows.size()),true,8,0);
     auto point=[&](double x,double score){double v=std::log10(std::max(score,std::pow(10.,bottom)));return QPointF(area.left()+(x-xAxis.lower)/(xAxis.upper-xAxis.lower)*area.width(),area.bottom()-(v-bottom)/(top-bottom)*area.height());};
     p.setFont(plot_font(17));for(double tick:xAxis.ticks){double x=point(tick,1).x();p.setPen(QColor("#dedede"));p.drawLine(QPointF(x,area.top()),QPointF(x,area.bottom()));p.setPen(Qt::black);centered(p,{x-60,area.bottom()+6,120,26},xAxis.label(tick));}
@@ -554,6 +550,7 @@ QImage landing_plot(const Json& records,const Json& state){
     double lat0=launch_coordinate(state,"launch.latitude"),lon0=launch_coordinate(state,"launch.longitude");
     auto xy=[&](double lat,double lon){return local_offset(lat,lon,lat0,lon0);};
     std::array<Json,4> sets;size_t count=0;double xmin=0,xmax=0,ymin=0,ymax=0;for(size_t i=0;i<4;++i){sets[i]=points(records,branches[i]);count+=sets[i].size();for(const auto& v:sets[i]){auto q=xy(v.at("latitude"),v.at("longitude"));xmin=std::min(xmin,q.x());xmax=std::max(xmax,q.x());ymin=std::min(ymin,q.y());ymax=std::max(ymax,q.y());}}
+    if(!count)return {};
     const auto zones=landing_zones(state);for(const auto& zone:zones)for(const auto& v:landing_zone_outline(zone)){auto q=xy(v[0],v[1]);xmin=std::min(xmin,q.x());xmax=std::max(xmax,q.x());ymin=std::min(ymin,q.y());ymax=std::max(ymax,q.y());}
     auto img=canvas(1260,900);QPainter p(&img);p.setRenderHint(QPainter::Antialiasing);QRectF area(150,70,720,720);const SquareMap map(xmin,xmax,ymin,ymax,area);auto point=[&](QPointF q){return map.at(q);};
     p.setFont(plot_font(26,QFont::DemiBold));centered(p,{0,12,1260,44},"Wind grid landing points");p.setFont(plot_font(18));
@@ -563,7 +560,7 @@ QImage landing_plot(const Json& records,const Json& state){
     std::vector<PlotLegendEntry> legend;p.setFont(plot_font(18));if(!zones.empty())legend.push_back({"Landing area",zone_ink,Qt::DashLine,LegendSymbol::Line});
     for(size_t b=0;b<4;++b){if(sets[b].empty())continue;p.setPen(QPen(color(b),2));p.setBrush(Qt::NoBrush);for(const auto& v:sets[b])p.drawEllipse(point(xy(v.at("latitude"),v.at("longitude"))),3.5,3.5);legend.push_back({branch_caption(branches[b])+" ("+QString::number(sets[b].size())+")",color(b),Qt::SolidLine,LegendSymbol::Point});}
     auto launch=point({0,0});p.setPen(QPen(Qt::black,2.5));p.drawPolygon(QPolygonF{launch+QPointF(0,-8),launch+QPointF(-7,6),launch+QPointF(7,6)});legend.push_back({"Launch point",Qt::black,Qt::SolidLine,LegendSymbol::Triangle});
-    draw_plot_legend(p,{890,80},legend,350);if(!count)centered(p,area,"No landing results");return img;
+    draw_plot_legend(p,{890,80},legend,350);return img;
 }
 // Grid wind directions in sweep order (spec 1.310): clockwise from Start, the direction of the first case (case_0001), so a sweep
 // that crosses north (330, 340, 350, 0, 10) keeps its order in the overview columns and the landing-range lines.
@@ -573,9 +570,10 @@ std::vector<double> sweep_directions(const Json& records){
     auto key=[start](double d){double x=std::fmod(d-start,360.);return x<0?x+360:x;};
     std::stable_sort(order.begin(),order.end(),[&](double a,double b){return key(a)<key(b);});return order;
 }
-QImage grid_overview(const Json& records,const Json& metadata){
+QImage grid_overview(const Json& records){
     std::map<std::pair<double,double>,const Json*> indexed;std::set<double> speed_set;
     for(const auto& r:records){double speed=r.at("samples").at("wind_speed_m_s"),direction=r.at("samples").at("wind_direction_deg");speed_set.insert(speed);if(simulation_succeeded(r))indexed[{speed,direction}]=&r;}
+    if(indexed.empty())return {};
     State speeds(speed_set.begin(),speed_set.end()),directions=sweep_directions(records);
     std::vector<std::string> keys={"apogee_altitude_m","max_dynamic_pressure_pa"};for(const char* key:{"hard_landing_downrange_m","soft_landing_downrange_m","payload_hard_landing_downrange_m","payload_soft_landing_downrange_m"})if(!values(records,key).empty())keys.push_back(key);
     const int rows=int(keys.size()+1)/2;auto img=canvas(1600,80+rows*500);QPainter p(&img);p.setFont(plot_font(26,QFont::DemiBold));centered(p,{0,10,1600,44},"Wind grid");
@@ -590,14 +588,14 @@ QImage grid_overview(const Json& records,const Json& metadata){
         centered(p,{area.left(),area.bottom()+30,area.width(),26},"Wind direction [deg]");p.save();p.translate(area.left()-100,area.center().y());p.rotate(-90);p.drawText(QRectF(-160,-14,320,28),Qt::AlignCenter,"Wind speed [m/s]");p.restore();
         for(int i=0;i<100;++i)p.fillRect(QRectF(area.left()+i*area.width()/100,area.bottom()+66,area.width()/100+1,14),QColor::fromHsvF(.68-.5*i/99.,.7f,.9f));
         if(!v.empty()){p.drawText(QRectF(area.left(),area.bottom()+82,200,26),Qt::AlignLeft|Qt::AlignVCenter,QString::number(low,'g',6));p.drawText(QRectF(area.right()-200,area.bottom()+82,200,26),Qt::AlignRight|Qt::AlignVCenter,QString::number(high,'g',6));}
-        p.setFont(plot_font(20,QFont::DemiBold));centered(p,{area.left(),area.top()-40,area.width(),34},summary_plot_axis(metadata,keys[k]));}
+        p.setFont(plot_font(20,QFont::DemiBold));centered(p,{area.left(),area.top()-40,area.width(),34},summary_plot_axis(keys[k]));}
     return img;
 }
 }
 QStringList collection_files(const Json& state,const QStringList& selected){
     static const QStringList dispersion={"sensitivity.csv","montecarlo_first_order_indices.png","statistics.csv","convergence.csv","landing_ellipses.csv","montecarlo_distributions.png","montecarlo_launch_clear_scatter.png","montecarlo_apogee_scatter.png","montecarlo_ballistic_downrange_scatter.png","montecarlo_parachute_downrange_scatter.png"},search={"montecarlo_score_scatter.png","montecarlo_search_inputs.png","montecarlo_search_history.png"};
     if(state.value("sim.mode",std::string{})!="Monte Carlo")return selected;const bool comparing=state.value("comparison.mode",std::string("Nominal"))!="Off";
-    QStringList result;for(const auto& file:selected)if(comparing?!dispersion.contains(file)&&!(file.startsWith("montecarlo_landing_")&&file.endsWith(".kml")):!search.contains(file))result<<file;return result;
+    QStringList result;for(const auto& file:selected)if(comparing?!dispersion.contains(file)&&!(file.startsWith("landing_range_")):!search.contains(file))result<<file;return result;
 }
 // The search runs in Input mode only: the nominal result is reached exactly by the nominal inputs.
 bool comparison_search(const StateSchema& schema,const Json& state){return state.value("comparison.mode",std::string("Nominal"))=="Input"&&comparison_settings(schema,state).comparing()&&!sampled_keys(schema,state).empty();}
@@ -636,7 +634,8 @@ MonteCarloScatter scatter_data(const StateSchema& schema,const Json& state,const
 }
 MonteCarloScatter monte_carlo_scatter_data(const StateSchema& schema,const Json& state,const Json& records,const std::string& key){return scatter_data(schema,state,records,key,nullptr,{});}
 QImage monte_carlo_scatter_image(const MonteCarloScatter& data){
-    const int columns=std::max(1,std::min(3,int(data.panels.size()))),rows=std::max(1,int((data.panels.size()+columns-1)/columns));
+    if(data.panels.empty()||!data.valid)return {};
+    const int columns=std::min(3,int(data.panels.size())),rows=int((data.panels.size()+columns-1)/columns);
     const int width=std::max(900,columns*650+40),header=170,rowHeight=370,height=header+rows*rowHeight+15;
     auto img=canvas(width,height);QPainter p(&img);plot_title(p,width,data.title);
     p.setFont(plot_font(18));centered(p,{25,58,double(width-510),66},QString("Cases: %1  |  Valid results: %2  |  Missing: %3").arg(data.cases).arg(data.valid).arg(data.cases-data.valid));
@@ -663,7 +662,6 @@ QImage monte_carlo_scatter_image(const MonteCarloScatter& data){
         p.setPen(QPen(QColor("#c44e52"),1.4));for(double x:panel.missing_x){auto at=point(x,yAxis.lower)+QPointF(0,8);p.drawLine(at-QPointF(3,3),at+QPointF(3,3));p.drawLine(at+QPointF(-3,3),at+QPointF(3,-3));}
         if(panel.y.empty())centered(p,area,panel.missing_x.empty()?"No sampled input values":"No valid response values");
     }
-    if(data.panels.empty()){p.setFont(plot_font(22));centered(p,{40,double(header),double(width-80),double(rowHeight)},"No active input has a nonzero sampling width.");}
     return img;
 }
 
@@ -674,13 +672,11 @@ Json collection_statistics(const Json& records,const Json& metadata){
         auto v=values(records,key);if(v.empty())continue;std::sort(v.begin(),v.end());
         double mean=std::accumulate(v.begin(),v.end(),0.)/v.size(),variance=0;for(double x:v)variance+=(x-mean)*(x-mean);
         double sd=v.size()>1?std::sqrt(variance/(v.size()-1)):0,margin=v.size()>1?(margins.count(v.size())?margins.at(v.size()):(margins[v.size()]=student_t_975(v.size()-1)))*sd/std::sqrt(double(v.size())):0;
-        const auto m=metadata["summary_variables"][key];
-        Json r={{"variable_id",m["variable_id"]},{"summary_key",key},{"unit",m["unit"]},{"count",v.size()},{"missing_count",records.size()-v.size()},{"mean",mean},{"std_sample",v.size()>1?Json(sd):Json(nullptr)},{"mean_ci95_low",v.size()>1?Json(mean-margin):Json(nullptr)},{"mean_ci95_high",v.size()>1?Json(mean+margin):Json(nullptr)},{"min",v.front()},{"max",v.back()},{"quantile_ci95_method","binomial_order_statistics_equal_tailed_v1"}};
+        const auto [variable,unit]=output_variable(key);
+        Json r={{"summary_key",key},{"variable",variable},{"unit",unit},{"count",v.size()},{"missing_count",records.size()-v.size()},{"mean",mean},{"std_sample",v.size()>1?Json(sd):Json(nullptr)},{"mean_ci95_low",v.size()>1?Json(mean-margin):Json(nullptr)},{"mean_ci95_high",v.size()>1?Json(mean+margin):Json(nullptr)},{"min",v.front()},{"max",v.back()}};
         for(auto [name,q]:std::array<std::pair<const char*,double>,3>{{{"p05",.05},{"p50",.5},{"p95",.95}}}){
             auto cacheKey=std::make_pair(v.size(),q);auto found=ranks.find(cacheKey);if(found==ranks.end())found=ranks.emplace(cacheKey,quantile_ranks(v.size(),q)).first;auto [lower,upper]=found->second;auto prefix=std::string(name);
             r[prefix]=quantile(v,q);r[prefix+"_ci95_low"]=lower?Json(v[lower-1]):Json(nullptr);r[prefix+"_ci95_high"]=upper<=v.size()?Json(v[upper-1]):Json(nullptr);
-            r[prefix+"_ci95_low_status"]=lower?"finite":"unbounded";r[prefix+"_ci95_high_status"]=upper<=v.size()?"finite":"unbounded";
-            r[prefix+"_ci95_low_rank"]=lower;r[prefix+"_ci95_high_rank"]=upper;
         }
         rows.push_back(std::move(r));
     }
@@ -691,7 +687,7 @@ Json collection_convergence(const Json& records,const Json& metadata){
     size_t completed=0,simulated=0,outputFailed=0;
     for(size_t count:checkpoints){if(!count)continue;while(completed<count){const auto& r=records.at(completed++);bool ok=simulation_succeeded(r);simulated+=ok;outputFailed+=ok&&!r.value("success",false);prefix.push_back({{"simulation_success",ok},{"success",r.value("success",false)},{"summary",r.value("summary",Json::object())}});}
         auto stats=collection_statistics(prefix,metadata);if(stats.empty())stats.push_back({{"count",0},{"missing_count",count}});auto [low,high]=wilson(simulated,count);
-        for(auto row:stats){row["checkpoint_cases"]=count;row["simulation_successful_cases"]=simulated;row["simulation_failed_cases"]=count-simulated;row["output_failed_cases"]=outputFailed;row["simulation_success_percent"]=100.*simulated/count;row["simulation_wilson95_low_percent"]=low;row["simulation_wilson95_high_percent"]=high;row["interval_scope"]="fixed_n_pointwise; descriptive checkpoints; no automatic stopping";result.push_back(std::move(row));}
+        for(auto row:stats){row["checkpoint_cases"]=count;row["simulation_successful_cases"]=simulated;row["simulation_failed_cases"]=count-simulated;row["output_failed_cases"]=outputFailed;row["simulation_success_percent"]=100.*simulated/count;row["simulation_wilson95_low_percent"]=low;row["simulation_wilson95_high_percent"]=high;result.push_back(std::move(row));}
     }
     return result;
 }
@@ -712,7 +708,7 @@ Json landing_ellipses(const Json& records){
         auto llh=[&](double u,double v){double x=c*u-s*v,y=s*u+c*v;return Json::array({lat+y/earth*180/pi,std::remainder(lon+x/(earth*cosine)*180/pi,360.)});};
         if(rank==0)outline.push_back(llh(0,0));else if(rank==1){outline.push_back(llh(-a,0));outline.push_back(llh(a,0));}
         else{constexpr int segments=360;const double expansion=1/std::cos(pi/segments);for(int i=0;i<=segments;++i){double t=2*pi*(i%segments)/segments+pi/segments;outline.push_back(llh(a*expansion*std::cos(t),b*expansion*std::sin(t)));}}
-        rows.push_back({{"branch",branch},{"case_count",n},{"total_cases",records.size()},{"excluded_cases",records.size()-n},{"region_type","empirical_95"},{"target_coverage_percent",95.},{"empirical_coverage_percent",100.*inside/n},{"inside_cases",inside},{"outside_cases",n-inside},{"geometry",rank==2?"ellipse":rank==1?"line":"point"},{"covariance_rank",rank},{"status",n<20?"limited_sample":"available"},{"method","sample_covariance_mahalanobis_nearest_rank_v1"},{"distance_order_rank",order},{"distance_squared_cutoff",cutoff},{"scale_factor",factor},{"center_latitude_deg",lat},{"center_longitude_deg",std::remainder(lon,360.)},{"semi_major_m",a},{"semi_minor_m",b},{"major_axis_bearing_deg",rank?Json(std::fmod(std::atan2(c,s)*180/pi+180,180)):Json(nullptr)},{"outline",std::move(outline)}});
+        rows.push_back({{"branch",branch},{"case_count",n},{"total_cases",records.size()},{"excluded_cases",records.size()-n},{"target_coverage_percent",95.},{"empirical_coverage_percent",100.*inside/n},{"inside_cases",inside},{"outside_cases",n-inside},{"geometry",rank==2?"ellipse":rank==1?"line":"point"},{"center_latitude_deg",lat},{"center_longitude_deg",std::remainder(lon,360.)},{"semi_major_m",a},{"semi_minor_m",b},{"major_axis_bearing_deg",rank?Json(std::fmod(std::atan2(c,s)*180/pi+180,180)):Json(nullptr)},{"outline",std::move(outline)}});
     }return rows;
 }
 
@@ -722,7 +718,7 @@ QImage monte_carlo_comparison_image(const std::vector<MonteCarloComparisonGroup>
     for(size_t g=0;g<groups.size();++g)for(size_t b=0;b<branches.size();++b){Layer layer{groups[g].name+" / "+names[int(b)],QColor::fromHsvF(float(std::fmod(g*.61803398875+.58,1.)),.72f,.8f),b,{},groups[g].ellipses};
         for(const auto& row:*groups[g].cases){if(!simulation_succeeded(row)||!row.contains("summary"))continue;const auto& s=row.at("summary");auto lat=s.value(branches[b]+"_landing_latitude_deg",Json(nullptr)),lon=s.value(branches[b]+"_landing_longitude_deg",Json(nullptr));if(!finite(lat)||!finite(lon))continue;layer.points.emplace_back(lon.get<double>(),lat.get<double>());lat0+=lat.get<double>();lon0+=lon.get<double>();++count;}
         if(!layer.points.empty()){present[g]=true;layer.label+=" ("+QString::number(layer.points.size())+")";layers.push_back(std::move(layer));}}
-    if(count){lat0/=count;lon0/=count;}auto xy=[&](double lat,double lon){return local_offset(lat,lon,lat0,lon0);};
+    if(!count)return {};lat0/=count;lon0/=count;auto xy=[&](double lat,double lon){return local_offset(lat,lon,lat0,lon0);};
     double extent=1;for(auto& layer:layers){for(auto& p:layer.points){p=xy(p.y(),p.x());extent=std::max({extent,std::abs(p.x()),std::abs(p.y())});}if(layer.ellipses)for(const auto& e:*layer.ellipses)if(e.at("branch")==branches[layer.branch])for(const auto& q:e.at("outline")){auto p=xy(q[0],q[1]);extent=std::max({extent,std::abs(p.x()),std::abs(p.y())});}}
     auto axis=plot_axis(-extent,extent,false,7,.08);std::vector<PlotLegendEntry> legend;const Qt::PenStyle styles[]={Qt::SolidLine,Qt::DashLine,Qt::DotLine,Qt::DashDotLine};for(const auto& layer:layers)legend.push_back({layer.label,layer.color,styles[layer.branch],LegendSymbol::Point});
     for(size_t g=0;g<groups.size();++g)if(!present[g])legend.push_back({groups[g].name+" (no landing points)",QColor("#777777"),Qt::SolidLine,LegendSymbol::Point});
@@ -732,10 +728,10 @@ QImage monte_carlo_comparison_image(const std::vector<MonteCarloComparisonGroup>
     p.save();p.setClipRect(area);
     for(const auto& layer:layers){auto ink=layer.color;ink.setAlpha(layer.points.size()>1000?65:180);p.setPen(QPen(ink,1.3));p.setBrush(Qt::NoBrush);for(const auto& v:layer.points){auto q=point(v);double r=layer.points.size()>1000?1.8:3.;if(layer.branch==0)p.drawEllipse(q,r,r);else if(layer.branch==1)p.drawRect(QRectF(q-QPointF(r,r),QSizeF(2*r,2*r)));else if(layer.branch==2)p.drawPolygon(QPolygonF{q+QPointF(0,-r),q+QPointF(-r,r),q+QPointF(r,r)});else{p.drawLine(q-QPointF(r,r),q+QPointF(r,r));p.drawLine(q+QPointF(-r,r),q+QPointF(r,-r));}}}
     for(const auto& layer:layers)if(layer.ellipses)for(const auto& e:*layer.ellipses)if(e.at("branch")==branches[layer.branch]){QPolygonF outline;for(const auto& q:e.at("outline"))outline<<point(xy(q[0],q[1]));p.setPen(QPen(layer.color,2.8,styles[layer.branch]));if(outline.size()>1)p.drawPolyline(outline);else if(!outline.empty())p.drawEllipse(outline.front(),4,4);}
-    p.restore();draw_plot_legend(p,{920,85},legend,370);if(!count)centered(p,area,"No landing results");return img;
+    p.restore();draw_plot_legend(p,{920,85},legend,370);return img;
 }
 void write_collection_outputs(const StateSchema& schema,const Json& state,const Json& records,const Json& nominal,const Json& metadata,uint64_t seed,const QString& directory,const QStringList& selected,const std::function<void(const QString&)>& status,const Json* statistics,const Json* cachedEllipses){bool monte=state.at("sim.mode")=="Monte Carlo";
-    const bool search=monte&&state.value("comparison.mode",std::string("Nominal"))!="Off";Json computedStats=Json::array();bool needsStats=!search&&(selected.contains("statistics.csv")||selected.contains("result.txt"));if(needsStats&&!statistics)computedStats=collection_statistics(records,metadata);const auto& stats=needsStats&&statistics?*statistics:computedStats;bool needsEllipses=selected.contains("landing_ellipses.csv")||selected.contains("montecarlo_landing_points.png")||(monte&&selected.contains("result.txt"));for(const auto& file:selected)needsEllipses|=file.startsWith("montecarlo_landing_");needsEllipses&=!search;Json computedEllipses;if(needsEllipses&&!cachedEllipses)computedEllipses=landing_ellipses(records);const auto& ellipses=needsEllipses&&cachedEllipses?*cachedEllipses:computedEllipses;auto keys=summary_keys(metadata);size_t successful=0;for(const auto& r:records)successful+=simulation_succeeded(r);
+    const bool search=monte&&state.value("comparison.mode",std::string("Nominal"))!="Off";Json computedStats=Json::array();bool needsStats=!search&&(selected.contains("statistics.csv")||selected.contains("result.txt"));if(needsStats&&!statistics)computedStats=collection_statistics(records,metadata);const auto& stats=needsStats&&statistics?*statistics:computedStats;bool needsEllipses=selected.contains("landing_ellipses.csv")||selected.contains("montecarlo_landing_points.png")||(monte&&selected.contains("result.txt"));for(const auto& file:selected)needsEllipses|=monte&&file.startsWith("landing_range_");needsEllipses&=!search;Json computedEllipses;if(needsEllipses&&!cachedEllipses)computedEllipses=landing_ellipses(records);const auto& ellipses=needsEllipses&&cachedEllipses?*cachedEllipses:computedEllipses;
     // The comparison mode applies to Monte Carlo only.
     auto comparison=monte?comparison_settings(schema,state,nominal):ComparisonSettings{};
     const auto compared=compare_cases(comparison,records,monte?sampled_keys(schema,state):std::vector<std::string>{});const bool comparing=comparison.comparing();bool searched=false;for(const auto& r:records)searched|=r.value("search_run",size_t(0))>0;
@@ -759,37 +755,42 @@ void write_collection_outputs(const StateSchema& schema,const Json& state,const 
     static const std::map<QString,std::string> scatterMetrics={{"montecarlo_launch_clear_scatter.png","launch_clear_velocity_m_s"},{"montecarlo_apogee_scatter.png","apogee_altitude_m"},{"montecarlo_ballistic_downrange_scatter.png","hard_landing_downrange_m"},{"montecarlo_parachute_downrange_scatter.png","soft_landing_downrange_m"}};
     for(const auto& filename:selected){if(status)status(filename);QString path=directory+"/"+filename;
         if(filename=="input"||filename=="case_result.txt"||filename=="state.json"||filename=="landing_point.csv"||filename=="thrust.csv"||filename=="wind.csv"||filename=="cd.csv"||filename=="cna.csv"||filename=="cp.csv")continue;
-        if(filename=="statistics.csv")table(path,stats,statistics_columns());
-        else if(filename=="convergence.csv"){auto rows=collection_convergence(records,metadata);auto columns=statistics_columns(false);columns.insert(columns.begin(),{"checkpoint_cases","simulation_successful_cases","simulation_failed_cases","output_failed_cases","simulation_success_percent","simulation_wilson95_low_percent","simulation_wilson95_high_percent"});table(path,rows,columns);}
-
-        else if(filename=="landing_ellipses.csv")table(path,ellipses,{"branch","region_type","target_coverage_percent","empirical_coverage_percent","inside_cases","outside_cases","case_count","total_cases","excluded_cases","geometry","covariance_rank","status","method","distance_order_rank","distance_squared_cutoff","scale_factor","center_latitude_deg","center_longitude_deg","semi_major_m","semi_minor_m","major_axis_bearing_deg"});
-        else if(filename=="cases.csv"||filename=="multi_summary.csv"){Json rows=Json::array();std::vector<std::string> headers=monte?std::vector<std::string>{"case_id","case_index","success","failure_category"}:std::vector<std::string>{"case_id","wind_speed[m/s]","wind_direction[deg]","success","error"};std::set<std::string> sample_names;for(const auto& r:records)if(auto found=r.find("deviations");found!=r.end())for(auto it=found->begin();it!=found->end();++it)if(!it.value().is_null())sample_names.insert(it.key());if(monte){for(const auto& k:sample_names)headers.push_back("deviation__"+k);headers.insert(headers.end(),sample_names.begin(),sample_names.end());}// Grid columns carry their unit: name[unit] and the summary key of the value.
-            std::vector<std::pair<std::string,std::string>> grid_columns;if(!monte){
-                auto renamed=[](std::string name){for(auto [from,to]:std::initializer_list<std::pair<const char*,const char*>>{{"landing_velocity","landing_ground_speed"},{"air_velocity","airspeed"},{"max_velocity","max_airspeed"}})if(auto at=name.find(from);at!=std::string::npos)name.replace(at,std::string(from).size(),to);return name;};
-                auto column=[&](const std::string& key){auto [name,unit]=summary_key_unit(key);grid_columns.push_back({renamed(name)+"["+unit+"]",key});};
-                for(const char* key:{"launch_clear_time_s","launch_clear_velocity_m_s","launch_clear_acceleration_m_s2","max_dynamic_pressure_time_s","max_dynamic_pressure_pa","max_velocity_time_s","max_velocity_m_s","max_mach","apogee_time_s","apogee_altitude_m","apogee_latitude_deg","apogee_longitude_deg","apogee_downrange_m","apogee_air_velocity_m_s"})column(key);
-                if(branch_enabled("soft")){column("parachute_deploy_time_s");if(state.value("para.second_enabled",false))column("second_parachute_deploy_time_s");}
-                for(const auto& b:branches)if(branch_enabled(b))for(const char* suffix:{"time_s","latitude_deg","longitude_deg","altitude_m","downrange_m","velocity_m_s"})column(b+"_landing_"+suffix);
-                for(const auto& [name,key]:grid_columns)headers.push_back(name);}
-            const std::array<std::string,2> area_columns=monte?std::array<std::string,2>{"_landing_inside_area","_landing_area_margin_m"}:std::array<std::string,2>{"_landing_inside_area[-]","_landing_area_margin[m]"};
-            auto summary=monte?keys:std::vector<std::string>{};if(monte)summary.erase(std::remove_if(summary.begin(),summary.end(),[&](const std::string& key){return metadata.at("summary_variables").at(key).at("branch").get<std::string>().rfind("payload",0)==0;}),summary.end());headers.insert(headers.end(),summary.begin(),summary.end());if(monte){headers.push_back("errors");headers.push_back("simulation_success");}if(monte)for(const auto& branch:branches)for(const char* axis:{"latitude_deg","longitude_deg"})headers.push_back(branch+"_landing_"+axis);if(monte)for(const auto& key:keys)if(metadata.at("summary_variables").at(key).at("branch").get<std::string>().rfind("payload",0)==0)headers.push_back(key);
-            if(!zones.empty())for(const auto& b:branches)if(branch_enabled(b))for(const auto& suffix:area_columns)headers.push_back(b+suffix);
-            if(comparing){for(const auto& item:comparison.items){headers.push_back("comparison__"+item.id+"_error");if(item.point){headers.push_back("comparison__"+item.id+"_east_m");headers.push_back("comparison__"+item.id+"_north_m");}}if(comparison.liftoff)headers.push_back("comparison_liftoff_time_s");if(searched){headers.push_back("comparison_search_run");headers.push_back("comparison_search_generation");}for(const char* name:{"comparison_score","comparison_fit_term","comparison_nominal_term","comparison_rank","comparison_closest"})headers.push_back(name);}
-            size_t i=0;for(const auto& r:records){Json row={{"case_id",r["case_id"]},{"case_index",++i},{"success",r.value("success",false)},{"simulation_success",simulation_succeeded(r)},{"failure_category",r.value("failure_category",std::string{})},{"errors",r.value("error",std::string{})}};row.update(r["samples"]);row.update(r.value("summary",Json::object()));if(!monte){row["error"]=r.value("error",std::string{});row["wind_speed[m/s]"]=r["samples"].value("wind_speed_m_s",Json(nullptr));row["wind_direction[deg]"]=r["samples"].value("wind_direction_deg",Json(nullptr));row["second_parachute_deploy_time_s"]=r.value("events",Json::object()).value("second_parachute_deploy_time_s",Json(nullptr));for(const auto& [name,key]:grid_columns){auto value=row.value(key,Json(nullptr));row[name]=finite(value)&&std::abs(value.get<double>())<1e-7?Json(0.):value;}}static const Json emptyDeviations=Json::object();const auto& deviations=r.contains("deviations")?r.at("deviations"):emptyDeviations;for(const auto& k:sample_names)row["deviation__"+k]=deviations.value(k,Json(nullptr));
-                if(comparing){const auto& cmp=compared[i-1];auto num=[](double v){return std::isfinite(v)?Json(v):Json(nullptr);};for(size_t k=0;k<comparison.items.size();++k){const auto& id=comparison.items[k].id;row["comparison__"+id+"_error"]=num(cmp.error[k]);if(comparison.items[k].point){row["comparison__"+id+"_east_m"]=num(cmp.east[k]);row["comparison__"+id+"_north_m"]=num(cmp.north[k]);}}if(comparison.liftoff){auto events=r.find("events");row["comparison_liftoff_time_s"]=events!=r.end()?events->value("liftoff_time_s",Json(nullptr)):Json(nullptr);}if(searched){row["comparison_search_run"]=r.value("search_run",size_t(0));row["comparison_search_generation"]=r.value("search_generation",size_t(0));}row["comparison_score"]=num(cmp.score);row["comparison_fit_term"]=num(cmp.fit);row["comparison_nominal_term"]=num(cmp.nominal);row["comparison_rank"]=cmp.rank?Json(cmp.rank):Json(nullptr);row["comparison_closest"]=cmp.closest;}
-                if(!zones.empty())for(const auto& b:branches)if(const auto check=landing_check(zones,r,b)){row[b+area_columns[0]]=int(check->inside);row[b+area_columns[1]]=check->margin;}
-                rows.push_back(row);}table(path,rows,headers);}
+        if(filename=="statistics.csv")table(path,stats,statistics_columns);
+        else if(filename=="convergence.csv"){auto rows=collection_convergence(records,metadata);auto columns=statistics_columns;columns.insert(columns.begin(),{{"checkpoint_cases","checkpoint_cases"},{"simulation_successful_cases","simulation_successful_cases"},{"simulation_failed_cases","simulation_failed_cases"},{"output_failed_cases","output_failed_cases"},{"simulation_success[%]","simulation_success_percent"},{"simulation_wilson95_low[%]","simulation_wilson95_low_percent"},{"simulation_wilson95_high[%]","simulation_wilson95_high_percent"}});table(path,rows,columns);}
+        else if(filename=="landing_ellipses.csv"){auto rows=ellipses;for(auto& row:rows)row["branch"]=output_name(row.at("branch").get<std::string>());table(path,rows,{{"branch","branch"},{"target_coverage[%]","target_coverage_percent"},{"empirical_coverage[%]","empirical_coverage_percent"},{"inside_cases","inside_cases"},{"outside_cases","outside_cases"},{"case_count","case_count"},{"total_cases","total_cases"},{"excluded_cases","excluded_cases"},{"geometry","geometry"},{"center_latitude[deg]","center_latitude_deg"},{"center_longitude[deg]","center_longitude_deg"},{"semi_major[m]","semi_major_m"},{"semi_minor[m]","semi_minor_m"},{"major_axis_bearing[deg]","major_axis_bearing_deg"}});}
+        else if(filename=="cases.csv"){
+            // Inputs, results and comparison of every case; the titles are name[unit], the same for Grid and Monte Carlo.
+            Columns columns={{"case_id","case_id"},{"success","success"},{"failure_category","failure_category"},{"error","error"}};
+            std::vector<std::string> inputs={"wind_speed_m_s","wind_direction_deg"};
+            if(monte){inputs=sampled_keys(schema,state);for(const auto& r:records)if(auto found=r.find("deviations");found!=r.end())for(auto it=found->begin();it!=found->end();++it)if(!it.value().is_null()&&std::find(inputs.begin(),inputs.end(),it.key())==inputs.end())inputs.push_back(it.key());}
+            for(const auto& key:inputs)columns.push_back({column_title(key),key});
+            if(monte)for(const auto& key:inputs){auto [name,unit]=output_variable(key);columns.push_back({name+"_deviation["+unit+"]","deviation."+key});}
+            auto column=[&](const std::string& key){columns.push_back({column_title(key),key});};
+            for(const char* key:{"launch_clear_time_s","launch_clear_velocity_m_s","launch_clear_acceleration_m_s2","max_dynamic_pressure_time_s","max_dynamic_pressure_pa","max_velocity_time_s","max_velocity_m_s","max_mach","apogee_time_s","apogee_altitude_m","apogee_latitude_deg","apogee_longitude_deg","apogee_downrange_m","apogee_air_velocity_m_s"})column(key);
+            if(branch_enabled("soft")){column("parachute_deploy_time_s");if(state.value("para.second_enabled",false))column("second_parachute_deploy_time_s");}
+            for(const auto& b:branches)if(branch_enabled(b)){for(const char* suffix:{"time_s","latitude_deg","longitude_deg","altitude_m","downrange_m","velocity_m_s"})column(b+"_landing_"+suffix);if(!zones.empty()){columns.push_back({output_name(b)+"_landing_inside_area[-]",b+".inside"});columns.push_back({output_name(b)+"_landing_area_margin[m]",b+".margin"});}}
+            if(comparing){for(const auto& item:comparison.items){const auto name="comparison_"+output_name(item.id);columns.push_back({name+"_error["+item.unit.toStdString()+"]",item.id+".error"});if(item.point){columns.push_back({name+"_east[m]",item.id+".east"});columns.push_back({name+"_north[m]",item.id+".north"});}}
+                if(comparison.liftoff)columns.push_back({"comparison_liftoff_time[s]","liftoff_time_s"});if(searched){columns.push_back({"comparison_search_run","search_run"});columns.push_back({"comparison_search_generation","search_generation"});}
+                for(const char* name:{"score","fit_term","nominal_term","rank","closest"})columns.push_back({std::string("comparison_")+name,std::string("comparison.")+name});}
+            Json rows=Json::array();for(size_t i=0;i<records.size();++i){const auto& r=records[i];Json row=r.at("samples");row.update(r.value("summary",Json::object()));row.update(r.value("events",Json::object()));
+                for(auto& value:row)if(value.is_number_float()&&std::abs(value.get<double>())<1e-7)value=0.;
+                row["case_id"]=r.at("case_id");row["success"]=r.value("success",false);row["failure_category"]=r.value("failure_category",std::string{});row["error"]=r.value("error",std::string{});
+                if(auto found=r.find("deviations");found!=r.end())for(auto it=found->begin();it!=found->end();++it)row["deviation."+it.key()]=it.value();
+                for(const auto& b:branches)if(const auto check=zones.empty()?std::nullopt:landing_check(zones,r,b)){row[b+".inside"]=int(check->inside);row[b+".margin"]=check->margin;}
+                if(comparing){const auto& cmp=compared[i];auto num=[](double v){return std::isfinite(v)?Json(v):Json(nullptr);};for(size_t k=0;k<comparison.items.size();++k){const auto& item=comparison.items[k];row[item.id+".error"]=num(cmp.error[k]);if(item.point){row[item.id+".east"]=num(cmp.east[k]);row[item.id+".north"]=num(cmp.north[k]);}}
+                    row["search_run"]=r.value("search_run",size_t(0));row["search_generation"]=r.value("search_generation",size_t(0));row["comparison.score"]=num(cmp.score);row["comparison.fit_term"]=num(cmp.fit);row["comparison.nominal_term"]=num(cmp.nominal);row["comparison.rank"]=cmp.rank?Json(cmp.rank):Json(nullptr);row["comparison.closest"]=cmp.closest;}
+                rows.push_back(std::move(row));}
+            table(path,rows,columns);}
         else if(filename=="montecarlo_distributions.png")image(path,distributions(records,metadata));
-        else if(filename=="sensitivity.csv"){if(sensitive)table(path,sensitivity_table(schema,state,sensitivity),sensitivity_columns);}
-        else if(filename=="montecarlo_first_order_indices.png"){if(sensitive)image(path,sensitivity_image(sensitivity));}
+        else if(filename=="sensitivity.csv"){if(!sensitivity.empty())table(path,sensitivity_table(schema,state,sensitivity),sensitivity_columns);}
+        else if(filename=="montecarlo_first_order_indices.png"){image(path,sensitivity_image(sensitivity));}
         else if(filename=="montecarlo_score_scatter.png")image(path,monte_carlo_scatter_image(scatter_data(schema,state,records,{},&compared,bests)));
         else if(filename=="montecarlo_search_inputs.png")image(path,search_inputs_image(schema,state,records,compared));
         else if(filename=="montecarlo_search_history.png")image(path,search_history_image(records,compared));
         else if(monte&&scatterMetrics.count(filename)){const auto& key=scatterMetrics.at(filename);if(key=="soft_landing_downrange_m"&&!state.value("para.enabled",false))continue;image(path,monte_carlo_scatter_image(monte_carlo_scatter_data(schema,state,records,key)));}
         else if(filename=="montecarlo_landing_points.png"||filename=="grid_landing_points.png")image(path,monte?monte_carlo_landing_plot(records,nominal,search?Json::array():ellipses,state,comparison,bests):landing_plot(records,state));
-        else if(filename=="grid_overview.png")image(path,grid_overview(records,metadata));
-        else if(filename.startsWith("montecarlo_landing_")&&filename.endsWith(".kml")){auto branch=file_branch(filename.mid(19,filename.size()-23));if(!points(records,branch).empty())save(path,landing_regions_kml(branch,ellipses,zones));}
-        else if(filename.startsWith("landing_range_")&&filename.endsWith(".kml")){auto b=file_branch(filename.mid(14,filename.size()-18));if(points(records,b).empty())continue;const auto& speeds=gridSpeeds;const auto& dirs=gridDirections;std::vector<std::pair<QString,std::vector<std::array<double,2>>>> outlines;for(double speed:speeds){std::vector<std::array<double,2>> line;size_t valid=0;auto flush=[&](){if(!line.empty()){outlines.push_back({number(speed)+" m/s",line});line.clear();}};for(double direction:dirs){Json point=nullptr;auto found=gridRows.find({speed,direction});if(found!=gridRows.end()){point=landing_point(*found->second,b);}if(point.is_null())flush();else{line.push_back({point["latitude"],point["longitude"]});++valid;}}if(closeGridSweep&&valid==dirs.size()&&line.size()>2)line.push_back(line.front());flush();}save(path,kml_document(branch_caption(b)+" wind range",outlines,false,zones));}
+        else if(filename=="grid_overview.png")image(path,grid_overview(records));
+        else if(filename.startsWith("landing_range_")&&filename.endsWith(".kml")){auto b=file_branch(filename.mid(14,filename.size()-18));if(points(records,b).empty())continue;if(monte){save(path,landing_regions_kml(b,ellipses,zones));continue;}const auto& speeds=gridSpeeds;const auto& dirs=gridDirections;std::vector<std::pair<QString,std::vector<std::array<double,2>>>> outlines;for(double speed:speeds){std::vector<std::array<double,2>> line;size_t valid=0;auto flush=[&](){if(!line.empty()){outlines.push_back({number(speed)+" m/s",line});line.clear();}};for(double direction:dirs){Json point=nullptr;auto found=gridRows.find({speed,direction});if(found!=gridRows.end()){point=landing_point(*found->second,b);}if(point.is_null())flush();else{line.push_back({point["latitude"],point["longitude"]});++valid;}}if(closeGridSweep&&valid==dirs.size()&&line.size()>2)line.push_back(line.front());flush();}save(path,kml_document(branch_caption(b)+" wind range",outlines,false,zones));}
         else if(filename=="result.txt")save(path,collection_report(schema,state,records,metadata,seed,stats,ellipses,comparison,compared,monte,sensitive?&sensitivity:nullptr));
 
         else throw std::invalid_argument("Unknown collection output: "+filename.toStdString());

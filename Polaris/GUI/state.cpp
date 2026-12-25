@@ -55,16 +55,6 @@ Json StateSchema::complete(const Json& saved,const std::string& profile,const Js
     Json::object_t result;result.reserve(fields().size());for(auto it=fields().begin();it!=fields().end();++it)if(in_profile(it.key(),profile))result.emplace_back(it.key(),defaults.at(it.key()));
     Json values(std::move(result));values.update(readable(saved,profile));return values;
 }
-Json StateSchema::preserve(const Json& saved,const Json& current,const std::string& profile) const{
-    const auto written=filter(current,profile);Json::object_t result;result.reserve(written.size());
-    for(auto it=written.begin();it!=written.end();++it){
-        // A choice of another version was read as the default. It is kept until another choice is made here.
-        const auto& spec=field(it.key());if(spec.contains("choices")&&saved.is_object()&&spec.contains("default")&&it.value()==spec.at("default"))if(auto old=saved.find(it.key());old!=saved.end()&&!known_choice(spec,*old)){result.emplace_back(it.key(),*old);continue;}
-        result.emplace_back(it.key(),it.value());
-    }
-    if(saved.is_object())for(auto it=saved.begin();it!=saved.end();++it)if(!has_field(it.key()))result.emplace_back(it.key(),it.value());
-    return Json(std::move(result));
-}
 Json StateSchema::extract(const Json& data,const std::filesystem::path& source,StateImportScope scope) const{
     if(!data.is_object()||!data.contains("polaris_gui")||data.at("polaris_gui")!=true||!data.contains("state")||!data.at("state").is_object())throw std::invalid_argument("Invalid Polaris GUI export");
     std::string profile="settings";
@@ -183,7 +173,7 @@ void StateStore::restore(const Json& saved,const std::string& selected){
 std::string StateStore::add(const std::string& name,const Json& state){if(name.empty())throw std::invalid_argument("Save name is empty");auto id=uuid();slots_.push_back({{"id",id},{"name",name},{"version",application_version},{"state",schema_.filter(state,"settings")}});selected_=id;return id;}
 std::string StateStore::duplicate(const std::string& source,const std::string& name){if(name.empty())throw std::invalid_argument("Save name is empty");auto slot=slots_[index(source)];auto id=uuid();slot["id"]=id;slot["name"]=name;slots_.push_back(std::move(slot));selected_=id;return id;}
 void StateStore::add_debug(const std::string& name,const Json& state){if(!has_debug())slots_.insert(slots_.begin(),Json{{"id",debug_id},{"name",name},{"version",application_version},{"state",schema_.filter(state,"settings")}});}
-void StateStore::overwrite(const std::string& id,const Json& state){auto& slot=slots_[index(id)];slot["state"]=schema_.preserve(slot.at("state"),state,"settings");slot["version"]=application_version;}
+void StateStore::overwrite(const std::string& id,const Json& state){auto& slot=slots_[index(id)];slot["state"]=schema_.filter(state,"settings");slot["version"]=application_version;}
 void StateStore::rename(const std::string& id,const std::string& name){if(id==debug_id)return;if(name.empty())throw std::invalid_argument("Save name is empty");slots_[index(id)]["name"]=name;}
 void StateStore::remove(const std::string& id){if(id==debug_id)return;auto i=index(id);slots_.erase(slots_.begin()+i);if(selected_==id)selected_.clear();}
 void StateStore::move(const std::string& id,size_t target){if(id==debug_id||(target==0&&has_debug()))return;auto i=index(id);if(target>=slots_.size())throw std::out_of_range("Save target index");auto slot=slots_[i];slots_.erase(slots_.begin()+i);slots_.insert(slots_.begin()+target,std::move(slot));}

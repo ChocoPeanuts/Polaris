@@ -188,7 +188,7 @@ void Window::align_labels(QWidget* root){
     for(auto* pages:root->findChildren<QStackedWidget*>("component.pages"))for(int i=0;i<pages->count();++i)align(pages->widget(i));
 }
 QWidget* Window::output_files(QWidget* parent){
-    return output_file_groups(parent,schema_,output_,catalog_,{"Single","Grid","Monte Carlo","Custom"},debug_mode(),
+    return output_file_groups(parent,schema_,output_,catalog_,{"Single","Grid","Monte Carlo","Custom"},
         [this](const std::string& key,Toggle* toggle){fields_.insert(QString::fromStdString(key),toggle);connect(toggle,&QToolButton::toggled,this,[this,key](bool value){auto switches=output_switches(state_,output_);if(value)switches.insert(key);else switches.erase(key);set_output_switches(switches,key);});},
         [this](QVBoxLayout* layout,const std::string& mode,const std::string& group){
             auto* owner=layout->parentWidget();

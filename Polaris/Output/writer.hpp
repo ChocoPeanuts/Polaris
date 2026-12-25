@@ -44,7 +44,19 @@ void start_kml(QXmlStreamWriter&,const QString& name={});// Up to the open <Docu
 void kml_landing_zones(QXmlStreamWriter&,const std::vector<LandingZone>&);
 QString zone_caption(const std::string& name);
 bool landing_branch_enabled(const Json& state,const std::string& branch);
-std::pair<std::string,std::string> summary_key_unit(const std::string& key);// Name without the unit suffix, unit.
+// Name and unit of a result or a sampled input in the files, from its key: apogee_altitude_m -> {apogee_altitude, m}.
+std::pair<std::string,std::string> output_variable(const std::string& key);
+// Keys of the calculation in the files: hard and soft are the ballistic and the parachute descent.
+std::string output_name(std::string);
+QString report_section(const QString& title);
+QString report_row(const QString& label,const QString& value);
+// The readable name of a sampled input with its unit.
+QString sample_axis_label(const std::string& key);
+// Why a calculated flight has no landing (empty when every trajectory landed), and result.txt of a run that stopped.
+QString early_termination(const Core&,const RunConfig&);
+// An error of the calculation in the files; a dictionary key becomes its English text.
+QString error_caption(const std::string& error);
+QString failure_text(const Json& state,const Json& result);
 QString csv_field(QString);
 QByteArray csv_bytes(const QString&);// UTF-8. Text beyond ASCII gets the byte order mark: without it Excel shows wrong letters.
 QString custom_series_label(const Json& metadata,const Json& series);

@@ -23,7 +23,10 @@ void stopped(const std::shared_ptr<std::atomic<bool>>& cancel){if(cancel->load()
 void save(const QString& path,const QByteArray& bytes){save_output_bytes(path,bytes);}
 void image(const QString& path,const QImage& pixels){save_output_image(path,pixels);}
 bool finite(const Json& x){return x.is_number()&&std::isfinite(x.get<double>());}
-std::string column_name(const std::string& key){if(key=="launch.elevation")return "elevation";if(key=="launch.azimuth")return "azimuth";if(key=="wind.single_speed")return "vel";if(key=="wind.single_direction")return "der";return key;}
+// The unit of an input in the files; an empty text for text and switches.
+std::string input_unit(const Json& field){auto type=field.at("type");if(type!="float"&&type!="int")return {};auto unit=field.value("unit",std::string{});for(auto [from,to]:std::initializer_list<std::pair<std::string,const char*>>{{"\u00b2","^2"},{"\u00b3","^3"}})if(auto at=unit.find(from);at!=std::string::npos)unit.replace(at,from.size(),to);return unit.empty()?"-":unit;}
+// Column title of an input: launch.elevation -> launch_elevation[deg].
+std::string column_name(const StateSchema& schema,const std::string& key){auto name=key;std::replace(name.begin(),name.end(),'.','_');const auto unit=input_unit(setting_field(schema,key));return unit.empty()?name:name+"["+unit+"]";}
 bool grid_wind_key(const std::string& key){return key.rfind("wind.grid_",0)==0||key=="wind.enabled"||key=="wind.model"||key=="wind.single_speed"||key=="wind.single_direction"||key=="wind.file";}
 const QColor colors[]={QColor("#1f77b4"),QColor("#d62728"),QColor("#2ca02c"),QColor("#9467bd"),QColor("#ff7f0e"),QColor("#17becf")};
 struct Comparison {
@@ -57,6 +60,7 @@ void capture_plots(const OutputContext& ctx,const QStringList& selected,const QS
         else add_curves(target,standard_plot_data(ctx,file,scope),name,index);
     }
 }
+const std::string wind_speed_column="wind_speed[m/s]",wind_direction_column="wind_direction[deg]";
 QString range_kml(const Json& rows){
     QString out;QXmlStreamWriter xml(&out);start_kml(xml);
     size_t begin=0,jobIndex=0;
@@ -65,11 +69,11 @@ QString range_kml(const Json& rows){
         xml.writeStartElement("Folder");xml.writeTextElement("name",name);
         // Directions keep the case order, which is the sweep order from Start clockwise (spec 1.310), so a sweep across north stays one line.
         std::map<double,std::vector<std::pair<double,const Json*>>> speeds;
-        for(size_t i=begin;i<end;++i){auto direction=std::fmod(rows[i].at("der").get<double>(),360.);if(direction<0)direction+=360.;auto& line=speeds[rows[i].at("vel").get<double>()];if(std::none_of(line.begin(),line.end(),[&](const auto& p){return p.first==direction;}))line.emplace_back(direction,&rows[i]);}
+        for(size_t i=begin;i<end;++i){auto direction=std::fmod(rows[i].at(wind_direction_column).get<double>(),360.);if(direction<0)direction+=360.;auto& line=speeds[rows[i].at(wind_speed_column).get<double>()];if(std::none_of(line.begin(),line.end(),[&](const auto& p){return p.first==direction;}))line.emplace_back(direction,&rows[i]);}
         for(const auto& [speed,directions]:speeds){
             xml.writeStartElement("Placemark");xml.writeTextElement("name",QString::number(speed,'g',17)+" m/s");
             xml.writeStartElement("Style");xml.writeStartElement("LineStyle");auto color=colors[jobIndex%6];xml.writeTextElement("color",QString("ff%1%2%3").arg(color.blue(),2,16,QChar('0')).arg(color.green(),2,16,QChar('0')).arg(color.red(),2,16,QChar('0')));xml.writeTextElement("width","3");xml.writeEndElement();xml.writeEndElement();
-            xml.writeStartElement("ExtendedData");for(auto it=rows[begin].at("conditions").begin();it!=rows[begin].at("conditions").end();++it){if(it.key()=="der")continue;xml.writeStartElement("Data");xml.writeAttribute("name",QString::fromStdString(it.key()));xml.writeTextElement("value",it.key()=="vel"?QString::number(speed,'g',17):text(it.value()));xml.writeEndElement();}xml.writeEndElement();
+            xml.writeStartElement("ExtendedData");for(auto it=rows[begin].at("conditions").begin();it!=rows[begin].at("conditions").end();++it){if(it.key()==wind_direction_column)continue;xml.writeStartElement("Data");xml.writeAttribute("name",QString::fromStdString(it.key()));xml.writeTextElement("value",it.key()==wind_speed_column?QString::number(speed,'g',17):text(it.value()));xml.writeEndElement();}xml.writeEndElement();
             QStringList coordinates;for(const auto& [direction,row]:directions)coordinates<<text(row->at("lng"))+","+text(row->at("lat"))+",0";
             // Close only a complete direction sweep. Partial sweeps retain their open ends.
             bool closed=false;if(directions.size()>2){auto gap=[](double from,double to){double x=std::fmod(to-from,360.);return x<0?x+360:x;};double step=gap(directions[0].first,directions[1].first);closed=std::abs(gap(directions.back().first,directions.front().first)-step)<1e-7;for(size_t k=1;closed&&k<directions.size();++k)closed=std::abs(gap(directions[k-1].first,directions[k].first)-step)<1e-7;}
@@ -101,16 +105,16 @@ const Json& custom_input_fields(){
             };
             visit(metadata.at("pages").at(page.get<std::string>()).at("children"),{});
         }
-        result.push_back({{"key","sim.montecarlo_runs"},{"page","solver"},{"category_key",metadata.at("pages").at("solver").at("title_key")},{"section_key",""}});
-        // Variation rows sit in nested sections (Ranges > Airframe, ...); the innermost section names the group.
-        std::function<void(const Json&,const Json&)> variations=[&](const Json& nodes,const Json& section){for(const auto& item:nodes){
-            if(item.value("layout",std::string{})=="section"){variations(item.value("children",Json::array()),item.at("title_key"));continue;}
+        result.push_back({{"key","sim.montecarlo_runs"},{"page","uncertainty"},{"category_key",metadata.at("pages").at("uncertainty").at("title_key")},{"section_key","#LOC_Uncertainty_Section_Sampling_Title"}});
+        // Variation rows sit in nested sections (Ranges > Airframe, ...); the innermost section names the group, and the section of the payload its body.
+        std::function<void(const Json&,const Json&,const Json&)> variations=[&](const Json& nodes,const Json& section,const Json& body){for(const auto& item:nodes){
+            if(item.value("layout",std::string{})=="section"){variations(item.value("children",Json::array()),item.at("title_key"),item.contains("body")?item.at("title_key"):body);continue;}
             // An X/Y row (components_row) holds one variation per item, named by the row label.
-            if(item.value("layout",std::string{})=="components_row"){for(const auto& entry:item.at("items")){Json row={{"layout","uncertainty_row"},{"key",entry.at("key")},{"label_key",entry.at("label_key")},{"parent_label_key",item.at("label_key")}};variations(Json::array({row}),section);}continue;}
+            if(item.value("layout",std::string{})=="components_row"){for(const auto& entry:item.at("items")){Json row={{"layout","uncertainty_row"},{"key",entry.at("key")},{"label_key",entry.at("label_key")},{"parent_label_key",item.at("label_key")}};variations(Json::array({row}),section,body);}continue;}
             if(item.value("layout",std::string{})!="uncertainty_row")continue;
-            auto field=item;field["page"]="uncertainty";field["category_key"]=metadata.at("pages").at("uncertainty").at("title_key");field["section_key"]=section;result.push_back(field);const auto& spec=resource_json("settings_schema.json").at("fields").at(field.at("key").get<std::string>());if(spec.contains("variation_unit_key")){field["key"]=spec.at("variation_unit_key");field["layout"]="setting";result.push_back(std::move(field));}
+            auto field=item;field["page"]="uncertainty";field["category_key"]=metadata.at("pages").at("uncertainty").at("title_key");field["section_key"]=section;if(!body.is_null())field["body_key"]=body;result.push_back(field);const auto& spec=resource_json("settings_schema.json").at("fields").at(field.at("key").get<std::string>());if(spec.contains("variation_unit_key")){field["key"]=spec.at("variation_unit_key");field["layout"]="setting";result.push_back(std::move(field));}
         }};
-        variations(metadata.at("pages").at("uncertainty").at("children"),"");
+        variations(metadata.at("pages").at("uncertainty").at("children"),"",Json());
         result.push_back({{"key","sil.active"},{"page","sil"},{"category_key","#LOC_SIL_Title"},{"section_key",""}});
         return result;
     }();return fields;
@@ -132,15 +136,22 @@ std::string custom_reference_key(const std::string& key){if(auto fin=fin_key(key
 bool custom_output_setting_allowed(const StateSchema& schema,const std::string& key){
     return schema.has_field(key)&&(key=="out.custom_outputs"||key.rfind("out.content.common.",0)==0||key.rfind("out.content.single.",0)==0||key.rfind("out.content.grid.",0)==0||key.rfind("out.content.montecarlo.",0)==0);
 }
+QString custom_input_caption(const std::string& key){
+    static const auto captions=[](){std::unordered_map<std::string,QString> result;const auto& catalog=resource_json("en.json");auto text=[&](const Json& item,const char* key){auto value=item.value(key,std::string{});return value.empty()?QString{}:QString::fromStdString(catalog.at(value));};
+        for(const auto& item:custom_input_fields()){auto key=item.at("key").get<std::string>();if(!setting_defined(settings_schema(),key))continue;QStringList parts;for(const auto& part:{text(item,"body_key"),text(item,"section_key"),text(item,"parent_label_key"),item.contains("label_key")?text(item,"label_key"):text(setting_field(settings_schema(),key),"label_key")})if(!part.isEmpty()&&!parts.contains(part))parts<<part;result.try_emplace(key,parts.join(" / "));}
+        for(const auto& item:custom_fin_fields()){auto key=item.at("key").get<std::string>();QStringList parts;for(const auto& part:{text(item,"body_key"),text(item,"section_key"),text(setting_field(settings_schema(),key),"label_key")})if(!part.isEmpty())parts<<part;result.try_emplace(key,parts.join(" / "));}
+        return result;}();
+    auto found=captions.find(key);return found==captions.end()?QString::fromStdString(key):found->second;
+}
 Json custom_output_settings(const StateSchema& schema,const Json& state){Json result=Json::object();for(auto it=state.begin();it!=state.end();++it)if(custom_output_setting_allowed(schema,it.key()))result[it.key()]=it.value();return result;}
 Json normalize_custom_job(const StateSchema& schema,Json job){
     if(!job.contains("overrides")||!job.at("overrides").is_array())throw std::invalid_argument("#LOC_CustomRun_InvalidJobs");
     if(job.contains("override_output")&&!job.at("override_output").is_boolean())throw std::invalid_argument("#LOC_CustomRun_InvalidOutput");
     if(job.contains("output_settings")){auto& settings=job.at("output_settings");if(!settings.is_object())throw std::invalid_argument("#LOC_CustomRun_InvalidOutput");
-        settings=custom_output_settings(schema,settings);}// A setting that no longer exists is left out, as in the saved states.
+        for(auto it=settings.begin();it!=settings.end();++it)if(!custom_output_setting_allowed(schema,it.key()))throw std::invalid_argument("#LOC_CustomRun_InvalidOutput");}
     std::set<std::string> existing;Json rows=Json::array();rows.get_ref<Json::array_t&>().reserve(job.at("overrides").size());
     for(auto item:job.at("overrides")){
-        auto key=item.at("key").get<std::string>();if(!setting_defined(schema,key))continue;if(!existing.insert(key).second||!custom_override_allowed(schema,key))throw std::invalid_argument("#LOC_CustomRun_InvalidOverride");
+        auto key=item.at("key").get<std::string>();if(!existing.insert(key).second||!custom_override_allowed(schema,key))throw std::invalid_argument("#LOC_CustomRun_InvalidOverride");
         auto requested=item.value("operation",std::string("set"));if(requested!="set"&&requested!="offset")throw std::invalid_argument("#LOC_CustomRun_InvalidOverride");
         if(item.contains("value")){
             auto type=setting_field(schema,key).at("type").get<std::string>();
@@ -232,11 +243,21 @@ void validate_custom_jobs(const StateSchema& schema,const Json& baseline,const J
 Json run_custom(const StateSchema& schema,Json baseline,const Json& metadata,const QString& cache,std::shared_ptr<std::atomic<bool>> cancel,const std::function<void(const Progress&)>& report){
     // Deferred callbacks also run during failure recovery, after the try scope exits.
     // Keep their referenced inputs and plot storage alive until pending is destroyed.
-    auto files=std::make_shared<RunFiles>(baseline);QString directory;Json outcomes=Json::array(),active=Json::array();std::vector<Json> inputs;std::vector<std::map<QString,Comparison>> jobPlots;std::vector<DeferredOutput> pending;QStringList warnings,errors,generated;Json silError;std::string stage="prepare";auto started=QDateTime::currentDateTimeUtc();bool aborted=false;
+    auto files=std::make_shared<RunFiles>(baseline);QString directory;Json outcomes=Json::array(),active=Json::array();std::vector<Json> inputs;std::vector<std::map<QString,Comparison>> jobPlots;std::vector<DeferredOutput> pending;QStringList warnings,errors,generated;Json silError;std::string stage="prepare";auto started=QDateTime::currentDateTimeUtc();bool aborted=false,ended_early=false;
     auto selected=selected_files(baseline,metadata,"Custom");auto comparisons=selected_single_comparisons(baseline,metadata);auto customComparisons=custom_comparison_specs(baseline);
-    auto summary_report=[&](bool success){QString s="Polaris Custom Results\n======================\nPolaris Version: "+QString::fromStdString(version_label())+"\nStatus: "+QString(aborted?"ABORTED":success?"SUCCESS":"FAILED")+"\nStarted UTC: "+started.toString(Qt::ISODateWithMs)+"\nFinished UTC: "+QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs)+"\n\nJobs\n----\n";
-        for(const auto& row:outcomes){s+=text(row.at("name"))+" | "+text(row.at("mode"))+" | "+QString(row.value("success",false)?"SUCCESS":row.value("aborted",false)?"ABORTED":"FAILED")+'\n';if(row.contains("error"))s+="  "+text(row.at("error"))+'\n';for(const auto& item:row.at("overrides")){s+="  "+text(item.at("key"))+" = "+text(item.at("applied_value"))+" (input: "+(item.contains("value")?text(item.at("value")):QString("current"))+")";if(item.contains("applied_reference"))s+=" | reference: "+text(item.at("applied_reference"));s+='\n';}if(row.contains("deployment_modes"))s+="  Main parachute mode: "+text(row.at("deployment_modes").at("main"))+"\n  Second parachute mode: "+text(row.at("deployment_modes").at("second"))+"\n";if(row.contains("summary"))s+=flight_summary_text(row.at("summary"))+'\n';if(row.contains("sampler"))s+="  Sampling: "+text(row.at("sampler"))+'\n';}
-        s+="\nGenerated aggregate files\n-------------------------\n"+generated.join('\n')+"\n\nWarnings\n--------\n"+warnings.join('\n')+"\n\nErrors\n------\n"+errors.join('\n')+'\n';return s;};
+    // The value of an input as the report shows it: the number with its unit and the base of a position.
+    auto applied=[&](const Json& item){const auto key=item.at("key").get<std::string>();const auto& value=item.at("applied_value");const auto unit=input_unit(setting_field(schema,key));auto shown=value.is_boolean()?QString(value.get<bool>()?"Enabled":"Disabled"):text(value);if(bool number=false;!unit.empty()){const double x=shown.toDouble(&number);if(number)shown=number_text(x,10);}if(shown.isEmpty())shown="N/A";if(!unit.empty()&&unit!="-")shown+=" ["+QString::fromStdString(unit)+"]";if(item.contains("applied_reference"))shown+=" from "+text(item.at("applied_reference"));return shown;};
+    auto summary_report=[&](bool success){
+        QString s="Polaris Custom Result\n=====================\n\n"+report_section("Run")+report_row("Polaris Version",QString::fromStdString(version_label()))+report_row("Status",aborted?"ABORTED":success?"SUCCESS":"FAILED");
+        if(ended_early)s+=report_row("Termination","Ended early")+report_row("Early Termination Cause",errors.isEmpty()?QString("Unknown error"):error_caption(errors.back().toStdString()));
+        s+=report_row("Started (UTC)",started.toString(Qt::ISODateWithMs))+report_row("Finished (UTC)",QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs));
+        for(const auto& row:outcomes){s+='\n'+report_section(text(row.at("name")))+report_row("Mode",text(row.at("mode")))+report_row("Status",row.value("success",false)?"SUCCESS":row.value("aborted",false)?"ABORTED":"FAILED");
+            const auto early=row.value("early_termination",std::string{});if(row.value("ended_early",false)||!early.empty())s+=report_row("Termination","Ended early")+report_row("Early Termination Cause",!early.empty()?QString::fromStdString(early):row.value("aborted",false)?QString("Cancelled by the user"):error_caption(row.value("error",std::string("Unknown error"))));else if(row.contains("error"))s+=report_row("Error",error_caption(row.at("error").get<std::string>()));
+            for(const auto& item:row.at("overrides"))s+=report_row(custom_input_caption(item.at("key").get<std::string>()),applied(item));
+            if(row.contains("cases")){size_t valid=0,open=0;for(const auto& record:row.at("cases")){valid+=record.value("simulation_success",false);open+=!record.value("early_termination",std::string{}).empty();}s+=report_row("Cases",QString::number(row.at("cases").size()))+report_row("Valid Cases",QString::number(valid));if(open)s+=report_row("Cases Ended Early",QString::number(open));}
+            if(row.at("mode")=="Monte Carlo"&&row.contains("sampler"))s+=report_row("Seed",text(row.at("sampler").at("seed")));
+            if(row.contains("summary"))s+='\n'+flight_summary_text(row.at("summary"));}
+        for(auto [title,lines]:{std::pair{"Generated Files",&generated},{"Warnings",&warnings},{"Errors",&errors}})s+='\n'+report_section(title)+(lines->isEmpty()?QString("None"):lines->join('\n'))+'\n';return s;};
     try{
         files->start();directory=files->directory;stopped(cancel);report({"prepare"});auto jobs=custom_jobs(baseline);validate_custom_jobs(schema,baseline,jobs);auto environment=load_environment(cache,[cancel](){return cancel->load();});
         for(const auto& job:jobs){if(!job.value("enabled",true))continue;stopped(cancel);auto input=custom_effective_state(schema,baseline,job);
@@ -268,39 +289,44 @@ Json run_custom(const StateSchema& schema,Json baseline,const Json& metadata,con
             if(outcomes[i].value("aborted",false))throw Cancelled();if(!outcomes[i].value("success",false))errors<<name+": "+text(outcomes[i].value("error",Json("Job failed")));
             else for(auto& [file,source]:jobPlots[i]){auto& target=plots[file];if(target.jobs.empty()){target=std::move(source);continue;}if(target.x!=source.x||target.left!=source.left||target.right!=source.right){target.valid=false;errors<<"Comparison definitions differ: "+file;continue;}target.jobs.insert(source.jobs.begin(),source.jobs.end());for(auto& curve:source.curves)target.curves.push_back(std::move(curve));for(auto& path:source.paths)target.paths.push_back(std::move(path));target.options.bands.insert(target.options.bands.end(),source.options.bands.begin(),source.options.bands.end());}
         }
-        for(auto& [name,plot]:plots){stopped(cancel);if(!plot.valid)continue;if(plot.jobs.size()<2){warnings<<"Comparison skipped (fewer than two applicable Single jobs): "+name;continue;}auto file="compare_"+name;image(directory+"/"+file,plot.paths.empty()?plot_image(plot.curves,plot.x,plot.left,plot.right,plot.options):trajectory_comparison_image(plot.paths));generated<<file;}
+        QStringList skipped;for(auto& [name,plot]:plots){stopped(cancel);if(!plot.valid)continue;if(plot.jobs.size()<2){skipped<<name;continue;}auto file="compare_"+name;image(directory+"/"+file,plot.paths.empty()?plot_image(plot.curves,plot.x,plot.left,plot.right,plot.options):trajectory_comparison_image(plot.paths));generated<<file;}
+        if(!skipped.isEmpty())warnings<<"Comparison skipped (fewer than two applicable Single jobs): "+skipped.join(", ");
         const std::array<std::string,4> branches={"hard","soft","payload_hard","payload_soft"};
-        for(const auto& branch:branches){auto csv=branch_file(branch)+"_landing_point.csv",kml=branch_file(branch)+"_landing_range.kml";if(!selected.contains(csv)&&!selected.contains(kml))continue;Json rows=Json::array();bool complete=true,haveGrid=false;size_t flying=0;// Cases that had not landed at the end time: they have no point, and are no failure.
+        for(const auto& branch:branches){auto csv=branch_file(branch)+"_landing_point.csv",kml="landing_range_"+branch_file(branch)+".kml";if(!selected.contains(csv)&&!selected.contains(kml))continue;Json rows=Json::array();bool complete=true,haveGrid=false;size_t flying=0;// Cases that had not landed at the end time: they have no point, and are no failure.
             for(size_t i=0;i<inputs.size();++i){if(active[i].at("mode")!="Grid"||!landing_branch_enabled(inputs[i],branch))continue;haveGrid=true;const auto& result=outcomes[i];if(!result.value("success",false)){complete=false;continue;}
                 for(const auto& record:result.at("cases")){auto s=record.value("summary",Json::object());auto lat=s.value(branch+"_landing_latitude_deg",Json(nullptr)),lng=s.value(branch+"_landing_longitude_deg",Json(nullptr)),time=s.value(branch+"_landing_time_s",Json(nullptr));if(!record.value("success",false)){complete=false;continue;}if(!finite(lat)||!finite(lng)||!finite(time)){++flying;continue;}
-                    Json conditions=Json::object();for(const auto& key:columns){if(!has_setting(inputs[i],key)){conditions[column_name(key)]=nullptr;continue;}auto v=setting_value(inputs[i],key);const auto& f=setting_field(schema,key);if(f.at("type")=="float"||f.at("type")=="int")try{v=setting_number(schema,inputs[i],key);}catch(const std::exception&){if(setting_value(effective_simulation_state(schema,inputs[i]),key)==v)throw;}conditions[column_name(key)]=v;}conditions["vel"]=record.at("samples").at("wind_speed_m_s");conditions["der"]=record.at("samples").at("wind_direction_deg");rows.push_back({{"job",active[i].at("name")},{"case_id",record.at("case_id")},{"vel",conditions.at("vel")},{"der",conditions.at("der")},{"conditions",conditions},{"lat",lat},{"lng",lng}});
+                    Json conditions=Json::object();for(const auto& key:columns){if(!has_setting(inputs[i],key)){conditions[column_name(schema,key)]=nullptr;continue;}auto v=setting_value(inputs[i],key);const auto& f=setting_field(schema,key);if(f.at("type")=="float"||f.at("type")=="int")try{v=setting_number(schema,inputs[i],key);}catch(const std::exception&){if(setting_value(effective_simulation_state(schema,inputs[i]),key)==v)throw;}conditions[column_name(schema,key)]=v;}conditions[wind_speed_column]=record.at("samples").at("wind_speed_m_s");conditions[wind_direction_column]=record.at("samples").at("wind_direction_deg");rows.push_back({{"job",active[i].at("name")},{"case_id",record.at("case_id")},{wind_speed_column,conditions.at(wind_speed_column)},{wind_direction_column,conditions.at(wind_direction_column)},{"conditions",conditions},{"lat",lat},{"lng",lng}});
                 }
             }
-            stopped(cancel);if(!haveGrid){warnings<<"Not applicable: "+csv+" / "+kml;continue;}if(!complete){errors<<"Incomplete Grid landing results: "+QString::fromStdString(branch);continue;}
-            if(flying)warnings<<QString("No landing before the end time: %1, %2 Grid cases").arg(QString::fromStdString(branch)).arg(flying);if(rows.empty())continue;
-            if(selected.contains(csv)){QStringList header;for(const auto& key:columns)header<<csv_field(QString::fromStdString(column_name(key)));header<<"wind_speed[m/s]"<<"wind_direction[deg]"<<"latitude[deg]"<<"longitude[deg]";QString contents=header.join(',')+'\n';for(const auto& row:rows){QStringList values;const auto& conditions=row.at("conditions");for(const auto& key:columns)values<<cell(conditions.at(column_name(key)));values<<cell(conditions.at("vel"))<<cell(conditions.at("der"))<<cell(row.at("lat"))<<cell(row.at("lng"));contents+=values.join(',')+'\n';}save(directory+"/"+csv,csv_bytes(contents));generated<<csv;}
+            stopped(cancel);if(!haveGrid){warnings<<"Not applicable: "+csv+" / "+kml;continue;}if(!complete){errors<<"Incomplete Grid landing results: "+branch_caption(branch);continue;}
+            if(flying)warnings<<QString("No landing before the end time: %1, %2 Grid cases").arg(branch_caption(branch)).arg(flying);if(rows.empty())continue;
+            if(selected.contains(csv)){QStringList header;for(const auto& key:columns)header<<csv_field(QString::fromStdString(column_name(schema,key)));header<<QString::fromStdString(wind_speed_column)<<QString::fromStdString(wind_direction_column)<<"latitude[deg]"<<"longitude[deg]";QString contents=header.join(',')+'\n';for(const auto& row:rows){QStringList values;const auto& conditions=row.at("conditions");for(const auto& key:columns)values<<cell(conditions.at(column_name(schema,key)));values<<cell(conditions.at(wind_speed_column))<<cell(conditions.at(wind_direction_column))<<cell(row.at("lat"))<<cell(row.at("lng"));contents+=values.join(',')+'\n';}save(directory+"/"+csv,csv_bytes(contents));generated<<csv;}
             if(selected.contains(kml)){save(directory+"/"+kml,range_kml(rows).toUtf8());generated<<kml;}
         }
         if(selected.contains("montecarlo_comparison.csv")||selected.contains("montecarlo_landing_comparison.png")){
             static const Json empty=Json::array();bool csvSelected=selected.contains("montecarlo_comparison.csv"),pngSelected=selected.contains("montecarlo_landing_comparison.png");std::vector<MonteCarloComparisonGroup> groups;groups.reserve(inputs.size());QString table;
-            const std::vector<std::string> fields={"variable_id","summary_key","unit","count","missing_count","mean","std_sample","min","p05","p50","p95","max"};
+            const std::vector<std::string> fields={"variable","unit","count","missing_count","mean","std_sample","min","p05","p50","p95","max"};
             QStringList header={"job_name","requested_cases","completed_cases","successful_cases","failed_cases","uncompleted_cases","seed","status","overrides"};for(const auto& field:fields)header<<QString::fromStdString(field);if(csvSelected)table=header.join(',')+'\n';bool haveMC=false;
             for(size_t i=0;i<inputs.size();++i){if(active[i].at("mode")!="Monte Carlo")continue;stopped(cancel);haveMC=true;const auto& outcome=outcomes[i];const auto& cases=outcome.contains("cases")?outcome.at("cases"):empty;size_t successful=0;for(const auto& row:cases)successful+=row.value("success",false);size_t requested=size_t(schema.numeric_value("sim.montecarlo_runs",inputs[i].at("sim.montecarlo_runs")));
                 QString status=outcome.value("success",false)?"SUCCESS":outcome.value("aborted",false)?"ABORTED":"FAILED";if(csvSelected){
                 auto sampler=outcome.value("sampler",Json::object());
-                QStringList changes;for(const auto& item:outcome.at("overrides"))changes<<text(item.at("key"))+"="+text(item.value("applied_value",Json(nullptr)));
+                QStringList changes;for(const auto& item:outcome.at("overrides"))changes<<custom_input_caption(item.at("key").get<std::string>())+" = "+applied(item);
                 QStringList prefix={cell(active[i].at("name")),QString::number(requested),QString::number(cases.size()),QString::number(successful),QString::number(cases.size()-successful),QString::number(requested>cases.size()?requested-cases.size():0),cell(sampler.value("seed",Json(nullptr))),status,csv_field(changes.isEmpty()?QString("N/A"):changes.join("; "))};
                 const auto& stats=outcome.contains("statistics")?outcome.at("statistics"):empty;
                 auto append=[&](const Json& stat){auto values=prefix;for(const auto& field:fields)values<<cell(stat.value(field,Json(nullptr)));table+=values.join(',')+'\n';};if(stats.empty())append(Json::object());else for(const auto& stat:stats)append(stat);}
                 if(pngSelected)groups.push_back({text(active[i].at("name"))+(status=="SUCCESS"?QString{}:" ["+status+"]"),&cases,outcome.contains("landing_ellipses")?&outcome.at("landing_ellipses"):nullptr});
             }
-            if(haveMC){stopped(cancel);if(selected.contains("montecarlo_comparison.csv")){save(directory+"/montecarlo_comparison.csv",csv_bytes(table));generated<<"montecarlo_comparison.csv";}if(selected.contains("montecarlo_landing_comparison.png")){image(directory+"/montecarlo_landing_comparison.png",monte_carlo_comparison_image(groups));generated<<"montecarlo_landing_comparison.png";}}
+            if(haveMC){stopped(cancel);if(selected.contains("montecarlo_comparison.csv")){save(directory+"/montecarlo_comparison.csv",csv_bytes(table));generated<<"montecarlo_comparison.csv";}if(selected.contains("montecarlo_landing_comparison.png")){auto pixels=monte_carlo_comparison_image(groups);if(pixels.isNull())warnings<<"Comparison skipped (no landing points): montecarlo_landing_comparison.png";else{image(directory+"/montecarlo_landing_comparison.png",pixels);generated<<"montecarlo_landing_comparison.png";}}}
         }
         bool success=errors.empty();for(const auto& result:outcomes)success&=result.value("success",false);stopped(cancel);if(selected.contains("result.txt")){save(directory+"/result.txt",summary_report(success).toUtf8());generated<<"result.txt";}
         Json result={{"success",success},{"directory",directory.toStdString()},{"jobs",outcomes},{"generated_files",generated.join(" | ").toStdString()},{"warnings",warnings.join('\n').toStdString()}};if(!success)result["error"]=errors.empty()?"One or more Custom jobs failed":errors.join('\n').toStdString();return files->result(std::move(result));
-    }catch(const Cancelled&){aborted=true;errors<<"Run cancelled";}catch(const std::exception& error){errors<<QString::fromUtf8(error.what());}
-    if(sil_output_selected(baseline,metadata)&&std::any_of(outcomes.begin(),outcomes.end(),[](const Json& job){return job.value("sil_enabled",false);}))try{files->ensure();directory=files->directory;for(size_t i=0;i<outcomes.size();++i)if(pending[i]){auto task=std::move(pending[i]);outcomes[i].update(task(directory+"/"+text(active[i].at("name"))));}}catch(const std::exception& error){errors<<QString::fromUtf8(error.what());}
-    if(stage=="output"&&!directory.isEmpty()&&selected.contains("result.txt")&&!QFileInfo::exists(directory+"/result.txt"))try{save(directory+"/result.txt",summary_report(false).toUtf8());}catch(const std::exception& error){errors<<QString::fromUtf8(error.what());}
-    Json result={{"success",false},{"aborted",aborted},{"failure_category",stage},{"error",errors.join('\n').toStdString()},{"jobs",outcomes}};if(!silError.is_null())result["sil_error"]=silError;if(!directory.isEmpty())result["directory"]=directory.toStdString();return files->result(std::move(result));
+    }catch(const Cancelled&){aborted=true;errors<<"Cancelled by the user";}catch(const std::exception& error){errors<<QString::fromUtf8(error.what());}
+    // Only a developer version keeps what a run that ended early leaves: the SIL logs of the finished jobs, and the cause.
+    ended_early=true;
+    if(files->developer()&&!directory.isEmpty()){
+        if(sil_output_selected(baseline,metadata))for(size_t i=0;i<outcomes.size();++i)if(pending[i]&&outcomes[i].value("sil_enabled",false))try{auto task=std::move(pending[i]);outcomes[i].update(task(directory+"/"+text(active[i].at("name"))));}catch(const std::exception& error){errors.prepend(QString::fromUtf8(error.what()));}
+        if(!QFileInfo::exists(directory+"/result.txt"))try{save(directory+"/result.txt",summary_report(false).toUtf8());}catch(const std::exception& error){errors.prepend(QString::fromUtf8(error.what()));}
+    }
+    Json result={{"success",false},{"aborted",aborted},{"ended_early",true},{"failure_category",stage},{"error",errors.join('\n').toStdString()},{"jobs",outcomes}};if(!silError.is_null())result["sil_error"]=silError;return files->result(std::move(result));
 }
 }

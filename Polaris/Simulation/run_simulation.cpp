@@ -20,19 +20,25 @@
 #include <algorithm>
 #include <sstream>
 namespace polaris::desktop {
-size_t simulation_workers(const Json& state){const auto runtime=state.value("__runtime",Json::object());return size_t(std::clamp(runtime.value("worker_limit",QThread::idealThreadCount()),1,std::max(1,QThread::idealThreadCount())));}
+size_t simulation_workers(){return size_t(std::max(1,QThread::idealThreadCount()));}
 RunFiles::RunFiles(const Json& input,bool deferred):state(input),deferred_(deferred){}
-bool RunFiles::developer()const{auto runtime=state.find("__runtime");return runtime!=state.end()&&runtime->value("developer_mode",false);}
-void RunFiles::ensure(){if(!directory.isEmpty())return;if(state.contains("__output_directory")){auto target=QString::fromStdString(state.at("__output_directory"));if(QFileInfo::exists(target)||!QDir().mkpath(target))throw std::runtime_error("Cannot create job output directory");directory=std::move(target);}else directory=reserve_output_directory(QString::fromStdString(state.value("out.directory",std::string{})),simulation_output_name(state));}
+bool RunFiles::developer()const{return developer_version();}
+void RunFiles::ensure(){if(!directory.isEmpty())return;if(state.contains("__output_directory")){auto target=QString::fromStdString(state.at("__output_directory"));if(QFileInfo::exists(target)||!QDir().mkpath(target))throw std::runtime_error("Cannot create job output directory");directory=std::move(target);}else directory=reserve_output_directory(QString::fromStdString(state.value("out.directory",std::string{})),simulation_output_name(state));created_=directory;}
 void RunFiles::start(){if(developer()){ensure();debug_.open(file_path(directory+"/debug_log.txt"),std::ios::binary);if(!debug_)throw std::runtime_error("Cannot create debug_log.txt");log("START",state.value("sim.mode",std::string("Single"))+" Polaris "+application_version+" BODY "+body_axes_id);log("INPUT",state.dump());}}
 void RunFiles::begin_output(){deferred_=false;}
 void RunFiles::write_log(const std::string& stage,const std::string& detail){debug_<<QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs).toStdString()<<" | "<<stage<<" | "<<detail<<'\n';debug_.flush();if(!debug_)throw std::runtime_error("Cannot write debug_log.txt");}
 void RunFiles::log(const std::string& stage,const std::string& detail){if(!developer())return;std::lock_guard<std::mutex> lock(mutex_);write_log(stage,detail);}
 void RunFiles::progress(const std::string& key,const std::string& detail){if(!developer())return;std::lock_guard<std::mutex> lock(mutex_);auto now=std::chrono::steady_clock::now();auto [it,first]=progress_times_.emplace(key,now);if(!first&&now-it->second<std::chrono::seconds(1))return;it->second=now;write_log("PROGRESS",key+" "+detail);}
+void RunFiles::end_early(Json& value){
+    if(!developer()){if(!created_.isEmpty())QDir(created_).removeRecursively();created_.clear();directory.clear();value.erase("directory");return;}
+    if(directory.isEmpty()||QFileInfo::exists(directory+"/result.txt"))return;
+    try{save_output_bytes(directory+"/result.txt",failure_text(state,value).toUtf8());}catch(const std::exception& error){log("RESULT_NOT_WRITTEN",error.what());}
+}
 Json RunFiles::result(Json value){
+    const bool early=value.value("ended_early",false);
     if(state.value("sim.mode",std::string("Single"))!="Custom")value["deployment_modes"]=parachute_deployment_modes(state);
     if(sil){value["sil_execution"]=sil->report();std::string failed;if(value.contains("cases"))for(const auto& row:value.at("cases"))if(row.contains("sil_error")){failed=row.at("sil_session").get<std::string>();if(!value.contains("sil_error"))value["sil_error"]=row.at("sil_error");break;}value["sil_monitor"]=sil->monitor(failed);}
-    if(sil&&!deferred_&&sil_output_selected(state,resource_json("application_schema.json"))){
+    if(sil&&!deferred_&&(!early||developer())&&sil_output_selected(state,resource_json("application_schema.json"))){
         const auto& output=resource_json("application_schema.json").at("output");auto folder=output.at("sil_directory").get<std::string>(),result_name=output.at("sil_result_file").get<std::string>(),mode=state.value("sim.mode",std::string("Single"));const bool collection=mode!="Single";
         // Result folder -> flight. Cases that reuse a flight point at the flight they share.
         std::map<std::string,std::string> destinations;Json flights=Json::object();for(const auto& flight:value.at("sil_execution").at("flights")){auto label=flight.at("label").get<std::string>();flights[label]=flight;destinations[collection?label+"/"+folder:folder]=label;}
@@ -41,7 +47,7 @@ Json RunFiles::result(Json value){
         struct Item {std::string target,label;Json* outcome;QStringList files;std::string error;};std::vector<Item> items;for(const auto& [target,label]:destinations){auto row=rows.find(target);items.push_back({target,label,row==rows.end()?&value:&value["cases"][row->second],{},{}});}
         // The flights are written in parallel; the results they report into are changed afterwards.
         std::string blocked;if(!items.empty())try{ensure();}catch(const std::exception& error){blocked=error.what();}
-        parallel_for(items.size(),simulation_workers(state),[&](size_t index){auto& item=items[index];const auto flight=item.target.substr(0,item.target.size()-std::min(item.target.size(),folder.size()+1));
+        parallel_for(items.size(),simulation_workers(),[&](size_t index){auto& item=items[index];const auto flight=item.target.substr(0,item.target.size()-std::min(item.target.size(),folder.size()+1));
             if(!blocked.empty()){item.error=blocked;return;}
             try{
                 item.files=sil->writeArtifacts(directory,item.target,item.label);const auto error_text=item.outcome->value("error",std::string{});
@@ -56,7 +62,8 @@ Json RunFiles::result(Json value){
         }
         if(!destinations.empty()&&value.contains("generated_files")){auto generated=value.at("generated_files").get<std::string>();value["generated_files"]=generated.empty()?std::string("SIL"):generated+" | SIL";}
     }
-    if(!directory.isEmpty())value["directory"]=directory.toStdString();else if(state.contains("__output_directory"))value["directory"]=state.at("__output_directory");
+    if(early)end_early(value);
+    if(!directory.isEmpty())value["directory"]=directory.toStdString();else if(!early&&state.contains("__output_directory"))value["directory"]=state.at("__output_directory");
     try{log(value.value("aborted",false)?"ABORTED":value.value("success",false)?(deferred_?"CALCULATION_COMPLETE":"COMPLETE"):(deferred_?"CALCULATION_FAILED":"FAILED"),value.value("error",std::string{}));}
     catch(const std::exception& error){value["success"]=false;value["debug_log_error"]=error.what();if(!value.contains("error"))value["error"]=error.what();if(!value.contains("failure_category"))value["failure_category"]="debug_log";}
     return value;
@@ -75,12 +82,12 @@ void start_sil(const std::shared_ptr<RunFiles>& files,Json& state,const Json& ou
 }
 using OutputWork=std::function<void(Json&,QString&)>;
 Json finish_output(const std::shared_ptr<RunFiles>& files,Json result,DeferredOutput* deferred,OutputWork work={}){
-    auto finish=[files,work=std::move(work)](Json value)mutable{QString currentFile;try{files->begin_output();if(work)work(value,currentFile);}catch(const Cancelled&){value["success"]=false;value["aborted"]=true;}catch(const std::exception& error){value["success"]=false;value["failure_category"]="output";value["error"]=error.what();value["output_file"]=currentFile.toStdString();}return files->result(std::move(value));};
+    auto finish=[files,work=std::move(work)](Json value)mutable{QString currentFile;try{files->begin_output();if(work)work(value,currentFile);}catch(const Cancelled&){value["success"]=false;value["aborted"]=value["ended_early"]=true;}catch(const std::exception& error){value["success"]=false;value["ended_early"]=true;value["failure_category"]="output";value["error"]=error.what();value["output_file"]=currentFile.toStdString();}return files->result(std::move(value));};
     if(deferred){*deferred=[files,finish=std::move(finish),value=result](const QString& directory)mutable{files->state["__output_directory"]=directory.toStdString();return finish(std::move(value));};return files->result(std::move(result));}return finish(std::move(result));
 }
 // Inside a catch block: the result of a run that stopped before its output.
 Json failed_output(const std::shared_ptr<RunFiles>& files,DeferredOutput* deferred,const std::string& stage,Json result=Json::object()){
-    result["success"]=false;
+    result["success"]=false;result["ended_early"]=true;
     try{throw;}
     catch(const Cancelled&){result["aborted"]=true;}
     catch(const std::exception& error){result["error"]=error.what();result["failure_category"]=stage;if(auto* sil=dynamic_cast<const SilError*>(&error))result["sil_error"]=sil->detail;
@@ -103,9 +110,9 @@ void snapshot_aero(Json& state,const Json& flight,const std::string& prefix,cons
         if(state.at(key+"_source")=="Shape");
         else if(curve.is_number()){state[prefix+"const_"+kind]=curve.get<double>()*(std::string(kind)=="cp"?1000:1);if(std::string(kind)=="cp")state[prefix+"const_cp_base"]="Tail";}
         else {state[key+"_source"]="File";state[key+"_file"]=file.toStdString();}
-        QString text=QString("Mach[-],")+(std::string(kind)=="cd"?"Cd[-]":std::string(kind)=="cna"?"CNa[1/rad]":"CP_tail[m]")+"\n";
-        if(curve.is_number()){auto v=number_text(curve.get<double>());text+="0,"+v+"\n100,"+v+"\n";}
-        else for(size_t i=0;i<curve.at("knots").size();++i)text+=number_text(curve.at("knots")[i].get<double>())+","+number_text(curve.at("values")[i].get<double>())+"\n";
+        QString text=QString("Mach[-],")+(std::string(kind)=="cd"?"Cd[-]":std::string(kind)=="cna"?"CNa[1/rad]":"CP_tail[mm]")+"\n";
+        const double scale=std::string(kind)=="cp"?1000.:1.;if(curve.is_number()){auto v=number_text(curve.get<double>()*scale);text+="0,"+v+"\n100,"+v+"\n";}
+        else for(size_t i=0;i<curve.at("knots").size();++i)text+=number_text(curve.at("knots")[i].get<double>())+","+number_text(curve.at("values")[i].get<double>()*scale)+"\n";
         sources[file]=std::move(text);
     }
 }
@@ -139,9 +146,9 @@ Json run_job(const StateSchema& schema,Json state,const Json& output_source,cons
         config.status=debug_status(files);files->log("PREPARED");stage="simulation";
         // Show the calculation phase from its start; the integrator's first progress callback can come late.
         report({"compute",0,0,0.});auto core=run_complete(config,false,files->developer());config.progress={};config.status={};stopped(cancel);if(core->status=="ABORTED")throw Cancelled();
-        if(core->status!="SUCCESS")return finish_output(files,{{"success",false},{"status",core->status},{"termination",core->termination},{"failure_category",stage},{"error",to_json(core->diagnostics).value("error",core->termination)}},deferred);
+        if(core->status!="SUCCESS")return finish_output(files,{{"success",false},{"ended_early",true},{"status",core->status},{"termination",core->termination},{"failure_category",stage},{"error",to_json(core->diagnostics).value("error",core->termination)}},deferred);
         if(files->developer())files->log("COMPUTED",to_json(core->diagnostics).dump()+" "+to_json(core->summary).dump());stage="output";auto selected=selected_files(state,output_source,"Single");
-        Json result={{"success",true},{"summary",to_json(core->summary)},{"height_reference",environment.metadata}};
+        Json result={{"success",true},{"summary",to_json(core->summary)},{"early_termination",early_termination(*core,config).toStdString()},{"height_reference",environment.metadata}};
         return finish_output(files,std::move(result),deferred,[files,state=std::move(state),config=std::move(config),core,output=std::move(output),resolved=std::move(resolved),schema,selected,cancel,report,capture](Json&,QString& currentFile)mutable{
             stopped(cancel);bool writing=!selected.empty()||custom_files(state);if(!writing&&!capture)return;if(writing)files->ensure();state["__output_title"]=QFileInfo(files->directory).fileName().toStdString();OutputContext context{*core,config,state,output};report({"output"});
             // The input snapshot is built alongside the other files; it is saved (and its errors reported) after them, as before.
@@ -220,14 +227,14 @@ Json run_collection(const StateSchema& schema,Json state,const Json& output_sour
                 }
             }
         };
-        std::vector<Json> outcomes(total);std::vector<TextOutputs> staged(total);std::atomic<size_t> finished{0};size_t workers=simulation_workers(state);bool parallel=workers>1;
+        std::vector<Json> outcomes(total);std::vector<TextOutputs> staged(total);std::atomic<size_t> finished{0};size_t workers=simulation_workers();bool parallel=workers>1;
         tasks.reserve(total);Task* const slots=tasks.data();// add_case never reallocates while flights run
         auto run_group=[&](const std::vector<size_t>& group,bool shared){stopped(cancel);const auto& first=slots[group.front()];std::shared_ptr<Core> core;RunConfig config;Json resolved,sil_error;std::string flightError;
             try{if(mode=="Monte Carlo")resolved=apply_samples(schema,base,model,first.samples);else{resolved=model;auto wind=resolve_wind(schema,first.state,declination);for(const char* branch:{"launcher","flight","detached_flight","payload","payload_flight"})if(resolved.contains(branch)&&!resolved[branch].is_null())resolved[branch]["wind"]=wind;}core=calculate(resolved,&config,first.id.toStdString());if(shared&&resolved==model)common=core;}catch(const Cancelled&){throw;}catch(const SilError& error){flightError=error.what();sil_error=error.detail;}catch(const std::exception& error){flightError=error.what();}
             TextOutputs sharedInputs;for(size_t index:group){stopped(cancel);auto& task=slots[index];Json record={{"case_id",task.id.toStdString()},{"samples",std::move(task.samples)},{"sampling_ranges",std::move(task.ranges)},{"deviations",std::move(task.deviations)},{"success",false}};if(searching){record["search_run"]=task.searchRun;record["search_generation"]=task.searchGeneration;}
             try{
                 if(files->sil)record["sil_session"]=first.id.toStdString();if(!sil_error.is_null())record["sil_error"]=sil_error;if(!flightError.empty())throw NumericalError(flightError);
-                record["simulation_success"]=true;record["summary"]=to_json(core->summary);record["events"]=Json::object();for(const auto& e:core->events){if(e.code=="PARACHUTE_2_DEPLOY")record["events"]["second_parachute_deploy_time_s"]=e.time;else if(e.code=="LIFTOFF"&&!record["events"].contains("liftoff_time_s"))record["events"]["liftoff_time_s"]=e.time;}record["status"]="SUCCESS";record["success"]=true;
+                record["simulation_success"]=true;record["summary"]=to_json(core->summary);record["early_termination"]=early_termination(*core,config).toStdString();record["events"]=Json::object();for(const auto& e:core->events){if(e.code=="PARACHUTE_2_DEPLOY")record["events"]["second_parachute_deploy_time_s"]=e.time;else if(e.code=="LIFTOFF"&&!record["events"].contains("liftoff_time_s"))record["events"]["liftoff_time_s"]=e.time;}record["status"]="SUCCESS";record["success"]=true;
                 if(!case_files.empty()){auto input=mode=="Monte Carlo"?base:task.state;if(mode=="Monte Carlo")for(const auto& parameter:uncertainty_parameters(base))if(!parameter.target.empty()&&uncertainty_active(parameter,base))set_setting(input,parameter.target,record.at("samples").at(parameter.name));input["out.custom_outputs"]="[]";input["__profile"]=mode=="Grid"?"grid_case":"monte_carlo_case";input["__case_id"]=task.id.toStdString();input["__mode"]=mode=="Grid"?"grid":"monte_carlo";input["__case_values"]=record.at("samples");input["__output_title"]=task.id.toStdString();OutputContext stable{*core,config,input,output};auto text_files=case_files;text_files.removeAll("input");if(text_files.removeAll("case_result.txt"))text_files<<"result.txt";write_outputs(stable,QString{},text_files,{},&staged[index]);if(case_files.contains("input")){auto sources=input_files(schema,input,resolved,*core,config,output,&sharedInputs);share_input_text(sources);staged[index].merge(sources);}}
             }catch(const Cancelled&){throw;}catch(const std::exception& error){record["success"]=false;record["status"]="FAILED";record["failure_category"]=record.value("simulation_success",false)?"output":"simulation";record["error"]=error.what();}
             outcomes[index]=std::move(record);if(files->developer())files->log("CASE",outcomes[index].dump());size_t done=++finished;report({"cases",done,total,double(done)/total});

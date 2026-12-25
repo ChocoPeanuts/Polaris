@@ -13,12 +13,10 @@ public:
     const Json& field(const std::string& key)const;
     bool has_field(const std::string& key)const{return field_index_->find(key)!=field_index_->end();}
     Json filter(const Json& state,const std::string& profile,const Json& case_values=Json::object()) const;
-    // Saved data is shared by versions with different fields. Reading takes the fields and choices this version has;
-    // `complete` adds the default of every other field of the profile. Writing keeps what this version cannot read.
+    // Reading takes the fields and choices this version has; `complete` adds the default of every other field of the profile.
     Json readable(const Json& saved,const std::string& profile) const;
     std::vector<std::string> missing(const Json& saved,const std::string& profile) const;// The fields that complete() leaves at the defaults.
     Json complete(const Json& saved,const std::string& profile,const Json& defaults) const;
-    Json preserve(const Json& saved,const Json& current,const std::string& profile) const;
     bool in_profile(const std::string& key,const std::string& profile) const;
     // Settings imports keep the live execution options; runners explicitly request the case scope.
     Json extract(const Json& payload,const std::filesystem::path& source={},StateImportScope scope=StateImportScope::Settings) const;

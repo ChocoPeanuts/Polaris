@@ -15,8 +15,6 @@ const std::vector<TextFunction>& text_functions(){
         {"hypot","#LOC_Output_Custom_Function_Hypot",2,3},
         {"min","#LOC_Output_Custom_Function_Min",2,512},
         {"max","#LOC_Output_Custom_Function_Max",2,512},
-        {"large","#LOC_Output_Custom_Function_Large",2,2,{"#LOC_Output_Custom_Argument_A","#LOC_Output_Custom_Argument_B"}},
-        {"small","#LOC_Output_Custom_Function_Small",2,2,{"#LOC_Output_Custom_Argument_A","#LOC_Output_Custom_Argument_B"}},
         {"if","#LOC_Output_Custom_Function_If",2,2,{"#LOC_Output_Custom_Argument_A","#LOC_Output_Custom_Argument_B"}},
         {"round","#LOC_Output_Custom_Function_Round",2,2,{"#LOC_Output_Custom_Argument_Number","#LOC_Output_Custom_Argument_Digits"}},
         {"floor","#LOC_Output_Custom_Function_Floor",1,1},
@@ -63,8 +61,6 @@ double scalar(const std::string& name,const std::vector<double>& a){
     else if(name=="hypot")result=a.size()==3?std::hypot(x,a[1],a[2]):std::hypot(x,a[1]);
     else if(name=="min")result=*std::min_element(a.begin(),a.end());
     else if(name=="max")result=*std::max_element(a.begin(),a.end());
-    else if(name=="large")result=std::max(x,a[1]);
-    else if(name=="small")result=std::min(x,a[1]);
     else if(name=="round"){
         int digits=precision(a[1],false);double scale=std::pow(10.,digits);
         // Avoid overflow and a scaling round-trip when the requested decimal

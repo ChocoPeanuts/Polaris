@@ -17,7 +17,7 @@ QString developer_folder();
 // only outputs that name a fin these specs do not have are set again.
 void add_debug_programs(Json& values,const Json& state);
 
-// User data on disk. Fields this version does not know stay in every file it writes.
+// User data on disk. A file holds the items of the version that wrote it, and no others.
 class Storage{
 public:
     explicit Storage(const StateSchema& schema);
@@ -28,14 +28,13 @@ public:
     void save(const Json& state,const Json& design_applied,const Json& settings,const Json& window,const Json& slots);
     // Changes the registered output presets, [{"name","on":[switches]}], on the file as it is now (another window may have changed it), and returns them.
     Json edit_output_presets(const std::function<void(Json& presets)>& edit);
-    // Forgets the saved file, so fields of other versions go as well.
     void remove_inputs();void remove_settings();
-    // Files left by an interrupted write. Returns how many were removed.
-    int remove_temporary();
+    // Files left by an interrupted write, and what is made again when it is needed: the maps, the elevations and the SIL builds.
+    void remove_temporary();
 private:
     StateSchema schema_;std::map<QString,std::string> written_;std::set<std::string> slot_files_;std::set<QString> locked_;
-    Json read(const QString& path);Json current(const QString& path)const;void set_aside(const QString& path,const std::string& reason);
-    void write(const QString& path,const Json& value,const std::function<Json(const Json& saved)>& merged);
+    Json read(const QString& path);void set_aside(const QString& path,const std::string& reason);
+    void write(const QString& path,const Json& value);
     QString slot_path(const std::string& id)const;
 };
 }

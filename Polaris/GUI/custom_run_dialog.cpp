@@ -99,7 +99,7 @@ void CustomRunEditor::rebuild(){WidgetUpdateGuard updates(rows_);
 }
 void CustomRunEditor::build_output(){WidgetUpdateGuard updates(output_body_);
     if(output_files_){output_layout_->removeWidget(output_files_);delete output_files_;}output_toggles_.clear();
-    output_files_=output_file_groups(output_body_,schema_,application_layout(),catalog_,{mode_->currentData().toString()},baseline_.value("__runtime",Json::object()).value("developer_mode",false),
+    output_files_=output_file_groups(output_body_,schema_,application_layout(),catalog_,{mode_->currentData().toString()},
         [this](const std::string& key,Toggle* toggle){output_toggles_[QString::fromStdString(key)]=toggle;connect(toggle,&QToolButton::toggled,this,[this,key](bool value){output_state_[key]=value;});},
         [this](QVBoxLayout* layout,const std::string& mode,const std::string& group){if(mode=="Single"&&group=="CustomOutput")layout->addWidget(new CustomOutputList(layout->parentWidget(),application_layout(),catalog_,[this](){auto current=baseline_;try{auto draft=job_;draft["override_output"]=false;draft["mode"]=mode_->currentData().toString().toStdString();current=custom_effective_state(schema_,baseline_,draft);}catch(const std::exception&){}current.update(custom_output_settings(schema_,output_state_));return current;},[this](const std::string& value){output_state_["out.custom_outputs"]=value;if(history_)history_->record();}));});
     output_layout_->addWidget(output_files_);ui_spacing(output_files_);refresh_output();

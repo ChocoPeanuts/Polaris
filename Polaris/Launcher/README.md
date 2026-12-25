@@ -8,8 +8,8 @@
 
 - 公開版か開発版かは番号ではなく配布物の種類で決まる。`build_polaris.ps1 -Kind release|dev`で指定する。
 - 開発版は版のフォルダーに`dev\`を持つ。`dev\`があれば開発版、なければ公開版として動く。開発版の`dev\`を消すと、同じバージョンがその場で公開版になる。
-- 開発版だけの機能: デバッグ用諸元のセーブデータ、計算・設計の開発用ログ。デバッグ用諸元は全バージョン共通の`user\debug_slot.json`に置き、開発版だけが読む（v0.0.1は`dev\debug_slot.json`に置いていた。`user\`になければ、最も新しい`versions\*\dev\debug_slot.json`を写す）。機能のコードは共通で、`dev\`がないと使われない。普段のビルド（F5）は常に開発版として動き、`dev\`をビルド先に作る。
-- 開発版の配布物はデバッグ用諸元の初期値（ソースの`dev/debugParameters/`、配布物では`app\dev\debugParameters\`）を含む。`user\debug_slot.json`がなく、古い`dev\debug_slot.json`もないときに、CSVを`user\debugParameters\`へ写し、`<debug>/`をその場所に置き換えて`user\debug_slot.json`を作る。すでにあるものは変えない。SILのプログラム2本（`sil.json`と`.ino`）は、デバッグ用諸元を読み込んだときに、SILに登録されていなければ追加する。
+- 開発版だけの機能: デバッグ用諸元のセーブデータ、計算・設計の開発用ログ。デバッグ用諸元は全バージョン共通の`user\debug_slot.json`に置き、開発版だけが読む。機能のコードは共通で、`dev\`がないと使われない。普段のビルド（F5）は常に開発版として動き、`dev\`をビルド先に作る。
+- 開発版の配布物はデバッグ用諸元の初期値（ソースの`dev/debugParameters/`、配布物では`app\dev\debugParameters\`）を含む。`user\debug_slot.json`がないときに、CSVを`user\debugParameters\`へ写し、`<debug>/`をその場所に置き換えて`user\debug_slot.json`を作る。すでにあるものは変えない。SILのプログラム2本（`sil.json`と`.ino`）は、デバッグ用諸元を読み込んだときに、SILに登録されていなければ追加する。
 - 普段のビルドの番号は`CMakeLists.txt`の`project(Polaris VERSION …)`、配布物の番号は`build_polaris.ps1 -Version`。番号を埋め込むのは`Output/version.cpp`とWindowsのバージョン情報だけで、計算コードは番号に依存しない。
 - 使用済みの番号（同名のZIPまたはGitのタグがあるもの）では配布物を作れない。
 - 画面左上の版名、`result.txt`、出力した`state.json`にバージョンを記録する。開発版は`result.txt`のバージョンに`(Developer)`が付く。
@@ -84,7 +84,7 @@ user\                ユーザーデータ（全バージョン共通）
 - セーブデータの上書きは、足りない項目を追加し、知らない項目を消さない。最後に保存したバージョンをファイルに記録し、読込の確認画面に表示する。
 - 変更のあったファイルだけを、一時ファイルからの置き換えで書く。
 - 読めないファイルは`<名前>.unreadable-<日時>`へ退避し、その部分だけ初期値で起動する。`format`が新しいファイルは読まず、上書きもしない。
-- 「入力内容」のキャッシュ削除は`input.json`ごと消すため、他のバージョンの項目も消える。
+- 「データ削除」の「現在の入力」は、`input.json`を初期値で書き直すため、他のバージョンの項目も消える。
 
 ## 配布物
 

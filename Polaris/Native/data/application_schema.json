@@ -466,7 +466,7 @@
                   "children": [
                     {
                       "layout": "section",
-                      "title_key": "#LOC_Common_ThrustModel_Label",
+                      "title_key": "#LOC_Propulsion_Section_Engine_Title",
                       "children": [
                         {
                           "layout": "segmented_row",
@@ -917,7 +917,7 @@
                     },
                     {
                       "layout": "section",
-                      "title_key": "#LOC_Common_ThrustModel_Label",
+                      "title_key": "#LOC_Propulsion_Section_Engine_Title",
                       "children": [
                         {
                           "layout": "segmented_row",
@@ -1116,11 +1116,6 @@
                         },
                         {
                           "layout": "field",
-                          "key": "payload.para.open_altitude",
-                          "row": 2
-                        },
-                        {
-                          "layout": "field",
                           "key": "payload.para.cds",
                           "row": 3
                         },
@@ -1128,6 +1123,11 @@
                           "layout": "field",
                           "key": "payload.para.timer_after_separation",
                           "row": 4
+                        },
+                        {
+                          "layout": "field",
+                          "key": "payload.para.open_altitude",
+                          "row": 2
                         },
                         {
                           "layout": "field",
@@ -1472,16 +1472,6 @@
         },
         {
           "layout": "section",
-          "title_key": "#LOC_Common_MonteCarlo_Label",
-          "children": [
-            {
-              "layout": "setting",
-              "key": "sim.montecarlo_runs"
-            }
-          ]
-        },
-        {
-          "layout": "section",
           "title_key": "#LOC_Common_Custom_Label",
           "children": [
             {
@@ -1498,6 +1488,10 @@
           "layout": "section",
           "title_key": "#LOC_Uncertainty_Section_Sampling_Title",
           "children": [
+            {
+              "layout": "setting",
+              "key": "sim.montecarlo_runs"
+            },
             {
               "layout": "toggle_button_row",
               "key": "uncertainty.fixed_seed_enabled"
@@ -1684,6 +1678,7 @@
             {
               "layout": "section",
               "title_key": "#LOC_Common_Payload_Label",
+              "body": "payload",
               "children": [
                 {
                   "layout": "uncertainty_row",
@@ -1706,97 +1701,115 @@
                   "key": "uncertainty.payload_cp_width"
                 },
                 {
-                  "layout": "uncertainty_row",
-                  "key": "uncertainty.payload_thrust_width"
-                },
-                {
-                  "layout": "uncertainty_row",
-                  "key": "uncertainty.payload_burn_time_width"
-                },
-                {
-                  "layout": "components_row",
-                  "label_key": "#LOC_Propulsion_Thrust_Tilt_Label",
-                  "tooltip_key": "#LOC_Uncertainty_ThrustTilt_Tooltip",
-                  "items": [
+                  "layout": "section",
+                  "title_key": "#LOC_Common_Propulsion_Label",
+                  "children": [
                     {
-                      "key": "uncertainty.payload_thrust_tilt_x_width",
-                      "label_key": "#LOC_Output_Custom_Insert_X",
                       "layout": "uncertainty_row",
-                      "width": 8
+                      "key": "uncertainty.payload_thrust_width"
                     },
                     {
-                      "key": "uncertainty.payload_thrust_tilt_y_width",
-                      "label_key": "#LOC_Output_Custom_Insert_Y",
                       "layout": "uncertainty_row",
-                      "width": 8
+                      "key": "uncertainty.payload_burn_time_width"
+                    },
+                    {
+                      "layout": "components_row",
+                      "label_key": "#LOC_Propulsion_Thrust_Tilt_Label",
+                      "tooltip_key": "#LOC_Uncertainty_ThrustTilt_Tooltip",
+                      "items": [
+                        {
+                          "key": "uncertainty.payload_thrust_tilt_x_width",
+                          "label_key": "#LOC_Output_Custom_Insert_X",
+                          "layout": "uncertainty_row",
+                          "width": 8
+                        },
+                        {
+                          "key": "uncertainty.payload_thrust_tilt_y_width",
+                          "label_key": "#LOC_Output_Custom_Insert_Y",
+                          "layout": "uncertainty_row",
+                          "width": 8
+                        }
+                      ]
+                    },
+                    {
+                      "layout": "components_row",
+                      "label_key": "#LOC_Propulsion_Thrust_Offset_Label",
+                      "tooltip_key": "#LOC_Uncertainty_ThrustOffset_Tooltip",
+                      "items": [
+                        {
+                          "key": "uncertainty.payload_thrust_offset_x_width",
+                          "label_key": "#LOC_Output_Custom_Insert_X",
+                          "layout": "uncertainty_row",
+                          "width": 8
+                        },
+                        {
+                          "key": "uncertainty.payload_thrust_offset_y_width",
+                          "label_key": "#LOC_Output_Custom_Insert_Y",
+                          "layout": "uncertainty_row",
+                          "width": 8
+                        }
+                      ]
                     }
                   ]
                 },
                 {
-                  "layout": "components_row",
-                  "label_key": "#LOC_Propulsion_Thrust_Offset_Label",
-                  "tooltip_key": "#LOC_Uncertainty_ThrustOffset_Tooltip",
-                  "items": [
+                  "layout": "section",
+                  "title_key": "#LOC_Control_Page_Title",
+                  "children": [
                     {
-                      "key": "uncertainty.payload_thrust_offset_x_width",
-                      "label_key": "#LOC_Output_Custom_Insert_X",
-                      "layout": "uncertainty_row",
-                      "width": 8
+                      "layout": "components_row",
+                      "label_key": "#LOC_Control_TVCAngle_Label",
+                      "tooltip_key": "#LOC_Control_PayloadUncertainty_Tooltip",
+                      "items": [
+                        {
+                          "key": "uncertainty.payload_tvc_x_width",
+                          "label_key": "#LOC_Output_Custom_Insert_X",
+                          "layout": "uncertainty_row",
+                          "width": 8
+                        },
+                        {
+                          "key": "uncertainty.payload_tvc_y_width",
+                          "label_key": "#LOC_Output_Custom_Insert_Y",
+                          "layout": "uncertainty_row",
+                          "width": 8
+                        }
+                      ]
                     },
                     {
-                      "key": "uncertainty.payload_thrust_offset_y_width",
-                      "label_key": "#LOC_Output_Custom_Insert_Y",
-                      "layout": "uncertainty_row",
-                      "width": 8
+                      "layout": "fin_widths",
+                      "body": "payload"
                     }
                   ]
                 },
                 {
-                  "layout": "components_row",
-                  "label_key": "#LOC_Control_TVCAngle_Label",
-                  "tooltip_key": "#LOC_Control_PayloadUncertainty_Tooltip",
-                  "items": [
+                  "layout": "section",
+                  "title_key": "#LOC_Uncertainty_Section_Recovery_Title",
+                  "children": [
                     {
-                      "key": "uncertainty.payload_tvc_x_width",
-                      "label_key": "#LOC_Output_Custom_Insert_X",
                       "layout": "uncertainty_row",
-                      "width": 8
+                      "key": "uncertainty.payload_parachute_cds_width"
                     },
                     {
-                      "key": "uncertainty.payload_tvc_y_width",
-                      "label_key": "#LOC_Output_Custom_Insert_Y",
                       "layout": "uncertainty_row",
-                      "width": 8
+                      "key": "uncertainty.payload_parachute_timing_width"
+                    },
+                    {
+                      "layout": "uncertainty_row",
+                      "key": "uncertainty.payload_parachute_inflation_width"
+                    },
+                    {
+                      "layout": "uncertainty_row",
+                      "key": "uncertainty.payload_second_parachute_cds_width"
+                    },
+                    {
+                      "layout": "uncertainty_row",
+                      "key": "uncertainty.payload_second_parachute_timing_width"
+                    },
+                    {
+                      "layout": "uncertainty_row",
+                      "key": "uncertainty.payload_second_parachute_inflation_width"
                     }
                   ]
-                },
-                {
-                  "layout": "fin_widths",
-                  "body": "payload"
-                },
-                {
-                  "layout": "uncertainty_row",
-                  "key": "uncertainty.payload_parachute_cds_width"
-                },
-                {
-                  "layout": "uncertainty_row",
-                  "key": "uncertainty.payload_parachute_timing_width"
-                },
-                {
-                  "layout": "uncertainty_row",
-                  "key": "uncertainty.payload_parachute_inflation_width"
-                },
-                {
-                  "layout": "uncertainty_row",
-                  "key": "uncertainty.payload_second_parachute_cds_width"
-                },
-                {
-                  "layout": "uncertainty_row",
-                  "key": "uncertainty.payload_second_parachute_timing_width"
-                },
-                {
-                  "layout": "uncertainty_row",
-                  "key": "uncertainty.payload_second_parachute_inflation_width"
                 }
               ]
             }
@@ -2145,8 +2158,8 @@
       "out.content.grid.landing_point_csv": [
         "landing_point.csv"
       ],
-      "out.content.grid.multi_summary_csv": [
-        "multi_summary.csv"
+      "out.content.grid.cases_csv": [
+        "cases.csv"
       ],
       "out.content.grid.landing_range_hard_kml": [
         "landing_range_ballistic.kml"
@@ -2184,17 +2197,17 @@
       "out.content.montecarlo.landing_ellipses_csv": [
         "landing_ellipses.csv"
       ],
-      "out.content.montecarlo.montecarlo_landing_hard_kml": [
-        "montecarlo_landing_ballistic.kml"
+      "out.content.montecarlo.landing_range_hard_kml": [
+        "landing_range_ballistic.kml"
       ],
-      "out.content.montecarlo.montecarlo_landing_soft_kml": [
-        "montecarlo_landing_parachute.kml"
+      "out.content.montecarlo.landing_range_soft_kml": [
+        "landing_range_parachute.kml"
       ],
-      "out.content.montecarlo.montecarlo_landing_payload_hard_kml": [
-        "montecarlo_landing_payload_ballistic.kml"
+      "out.content.montecarlo.landing_range_payload_hard_kml": [
+        "landing_range_payload_ballistic.kml"
       ],
-      "out.content.montecarlo.montecarlo_landing_payload_soft_kml": [
-        "montecarlo_landing_payload_parachute.kml"
+      "out.content.montecarlo.landing_range_payload_soft_kml": [
+        "landing_range_payload_parachute.kml"
       ],
       "out.content.montecarlo.MonteCarloLandingPoints_png": [
         "montecarlo_landing_points.png"
@@ -2244,17 +2257,17 @@
       "out.content.custom.payload_soft_landing_point_csv": [
         "payload_parachute_landing_point.csv"
       ],
-      "out.content.custom.hard_landing_point_kml": [
-        "ballistic_landing_range.kml"
+      "out.content.custom.landing_range_hard_kml": [
+        "landing_range_ballistic.kml"
       ],
-      "out.content.custom.soft_landing_point_kml": [
-        "parachute_landing_range.kml"
+      "out.content.custom.landing_range_soft_kml": [
+        "landing_range_parachute.kml"
       ],
-      "out.content.custom.payload_hard_landing_point_kml": [
-        "payload_ballistic_landing_range.kml"
+      "out.content.custom.landing_range_payload_hard_kml": [
+        "landing_range_payload_ballistic.kml"
       ],
-      "out.content.custom.payload_soft_landing_point_kml": [
-        "payload_parachute_landing_range.kml"
+      "out.content.custom.landing_range_payload_soft_kml": [
+        "landing_range_payload_parachute.kml"
       ],
       "out.content.custom.compare_HardTrajectory_png": [
         "compare_ballistic_trajectory.png"
@@ -2623,8 +2636,8 @@
           "DataLogs",
           [
             [
-              "multi_summary.csv",
-              "out.content.grid.multi_summary_csv"
+              "cases.csv",
+              "out.content.grid.cases_csv"
             ],
             [
               "landing_range_ballistic.kml",
@@ -2704,20 +2717,20 @@
               "out.content.montecarlo.landing_ellipses_csv"
             ],
             [
-              "montecarlo_landing_ballistic.kml",
-              "out.content.montecarlo.montecarlo_landing_hard_kml"
+              "landing_range_ballistic.kml",
+              "out.content.montecarlo.landing_range_hard_kml"
             ],
             [
-              "montecarlo_landing_parachute.kml",
-              "out.content.montecarlo.montecarlo_landing_soft_kml"
+              "landing_range_parachute.kml",
+              "out.content.montecarlo.landing_range_soft_kml"
             ],
             [
-              "montecarlo_landing_payload_ballistic.kml",
-              "out.content.montecarlo.montecarlo_landing_payload_hard_kml"
+              "landing_range_payload_ballistic.kml",
+              "out.content.montecarlo.landing_range_payload_hard_kml"
             ],
             [
-              "montecarlo_landing_payload_parachute.kml",
-              "out.content.montecarlo.montecarlo_landing_payload_soft_kml"
+              "landing_range_payload_parachute.kml",
+              "out.content.montecarlo.landing_range_payload_soft_kml"
             ]
           ]
         ],
@@ -2922,20 +2935,20 @@
               "out.content.custom.payload_soft_landing_point_csv"
             ],
             [
-              "ballistic_landing_range.kml",
-              "out.content.custom.hard_landing_point_kml"
+              "landing_range_ballistic.kml",
+              "out.content.custom.landing_range_hard_kml"
             ],
             [
-              "parachute_landing_range.kml",
-              "out.content.custom.soft_landing_point_kml"
+              "landing_range_parachute.kml",
+              "out.content.custom.landing_range_soft_kml"
             ],
             [
-              "payload_ballistic_landing_range.kml",
-              "out.content.custom.payload_hard_landing_point_kml"
+              "landing_range_payload_ballistic.kml",
+              "out.content.custom.landing_range_payload_hard_kml"
             ],
             [
-              "payload_parachute_landing_range.kml",
-              "out.content.custom.payload_soft_landing_point_kml"
+              "landing_range_payload_parachute.kml",
+              "out.content.custom.landing_range_payload_soft_kml"
             ]
           ]
         ],
@@ -3072,7 +3085,7 @@
           "case_result.txt",
           "landing_point.csv",
           "result.txt",
-          "multi_summary.csv"
+          "cases.csv"
         ],
         "Standard": [
           "SIL",
@@ -3080,7 +3093,7 @@
           "case_result.txt",
           "landing_point.csv",
           "result.txt",
-          "multi_summary.csv",
+          "cases.csv",
           "grid_landing_points.png",
           "grid_overview.png",
           "landing_range_ballistic.kml",
@@ -3094,7 +3107,7 @@
           "case_result.txt",
           "landing_point.csv",
           "result.txt",
-          "multi_summary.csv",
+          "cases.csv",
           "grid_landing_points.png",
           "grid_overview.png",
           "landing_range_ballistic.kml",
@@ -3135,10 +3148,10 @@
           "montecarlo_score_scatter.png",
           "montecarlo_search_inputs.png",
           "montecarlo_search_history.png",
-          "montecarlo_landing_ballistic.kml",
-          "montecarlo_landing_parachute.kml",
-          "montecarlo_landing_payload_ballistic.kml",
-          "montecarlo_landing_payload_parachute.kml"
+          "landing_range_ballistic.kml",
+          "landing_range_parachute.kml",
+          "landing_range_payload_ballistic.kml",
+          "landing_range_payload_parachute.kml"
         ],
         "Full": [
           "SIL",
@@ -3161,10 +3174,10 @@
           "montecarlo_score_scatter.png",
           "montecarlo_search_inputs.png",
           "montecarlo_search_history.png",
-          "montecarlo_landing_ballistic.kml",
-          "montecarlo_landing_parachute.kml",
-          "montecarlo_landing_payload_ballistic.kml",
-          "montecarlo_landing_payload_parachute.kml"
+          "landing_range_ballistic.kml",
+          "landing_range_parachute.kml",
+          "landing_range_payload_ballistic.kml",
+          "landing_range_payload_parachute.kml"
         ],
         "Custom": []
       },
@@ -3187,10 +3200,10 @@
           "parachute_landing_point.csv",
           "payload_ballistic_landing_point.csv",
           "payload_parachute_landing_point.csv",
-          "ballistic_landing_range.kml",
-          "parachute_landing_range.kml",
-          "payload_ballistic_landing_range.kml",
-          "payload_parachute_landing_range.kml",
+          "landing_range_ballistic.kml",
+          "landing_range_parachute.kml",
+          "landing_range_payload_ballistic.kml",
+          "landing_range_payload_parachute.kml",
           "compare_ballistic_trajectory.png",
           "compare_parachute_trajectory.png",
           "compare_ballistic_trajectory_3d.png",
@@ -3222,10 +3235,10 @@
           "parachute_landing_point.csv",
           "payload_ballistic_landing_point.csv",
           "payload_parachute_landing_point.csv",
-          "ballistic_landing_range.kml",
-          "parachute_landing_range.kml",
-          "payload_ballistic_landing_range.kml",
-          "payload_parachute_landing_range.kml",
+          "landing_range_ballistic.kml",
+          "landing_range_parachute.kml",
+          "landing_range_payload_ballistic.kml",
+          "landing_range_payload_parachute.kml",
           "compare_ballistic_trajectory.png",
           "compare_parachute_trajectory.png",
           "compare_ballistic_trajectory_3d.png",
@@ -3296,7 +3309,6 @@
       "landing_point.csv",
       "events.csv",
       "summary.csv",
-      "multi_summary.csv",
       "cases.csv",
       "statistics.csv",
       "convergence.csv",
@@ -3900,10 +3912,10 @@
       "column": "mass[kg]",
       "scope": "hard"
     },
-    "hard.c_g__propellant": {
-      "identifier": "hard.c_g__propellant",
+    "hard.cg_propellant": {
+      "identifier": "hard.cg_propellant",
       "kind": "series",
-      "label_key": "#LOC_Output_Custom_Field_c_g__propellant_Label",
+      "label_key": "#LOC_Output_Custom_Field_cg_propellant_Label",
       "column": "cg_propellant[mm]",
       "scope": "hard"
     },
@@ -4068,10 +4080,10 @@
       "column": "dynamic_pressure[Pa]",
       "scope": "hard"
     },
-    "hard.effective_cds_m2": {
-      "identifier": "hard.effective_cds_m2",
+    "hard.effective_cds": {
+      "identifier": "hard.effective_cds",
       "kind": "series",
-      "label_key": "#LOC_Output_Custom_Field_effective_cds_m2_Label",
+      "label_key": "#LOC_Output_Custom_Field_effective_cds_Label",
       "column": "effective_CdS[m^2]",
       "scope": "hard"
     },
@@ -4558,10 +4570,10 @@
       "column": "mass[kg]",
       "scope": "soft"
     },
-    "soft.c_g__propellant": {
-      "identifier": "soft.c_g__propellant",
+    "soft.cg_propellant": {
+      "identifier": "soft.cg_propellant",
       "kind": "series",
-      "label_key": "#LOC_Output_Custom_Field_c_g__propellant_Label",
+      "label_key": "#LOC_Output_Custom_Field_cg_propellant_Label",
       "column": "cg_propellant[mm]",
       "scope": "soft"
     },
@@ -4570,13 +4582,6 @@
       "kind": "series",
       "label_key": "#LOC_Output_Custom_Field_c_g_Label",
       "column": "cg[mm]",
-      "scope": "soft"
-    },
-    "soft.cp": {
-      "identifier": "soft.cp",
-      "kind": "series",
-      "label_key": "#LOC_Output_Custom_Field_c_p_Label",
-      "column": "cp[mm]",
       "scope": "soft"
     },
     "soft.inertia_moment_x": {
@@ -4598,13 +4603,6 @@
       "kind": "series",
       "label_key": "#LOC_Output_Custom_Field_inertia_moment_z_Label",
       "column": "inertia_moment_z[kg*m^2]",
-      "scope": "soft"
-    },
-    "soft.fst": {
-      "identifier": "soft.fst",
-      "kind": "series",
-      "label_key": "#LOC_Common_FST_Label",
-      "column": "FST[%]",
       "scope": "soft"
     },
     "soft.mdot_propellant": {
@@ -4691,10 +4689,10 @@
       "column": "dynamic_pressure[Pa]",
       "scope": "soft"
     },
-    "soft.effective_cds_m2": {
-      "identifier": "soft.effective_cds_m2",
+    "soft.effective_cds": {
+      "identifier": "soft.effective_cds",
       "kind": "series",
-      "label_key": "#LOC_Output_Custom_Field_effective_cds_m2_Label",
+      "label_key": "#LOC_Output_Custom_Field_effective_cds_Label",
       "column": "effective_CdS[m^2]",
       "scope": "soft"
     },
@@ -5160,10 +5158,10 @@
       "column": "vel_NED_total[m/s]",
       "scope": "payload_soft"
     },
-    "payload_soft.effective_cds_m2": {
-      "identifier": "payload_soft.effective_cds_m2",
+    "payload_soft.effective_cds": {
+      "identifier": "payload_soft.effective_cds",
       "kind": "series",
-      "label_key": "#LOC_Output_Custom_Field_effective_cds_m2_Label",
+      "label_key": "#LOC_Output_Custom_Field_effective_cds_Label",
       "column": "effective_CdS[m^2]",
       "scope": "payload_soft"
     },
@@ -5825,69 +5823,6 @@
       "column": null,
       "scope": null
     },
-    "input.bw.length": {
-      "identifier": "input.bw.length",
-      "kind": "number",
-      "label_key": "#LOC_Common_Length_Label",
-      "column": null,
-      "scope": null
-    },
-    "input.bw.diameter": {
-      "identifier": "input.bw.diameter",
-      "kind": "number",
-      "label_key": "#LOC_Barrowman_Diameter_Label",
-      "column": null,
-      "scope": null
-    },
-    "input.bw.dry_mass": {
-      "identifier": "input.bw.dry_mass",
-      "kind": "number",
-      "label_key": "#LOC_Common_DryMass_Label",
-      "column": null,
-      "scope": null
-    },
-    "input.bw.dry_cg": {
-      "identifier": "input.bw.dry_cg",
-      "kind": "number",
-      "label_key": "#LOC_Common_DryCG_Label",
-      "column": null,
-      "scope": null
-    },
-    "input.bw.mass_includes_fins": {
-      "identifier": "input.bw.mass_includes_fins",
-      "kind": "boolean",
-      "label_key": "#LOC_Barrowman_FinsIncluded_Label",
-      "column": null,
-      "scope": null
-    },
-    "input.bw.nose_shape": {
-      "identifier": "input.bw.nose_shape",
-      "kind": "text",
-      "label_key": "#LOC_Barrowman_Nose_Shape_Label",
-      "column": null,
-      "scope": null
-    },
-    "input.bw.nose_length": {
-      "identifier": "input.bw.nose_length",
-      "kind": "number",
-      "label_key": "#LOC_Barrowman_Nose_Length_Label",
-      "column": null,
-      "scope": null
-    },
-    "input.bw.tail_diameter": {
-      "identifier": "input.bw.tail_diameter",
-      "kind": "number",
-      "label_key": "#LOC_Barrowman_Tail_Diameter_Label",
-      "column": null,
-      "scope": null
-    },
-    "input.bw.tail_length": {
-      "identifier": "input.bw.tail_length",
-      "kind": "number",
-      "label_key": "#LOC_Barrowman_Tail_Length_Label",
-      "column": null,
-      "scope": null
-    },
     "input.bw.fin_count": {
       "identifier": "input.bw.fin_count",
       "kind": "number",
@@ -6060,13 +5995,6 @@
       "identifier": "input.structure.lower_lug_base",
       "kind": "text",
       "label_key": "#LOC_Structure_Lower_Launch_Lug_Label",
-      "column": null,
-      "scope": null
-    },
-    "input.bw.dry_cg_base": {
-      "identifier": "input.bw.dry_cg_base",
-      "kind": "text",
-      "label_key": "#LOC_Common_DryCG_Label",
       "column": null,
       "scope": null
     },
@@ -6507,14 +6435,14 @@
     "input.payload.para.cds": {
       "identifier": "input.payload.para.cds",
       "kind": "number",
-      "label_key": "#LOC_Payload_Parachute_CdS_Label",
+      "label_key": "#LOC_Parachute_1st_CdS_Label",
       "column": null,
       "scope": null
     },
     "input.payload.para.timer_after_separation": {
       "identifier": "input.payload.para.timer_after_separation",
       "kind": "number",
-      "label_key": "#LOC_Payload_FirstCanopyTimer_Label",
+      "label_key": "#LOC_Parachute_1st_Timer_After_Ignition_Label",
       "column": null,
       "scope": null
     },
@@ -6528,7 +6456,7 @@
     "input.payload.para.inflation_time": {
       "identifier": "input.payload.para.inflation_time",
       "kind": "number",
-      "label_key": "#LOC_Payload_Parachute_Inflation_Time_Label",
+      "label_key": "#LOC_Parachute_1st_Inflation_Time_Label",
       "column": null,
       "scope": null
     },
@@ -7880,7 +7808,9 @@
     "force_body_x[N]",
     "force_body_y[N]",
     "force_body_z[N]",
-    "force_body_total[N]"
+    "force_body_total[N]",
+    "cp[mm]",
+    "FST[%]"
   ],
   "events": {
     "SIMULATION_START": "Simulation Start",
@@ -8536,121 +8466,26 @@
       ]
     ]
   },
-  "summary_variables": {
-    "launch_clear_time_s": {
-      "variable_id": "launch.clear.time",
-      "summary_key": "launch_clear_time_s",
-      "unit": "s",
-      "branch": "body"
-    },
-    "launch_clear_velocity_m_s": {
-      "variable_id": "launch.clear.velocity",
-      "summary_key": "launch_clear_velocity_m_s",
-      "unit": "m/s",
-      "branch": "body",
-      "boundary": "LAUNCH_CLEAR, after rail release and before simultaneous separation"
-    },
-    "launch_clear_acceleration_m_s2": {
-      "variable_id": "launch.clear.acceleration",
-      "summary_key": "launch_clear_acceleration_m_s2",
-      "unit": "m/s^2",
-      "branch": "body",
-      "boundary": "LAUNCH_CLEAR, after rail release and before simultaneous separation"
-    },
-    "apogee_time_s": {
-      "variable_id": "flight.apogee.time",
-      "summary_key": "apogee_time_s",
-      "unit": "s",
-      "branch": "body"
-    },
-    "apogee_altitude_m": {
-      "variable_id": "flight.apogee.altitude",
-      "summary_key": "apogee_altitude_m",
-      "unit": "m",
-      "branch": "body"
-    },
-    "apogee_downrange_m": {
-      "variable_id": "flight.apogee.downrange",
-      "summary_key": "apogee_downrange_m",
-      "unit": "m",
-      "branch": "body"
-    },
-    "apogee_air_velocity_m_s": {
-      "variable_id": "flight.apogee.air_velocity",
-      "summary_key": "apogee_air_velocity_m_s",
-      "unit": "m/s",
-      "branch": "body"
-    },
-    "max_velocity_m_s": {
-      "variable_id": "flight.maximum.velocity",
-      "summary_key": "max_velocity_m_s",
-      "unit": "m/s",
-      "branch": "body",
-      "interval": "vehicle_ascent_after_rail_release"
-    },
-    "max_mach": {
-      "variable_id": "flight.maximum.mach",
-      "summary_key": "max_mach",
-      "unit": "1",
-      "branch": "body",
-      "interval": "vehicle_ascent_after_rail_release"
-    },
-    "max_dynamic_pressure_pa": {
-      "variable_id": "flight.maximum.dynamic_pressure",
-      "summary_key": "max_dynamic_pressure_pa",
-      "unit": "Pa",
-      "branch": "body",
-      "interval": "vehicle_ascent_after_rail_release"
-    },
-    "hard_landing_time_s": {
-      "variable_id": "body.hard.landing.time",
-      "summary_key": "hard_landing_time_s",
-      "unit": "s",
-      "branch": "body_hard"
-    },
-    "hard_landing_downrange_m": {
-      "variable_id": "body.hard.landing.downrange",
-      "summary_key": "hard_landing_downrange_m",
-      "unit": "m",
-      "branch": "body_hard"
-    },
-    "soft_landing_time_s": {
-      "variable_id": "body.soft.landing.time",
-      "summary_key": "soft_landing_time_s",
-      "unit": "s",
-      "branch": "body_soft"
-    },
-    "soft_landing_downrange_m": {
-      "variable_id": "body.soft.landing.downrange",
-      "summary_key": "soft_landing_downrange_m",
-      "unit": "m",
-      "branch": "body_soft"
-    },
-    "payload_hard_landing_time_s": {
-      "variable_id": "payload.hard.landing.time",
-      "summary_key": "payload_hard_landing_time_s",
-      "unit": "s",
-      "branch": "payload_hard"
-    },
-    "payload_hard_landing_downrange_m": {
-      "variable_id": "payload.hard.landing.downrange",
-      "summary_key": "payload_hard_landing_downrange_m",
-      "unit": "m",
-      "branch": "payload_hard"
-    },
-    "payload_soft_landing_time_s": {
-      "variable_id": "payload.soft.landing.time",
-      "summary_key": "payload_soft_landing_time_s",
-      "unit": "s",
-      "branch": "payload_soft"
-    },
-    "payload_soft_landing_downrange_m": {
-      "variable_id": "payload.soft.landing.downrange",
-      "summary_key": "payload_soft_landing_downrange_m",
-      "unit": "m",
-      "branch": "payload_soft"
-    }
-  },
+  "summary_variables": [
+    "launch_clear_time_s",
+    "launch_clear_velocity_m_s",
+    "launch_clear_acceleration_m_s2",
+    "apogee_time_s",
+    "apogee_altitude_m",
+    "apogee_downrange_m",
+    "apogee_air_velocity_m_s",
+    "max_velocity_m_s",
+    "max_mach",
+    "max_dynamic_pressure_pa",
+    "hard_landing_time_s",
+    "hard_landing_downrange_m",
+    "soft_landing_time_s",
+    "soft_landing_downrange_m",
+    "payload_hard_landing_time_s",
+    "payload_hard_landing_downrange_m",
+    "payload_soft_landing_time_s",
+    "payload_soft_landing_downrange_m"
+  ],
   "template_ui": {
     "scopes": {
       "hard": "#LOC_Output_Custom_Scope_hard",
@@ -9796,105 +9631,6 @@
           ]
         },
         {
-          "name": "input.bw.length",
-          "label": "#LOC_Common_Length_Label",
-          "variants": [
-            {
-              "identifier": "input.bw.length",
-              "frame": "",
-              "component": ""
-            }
-          ]
-        },
-        {
-          "name": "input.bw.diameter",
-          "label": "#LOC_Barrowman_Diameter_Label",
-          "variants": [
-            {
-              "identifier": "input.bw.diameter",
-              "frame": "",
-              "component": ""
-            }
-          ]
-        },
-        {
-          "name": "input.bw.dry_mass",
-          "label": "#LOC_Common_DryMass_Label",
-          "variants": [
-            {
-              "identifier": "input.bw.dry_mass",
-              "frame": "",
-              "component": ""
-            }
-          ]
-        },
-        {
-          "name": "input.bw.dry_cg",
-          "label": "#LOC_Common_DryCG_Label",
-          "variants": [
-            {
-              "identifier": "input.bw.dry_cg",
-              "frame": "",
-              "component": ""
-            }
-          ]
-        },
-        {
-          "name": "input.bw.mass_includes_fins",
-          "label": "#LOC_Barrowman_FinsIncluded_Label",
-          "variants": [
-            {
-              "identifier": "input.bw.mass_includes_fins",
-              "frame": "",
-              "component": ""
-            }
-          ]
-        },
-        {
-          "name": "input.bw.nose_shape",
-          "label": "#LOC_Barrowman_Nose_Shape_Label",
-          "variants": [
-            {
-              "identifier": "input.bw.nose_shape",
-              "frame": "",
-              "component": ""
-            }
-          ]
-        },
-        {
-          "name": "input.bw.nose_length",
-          "label": "#LOC_Barrowman_Nose_Length_Label",
-          "variants": [
-            {
-              "identifier": "input.bw.nose_length",
-              "frame": "",
-              "component": ""
-            }
-          ]
-        },
-        {
-          "name": "input.bw.tail_diameter",
-          "label": "#LOC_Barrowman_Tail_Diameter_Label",
-          "variants": [
-            {
-              "identifier": "input.bw.tail_diameter",
-              "frame": "",
-              "component": ""
-            }
-          ]
-        },
-        {
-          "name": "input.bw.tail_length",
-          "label": "#LOC_Barrowman_Tail_Length_Label",
-          "variants": [
-            {
-              "identifier": "input.bw.tail_length",
-              "frame": "",
-              "component": ""
-            }
-          ]
-        },
-        {
           "name": "input.bw.fin_count",
           "label": "#LOC_Common_FinCount_Label",
           "variants": [
@@ -10164,17 +9900,6 @@
           "variants": [
             {
               "identifier": "input.structure.lower_lug_base",
-              "frame": "",
-              "component": ""
-            }
-          ]
-        },
-        {
-          "name": "input.bw.dry_cg_base",
-          "label": "#LOC_Common_DryCG_Label",
-          "variants": [
-            {
-              "identifier": "input.bw.dry_cg_base",
               "frame": "",
               "component": ""
             }
@@ -10688,7 +10413,7 @@
         },
         {
           "name": "input.payload.para.cds",
-          "label": "#LOC_Payload_Parachute_CdS_Label",
+          "label": "#LOC_Parachute_1st_CdS_Label",
           "variants": [
             {
               "identifier": "input.payload.para.cds",
@@ -10699,7 +10424,7 @@
         },
         {
           "name": "input.payload.para.timer_after_separation",
-          "label": "#LOC_Payload_FirstCanopyTimer_Label",
+          "label": "#LOC_Parachute_1st_Timer_After_Ignition_Label",
           "variants": [
             {
               "identifier": "input.payload.para.timer_after_separation",
@@ -10721,7 +10446,7 @@
         },
         {
           "name": "input.payload.para.inflation_time",
-          "label": "#LOC_Payload_Parachute_Inflation_Time_Label",
+          "label": "#LOC_Parachute_1st_Inflation_Time_Label",
           "variants": [
             {
               "identifier": "input.payload.para.inflation_time",
@@ -11337,11 +11062,11 @@
           ]
         },
         {
-          "name": "c_g__propellant",
-          "label": "#LOC_Output_Custom_Field_c_g__propellant_Label",
+          "name": "cg_propellant",
+          "label": "#LOC_Output_Custom_Field_cg_propellant_Label",
           "variants": [
             {
-              "identifier": "hard.c_g__propellant",
+              "identifier": "hard.cg_propellant",
               "frame": "",
               "component": ""
             }
@@ -11571,11 +11296,11 @@
           ]
         },
         {
-          "name": "effective_cds_m2",
-          "label": "#LOC_Output_Custom_Field_effective_cds_m2_Label",
+          "name": "effective_cds",
+          "label": "#LOC_Output_Custom_Field_effective_cds_Label",
           "variants": [
             {
-              "identifier": "hard.effective_cds_m2",
+              "identifier": "hard.effective_cds",
               "frame": "",
               "component": ""
             }
@@ -12142,11 +11867,11 @@
           ]
         },
         {
-          "name": "c_g__propellant",
-          "label": "#LOC_Output_Custom_Field_c_g__propellant_Label",
+          "name": "cg_propellant",
+          "label": "#LOC_Output_Custom_Field_cg_propellant_Label",
           "variants": [
             {
-              "identifier": "soft.c_g__propellant",
+              "identifier": "soft.cg_propellant",
               "frame": "",
               "component": ""
             }
@@ -12158,17 +11883,6 @@
           "variants": [
             {
               "identifier": "soft.cg",
-              "frame": "",
-              "component": ""
-            }
-          ]
-        },
-        {
-          "name": "cp",
-          "label": "#LOC_Output_Custom_Field_c_p_Label",
-          "variants": [
-            {
-              "identifier": "soft.cp",
               "frame": "",
               "component": ""
             }
@@ -12192,17 +11906,6 @@
               "identifier": "soft.inertia_moment_z",
               "frame": "body",
               "component": "z"
-            }
-          ]
-        },
-        {
-          "name": "fst",
-          "label": "#LOC_Common_FST_Label",
-          "variants": [
-            {
-              "identifier": "soft.fst",
-              "frame": "",
-              "component": ""
             }
           ]
         },
@@ -12339,11 +12042,11 @@
           ]
         },
         {
-          "name": "effective_cds_m2",
-          "label": "#LOC_Output_Custom_Field_effective_cds_m2_Label",
+          "name": "effective_cds",
+          "label": "#LOC_Output_Custom_Field_effective_cds_Label",
           "variants": [
             {
-              "identifier": "soft.effective_cds_m2",
+              "identifier": "soft.effective_cds",
               "frame": "",
               "component": ""
             }
@@ -12934,11 +12637,11 @@
           ]
         },
         {
-          "name": "effective_cds_m2",
-          "label": "#LOC_Output_Custom_Field_effective_cds_m2_Label",
+          "name": "effective_cds",
+          "label": "#LOC_Output_Custom_Field_effective_cds_Label",
           "variants": [
             {
-              "identifier": "payload_soft.effective_cds_m2",
+              "identifier": "payload_soft.effective_cds",
               "frame": "",
               "component": ""
             }

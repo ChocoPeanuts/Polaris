@@ -54,7 +54,7 @@ protected:void resizeEvent(QResizeEvent*)override;void changeEvent(QEvent*)overr
 private:QString full_text_;int max_lines_;void refresh();
 };
 class Toggle:public QToolButton {public:explicit Toggle(QWidget* parent=nullptr,bool compact=false);QSize sizeHint()const override{return {ui_pixels(this,UiMetrics::toggle_width),ui_pixels(this,UiMetrics::toggle_height)};}protected:void paintEvent(QPaintEvent*)override;};
-QWidget* output_file_groups(QWidget*,const app::StateSchema&,const Json& metadata,const Json& catalog,const QStringList& modes,bool developer,
+QWidget* output_file_groups(QWidget*,const app::StateSchema&,const Json& metadata,const Json& catalog,const QStringList& modes,
     const std::function<void(const std::string&,Toggle*)>&,
     const std::function<void(::QVBoxLayout*,const std::string&,const std::string&)>&);
 class ChoiceButtons:public QWidget {
