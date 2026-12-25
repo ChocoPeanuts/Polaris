@@ -62,7 +62,7 @@ void Window::check_online(bool asked){
         if(result.error.isEmpty())offer_update(asked);else if(asked)QMessageBox::warning(this,translated(catalog_,"#LOC_Update_Section_Title"),error_text(catalog_,result.error));else application_log("update.check",error_text(catalog_,result.error));});
     worker->setFuture(QtConcurrent::run([cancel=online_cancel_](){OnlineResult result;try{result.items=online_versions(cancel);}catch(const std::exception& error){result.error=QString::fromUtf8(error.what());}return result;}));refresh_versions();
 }
-// The newest published version above the running one: a release, or for a developer version that shows them also a developer version.
+// The newest published version above the running one: a release, or with "show developer versions" on also a developer version.
 // One that is installed, or older than an installed one of its kind, is not offered.
 void Window::offer_update(bool asked){
     if(restart_prepared_||!isVisible()||(update_worker_&&update_worker_->isRunning()))return;
@@ -71,7 +71,7 @@ void Window::offer_update(bool asked){
     const auto title=translated(catalog_,"#LOC_Update_Section_Title");auto number=[](const QString& version){return QVersionNumber::fromString(version.mid(1));};
     std::vector<VersionItem> installed;try{installed=installed_versions();}catch(const std::exception& error){qWarning()<<"Installed versions:"<<error.what();}
     const auto newest=std::find_if(online_.begin(),online_.end(),[&](const OnlineItem& item){
-        return number(QString(application_version))<number(item.version)&&(!item.developer||(developer_version()&&developer_versions_shown()))&&std::none_of(installed.begin(),installed.end(),[&](const VersionItem& other){return other.developer==item.developer&&!(number(other.version)<number(item.version));});});
+        return number(QString(application_version))<number(item.version)&&(!item.developer||developer_versions_shown())&&std::none_of(installed.begin(),installed.end(),[&](const VersionItem& other){return other.developer==item.developer&&!(number(other.version)<number(item.version));});});
     if(newest==online_.end()){if(asked)QMessageBox::information(this,title,translated(catalog_,"#LOC_Update_Latest_Message"));return;}
     PackageInfo package;const auto version=newest->version;try{package=online_package(version);}catch(const std::exception& error){QMessageBox::warning(this,title,error_text(catalog_,error.what()));return;}
     start_update(package,[version](const QString& replaced,const std::shared_ptr<std::atomic<bool>>& cancel,const std::function<void(double)>& progress){install_online(version,replaced,cancel,progress);});
