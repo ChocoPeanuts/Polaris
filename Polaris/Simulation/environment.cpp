@@ -55,16 +55,14 @@ State tile(const QString& root,const std::string& source,int zoom,int x,int y,co
     for(const auto& line:lines){auto cells=line.trimmed().split(',');if(cells.size()!=256)throw NumericalError("Invalid GSI tile columns");for(const auto& cell:cells){auto value=cell.trimmed();if(value.isEmpty()||value.compare("e",Qt::CaseInsensitive)==0)data.push_back(std::numeric_limits<double>::quiet_NaN());else{bool ok;double n=value.toDouble(&ok);if(!ok||!std::isfinite(n))throw NumericalError("Invalid GSI tile value");data.push_back(n);}}}
     if(!QFile::exists(file)){QDir().mkpath(QFileInfo(file).absolutePath());try{write_bytes(file_path(file),std::string_view(bytes.constData(),size_t(bytes.size())));}catch(const std::exception&){if(!QFile::exists(file))throw;}QFile::remove(absent);}return data;
 }
-}
-Environment load_environment(const QString& cache,std::function<bool()> cancel){
-    Environment result;result.cancel=std::move(cancel);result.terrain_cache=qEnvironmentVariable("POLARIS_TERRAIN_CACHE",cache+"/gsi");QString source=qEnvironmentVariable("POLARIS_GEOID_DATA",cache+"/geoid/JPGEO2024_isg.zip");
+TileLoader shared_tiles(const QString& folder,const std::function<bool()>& stop){
     // Tiles in memory, shared by the runs on one cache folder. The lock covers only the table: a download runs outside it, and a
     // request for a tile another worker is fetching waits for that one tile (cancellable), so cached tiles stay readable meanwhile.
     // At most 64 tiles are kept; the one used longest ago goes first.
     using Key=std::tuple<std::string,int,int,int>;
     struct Tiles {std::mutex mutex;std::condition_variable ready;std::list<Key> recent;std::map<Key,std::pair<State,std::list<Key>::iterator>> data;std::set<Key> loading;};
-    static std::mutex pool_mutex;static std::map<QString,std::weak_ptr<Tiles>> pools;std::shared_ptr<Tiles> shared;{std::lock_guard<std::mutex> lock(pool_mutex);auto root=QDir(result.terrain_cache).absolutePath();shared=pools[root].lock();if(!shared){shared=std::make_shared<Tiles>();pools[root]=shared;}for(auto it=pools.begin();it!=pools.end();)if(it->second.expired())it=pools.erase(it);else ++it;}
-    result.tiles=[shared,root=result.terrain_cache,stop=result.cancel](const std::string& src,int z,int x,int y){
+    static std::mutex pool_mutex;static std::map<QString,std::weak_ptr<Tiles>> pools;std::shared_ptr<Tiles> shared;{std::lock_guard<std::mutex> lock(pool_mutex);auto root=QDir(folder).absolutePath();shared=pools[root].lock();if(!shared){shared=std::make_shared<Tiles>();pools[root]=shared;}for(auto it=pools.begin();it!=pools.end();)if(it->second.expired())it=pools.erase(it);else ++it;}
+    return [shared,root=folder,stop](const std::string& src,int z,int x,int y){
         auto key=std::make_tuple(src,z,x,y);std::unique_lock<std::mutex> lock(shared->mutex);
         for(;;){if(stop&&stop())throw Cancelled();
             if(auto it=shared->data.find(key);it!=shared->data.end()){shared->recent.splice(shared->recent.begin(),shared->recent,it->second.second);return it->second.first;}
@@ -75,6 +73,11 @@ Environment load_environment(const QString& cache,std::function<bool()> cancel){
         if(shared->data.size()>=64){shared->data.erase(shared->recent.back());shared->recent.pop_back();}
         shared->recent.push_front(key);shared->data.emplace(key,std::make_pair(data,shared->recent.begin()));shared->ready.notify_all();return data;
     };
+}
+}
+Environment load_environment(const QString& cache,std::function<bool()> cancel){
+    Environment result;result.cancel=std::move(cancel);result.terrain_cache=qEnvironmentVariable("POLARIS_TERRAIN_CACHE",cache+"/gsi");QString source=qEnvironmentVariable("POLARIS_GEOID_DATA",cache+"/geoid/JPGEO2024_isg.zip");
+    result.tiles=shared_tiles(result.terrain_cache,result.cancel);
     if(source.compare("disabled",Qt::CaseInsensitive)==0){result.metadata={{"status","disabled_explicitly"}};return result;}
     if(!QFile::exists(source)){if(qEnvironmentVariableIsSet("POLARIS_GEOID_DATA"))throw std::runtime_error("Configured geoid data is unavailable");result.metadata={{"status","model_unavailable"},{"limitation","orthometric altitude is used as ellipsoid altitude; no guessed geoid correction"}};return result;}
     static std::timed_mutex grid_mutex;std::unique_lock<std::timed_mutex> grid_lock(grid_mutex,std::defer_lock);while(!grid_lock.try_lock_for(std::chrono::milliseconds(20)))if(result.cancel&&result.cancel())throw Cancelled();
@@ -86,7 +89,7 @@ Environment load_environment(const QString& cache,std::function<bool()> cancel){
     if(geo.isEmpty()||correction.isEmpty())throw std::runtime_error("Geoid ZIP is incomplete");result.datum=std::make_shared<HeightDatum>(isg(zip.fileData(geo),"JPGEO2024",result.cancel),isg(zip.fileData(correction),"Hrefconv2024",result.cancel));if(zip.status()!=QZipReader::NoError)throw std::runtime_error("Invalid geoid ZIP");
     if(grid_cache.size()>=2&&grid_cache.find(path)==grid_cache.end())grid_cache.erase(grid_cache.begin());grid_cache[path]={fingerprint,hash,result.datum};result.metadata={{"status","converted"},{"source_sha256",hash},{"source_path",source.toStdString()}};return result;
 }
-double coordinate_altitude(const QString& cache,double latitude,double longitude,std::function<bool()> cancel){Surface surface;surface.gsi=true;surface.load_tile=[cache,cancel](const std::string& source,int zoom,int x,int y){return tile(cache+"/gsi",source,zoom,x,y,cancel);};return surface.resolved_height(latitude,longitude);}
+double coordinate_altitude(const QString& cache,double latitude,double longitude,std::function<bool()> cancel){Surface surface;surface.gsi=true;surface.load_tile=shared_tiles(qEnvironmentVariable("POLARIS_TERRAIN_CACHE",cache+"/gsi"),cancel);return surface.resolved_height(latitude,longitude);}
 Json Environment::resolve(const StateSchema& schema,const Json& state,const std::filesystem::path& source) const {
     Json env={{"format","polaris.environment/1"},{"height_datum",nullptr}};
     auto coordinate=[&](const char* key){auto found=state.find(key);return schema.numeric_value(key,found==state.end()?schema.field(key).at("default"):*found);};

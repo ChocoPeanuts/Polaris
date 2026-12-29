@@ -40,7 +40,7 @@ QString branch_caption(const std::string& scope);
 QString branch_file(const std::string& scope);
 std::string file_branch(const QString& name);
 std::string file_scope(const QString& file);
-void start_kml(QXmlStreamWriter&,const QString& name={});// Up to the open <Document>.
+void start_kml(QXmlStreamWriter&,const QString& name={},const QString& extension={});// Up to the open <Document>.
 void kml_landing_zones(QXmlStreamWriter&,const std::vector<LandingZone>&);
 QString zone_caption(const std::string& name);
 bool landing_branch_enabled(const Json& state,const std::string& branch);

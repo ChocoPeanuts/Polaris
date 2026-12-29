@@ -13,7 +13,7 @@ SPARK Platform for Integrated Computational Analysis
 - Single / Grid / Monte Carlo の計算、落下分散と感度の解析、落下区域の内外の判定
 - Barrowman法によるフィンの設計
 - 実機用Arduinoスケッチを動かすSIL（TVC・フィンの制御を含む）
-- 結果のグラフ、CSV、Blenderによるアニメーション
+- 結果のグラフとCSV、BlenderとGoogle Earth Proのアニメーション
 
 ## インストール
 

@@ -3403,52 +3403,52 @@
         "history"
       ]
     },
-    "out.animation_camera_x": {
+    "out.animation_camera_latitude": {
       "type": "float",
       "ui": "numeric",
-      "label_key": "#LOC_Output_Animation_CameraX_Label",
+      "label_key": "#LOC_Common_Latitude_Label",
       "tooltip_key": "#LOC_Output_Animation_CameraPosition_Tooltip",
       "page": "output",
-      "default": "15",
-      "unit": "m",
-      "min": -1000000,
-      "max": 1000000,
-      "decimals": 3,
-      "entry_max_width": 8,
+      "default": "0",
+      "unit": "deg",
+      "min": -90,
+      "max": 90,
+      "decimals": 6,
+      "entry_max_width": 12,
       "state_scope": [
         "startup",
         "history"
       ]
     },
-    "out.animation_camera_y": {
+    "out.animation_camera_longitude": {
       "type": "float",
       "ui": "numeric",
-      "label_key": "#LOC_Output_Animation_CameraY_Label",
+      "label_key": "#LOC_Common_Longitude_Label",
       "tooltip_key": "#LOC_Output_Animation_CameraPosition_Tooltip",
       "page": "output",
-      "default": "-15",
-      "unit": "m",
-      "min": -1000000,
-      "max": 1000000,
-      "decimals": 3,
-      "entry_max_width": 8,
+      "default": "0",
+      "unit": "deg",
+      "min": -180,
+      "max": 180,
+      "decimals": 6,
+      "entry_max_width": 12,
       "state_scope": [
         "startup",
         "history"
       ]
     },
-    "out.animation_camera_z": {
+    "out.animation_camera_height": {
       "type": "float",
       "ui": "numeric",
-      "label_key": "#LOC_Output_Animation_CameraZ_Label",
-      "tooltip_key": "#LOC_Output_Animation_CameraPosition_Tooltip",
+      "label_key": "#LOC_Output_Animation_CameraHeight_Label",
+      "tooltip_key": "#LOC_Output_Animation_CameraHeight_Tooltip",
       "page": "output",
       "default": "1.6",
       "unit": "m",
-      "min": -1000000,
-      "max": 1000000,
-      "decimals": 3,
-      "entry_max_width": 8,
+      "min": 0,
+      "max": 100000,
+      "decimals": 2,
+      "entry_max_width": 12,
       "state_scope": [
         "startup",
         "history"
@@ -4389,6 +4389,18 @@
       "ui": "toggle",
       "label_key": "#LOC_Output_Content_HardFlightAnimation_blend_Label",
       "tooltip_key": "#LOC_Output_Content_HardFlightAnimation_blend_Tooltip",
+      "page": "output",
+      "default": false,
+      "state_scope": [
+        "startup",
+        "history"
+      ]
+    },
+    "out.content.single.HardFlightAnimation_kmz": {
+      "type": "bool",
+      "ui": "toggle",
+      "label_key": "#LOC_Output_Content_HardFlightAnimation_kmz_Label",
+      "tooltip_key": "#LOC_Output_Content_HardFlightAnimation_kmz_Tooltip",
       "page": "output",
       "default": false,
       "state_scope": [
@@ -8359,6 +8371,18 @@
       "ui": "toggle",
       "label_key": "#LOC_Output_Content_PayloadHardFlightAnimation_blend_Label",
       "tooltip_key": "#LOC_Output_Content_PayloadHardFlightAnimation_blend_Tooltip",
+      "page": "output",
+      "default": false,
+      "state_scope": [
+        "startup",
+        "history"
+      ]
+    },
+    "out.content.single.PayloadHardFlightAnimation_kmz": {
+      "type": "bool",
+      "ui": "toggle",
+      "label_key": "#LOC_Output_Content_PayloadHardFlightAnimation_kmz_Label",
+      "tooltip_key": "#LOC_Output_Content_PayloadHardFlightAnimation_kmz_Tooltip",
       "page": "output",
       "default": false,
       "state_scope": [

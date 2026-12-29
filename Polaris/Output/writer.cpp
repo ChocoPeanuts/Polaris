@@ -22,6 +22,7 @@
 #include <QThread>
 #include <QFileInfo>
 #include <deque>
+#include <future>
 namespace polaris::desktop {
 QString simulation_output_name(const Json& state,const QDateTime& now){
     auto clean=[](QString value){static const QRegularExpression invalid("[\\\\/:*?\"<>|]+"),spaces("\\s+"),edges("^[._-]+|[._-]+$");value=value.trimmed();value.replace(invalid,"_");value.replace(spaces,"_");value.remove(edges);return value;};
@@ -47,8 +48,8 @@ QString caption(const Json& metadata,const std::string& column,bool units=true){
 QString trajectory_caption(const std::string& scope){static const Json& catalog=resource_json("en.json");return QString::fromStdString(catalog.at("#LOC_Output_Custom_Scope_"+scope).get<std::string>());}
 QString event_caption(const Json& metadata,const std::string& code){return QString::fromStdString(metadata.at("events").value(code,code));}
 }
-void start_kml(QXmlStreamWriter& xml,const QString& name){
-    xml.setAutoFormatting(true);xml.writeStartDocument();xml.writeStartElement("kml");xml.writeDefaultNamespace("http://www.opengis.net/kml/2.2");xml.writeStartElement("Document");if(!name.isEmpty())xml.writeTextElement("name",name);
+void start_kml(QXmlStreamWriter& xml,const QString& name,const QString& extension){
+    xml.setAutoFormatting(true);xml.writeStartDocument();xml.writeStartElement("kml");xml.writeDefaultNamespace("http://www.opengis.net/kml/2.2");if(!extension.isEmpty())xml.writeNamespace(extension,"gx");xml.writeStartElement("Document");if(!name.isEmpty())xml.writeTextElement("name",name);
 }
 void kml_landing_zones(QXmlStreamWriter& xml,const std::vector<LandingZone>& zones){
     for(const auto& zone:zones){
@@ -639,11 +640,13 @@ void write_outputs(const OutputContext& context,const QString& directory,const Q
             try{save_image(file,render());return TaskResult{};}catch(const std::exception& e){return TaskResult{file+": "+QString::fromUtf8(e.what()),nullptr,{}};}});};
     std::vector<std::pair<QString,std::string>> animations;
     auto scope_of=[](const QString& filename){return file_scope(filename);};
-    auto animation_file=[](const QString& filename){return filename=="ballistic_animation.blend"||filename=="payload_ballistic_animation.blend";};
+    auto animation_file=[](const QString& filename){return filename.endsWith("ballistic_animation.blend")||filename.endsWith("ballistic_animation.kmz");};
     // The longest tasks (animations, custom outputs) are queued first so they do not start last; queue order does not
     // change any file's content.
     for(const auto& filename:selected){if(!animation_file(filename))continue;auto scope=scope_of(filename);if(std::string(scope)!="hard"&&!context.available(scope))continue;if(status)status(filename);animations.push_back({directory+"/"+filename,scope});}
-    for(const auto& [file,scope]:animations)submit(file,[&context,file,scope](){try{write_blend(context,file,scope);return TaskResult{};}catch(...){return TaskResult{{},std::current_exception(),file};}});
+    // Looked up once, by the first animation that needs it: the elevation may have to be downloaded, which must not hold up the other files.
+    const auto camera=std::async(std::launch::deferred,[&context]{return ground_camera_location(context);}).share();
+    for(const auto& [file,scope]:animations)submit(file,[&context,file,scope,camera](){try{(file.endsWith(".kmz")?write_kmz:write_blend)(context,file,scope,camera.get());return TaskResult{};}catch(...){return TaskResult{{},std::current_exception(),file};}});
     for(const auto& spec:specs){if(!spec.value("enabled",true))continue;QString filename=custom_output_filename(spec),fmt=QString::fromStdString(spec.at("format"));auto file=directory+"/"+filename;if(status)status(filename);
         if(fmt=="txt")task(file,[&context,&sink,file,spec](){sink(file,context.text(QString::fromStdString(spec.at("template"))));});
         else if(fmt=="csv"){auto scope=scope_name(spec.value("scope",std::string("hard")));task(file,[&context,&sink_bytes,file,spec,scope](){Json columns=Json::array();for(const auto& c:spec.at("columns"))if(c!="Events")context.resolved_column(c.get<std::string>());for(const auto& c:context.metadata.at("columns"))if(const auto& allowed=context.metadata.at("scope_columns").at(scope);std::find(spec.at("columns").begin(),spec.at("columns").end(),c)!=spec.at("columns").end()&&(c=="Events"||std::find(allowed.begin(),allowed.end(),c)!=allowed.end()))columns.push_back(c);if(columns.empty())throw std::invalid_argument("No CSV quantities selected");sink_bytes(file,csv_table(context,scope,columns));});}

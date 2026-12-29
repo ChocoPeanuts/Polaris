@@ -69,7 +69,6 @@ bool uncertainty_active(const Parameter& parameter,const Json& state){auto name=
         if(rest.find("parachute")==0&&(!state.value("payload.para.enabled",false)||(rest.find("timing_offset")!=std::string_view::npos&&parachute_deployment_modes(state).at("payload")=="SIL")))return false;
         if(rest.find("second_parachute")==0&&!(state.value("payload.para.enabled",false)&&state.value("payload.para.second_enabled",false)))return false;
         return true;}if(name.find("wind_")==0&&!state.value("wind.enabled",false))return false;bool first=name.find("first_parachute")==0,second=name.find("second_parachute")==0;if(!first&&!second)return true;if(!state.value("para.enabled",false)||(second&&!state.value("para.second_enabled",false)))return false;return name.find("timing_offset")==std::string_view::npos||parachute_deployment_modes(state).at(second?"second":"main")!="SIL";}
-double uncertainty_deviation(bool one_sided){return one_sided?1/std::sqrt(12.):1/std::sqrt(3.);}
 std::string uncertainty_unit_key(const Parameter& p){return p.width+"_unit";}
 bool uncertainty_relative(const Parameter& p,const Json& state){if(!p.absolute_unit)return p.relative;auto unit=state.value(uncertainty_unit_key(p),std::string(p.relative?"percent":"absolute"));if(unit!="percent"&&unit!="absolute")throw std::invalid_argument("#LOC_Uncertainty_Unit_Invalid");return unit=="percent";}
 std::string uncertainty_sample_key(const Parameter& p,const Json& state){return p.alternate&&uncertainty_relative(p,state)!=p.relative?std::string(p.alternate):p.name;}

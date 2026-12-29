@@ -86,7 +86,7 @@ private:
     QStringList input_error_names(const std::vector<std::string>& keys);QString input_error_message(const QStringList& names);
     void show_input_error(const QStringList& names);void show_calculation_error(const QString& message);void show_status_error(bool error);
     // The sign label before an uncertainty width: "±", or "+" for a width drawn on the positive side only.
-    QMultiMap<QString,QPointer<QLabel>> variation_signs_;void refresh_variation_signs();QMultiMap<QString,QPointer<QLabel>> sigma_labels_;
+    QMultiMap<QString,QPointer<QLabel>> variation_signs_;void refresh_variation_signs();
     std::function<void(int,const QPoint&)> save_menu_;
     void build_design_page(QVBoxLayout*,int);void build_fin_design(QVBoxLayout*,bool payload);void choose_fin(bool payload,const std::string& id);void invalidate_design(const QString&);void design_apply(int);void design_export(int);void refresh_design(int);void refresh_fin_design(bool payload);bool design_current(int)const;bool design_matches(int,const Json& input)const;std::optional<FinOverlay> fin_overlay()const;
     void build_settings_page(QVBoxLayout*);void coordinate_picker(const QString&,const QString&);

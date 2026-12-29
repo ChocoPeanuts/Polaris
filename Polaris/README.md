@@ -13,7 +13,7 @@ C++17 / Qt Widgetsによるロケットのシミュレーション・設計ア�
 |[実装仕様書](Simulation/README.md)|計算・保存・出力の動作の正本|
 |[変更履歴](Simulation/HISTORY.md)|仕様の版ごとの変更と確認|
 |[SILのコード接続](Simulation/SIL.md)|プログラム、配線、ライブラリ|
-|[出力](Output/README.md)|TXT・CSV・PNG・KML・Blenderの定義|
+|[出力](Output/README.md)|TXT・CSV・PNG・KML・KMZ・Blenderの定義|
 |[設計](Design/README.md)|フィン最適化|
 |[配布・起動・更新](Launcher/README.md)|バージョン、フォルダー、インストール、配布物|
 
@@ -23,7 +23,7 @@ C++17 / Qt Widgetsによるロケットのシミュレーション・設計ア�
 |---|---|
 |`GUI`|画面、保存、履歴|
 |`Simulation`|入力の解決、力学、積分、イベント、集合計算、SIL|
-|`Output`|TXT・CSV・PNG・KML・Blenderの出力|
+|`Output`|TXT・CSV・PNG・KML・KMZ・Blenderの出力|
 |`Design`|フィンの設計（バロウマン法）|
 |`Launcher`|入口の`Polaris.exe`、インストール、更新|
 |`Native`|コマンドライン、共有の資源（`Native/data`）|
@@ -54,10 +54,10 @@ ReleaseのコードはO2・`/fp:strict`でコンパイルする。通常の起�
 外側のフォルダーで実行する。公開版は`-Kind release`、開発版は`-Kind dev`。
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\build_polaris.ps1 -Version v1.1.3 -Kind release
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\build_polaris.ps1 -Version v1.1.4 -Kind release
 ```
 
-`../outputs/Polaris-v1.1.3-Windows-x64.zip`ができる（`-OutputDirectory`で変更）。使った番号ではもう作れない。中身、番号の決め方、公開の手順は[配布・起動・更新](Launcher/README.md)を参照する。ライセンスの文は`CMakeLists.txt`が1つの`LICENSES.txt`にまとめる。
+`../outputs/Polaris-v1.1.4-Windows-x64.zip`ができる（`-OutputDirectory`で変更）。使った番号ではもう作れない。中身、番号の決め方、公開の手順は[配布・起動・更新](Launcher/README.md)を参照する。ライセンスの文は`CMakeLists.txt`が1つの`LICENSES.txt`にまとめる。
 
 ## 確認と一時ファイル
 

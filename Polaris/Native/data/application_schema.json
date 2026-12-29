@@ -2088,6 +2088,9 @@
       "out.content.single.HardFlightAnimation_blend": [
         "ballistic_animation.blend"
       ],
+      "out.content.single.HardFlightAnimation_kmz": [
+        "ballistic_animation.kmz"
+      ],
       "out.content.grid.landing_point_csv": [
         "landing_point.csv"
       ],
@@ -2300,6 +2303,9 @@
       ],
       "out.content.single.PayloadHardFlightAnimation_blend": [
         "payload_ballistic_animation.blend"
+      ],
+      "out.content.single.PayloadHardFlightAnimation_kmz": [
+        "payload_ballistic_animation.kmz"
       ],
       "out.content.single.events_csv": [
         "events.csv"
@@ -2537,8 +2543,16 @@
               "out.content.single.HardFlightAnimation_blend"
             ],
             [
+              "ballistic_animation.kmz",
+              "out.content.single.HardFlightAnimation_kmz"
+            ],
+            [
               "payload_ballistic_animation.blend",
               "out.content.single.PayloadHardFlightAnimation_blend"
+            ],
+            [
+              "payload_ballistic_animation.kmz",
+              "out.content.single.PayloadHardFlightAnimation_kmz"
             ]
           ]
         ]
@@ -2993,7 +3007,9 @@
           "position_ned.png",
           "velocity_ned.png",
           "ballistic_animation.blend",
+          "ballistic_animation.kmz",
           "payload_ballistic_animation.blend",
+          "payload_ballistic_animation.kmz",
           "payload_ballistic_log.csv",
           "payload_ballistic_trajectory.kml",
           "payload_ballistic_trajectory.png",

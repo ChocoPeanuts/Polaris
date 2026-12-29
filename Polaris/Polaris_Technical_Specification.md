@@ -2,7 +2,7 @@
 
 SPARK Platform for Integrated Computational Analysis
 
-文書版: 1.163 / 対象アプリ: v1.1.3 / 更新日: 2026-12-29
+文書版: 1.164 / 対象アプリ: v1.1.4 / 更新日: 2026-12-30
 
 対象: Windows x64 / C++17 / Qt Widgets
 
@@ -25,7 +25,7 @@ Polarisは、ランチャー上の運動、離脱後の剛体運動、弾道落�
 |Monte Carlo|有効な入力範囲から抽選し、失敗も含めて集計|
 |Custom|実行時の入力に項目別上書きを適用し、複数モードを一括実行・比較・統合|
 |フィン最適化|入力した機体に対し、目標の安定余裕になるフィンの寸法を探し、最適化の前後を比較|
-|アニメーション|計算済みの位置・姿勢をBlenderファイルへ出力|
+|アニメーション|計算済みの位置・姿勢をBlenderファイルとGoogle Earth Pro用のKMZへ出力|
 
 結果は入力データ、風・空力・質量モデルの仮定、地形・高度基準に依存する。数値解が収束したことと、実機に対して正確なことを区別する。未知条件を結果へ合わせ込んだ計算は独立した実測検証にならない。
 
@@ -41,7 +41,7 @@ Polarisは、ランチャー上の運動、離脱後の剛体運動、弾道落�
 |---|---|---|
 |GUI|入力、保存条件、履歴、進捗、カスタム出力設定|GUI/window*.cpp、widgets.cpp|
 |Simulation|入力解決、環境、力学、積分、イベント、集合計算|Simulation/*.cpp|
-|Output|共通評価、TXT/CSV/PNG/KML/Blender出力|Output/*.cpp|
+|Output|共通評価、TXT/CSV/PNG/KML/KMZ/Blender出力|Output/*.cpp|
 |Design|フィンの空力と候補探索、設計出力|Design/*.cpp|
 |Native/data|入力スキーマ、出力定義、辞書、計算・アニメーション資源|JSON、WMM.COF、GTX、BLEND|
 |Native|コマンドライン入口|Native/main.cpp|
@@ -630,10 +630,7 @@ Gridは最大1000条件、Monte Carloは1～10000ケースとする。絶対幅w
 
 ```text
 x = 下限 + U*(上限 - 下限),   U: 0～1の一様乱数
-±w: s = w/√3,   0～+w: s = w/√12
 ```
-
-画面とresult.txtのSigmaに示すσは、抽選される値の標準偏差sである。有効入力範囲による制限は含めない。
 
 1ケース・1項目につき乱数を1つ使う。例外として風速のm/s偏差は正側だけ（[0,+w]）とし、画面の幅の前は「+」と表示する（風向は別の幅で振る。%は±のまま）。推力のN偏差は正負の[-w,+w]から抽選し、偏差後に0を下回る区間は推力0として扱う（0との交点に節点を加える）。負側の下限は推力の最大値までで、推力がすべて0になる偏差は抽選しない。
 
@@ -842,10 +839,10 @@ ballistic_animation.blendは機体の弾道について生成する。パラシ�
 
 アニメーションの選択欄は既存の出力スイッチと共通の配置を使う。既存のFollow Cameraに加え、地上の固定位置から機体を
 追うGround Cameraを追加する。初期の有効カメラはFollow Cameraとする。.blendの機体（ペイロード）オブジェクトの原点は、機体に固定した乾燥重心（structure.dry_cg、テール基準）の点とし、メッシュを乾燥重心だけ後方へずらして置く。飛行経路の線はこの点の軌跡で、Ground Cameraの姿勢は機体オブジェクトを対象にしたTrack To制約で定める（燃焼などで重心が移動しても注視点は機体上で動かない）。Follow Cameraの位置もこの点からの一定のずれで動かす。Ground Cameraの近接クリップは毎フレーム、カメラと機体の距離から機体の広がりを引いた値の1/2とし、遠方でも深度の精度を保って詳細なモデルの内部が外板から透けないようにする。Follow Cameraの近接クリップも同じ考えで定める。
-固定位置は射点を原点としてX（東）・Y（北）・Z（上）をmで指定し、既定値を15・-15・1.6とする。
-各成分の範囲は-1000000～1000000m。軌道の開始位置には追従させない。
-カメラ位置補正は入力欄の横にXYZを表示し、最小・最大の数値行を共用する。
-最初の数値欄の左端を他の数値欄にそろえる。カメラ位置補正は出力fpsの上に配置する。
+固定位置は緯度・経度[deg]と、その場所の地面からの高さ[m]（既定値1.6）で指定する。地面の高さは国土地理院の標高（dem5a、dem5b、dem、demgmの順）とし、取得できないときは発射地点高度を使う。
+カメラの楕円体高は、射点の楕円体高に（地面の高さ+入力した高さ-発射地点高度）を加えた値とし、ECEFを経て射点の接平面の東・北・上へ直す。地球の丸みのため、上の成分は距離dでおよそd²/2Rだけ低くなる。
+緯度・経度がともに0（未入力）なら、射点の東15 m・南15 mに、発射地点高度を地面として置く。標高は1回の出力で1度だけ調べ、全ファイルで使う。軌道の開始位置には追従させない。
+入力欄は射点の座標と同じ並びで、地図から選べる。出力fpsの上に配置する。
 実モデルの外接半径と距離から焦点距離を計算し、0.8秒の前後方向平滑化と単峰の単調包絡で
 ズームの往復を抑える。焦点距離は1～5000mmで、極端に遠い場合の機体サイズは保証しない。
 地上カメラは機体を中心に収める。
@@ -854,6 +851,8 @@ ballistic_animation.blendは機体の弾道について生成する。パラシ�
 照明に依存せず描画できるように、既定のレンダーエンジンはWorkbenchとする。
 PNGの区間指定の既定値は全体の計算開始～計算終了とし、軌道ごとの有効範囲へ切り詰める。
 保存済みの区間値は変更しない。
+
+同じ弾道は、Google Earth Pro用のballistic_animation.kmz・payload_ballistic_animation.kmzへも出力できる。機体の形（頂点、面、色、滑らかな陰影）は.blendと同じ関数で作り、COLLADAで書く。色は.blendのマテリアルのリニア値をsRGBに直した値である。カメラは`gx:Tour`で書き、.blendと同じ時刻のコマごとに、機体の位置・姿勢とカメラを置いて次のコマまで止める（毎秒30コマを上限に間引く）。カメラは、描画のときに読まれる順に合わせて機体の0.5 ms後に動かす。位置は乾燥重心の点のWGS84経度・緯度と、EGM96による海抜高度とする。姿勢は、機体の軸の行列をR = Rz(−heading)·Rx(−tilt)·Ry(−roll)に分けた角度で書く。追従カメラは機体の大きさ（全長と直径の二乗和の平方根）の√29倍と15 mの大きいほうの距離に置き、横の画角を10°を下限として.blendの追従カメラと同じ範囲が入るように決める。地上カメラは指定した固定位置に置き、画角θ = 2·atan(12/f)（fは.blendの地上カメラの焦点距離[mm]）を10～60°に収める。10°はGoogle Earthの画角の下限で、それより先のズームはしない。機体は常に実際の大きさと位置で表示する。y軸が鉛直から4°未満になる姿勢は4°に留める（形を機軸まわりに回して避けるので、ロールで通過するときだけ生じる）。[P18]
 
 ## 13. カスタム出力とグラフ
 
@@ -1088,7 +1087,7 @@ TXT本文内の同じ引数へのカーソル移動では補助入力欄を保�
 
 |ID|ソース・定義|対応する内容|
 |---|---|---|
-|P01|Native/data/settings_schema.json|主設定506項目、フィンの1組、落下区域の1つ、SILの配線、型・単位・上下限・保存範囲|
+|P01|Native/data/settings_schema.json|主設定508項目、フィンの1組、落下区域の1つ、SILの配線、型・単位・上下限・保存範囲|
 |P02|Simulation/README.md|保守上の詳細仕様・実測比較の範囲|
 |P03|Native/data/application_schema.json、jp.json、en.json|画面・出力・数量・単位・日本語/英語辞書|
 |P04|GUI/window*.cpp、GUI/widgets.cpp、GUI/state.cpp|入力確定、履歴、保存、終了・デバッグ|
@@ -1121,7 +1120,7 @@ TXT本文内の同じ引数へのカーソル移動では補助入力欄を保�
 
 ## 付録A. 入力・設定定義の全項目
 
-主設定506項目と、一覧の中の1つが持つ項目（フィン、落下区域、SILの配線）を示す。
+主設定508項目と、一覧の中の1つが持つ項目（フィン、落下区域、SILの配線）を示す。
 
 scope略号: S=startup、H=history、V=save、E=export、1=single、G=grid、M=montecarlo、C=case_mode。Vは通常の諸元保存・GUIインポートの範囲、Eはエクスポートの範囲（Vからファイルパスを除く）、S/Hは起動復元・Undo/Redo。
 
@@ -1550,16 +1549,16 @@ scope略号: S=startup、H=history、V=save、E=export、1=single、G=grid、M=m
 |payload.bw.trailing_edge_angle_max / 後縁|float / 180|deg / 0 .. 180|S,V,E,H|
 |payload.bw.trailing_edge_mode / 後縁|str / length|- / length / angle|S,V,E,H|
 
-### A.13 出力（136項目）
+### A.13 出力（138項目）
 
 |内部キー / 表示名|型 / 既定値|単位 / 範囲・選択肢|scope|
 |---|---|---|---|
 |out.custom_compare_outputs / カスタム出力|str / {}|- / -|S,H|
 |out.preset / プリセット|choice / Standard|- / Minimum / Standard / Full / Custom|S,H|
 |out.time_step / 出力時間刻み|float / 0.01|s / 0.001 .. 10|S,H|
-|out.animation_camera_x / 地上カメラ X|float / 15|m / -1000000 .. 1000000|S,H|
-|out.animation_camera_y / 地上カメラ Y|float / -15|m / -1000000 .. 1000000|S,H|
-|out.animation_camera_z / 地上カメラ Z|float / 1.6|m / -1000000 .. 1000000|S,H|
+|out.animation_camera_latitude / 緯度|float / 0|deg / -90 .. 90|S,H|
+|out.animation_camera_longitude / 経度|float / 0|deg / -180 .. 180|S,H|
+|out.animation_camera_height / 高さ|float / 1.6|m / 0 .. 100000|S,H|
 |out.animation_fps / 出力fps|int / 30|fps / 1 .. 120|S,H|
 |out.custom_outputs / カスタム出力|str / []|- / -|S,H|
 |out.name / 名前|str / |- / -|S,H|
@@ -1616,6 +1615,7 @@ scope略号: S=startup、H=history、V=save、E=export、1=single、G=grid、M=m
 |out.content.single.PayloadDescentVelocity_png / payload_parachute_velocity_ned.png|bool / true|- / -|S,H|
 |out.content.single.PayloadSoftFlightTrajectory3D_png / payload_parachute_trajectory_3d.png|bool / true|- / -|S,H|
 |out.content.single.HardFlightAnimation_blend / ballistic_animation.blend|bool / false|- / -|S,H|
+|out.content.single.HardFlightAnimation_kmz / ballistic_animation.kmz|bool / false|- / -|S,H|
 |out.content.grid.landing_point_csv / landing_point.csv|bool / true|- / -|S,H|
 |out.content.grid.cases_csv / cases.csv|bool / true|- / -|S,H|
 |out.content.grid.landing_range_hard_kml / landing_range_ballistic.kml|bool / true|- / -|S,H|
@@ -1690,6 +1690,7 @@ scope略号: S=startup、H=history、V=save、E=export、1=single、G=grid、M=m
 |out.content.montecarlo.input / input|bool / true|- / -|S,H|
 |out.content.montecarlo.result_txt / result.txt|bool / true|- / -|S,H|
 |out.content.single.PayloadHardFlightAnimation_blend / payload_ballistic_animation.blend|bool / false|- / -|S,H|
+|out.content.single.PayloadHardFlightAnimation_kmz / payload_ballistic_animation.kmz|bool / false|- / -|S,H|
 
 ### A.14 SIL（5項目）
 
@@ -1825,6 +1826,7 @@ B.1は選択の数で、できるファイルの数ではない。inputはstate.
 |out.content.single.PayloadDescentVelocity_png|payload_parachute_velocity_ned.png|
 |out.content.single.PayloadSoftFlightTrajectory3D_png|payload_parachute_trajectory_3d.png|
 |out.content.single.HardFlightAnimation_blend|ballistic_animation.blend|
+|out.content.single.HardFlightAnimation_kmz|ballistic_animation.kmz|
 |out.content.grid.landing_point_csv|landing_point.csv|
 |out.content.grid.cases_csv|cases.csv|
 |out.content.grid.landing_range_hard_kml|landing_range_ballistic.kml|
@@ -1896,6 +1898,7 @@ B.1は選択の数で、できるファイルの数ではない。inputはstate.
 |out.content.montecarlo.input|input|
 |out.content.montecarlo.result_txt|case_result.txt|
 |out.content.single.PayloadHardFlightAnimation_blend|payload_ballistic_animation.blend|
+|out.content.single.PayloadHardFlightAnimation_kmz|payload_ballistic_animation.kmz|
 |out.content.single.events_csv|events.csv|
 |out.content.single.summary_csv|summary.csv|
 |out.content.single.LandingMap_png|landing_map.png|
@@ -1923,6 +1926,7 @@ M=Minimum、S=Standard、F=Full。モードCustomの列は一括実行モード�
 |angular_velocity.png|F|-|-|-|
 |attitude.png|F|-|-|-|
 |ballistic_animation.blend|F|-|-|-|
+|ballistic_animation.kmz|F|-|-|-|
 |ballistic_landing_point.csv|-|-|-|MSF|
 |ballistic_log.csv|SF|-|-|-|
 |ballistic_trajectory.kml|SF|-|-|-|
@@ -1999,6 +2003,7 @@ M=Minimum、S=Standard、F=Full。モードCustomの列は一括実行モード�
 |payload_ballistic_acceleration_body.png|SF|-|-|-|
 |payload_ballistic_angle_of_attack.png|SF|-|-|-|
 |payload_ballistic_animation.blend|F|-|-|-|
+|payload_ballistic_animation.kmz|F|-|-|-|
 |payload_ballistic_attitude.png|SF|-|-|-|
 |payload_ballistic_landing_point.csv|-|-|-|MSF|
 |payload_ballistic_log.csv|SF|-|-|-|

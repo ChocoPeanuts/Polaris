@@ -242,13 +242,13 @@ QString report_closest(const StateSchema& schema,const Json& state,const Compari
 QString report_sampling(const StateSchema& schema,const Json& state,const Json& records){
     std::vector<QStringList> rows;
     for(const auto& parameter:uncertainty_parameters(state)){
-        if(!uncertainty_active(parameter,state))continue;double width=setting_number(schema,state,parameter.width);if(width<=0)continue;auto key=uncertainty_sample_key(parameter,state);const double sigma=width*uncertainty_deviation(uncertainty_one_sided(key));
+        if(!uncertainty_active(parameter,state))continue;double width=setting_number(schema,state,parameter.width);if(width<=0)continue;auto key=uncertainty_sample_key(parameter,state);
         double requestedLow=INFINITY,requestedHigh=-INFINITY,usedLow=INFINITY,usedHigh=-INFINITY,observedLow=INFINITY,observedHigh=-INFINITY;size_t bounded=0,count=0;
         for(const auto& row:records){const auto ranges=row.find("sampling_ranges");if(ranges!=row.end()&&ranges->contains(key)){const auto& r=ranges->at(key);requestedLow=std::min(requestedLow,r.at("requested_min").get<double>());requestedHigh=std::max(requestedHigh,r.at("requested_max").get<double>());usedLow=std::min(usedLow,r.at("effective_min").get<double>());usedHigh=std::max(usedHigh,r.at("effective_max").get<double>());bounded+=r.value("bounded",false);++count;}if(row.contains("samples")&&row.at("samples").contains(key)){double x=row.at("samples").at(key);observedLow=std::min(observedLow,x);observedHigh=std::max(observedHigh,x);}}
         auto range=[](double a,double b){return std::isfinite(a)?fixed(a)+" .. "+fixed(b):QString("N/A");};
-        rows.push_back({sample_axis_label(key),QString(uncertainty_one_sided(key)?"+ ":"+/- ")+fixed(width)+" "+str(uncertainty_width_unit(parameter,state)),QString::number(sigma,'g',4),range(requestedLow,requestedHigh),range(usedLow,usedHigh),std::isfinite(usedLow)?fixed((usedLow+usedHigh)/2):QString("N/A"),range(observedLow,observedHigh),QString("%1 / %2").arg(bounded).arg(count)});}
+        rows.push_back({sample_axis_label(key),QString(uncertainty_one_sided(key)?"+ ":"+/- ")+fixed(width)+" "+str(uncertainty_width_unit(parameter,state)),range(requestedLow,requestedHigh),range(usedLow,usedHigh),std::isfinite(usedLow)?fixed((usedLow+usedHigh)/2):QString("N/A"),range(observedLow,observedHigh),QString("%1 / %2").arg(bounded).arg(count)});}
     if(rows.empty())return "  None.\n";
-    return text_table({"Input","Width","Sigma","Requested","Used","Used midpoint","Observed","Limited cases"},rows);
+    return text_table({"Input","Width","Requested","Used","Used midpoint","Observed","Limited cases"},rows);
 }
 QString report_convergence(const Json& series,const Json& metadata){
     std::map<std::string,std::vector<Json>> grouped;for(const auto& row:series)if(row.contains("summary_key"))grouped[row.at("summary_key").get<std::string>()].push_back(row);
