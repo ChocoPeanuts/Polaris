@@ -14,6 +14,7 @@
 #include <cmath>
 #include <sstream>
 #include <locale>
+#include <mutex>
 
 namespace polaris::desktop {
 namespace {
@@ -55,9 +56,13 @@ void capture_custom_plots(const OutputContext& context,const Json& specs,const Q
 }
 void capture_plots(const OutputContext& ctx,const QStringList& selected,const QString& name,size_t index,std::map<QString,Comparison>& plots){
     std::set<QString> standard;for(const auto& entry:ctx.metadata.at("output").at("single_comparison_files"))standard.insert(text(entry));
-    for(const auto& file:selected){if(!standard.count(file))continue;auto scope=file_scope(file);if(!ctx.available(scope))continue;auto& target=plots[file];
-        if(file.endsWith("trajectory_3d.png")){target.paths.push_back({name,trajectory_plot_data(ctx,scope)});target.jobs.insert(name);}
-        else add_curves(target,standard_plot_data(ctx,file,scope),name,index);
+    QStringList files;for(const auto& file:selected)if(standard.count(file)&&ctx.available(file_scope(file)))files<<file;
+    // Each graph is evaluated on its own; they are added in the order of the list.
+    std::vector<StandardPlot> curves(files.size());std::vector<TrajectoryPlot> paths(files.size());auto spatial=[&](size_t i){return files[qsizetype(i)].endsWith("trajectory_3d.png");};
+    parallel_for(curves.size(),simulation_workers(),[&](size_t i){const auto& file=files[qsizetype(i)];const auto scope=file_scope(file);if(spatial(i))paths[i]=trajectory_plot_data(ctx,scope);else curves[i]=standard_plot_data(ctx,file,scope);});
+    for(size_t i=0;i<curves.size();++i){auto& target=plots[files[qsizetype(i)]];
+        if(spatial(i)){target.paths.push_back({name,std::move(paths[i])});target.jobs.insert(name);}
+        else add_curves(target,std::move(curves[i]),name,index);
     }
 }
 const std::string wind_speed_column="wind_speed[m/s]",wind_direction_column="wind_direction[deg]";
@@ -105,7 +110,7 @@ const Json& custom_input_fields(){
                     if(node.contains("bodies")){for(const auto& of:node.at("bodies")){body=of.at("body")=="payload"?of.at("title_key"):Json();if(of.contains("enable_key"))visit(Json::array({Json{{"key",of.at("enable_key")}}}),{});visit(of.at("sections"),{});}body=Json();continue;}
                     if(node.value("layout",std::string{})=="fin_sets"||node.value("layout",std::string{})=="control_fins"){add_fins(page,body,section);continue;}
                     auto title=node.value("title_key",section);
-                    if(node.contains("key")){auto item=node;item["page"]=page;item["section_key"]=section;if(!body.is_null())item["body_key"]=body;result.push_back(std::move(item));}
+                    if(node.contains("key")){auto item=node;item["page"]=page;item["section_key"]=node.value("layout",std::string{})=="toggle_section"?title:section;if(!body.is_null())item["body_key"]=body;result.push_back(std::move(item));}
                     if(node.contains("items"))for(const auto& entry:node.at("items")){auto item=entry;item["page"]=page;item["section_key"]=section;if(!body.is_null())item["body_key"]=body;if(node.contains("label_key"))item["parent_label_key"]=node.at("label_key");result.push_back(std::move(item));}
                     if(node.contains("children"))visit(node.at("children"),title);
                 }
@@ -116,11 +121,9 @@ const Json& custom_input_fields(){
         // Variation rows sit in nested sections (Ranges > Airframe, ...); the innermost section names the group, and the section of the payload its body.
         std::function<void(const Json&,const Json&,const Json&)> variations=[&](const Json& nodes,const Json& section,const Json& body){for(const auto& item:nodes){
             if(item.value("layout",std::string{})=="section"){variations(item.value("children",Json::array()),item.at("title_key"),item.contains("body")?item.at("title_key"):body);continue;}
-            // An X/Y row (components_row) holds one variation per item, named by the row label.
-            if(item.value("layout",std::string{})=="components_row"){for(const auto& entry:item.at("items")){Json row={{"layout","uncertainty_row"},{"key",entry.at("key")},{"label_key",entry.at("label_key")},{"parent_label_key",item.at("label_key")}};variations(Json::array({row}),section,body);}continue;}
             if(item.value("layout",std::string{})=="fin_widths"){add_fins("uncertainty",body,section);continue;}
             if(item.value("layout",std::string{})!="uncertainty_row")continue;
-            auto field=item;field["page"]="uncertainty";field["category_key"]=metadata.at("pages").at("uncertainty").at("title_key");field["section_key"]=section;if(!body.is_null())field["body_key"]=body;result.push_back(field);const auto& spec=resource_json("settings_schema.json").at("fields").at(field.at("key").get<std::string>());if(spec.contains("variation_unit_key")){field["key"]=spec.at("variation_unit_key");field["layout"]="setting";result.push_back(std::move(field));}
+            auto field=item;field["page"]="uncertainty";field["category_key"]=metadata.at("pages").at("uncertainty").at("title_key");field["section_key"]=section;if(!body.is_null())field["body_key"]=body;result.push_back(field);const auto& spec=resource_json("settings_schema.json").at("fields").at(field.at("key").get<std::string>());if(spec.contains("variation_unit_key")){field["key"]=spec.at("variation_unit_key");field["layout"]="setting";result.push_back(field);}
         }};
         variations(metadata.at("pages").at("uncertainty").at("children"),"",Json());
         result.push_back({{"key","sil.active"},{"page","sil"},{"category_key","#LOC_SIL_Title"},{"section_key",""}});
@@ -189,7 +192,7 @@ QStringList selected_single_comparisons(const Json& state,const Json& metadata){
     QStringList files;const auto& map=metadata.at("output").at("single_comparison_files");for(const auto& file:selected_files(state,metadata,"Custom"))if(map.contains(file.toStdString()))files<<text(map.at(file.toStdString()));
     files.removeDuplicates();return files;
 }
-namespace {bool fin_width(const std::string& key){auto fin=fin_key(key);return fin&&fin->field=="angle_width";}}
+namespace {bool fin_width(const std::string& key){auto fin=fin_key(key);return fin&&fin_schema().field(fin->field).at("page")=="uncertainty";}}
 bool custom_override_set_only(const std::string& key){return fin_width(key)||key=="sim.montecarlo_runs"||key.rfind("uncertainty.",0)==0;}
 bool custom_override_applicable(const std::string& key,const std::string& mode){
     if(key.rfind("wind.grid_",0)==0)return mode=="Grid";
@@ -199,6 +202,21 @@ bool custom_override_applicable(const std::string& key,const std::string& mode){
 }
 bool custom_override_allowed(const StateSchema& schema,const std::string& key){if(auto fin=fin_key(key))return setting_defined(schema,key)&&fin->field!="position_base";return schema.has_field(key)&&custom_input_index().count(key)!=0;}
 Json custom_jobs(const Json& state){auto jobs=Json::parse(state.value("sim.custom_jobs",std::string("[]")));if(!jobs.is_array()||jobs.size()>100)throw std::invalid_argument("#LOC_CustomRun_InvalidJobs");return jobs;}
+Json custom_outline(const Json& state){
+    auto saved=Json::parse(state.value("sim.custom_groups",std::string("[]")));if(!saved.is_array())throw std::invalid_argument("#LOC_CustomRun_InvalidJobs");
+    std::set<std::string> free,groups;const auto jobs=custom_jobs(state);for(const auto& job:jobs)free.insert(job.at("id").get<std::string>());Json result=Json::array();
+    auto take=[&](const Json& id){return id.is_string()&&free.erase(id.get<std::string>());};
+    for(const auto& node:saved){if(!node.is_object())throw std::invalid_argument("#LOC_CustomRun_InvalidJobs");
+        if(node.contains("job")){if(take(node.at("job")))result.push_back({{"job",node.at("job")}});continue;}
+        auto group=Json{{"id",node.at("id").get<std::string>()},{"name",node.at("name").get<std::string>()},{"enabled",node.at("enabled").get<bool>()},{"jobs",Json::array()}};if(!groups.insert(group.at("id")).second)throw std::invalid_argument("#LOC_CustomRun_InvalidJobs");
+        for(const auto& id:node.at("jobs"))if(take(id))group["jobs"].push_back(id);result.push_back(std::move(group));}
+    for(const auto& job:jobs)if(take(job.at("id")))result.push_back({{"job",job.at("id")}});return result;
+}
+Json custom_runs(const Json& state){
+    const auto jobs=custom_jobs(state);Json result=Json::array();
+    auto add=[&](const Json& id,bool enabled){for(const auto& job:jobs)if(job.at("id")==id){result.push_back(job);if(!enabled)result.back()["enabled"]=false;return;}};
+    for(const auto& node:custom_outline(state))if(node.contains("job"))add(node.at("job"),true);else for(const auto& id:node.at("jobs"))add(id,node.at("enabled").get<bool>());return result;
+}
 namespace {bool setting_is(const Json& state,const std::string& key,const char* value){return has_setting(state,key)&&setting_value(state,key)==value;}}
 Json custom_effective_state(const StateSchema& schema,const Json& baseline,const Json& job){
     auto mode=job.at("mode").get<std::string>();if(mode!="Single"&&mode!="Grid"&&mode!="Monte Carlo")throw std::invalid_argument("#LOC_CustomRun_InvalidMode");
@@ -260,7 +278,7 @@ void validate_custom_jobs(const StateSchema& schema,const Json& baseline,const J
 Json run_custom(const StateSchema& schema,Json baseline,const Json& metadata,const QString& cache,std::shared_ptr<std::atomic<bool>> cancel,const std::function<void(const Progress&)>& report){
     // Deferred callbacks also run during failure recovery, after the try scope exits.
     // Keep their referenced inputs and plot storage alive until pending is destroyed.
-    auto files=std::make_shared<RunFiles>(baseline);QString directory;Json outcomes=Json::array(),active=Json::array();std::vector<Json> inputs;std::vector<std::map<QString,Comparison>> jobPlots;std::vector<DeferredOutput> pending;QStringList warnings,errors,generated;Json silError;std::string stage="prepare";auto started=QDateTime::currentDateTimeUtc();bool aborted=false,ended_early=false;
+    auto files=std::make_shared<RunFiles>(baseline);QString directory;Json outcomes=Json::array(),active=Json::array();std::vector<Json> inputs;std::vector<std::map<QString,Comparison>> jobPlots;std::vector<double> flown;std::mutex reporting;std::vector<DeferredOutput> pending;QStringList warnings,errors,generated;Json silError;std::string stage="prepare";auto started=QDateTime::currentDateTimeUtc();bool aborted=false,ended_early=false;
     auto selected=selected_files(baseline,metadata,"Custom");auto comparisons=selected_single_comparisons(baseline,metadata);auto customComparisons=custom_comparison_specs(baseline);
     // The value of an input as the report shows it: the number with its unit and the base of a position.
     auto applied=[&](const Json& item){const auto key=item.at("key").get<std::string>();const auto& value=item.at("applied_value");const auto unit=input_unit(setting_field(schema,key));auto shown=value.is_boolean()?QString(value.get<bool>()?"Enabled":"Disabled"):text(value);if(bool number=false;!unit.empty()){const double x=shown.toDouble(&number);if(number)shown=number_text(x,10);}if(shown.isEmpty())shown="N/A";if(!unit.empty()&&unit!="-")shown+=" ["+QString::fromStdString(unit)+"]";if(item.contains("applied_reference"))shown+=" from "+text(item.at("applied_reference"));return shown;};
@@ -277,10 +295,10 @@ Json run_custom(const StateSchema& schema,Json baseline,const Json& metadata,con
         QStringList failures;for(const auto& error:errors)failures<<error_caption(error.toStdString());
         for(auto [title,lines]:{std::pair{"Generated Files",&generated},{"Warnings",&warnings},{"Errors",&failures}})s+='\n'+report_section(title)+(lines->isEmpty()?QString("None"):lines->join('\n'))+'\n';return s;};
     try{
-        files->start();directory=files->directory;stopped(cancel);report({"prepare"});auto jobs=custom_jobs(baseline);validate_custom_jobs(schema,baseline,jobs);auto environment=load_environment(cache,[cancel](){return cancel->load();});
+        files->start();directory=files->directory;stopped(cancel);report({"prepare"});auto jobs=custom_runs(baseline);validate_custom_jobs(schema,baseline,jobs);auto environment=load_environment(cache,[cancel](){return cancel->load();});
         for(const auto& job:jobs){if(!job.value("enabled",true))continue;stopped(cancel);auto input=custom_effective_state(schema,baseline,job);
             auto preflight=input;if(job.at("mode")=="Grid"){preflight["wind.enabled"]=true;preflight["wind.model"]="Power Law";preflight["wind.single_speed"]=0.;preflight["wind.single_direction"]=0.;grid_case_count(schema,input);}
-            else if(job.at("mode")=="Monte Carlo"){auto count=schema.numeric_value("sim.montecarlo_runs",input.at("sim.montecarlo_runs"));if(count<1||count>10000)throw std::invalid_argument("Invalid Monte Carlo case count");}
+            else if(job.at("mode")=="Monte Carlo"){auto count=schema.numeric_value("sim.montecarlo_runs",input.at("sim.montecarlo_runs"));if(count<1||count>10000)throw std::invalid_argument("Invalid Monte Carlo case count");check_targets(schema,input);}
             preflight["sim.mode"]="Single";auto resolved=environment.resolve(schema,preflight);environment.config(resolved);
             if(job.at("mode")=="Monte Carlo"){
                 SamplingDomain domain(schema,preflight,resolved);
@@ -291,14 +309,26 @@ Json run_custom(const StateSchema& schema,Json baseline,const Json& metadata,con
         }
         stopped(cancel);std::map<QString,Comparison> plots;std::vector<std::string> columns;
         for(const auto& job:active)if(job.at("mode")=="Grid")for(const auto& item:job.at("overrides")){auto key=item.at("key").get<std::string>();if(grid_wind_key(key)||key.rfind("out.",0)==0||key.rfind("sim.",0)==0||key.rfind("uncertainty.",0)==0)continue;if(std::find(columns.begin(),columns.end(),key)==columns.end())columns.push_back(key);auto reference=custom_reference_key(key);if(!reference.empty()&&std::find(columns.begin(),columns.end(),reference)==columns.end())columns.push_back(reference);}
-        files->log("PREPARED",std::to_string(inputs.size())+" jobs");stage="simulation";pending.resize(inputs.size());jobPlots.resize(inputs.size());
-        for(size_t i=0;i<inputs.size();++i){
-            stopped(cancel);auto& input=inputs[i];auto name=text(active[i].at("name"));if(files->developer())input["__output_directory"]=(directory+"/"+name).toStdString();files->log("JOB_START",name.toStdString());
-            auto progress=[&,i,name](const Progress& value){auto p=value;if(p.phase=="output"){p.detail=name+(p.detail.isEmpty()?QString{}:" / "+p.detail);p.fraction=double(i)/inputs.size();}else{p.job_index=i;p.job_count=inputs.size();p.job_name=name;}if(files->developer())files->progress(name.toStdString()+" / "+p.phase,"fraction="+std::to_string(p.fraction)+" completed="+std::to_string(p.completed)+" total="+std::to_string(p.total));report(p);};
+        files->log("PREPARED",std::to_string(inputs.size())+" jobs");stage="simulation";pending.resize(inputs.size());jobPlots.resize(inputs.size());flown.resize(inputs.size());
+        // Neighbouring Single jobs fly side by side; the other jobs use every worker themselves, and a SIL build stops the jobs after it.
+        auto alone=[&](size_t i){return active[i].at("mode")!="Single"||sil_use(inputs[i]).any;};
+        auto fly=[&](size_t i,size_t begin,size_t end){
+            auto& input=inputs[i];auto name=text(active[i].at("name"));if(files->developer())input["__output_directory"]=(directory+"/"+name).toStdString();files->log("JOB_START",name.toStdString());
+            auto progress=[&,i,begin,end,name](const Progress& value){auto p=value;if(files->developer())files->progress(name.toStdString()+" / "+p.phase,"fraction="+std::to_string(p.fraction)+" completed="+std::to_string(p.completed)+" total="+std::to_string(p.total));
+                if(p.phase=="output"){p.detail=name+(p.detail.isEmpty()?QString{}:" / "+p.detail);p.fraction=double(i)/inputs.size();report(p);return;}
+                std::lock_guard<std::mutex> lock(reporting);size_t job=i;
+                if(p.phase=="compute"){flown[i]=p.fraction;double sum=0;for(size_t k=begin;k<end;++k)sum+=flown[k];job=std::min(begin+size_t(sum),end-1);p.fraction=sum-double(job-begin);}
+                else if(p.phase=="prepare"&&i!=begin)return;
+                p.job_index=job;p.job_count=inputs.size();p.job_name=text(active[job].at("name"));report(p);};
             auto captured=[&,i,name](const OutputContext& ctx,const QStringList&){if(!comparisons.empty())capture_plots(ctx,comparisons,name,i,jobPlots[i]);if(!customComparisons.empty())capture_custom_plots(ctx,customComparisons,name,i,jobPlots[i]);};
-            auto result=run_job(schema,input,metadata,cache,cancel,progress,captured,&pending[i]);result["sil_enabled"]=sil_use(input).any;if(!result.contains("sil_error")&&std::any_of(outcomes.begin(),outcomes.end(),[](const Json& job){return job.contains("sil_monitor");}))result.erase("sil_monitor");result["name"]=active[i].at("name");result["id"]=active[i].at("id");result["mode"]=active[i].at("mode");result["overrides"]=active[i].at("overrides");for(auto& item:result["overrides"]){auto key=item.at("key").get<std::string>();item["applied_value"]=setting_value(input,key);item["key"]=key;auto reference=custom_reference_key(key);if(!reference.empty())item["applied_reference"]=setting_value(input,reference);}outcomes.push_back(std::move(result));
+            return run_job(schema,input,metadata,cache,cancel,progress,captured,&pending[i]);};
+        auto keep=[&](size_t i,Json result){const auto& input=inputs[i];result["sil_enabled"]=sil_use(input).any;if(!result.contains("sil_error")&&std::any_of(outcomes.begin(),outcomes.end(),[](const Json& job){return job.contains("sil_monitor");}))result.erase("sil_monitor");result["name"]=active[i].at("name");result["id"]=active[i].at("id");result["mode"]=active[i].at("mode");result["overrides"]=active[i].at("overrides");for(auto& item:result["overrides"]){auto key=item.at("key").get<std::string>();item["applied_value"]=setting_value(input,key);item["key"]=key;auto reference=custom_reference_key(key);if(!reference.empty())item["applied_reference"]=setting_value(input,reference);}outcomes.push_back(std::move(result));
             if(outcomes.back().value("aborted",false))throw Cancelled();
-            if(outcomes.back().value("failure_category",std::string{})=="sil_compile"){stage="sil_compile";silError=outcomes.back().value("sil_error",Json());throw std::runtime_error(outcomes.back().value("error",std::string("SIL build failed")));}
+            if(outcomes.back().value("failure_category",std::string{})=="sil_compile"){stage="sil_compile";silError=outcomes.back().value("sil_error",Json());throw std::runtime_error(outcomes.back().value("error",std::string("SIL build failed")));}};
+        for(size_t begin=0,end=0;begin<inputs.size();begin=end){
+            end=begin+1;if(!alone(begin))while(end<inputs.size()&&!alone(end))++end;stopped(cancel);
+            std::vector<Json> results(end-begin);parallel_for(results.size(),simulation_workers(),[&](size_t k){results[k]=fly(begin+k,begin,end);});
+            for(size_t k=0;k<results.size();++k)keep(begin+k,std::move(results[k]));
         }
         stopped(cancel);stage="output";report({"output"});
         stopped(cancel);files->begin_output();files->ensure();directory=files->directory;files->log("OUTPUT_START");
@@ -307,7 +337,8 @@ Json run_custom(const StateSchema& schema,Json baseline,const Json& metadata,con
             if(outcomes[i].value("aborted",false))throw Cancelled();if(!outcomes[i].value("success",false))errors<<name+": "+text(outcomes[i].value("error",Json("Job failed")));
             else for(auto& [file,source]:jobPlots[i]){auto& target=plots[file];if(target.jobs.empty()){target=std::move(source);continue;}if(target.x!=source.x||target.left!=source.left||target.right!=source.right){target.valid=false;errors<<"Comparison definitions differ: "+file;continue;}target.jobs.insert(source.jobs.begin(),source.jobs.end());for(auto& curve:source.curves)target.curves.push_back(std::move(curve));for(auto& path:source.paths)target.paths.push_back(std::move(path));target.options.bands.insert(target.options.bands.end(),source.options.bands.begin(),source.options.bands.end());}
         }
-        QStringList skipped;for(auto& [name,plot]:plots){stopped(cancel);if(!plot.valid)continue;if(plot.jobs.size()<2){skipped<<name;continue;}auto file="compare_"+name;image(directory+"/"+file,plot.paths.empty()?plot_image(plot.curves,plot.x,plot.left,plot.right,plot.options):trajectory_comparison_image(plot.paths));generated<<file;}
+        QStringList skipped;std::vector<std::pair<QString,const Comparison*>> drawn;for(const auto& [name,plot]:plots){if(!plot.valid)continue;if(plot.jobs.size()<2)skipped<<name;else drawn.emplace_back("compare_"+name,&plot);}
+        parallel_for(drawn.size(),simulation_workers(),[&](size_t i){stopped(cancel);const auto& [file,plot]=drawn[i];image(directory+"/"+file,plot->paths.empty()?plot_image(plot->curves,plot->x,plot->left,plot->right,plot->options):trajectory_comparison_image(plot->paths));});for(const auto& row:drawn)generated<<row.first;
         if(!skipped.isEmpty())warnings<<"Comparison skipped (fewer than two applicable Single jobs): "+skipped.join(", ");
         const std::array<std::string,4> branches={"hard","soft","payload_hard","payload_soft"};
         for(const auto& branch:branches){auto csv=branch_file(branch)+"_landing_point.csv",kml="landing_range_"+branch_file(branch)+".kml";if(!selected.contains(csv)&&!selected.contains(kml))continue;Json rows=Json::array();bool complete=true,haveGrid=false;size_t flying=0;// Cases that had not landed at the end time: they have no point, and are no failure.

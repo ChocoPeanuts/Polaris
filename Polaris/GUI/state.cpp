@@ -88,6 +88,7 @@ Json StateSchema::payload(const Json& state,const std::string& version,const std
 double StateSchema::numeric_value(const std::string& key,const Json& value) const{
     const auto& spec=field(key);auto type=spec.at("type").get<std::string>();if(type!="float"&&type!="int")throw std::invalid_argument("Not a numeric field: "+key);
     double number;
+    if(spec.contains("blank")&&value.is_string()&&value.get_ref<const std::string&>().find_first_not_of(" \t")==std::string::npos)return spec.at("blank").get<double>();// An input that may be left empty.
     if(value.is_number())number=value.get<double>();
     else if(value.is_string()){
         std::istringstream stream(value.get<std::string>());stream.imbue(std::locale::classic());stream>>number;

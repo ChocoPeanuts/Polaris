@@ -179,11 +179,18 @@ class CardDelegate:public QStyledItemDelegate {
 public:explicit CardDelegate(QTableWidget* table):QStyledItemDelegate(table),table_(table){}
     void paint(QPainter* painter,const QStyleOptionViewItem& option,const QModelIndex& index)const override{
         const auto colors=qApp->palette();auto* reorder=dynamic_cast<ReorderTable*>(table_);bool selected=(reorder&&(reorder->reorderRow()==index.row()||reorder->editingRow()==index.row()))||(table_->selectionMode()!=QAbstractItemView::NoSelection&&table_->selectionModel()->isSelected(index));
-        auto rect=QRect(1,option.rect.y()+ui_pixels(table_,2),table_->viewport()->width()-3,option.rect.height()-ui_pixels(table_,4));// One pixel inside: a line on the very edge is cut off at fractional display scales.
-        painter->save();painter->setClipRect(option.rect);painter->setPen(selected?colors.color(QPalette::Highlight):option.palette.color(QPalette::Mid));painter->setBrush(selected?colors.color(QPalette::Highlight):option.palette.color(QPalette::Button));painter->drawRect(rect);painter->restore();
-        auto text=option;text.state&=~(QStyle::State_Selected|QStyle::State_HasFocus);text.backgroundBrush=Qt::NoBrush;if(selected){text.palette.setColor(QPalette::Text,colors.color(QPalette::HighlightedText));text.palette.setColor(QPalette::WindowText,colors.color(QPalette::HighlightedText));}QStyledItemDelegate::paint(painter,text,index);
+        const int row=index.row(),indent=reorder?reorder->indent(row):0;const bool target=reorder&&reorder->groupUnderRow()==row;
+        auto rect=QRect(1+indent,option.rect.y()+ui_pixels(table_,2),table_->viewport()->width()-3-indent,option.rect.height()-ui_pixels(table_,4));// One pixel inside: a line on the very edge is cut off at fractional display scales.
+        painter->save();painter->setClipRect(option.rect);painter->setPen(selected||target?colors.color(QPalette::Highlight):option.palette.color(QPalette::Mid));painter->setBrush(selected?colors.color(QPalette::Highlight):option.palette.color(QPalette::Button));painter->drawRect(rect);painter->restore();
+        auto text=option;text.state&=~(QStyle::State_Selected|QStyle::State_HasFocus);text.backgroundBrush=Qt::NoBrush;if(selected){text.palette.setColor(QPalette::Text,colors.color(QPalette::HighlightedText));text.palette.setColor(QPalette::WindowText,colors.color(QPalette::HighlightedText));}
+        if(reorder&&!reorder->outline.empty()){if(reorder->outline[size_t(row)].off)text.state&=~QStyle::State_Enabled;if(index.column()==2)text.rect=textRect(option.rect,row);
+            // The grip of a member lies below the second column.
+            if(indent&&index.column()==0)return;if(indent&&index.column()==1){auto grip=text;grip.rect=QRect(indent,option.rect.y(),table_->columnWidth(0),option.rect.height());QStyledItemDelegate::paint(painter,grip,index.siblingAtColumn(0));return;}}
+        QStyledItemDelegate::paint(painter,text,index);
     }
+    void updateEditorGeometry(QWidget* editor,const QStyleOptionViewItem& option,const QModelIndex& index)const override{auto text=option;text.rect=textRect(option.rect,index.row());QStyledItemDelegate::updateEditorGeometry(editor,text,index);}
 private:QTableWidget* table_;
+    QRect textRect(QRect rect,int row)const{if(auto* reorder=dynamic_cast<ReorderTable*>(table_))rect.adjust(reorder->indent(row)+reorder->lead(row),0,-reorder->tail(row),0);return rect;}
 };
 class InputLabelTips:public QObject {
 public:InputLabelTips(QLabel* label,QWidget* field):QObject(label),label_(label),base_(label->toolTip()){
@@ -243,6 +250,7 @@ QString automatic_input_number(double value,int decimals){
 }
 QString coordinate_number(double degrees){return automatic_input_number(degrees,6);}
 NumericEntry::NumericEntry(QWidget* parent,const Json& spec,const Json& catalog):QLineEdit(parent),schema_(numeric_schema(spec)),specification_(spec),catalog_(catalog){
+    if(spec.contains("blank"))setPlaceholderText(numeric_text(spec.at("blank")));
     connect(this,&QLineEdit::textEdited,this,[this](){editing_=true;validity({});});connect(this,&QLineEdit::editingFinished,this,[this](){commit();});
 }
 void NumericEntry::setValue(const Json& value){editing_=false;setText(numeric_text(value));refreshValidity();}
@@ -267,7 +275,7 @@ void NumericEntry::commit(){
     editing_=false;
     if(value_transform||preserve_precision){if(isModified())setText(numeric_text(text().trimmed().toStdString()));refreshValidity(true);return;}
     if(!isModified()){refreshValidity(true);return;} // Validate restored values without rounding them.
-    setText(text().trimmed());if(text().isEmpty())setText(numeric_text(specification_.at("default")));
+    setText(text().trimmed());if(text().isEmpty())setText(numeric_text(specification_.at("default")));if(text().isEmpty()){refreshValidity(true);return;}
     if(!refreshValidity(true))return;double value=schema_.numeric_value("value",text().trimmed().toStdString());std::ostringstream stream;stream.imbue(std::locale::classic());auto decimals=specification_.value("decimals",Json(nullptr));
     QString normalized;if(decimals.is_number_integer()){int precision=decimals.get<int>();if(precision<=0)value=std::nearbyint(value);stream<<std::fixed<<std::setprecision(std::max(0,precision))<<value;normalized=numeric_text(stream.str());}else normalized=numeric_text(value);
     try{double rounded=schema_.numeric_value("value",normalized.toStdString());if(extra_validation&&!extra_validation(rounded).isEmpty())normalized=numeric_text(text().toStdString());}catch(const std::exception&){normalized=numeric_text(text().toStdString());}
@@ -401,21 +409,49 @@ void Toggle::paintEvent(QPaintEvent*){QPainter p(this);p.setRenderHint(QPainter:
 namespace {constexpr int slide_ms=250;double slide(double from,double to,qint64 elapsed,int duration){static const QEasingCurve curve(QEasingCurve::InOutQuad);return from+(to-from)*curve.valueForProgress(std::min(1.,double(elapsed)/std::max(1,duration)));}}
 ReorderTable::ReorderTable(int rows,int columns,QWidget* parent):QTableWidget(rows,columns,parent){frame_.setTimerType(Qt::PreciseTimer);frame_.setInterval(10);connect(&frame_,&QTimer::timeout,this,[this](){animate();});rename_.setSingleShot(true);connect(&rename_,&QTimer::timeout,this,[this](){if(const auto index=currentIndex();index.isValid()&&selectionModel()->isSelected(index))edit(index);});auto changed=[this](){if(!rows_.empty())release();};connect(model(),&QAbstractItemModel::rowsAboutToBeRemoved,this,changed);connect(model(),&QAbstractItemModel::rowsInserted,this,changed);connect(model(),&QAbstractItemModel::dataChanged,this,changed);connect(model(),&QAbstractItemModel::modelReset,this,changed);}
 void ReorderTable::showCells(bool shown){for(int r=0;r<rowCount();++r)for(int c=0;c<columnCount();++c)if(auto* widget=cellWidget(r,c))widget->setVisible(shown);}
+int ReorderTable::indent(int row)const{if(outline.empty()||size_t(row)>=outline.size())return 0;const bool inside=row==from_&&!rows_.empty()?into_>=0||target_>=0:outline[size_t(row)].group>=0;return inside?ui_pixels(this,32):0;}
+int ReorderTable::lead(int row)const{return !outline.empty()&&size_t(row)<outline.size()&&outline[size_t(row)].container?ui_pixels(this,30):0;}
+int ReorderTable::tail(int row)const{return !outline.empty()&&size_t(row)<outline.size()&&outline[size_t(row)].container?ui_pixels(this,70):0;}
+bool ReorderTable::grip(const QPoint& at)const{const int row=rowAt(at.y());if(row<fixed_rows)return false;const int x=at.x()-(row<0?0:indent(row));return x>=0&&columnAt(x)==0;}
+QRect ReorderTable::cellRect(int row,int column)const{
+    QRect cell(columnViewportPosition(column),0,columnWidth(column),rowHeight(row));if(outline.empty())return cell;
+    if(column==1)cell=QRect(cell.x()+indent(row),0,cell.width()+lead(row),cell.height());else if(column==3)cell.setLeft(cell.x()-tail(row));return cell;
+}
 void ReorderTable::lift(){
     if(auto* focus=QApplication::focusWidget();focus&&viewport()->isAncestorOf(focus))focus->clearFocus();
     const int origin=rowViewportPosition(0);std::vector<Row> rows(static_cast<size_t>(rowCount()));for(int r=0;r<rowCount();++r){rows[size_t(r)].top=rowViewportPosition(r)-origin;rows[size_t(r)].height=rowHeight(r);}
+    if(!outline.empty()){rest_.clear();gap_=0;target_=outline[size_t(from_)].group;for(int r=0;r<rowCount();++r){if(outline[size_t(r)].group==from_){rows[size_t(r)].height=0;continue;}if(r==from_){gap_=int(rest_.size());continue;}rest_.push_back(r);}}
     rows_=std::move(rows);to_=from_;showCells(false);frame_.start();
 }
-void ReorderTable::drag(int y){
-    auto& held=rows_[size_t(from_)];const int last=rows_.back().top+rows_.back().height-held.height;const int first=rows_[size_t(fixed_rows)].top;held.offset=std::clamp(double(held.top+y-press_.y()),double(first),double(std::max(first,last)))-held.top;
+void ReorderTable::slideTo(Row& row,double goal){if(goal!=row.goal){row.start=row.offset;row.goal=goal;row.moved.start();}}
+void ReorderTable::drag(const QPoint& at){
+    if(!outline.empty()){dragNode(at);return;}
+    auto& held=rows_[size_t(from_)];const int last=rows_.back().top+rows_.back().height-held.height;const int first=rows_[size_t(fixed_rows)].top;held.offset=std::clamp(double(held.top+at.y()-press_.y()),double(first),double(std::max(first,last)))-held.top;
     const double top=held.top+held.offset,bottom=top+held.height;to_=from_;
     for(int r=from_+1;r<int(rows_.size());++r)if(rows_[size_t(r)].height&&bottom>rows_[size_t(r)].top+rows_[size_t(r)].height/2.)to_=r;
     for(int r=from_-1;r>=fixed_rows;--r)if(rows_[size_t(r)].height&&top<rows_[size_t(r)].top+rows_[size_t(r)].height/2.)to_=r;
-    for(int r=0;r<int(rows_.size());++r){if(r==from_)continue;auto& row=rows_[size_t(r)];const double goal=r>from_&&r<=to_?-held.height:r<from_&&r>=to_?held.height:0;if(goal!=row.goal){row.start=row.offset;row.goal=goal;row.moved.start();}}
+    for(int r=0;r<int(rows_.size());++r)if(r!=from_)slideTo(rows_[size_t(r)],r>from_&&r<=to_?-held.height:r<from_&&r>=to_?held.height:0);
+    viewport()->update();
+}
+// All rows of an outline have the same height. `gap_` counts the other rows above the free place.
+void ReorderTable::dragNode(const QPoint& at){
+    auto& held=rows_[size_t(from_)];const double h=held.height;const int n=int(rest_.size());held.offset=std::clamp(double(held.top+at.y()-press_.y()),0.,n*h)-held.top;const double middle=held.top+held.offset+h/2;
+    auto node=[&](int k)->const Node&{return outline[size_t(rest_[size_t(k)])];};into_=target_=-1;
+    if(outline[size_t(from_)].container){// Past whole blocks: another group with the members shown, or a single row.
+        auto down=[&](int k){int count=1;while(k+count<n&&node(k+count).group>=0)++count;return count;};auto up=[&](int k){int count=1;while(node(k-count).group>=0)++count;return count;};
+        for(;;){if(gap_<n&&middle>(gap_+down(gap_)/2.+.5)*h)gap_+=down(gap_);else if(gap_>0&&middle<(gap_-up(gap_)/2.+.5)*h)gap_-=up(gap_);else break;}
+    }else{
+        // A group without a visible member takes the row in when it is held above its middle.
+        auto lone=[&](int k){return node(k).container&&!(k+1<n&&node(k+1).group==rest_[size_t(k)]);};
+        for(;;){if(gap_<n&&middle>(gap_+(lone(gap_)?1.8:1.))*h)++gap_;else if(gap_>0&&middle<(gap_-1+(lone(gap_-1)?.2:1.))*h)--gap_;else break;}
+        if(gap_<n&&lone(gap_)&&middle>(gap_+1.2)*h)into_=rest_[size_t(gap_)];if(gap_>0&&lone(gap_-1)&&middle<(gap_-.2)*h)into_=rest_[size_t(gap_-1)];
+        if(gap_>0){const auto& above=node(gap_-1);const int group=above.container&&!above.closed?rest_[size_t(gap_-1)]:above.group;if(group>=0)target_=gap_<n&&node(gap_).group==group?group:(outline[size_t(from_)].group>=0?ui_pixels(this,32):0)+at.x()-press_.x()>ui_pixels(this,16)?group:-1;}
+    }
+    for(int k=0;k<n;++k){auto& row=rows_[size_t(rest_[size_t(k)])];slideTo(row,(k>=gap_?k+1:k)*h-row.top);}
     viewport()->update();
 }
 void ReorderTable::drop(){
-    auto& held=rows_[size_t(from_)];const auto& slot=rows_[size_t(to_)];dropping_=true;held.start=held.offset;held.goal=to_>from_?slot.top+slot.height-held.height-held.top:slot.top-held.top;held.moved.start();
+    auto& held=rows_[size_t(from_)];const auto& slot=rows_[size_t(to_)];dropping_=true;held.start=held.offset;held.goal=!outline.empty()?gap_*held.height-held.top:to_>from_?slot.top+slot.height-held.height-held.top:slot.top-held.top;held.moved.start();
 }
 void ReorderTable::animate(){
     if(rows_.empty()){frame_.stop();return;}bool moving=false;
@@ -424,19 +460,19 @@ void ReorderTable::animate(){
     if(dropping_){if(!moving){finish();return;}}
     else if(const int y=viewport()->mapFromGlobal(QCursor::pos()).y();(y<0||y>viewport()->height())&&(!scrolled_.isValid()||scrolled_.elapsed()>80)){// Scroll a long list while the pointer is beyond its edge.
         const int before=rowViewportPosition(0);verticalScrollBar()->triggerAction(y<0?QAbstractSlider::SliderSingleStepSub:QAbstractSlider::SliderSingleStepAdd);scrolled_.start();
-        if(const int shift=rowViewportPosition(0)-before;shift){press_.ry()+=shift;showCells(false);drag(y);}
+        if(const int shift=rowViewportPosition(0)-before;shift){press_.ry()+=shift;showCells(false);drag(viewport()->mapFromGlobal(QCursor::pos()));}
     }
     viewport()->update();
 }
 // The rows keep their new places until the list is rebuilt, which may happen a moment later.
 void ReorderTable::finish(){
-    frame_.stop();dropping_=false;const int from=from_,to=to_;for(auto& row:rows_)row.offset=row.goal;viewport()->update();QPointer<ReorderTable> alive(this);if(from!=to&&reordered)reordered(from,to);if(alive&&!rows_.empty())QTimer::singleShot(from!=to?30:0,this,[this](){if(!rows_.empty()&&!frame_.isActive())release();});
+    frame_.stop();dropping_=false;const int from=from_,to=to_;for(auto& row:rows_)row.offset=row.goal;viewport()->update();QPointer<ReorderTable> alive(this);const bool node=!outline.empty();if(node&&regrouped)regrouped(from,into_>=0?into_:target_,into_>=0?-2:gap_?rest_[size_t(gap_-1)]:-1);else if(from!=to&&reordered)reordered(from,to);if(alive&&!rows_.empty())QTimer::singleShot(node||from!=to?30:0,this,[this](){if(!rows_.empty()&&!frame_.isActive())release();});
 }
 void ReorderTable::release(){
-    frame_.stop();rows_.clear();from_=to_=-1;dropping_=false;showCells(true);updateEditorGeometries();viewport()->update();
+    frame_.stop();rows_.clear();from_=to_=into_=target_=-1;dropping_=false;showCells(true);updateEditorGeometries();viewport()->update();
 }
 // Placing the cell widgets also shows them; while a row is moved they stay hidden.
-void ReorderTable::updateEditorGeometries(){if(rows_.empty())QTableWidget::updateEditorGeometries();}
+void ReorderTable::updateEditorGeometries(){if(!rows_.empty())return;QTableWidget::updateEditorGeometries();if(outline.size()==size_t(rowCount()))for(int r=0;r<rowCount();++r)for(int c:{1,3})if(auto* widget=cellWidget(r,c))widget->setGeometry(cellRect(r,c).translated(0,rowViewportPosition(r)));}
 // A click on the chosen row edits its text once it cannot become a double click any more. The timer of Qt runs on after one.
 bool ReorderTable::edit(const QModelIndex& index,EditTrigger trigger,QEvent* event){
     if(trigger!=SelectedClicked)return QTableWidget::edit(index,trigger,event);
@@ -449,18 +485,19 @@ void ReorderTable::paintEvent(QPaintEvent* event){
     if(rows_.empty()){QTableWidget::paintEvent(event);return;}QPainter painter(viewport());const double ratio=viewport()->devicePixelRatioF();const int origin=rowViewportPosition(0);const bool cards=dynamic_cast<CardDelegate*>(itemDelegate());
     auto draw=[&](int r){
         const auto& row=rows_[size_t(r)];double y=origin+row.top+row.offset;if(row.height<=0||y>=viewport()->height()||y+row.height<=0)return;if(y!=std::floor(y))y=std::round(y*ratio)/ratio;painter.save();painter.translate(0,y);if(!cards)painter.fillRect(0,0,viewport()->width(),row.height,palette().color(QPalette::Base));
-        for(int c=0;c<columnCount();++c){const int x=columnViewportPosition(c);auto index=model()->index(r,c);QStyleOptionViewItem option;initViewItemOption(&option);option.rect=QRect(x,0,columnWidth(c),row.height);itemDelegateForIndex(index)->paint(&painter,option,index);if(auto* widget=cellWidget(r,c))widget->render(&painter,QPoint(x,0),QRegion(),QWidget::DrawChildren);}
+        for(int c=0;c<columnCount();++c){const int x=columnViewportPosition(c);auto index=model()->index(r,c);QStyleOptionViewItem option;initViewItemOption(&option);option.rect=QRect(x,0,columnWidth(c),row.height);itemDelegateForIndex(index)->paint(&painter,option,index);}
+        for(int c=0;c<columnCount();++c)if(auto* widget=cellWidget(r,c))widget->render(&painter,cellRect(r,c).topLeft(),QRegion(),QWidget::DrawChildren);
         painter.restore();
     };
     for(int r=0;r<int(rows_.size());++r)if(r!=from_)draw(r);if(from_>=0)draw(from_);
 }
 void ReorderTable::mousePressEvent(QMouseEvent* event){
     if(!rows_.empty()){cancelReorder();event->accept();return;}cancelReorder();
-    if(event->button()==Qt::LeftButton&&columnAt(int(event->position().x()))==0&&rowAt(int(event->position().y()))>=fixed_rows){from_=rowAt(int(event->position().y()));press_=event->position().toPoint();viewport()->update();}if(selectionMode()==NoSelection){event->accept();return;}QTableWidget::mousePressEvent(event);}
+    if(event->button()==Qt::LeftButton&&grip(event->position().toPoint())){from_=rowAt(int(event->position().y()));press_=event->position().toPoint();viewport()->update();}if(selectionMode()==NoSelection){event->accept();return;}QTableWidget::mousePressEvent(event);}
 void ReorderTable::mouseMoveEvent(QMouseEvent* event){
     if(from_>=0){
         if(!dropping_){if(!(event->buttons()&Qt::LeftButton))cancelReorder();
-            else{auto position=event->position().toPoint();if(rows_.empty()&&rowCount()>1&&(position-press_).manhattanLength()>=QApplication::startDragDistance())lift();if(!rows_.empty())drag(position.y());}}
+            else{auto position=event->position().toPoint();if(rows_.empty()&&rowCount()>1&&(position-press_).manhattanLength()>=QApplication::startDragDistance())lift();if(!rows_.empty())drag(position);}}
         event->accept();return;}
     QTableWidget::mouseMoveEvent(event);}
 void ReorderTable::mouseReleaseEvent(QMouseEvent* event){

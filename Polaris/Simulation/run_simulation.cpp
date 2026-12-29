@@ -191,7 +191,7 @@ Json run_collection(const StateSchema& schema,Json state,const Json& output_sour
         auto env=load_environment(cache,[cancel](){return cancel->load();});auto base=state;base["sim.mode"]="Single";if(mode=="Grid"){base["wind.enabled"]=true;base["wind.model"]="Power Law";base["wind.single_speed"]=0.;base["wind.single_direction"]=0.;}
         // The nominal configuration is built once here, so an input error (such as a launch point below the surface) stops the run before any case.
         auto model=env.resolve(schema,base);env.config(model);double declination=model.at("solver").at("azimuth_deg").get<double>()-schema.numeric_value("launch.azimuth",base.at("launch.azimuth"));std::vector<Task> tasks;uint64_t seed=0;bool identical=mode=="Monte Carlo";
-        // Input-value comparison: the first 20% of the cases (at least 20) are the plain uniform draw; CMA-ES proposes the rest inside
+        // Matching targets: the first 20% of the cases (at least 20) are the plain uniform draw; CMA-ES proposes the rest inside
         // nominal +/- width, with two overlapping generations so that the workers do not wait for each other. A seed is reproducible.
         std::unique_ptr<SamplingDomain> domain;std::unique_ptr<CmaSearch> search;size_t total=0,uniformCount=0;bool searching=false;if(identical)for(const auto& p:uncertainty_parameters(state))if(uncertainty_active(p,state))identical&=setting_number(schema,state,p.width)==0.;
         if(mode=="Grid"){
@@ -201,7 +201,7 @@ Json run_collection(const StateSchema& schema,Json state,const Json& output_sour
             for(double speed:speeds)for(double direction:directions){stopped(cancel);auto input=base;input["wind.single_speed"]=speed;input["wind.single_direction"]=direction;Task task{QString("case_%1").arg(++index,4,10,QChar('0')),input,{{"wind_speed_m_s",speed},{"wind_direction_deg",direction}},Json::object()};
                 tasks.push_back(std::move(task));}
         }else{
-            size_t count=size_t(schema.numeric_value("sim.montecarlo_runs",state.at("sim.montecarlo_runs")));if(count<1||count>10000)throw std::invalid_argument("Monte Carlo requires 1..10000 cases");seed=state.value("uncertainty.fixed_seed_enabled",false)?uint64_t(schema.numeric_value("uncertainty.seed",state.at("uncertainty.seed"))):std::random_device{}();
+            size_t count=size_t(schema.numeric_value("sim.montecarlo_runs",state.at("sim.montecarlo_runs")));if(count<1||count>10000)throw std::invalid_argument("Monte Carlo requires 1..10000 cases");check_targets(schema,state);seed=state.value("uncertainty.fixed_seed_enabled",false)?uint64_t(schema.numeric_value("uncertainty.seed",state.at("uncertainty.seed"))):std::random_device{}();
             domain=std::make_unique<SamplingDomain>(schema,base,model);searching=count>=40&&comparison_search(schema,state);total=count;uniformCount=searching?std::max<size_t>(20,count/5):count;
         }
         auto add_case=[&](size_t index,const std::vector<double>* coordinates,size_t run,size_t generation){stopped(cancel);auto draw=domain->draw(seed,index,false,coordinates);tasks.push_back({QString("case_%1").arg(index,4,10,QChar('0')),Json::object(),std::move(draw.samples),std::move(draw.ranges)});auto& task=tasks.back();task.deviations=std::move(draw.deviations);task.searchRun=run;task.searchGeneration=generation;};
@@ -209,9 +209,9 @@ Json run_collection(const StateSchema& schema,Json state,const Json& output_sour
         auto selected=collection_files(state,selected_files(state,output_source,mode));QStringList case_files;for(const auto& name:selected)if(name=="input"||name=="landing_point.csv"||name=="case_result.txt")case_files<<name;
         double prepare_ms=timer.nsecsElapsed()/1e6;files->log("PREPARED",std::to_string(total)+" cases");stage="simulation";report({"cases",0,total,0});std::atomic<size_t> executed{0};
         auto calculate=[&](const Json& resolved,RunConfig* saved=nullptr,const std::string& label="nominal"){stopped(cancel);++executed;auto config=env.config(resolved);if(files->sil)files->sil->configure(config,label,label=="case_0001");files->log("FLIGHT_START",label);config.status=debug_status(files,label);auto core=run_complete(config,false,files->developer());config.status={};if(files->developer())files->log("FLIGHT_END",label+" "+core->status+" "+to_json(core->diagnostics).dump());if(saved)*saved=std::move(config);stopped(cancel);if(core->status=="ABORTED")throw Cancelled();if(core->status!="SUCCESS")throw NumericalError(to_json(core->diagnostics).value("error",core->termination));return core;};
-        std::shared_ptr<Core> common;std::vector<std::vector<size_t>> groups;size_t commonGroup=SIZE_MAX;size_t groupCount=0;
+        std::vector<std::vector<size_t>> groups;size_t groupCount=0;
         // Groups of the tasks [begin, tasks.size()); flights with identical inputs share one group.
-        auto group_tasks=[&](size_t begin){groups.clear();commonGroup=SIZE_MAX;for(size_t i=begin;i<tasks.size();++i){bool reusable=identical||(mode=="Grid"&&tasks[i].samples.at("wind_speed_m_s")==0.);if(reusable){if(commonGroup==SIZE_MAX){commonGroup=groups.size();groups.push_back({});}groups[commonGroup].push_back(i);}else groups.push_back({i});}groupCount+=groups.size();};
+        auto group_tasks=[&](size_t begin){groups.clear();size_t commonGroup=SIZE_MAX;for(size_t i=begin;i<tasks.size();++i){bool reusable=identical||(mode=="Grid"&&tasks[i].samples.at("wind_speed_m_s")==0.);if(reusable){if(commonGroup==SIZE_MAX){commonGroup=groups.size();groups.push_back({});}groups[commonGroup].push_back(i);}else groups.push_back({i});}groupCount+=groups.size();};
         // Case snapshots often repeat the same source curves. Share their immutable
         // QString storage while retaining each case's own filenames and state.json.
         std::mutex input_text_mutex;std::set<QString> input_texts;size_t retained_input_text_bytes=0;
@@ -229,8 +229,8 @@ Json run_collection(const StateSchema& schema,Json state,const Json& output_sour
         };
         std::vector<Json> outcomes(total);std::vector<TextOutputs> staged(total);std::atomic<size_t> finished{0};size_t workers=simulation_workers();bool parallel=workers>1;
         tasks.reserve(total);Task* const slots=tasks.data();// add_case never reallocates while flights run
-        auto run_group=[&](const std::vector<size_t>& group,bool shared){stopped(cancel);const auto& first=slots[group.front()];std::shared_ptr<Core> core;RunConfig config;Json resolved,sil_error;std::string flightError;
-            try{if(mode=="Monte Carlo")resolved=apply_samples(schema,base,model,first.samples);else{resolved=model;auto wind=resolve_wind(schema,first.state,declination);for(const char* branch:{"launcher","flight","detached_flight","payload","payload_flight"})if(resolved.contains(branch)&&!resolved[branch].is_null())resolved[branch]["wind"]=wind;}core=calculate(resolved,&config,first.id.toStdString());if(shared&&resolved==model)common=core;}catch(const Cancelled&){throw;}catch(const SilError& error){flightError=error.what();sil_error=error.detail;}catch(const std::exception& error){flightError=error.what();}
+        auto run_group=[&](const std::vector<size_t>& group){stopped(cancel);const auto& first=slots[group.front()];std::shared_ptr<Core> core;RunConfig config;Json resolved,sil_error;std::string flightError;
+            try{if(mode=="Monte Carlo")resolved=apply_samples(schema,base,model,first.samples);else{resolved=model;auto wind=resolve_wind(schema,first.state,declination);for(const char* branch:{"launcher","flight","detached_flight","payload","payload_flight"})if(resolved.contains(branch)&&!resolved[branch].is_null())resolved[branch]["wind"]=wind;}core=calculate(resolved,&config,first.id.toStdString());}catch(const Cancelled&){throw;}catch(const SilError& error){flightError=error.what();sil_error=error.detail;}catch(const std::exception& error){flightError=error.what();}
             TextOutputs sharedInputs;for(size_t index:group){stopped(cancel);auto& task=slots[index];Json record={{"case_id",task.id.toStdString()},{"samples",std::move(task.samples)},{"sampling_ranges",std::move(task.ranges)},{"deviations",std::move(task.deviations)},{"success",false}};if(searching){record["search_run"]=task.searchRun;record["search_generation"]=task.searchGeneration;}
             try{
                 if(files->sil)record["sil_session"]=first.id.toStdString();if(!sil_error.is_null())record["sil_error"]=sil_error;if(!flightError.empty())throw NumericalError(flightError);
@@ -240,34 +240,36 @@ Json run_collection(const StateSchema& schema,Json state,const Json& output_sour
             outcomes[index]=std::move(record);if(files->developer())files->log("CASE",outcomes[index].dump());size_t done=++finished;report({"cases",done,total,double(done)/total});
             }
         };
-        auto run_tasks=[&](size_t begin){group_tasks(begin);parallel_for(groups.size(),workers,[&](size_t index){run_group(groups[index],index==commonGroup);});};
-        run_tasks(0);
+        auto run_tasks=[&](size_t begin,const std::function<void()>& beside={}){group_tasks(begin);const size_t extra=beside?1:0;parallel_for(groups.size()+extra,workers,[&](size_t index){if(index<extra)beside();else run_group(groups[index-extra]);});};
+        // Monte Carlo also flies the nominal inputs: the flight shown beside the dispersion, and the scale of the score.
+        const bool target=mode=="Monte Carlo"&&target_mode(state),needNominal=target||(mode=="Monte Carlo"&&!selected.empty());Json nominal_record=Json::object();
+        auto fly_nominal=[&]{try{const auto nominal=calculate(model);nominal_record={{"success",true},{"summary",to_json(nominal->summary)},{"events",Json::object()}};for(const auto& e:nominal->events)if(e.code=="LIFTOFF"&&!nominal_record["events"].contains("liftoff_time_s"))nominal_record["events"]["liftoff_time_s"]=e.time;}catch(const Cancelled&){throw;}catch(const std::exception& error){if(target)throw;nominal_record={{"success",false},{"error",error.what()}};}};
+        // Toward targets it flies first: a nominal flight that gives no scale stops the run before the cases. Otherwise it flies beside them.
+        if(target){fly_nominal();comparison_scores(schema,state,nominal_record,{});}
+        run_tasks(0,needNominal&&!target?std::function<void()>(fly_nominal):std::function<void()>{});
         if(searching){
-            // Start from the closest uniform case. Without two scored cases there is no scale to search on, and the draw stays uniform.
-            std::vector<const Json*> rows;for(size_t i=0;i<uniformCount;++i)rows.push_back(&outcomes[i]);auto scores=comparison_scores(schema,state,rows);
+            // Start from the closest uniform case; when none reaches every target quantity, the draw stays uniform.
+            std::vector<const Json*> rows;for(size_t i=0;i<uniformCount;++i)rows.push_back(&outcomes[i]);auto scores=comparison_scores(schema,state,nominal_record,rows);
             size_t scored=0,best=0;for(size_t i=0;i<scores.size();++i)if(std::isfinite(scores[i])){if(!scored||scores[i]<scores[best])best=i;++scored;}
-            if(scored>=2)search=std::make_unique<CmaSearch>(domain->dimension(),seed,domain->coordinates(outcomes[best].at("sampling_ranges"),outcomes[best].at("deviations")));
+            if(scored)search=std::make_unique<CmaSearch>(domain->dimension(),seed,domain->coordinates(outcomes[best].at("sampling_ranges"),outcomes[best].at("deviations")));
         }
         if(search){
             struct Generation{size_t begin,end,done;};std::deque<Generation> flying;std::mutex mutex;std::condition_variable wake;size_t next=uniformCount,generation=0,issued=uniformCount;bool failed=false;
             auto issue=[&]{const size_t size=std::min(CmaSearch::population,total-issued);if(!size)return;auto candidates=search->ask(size);++generation;for(const auto& candidate:candidates)add_case(++issued,&candidate,search->run(),generation);flying.push_back({issued-size,issued,0});};
             for(size_t k=0;k<CmaSearch::lead;++k)issue();
             auto work=[&](size_t){try{while(true){size_t index=0;{std::unique_lock<std::mutex> lock(mutex);wake.wait(lock,[&]{return failed||next<issued||issued==total;});if(failed||next>=issued)return;index=next++;}
-                run_group({index},false);
+                run_group({index});
                 std::lock_guard<std::mutex> lock(mutex);for(auto& g:flying)if(index>=g.begin&&index<g.end){++g.done;break;}
                 // Generations are told in order, and each one releases the next draw.
-                while(!flying.empty()&&flying.front().done==flying.front().end-flying.front().begin){auto g=flying.front();flying.pop_front();std::vector<const Json*> rows;for(size_t i=0;i<uniformCount;++i)rows.push_back(&outcomes[i]);for(size_t i=g.begin;i<g.end;++i)rows.push_back(&outcomes[i]);
-                    auto scores=comparison_scores(schema,state,rows);search->tell({scores.begin()+uniformCount,scores.end()});issue();wake.notify_all();}
+                while(!flying.empty()&&flying.front().done==flying.front().end-flying.front().begin){auto g=flying.front();flying.pop_front();std::vector<const Json*> rows;for(size_t i=g.begin;i<g.end;++i)rows.push_back(&outcomes[i]);
+                    search->tell(comparison_scores(schema,state,nominal_record,rows));issue();wake.notify_all();}
             }}catch(...){{std::lock_guard<std::mutex> lock(mutex);failed=true;}wake.notify_all();throw;}};
             groupCount+=total-uniformCount;parallel_for(workers,workers,work);
         }else if(uniformCount<total){const size_t begin=tasks.size();for(size_t index=begin+1;index<=total;++index)add_case(index,nullptr,0,0);run_tasks(begin);}
         const bool searched=bool(search);
-        for(auto& row:outcomes)records.push_back(std::move(row));stopped(cancel);double cases_ms=timer.nsecsElapsed()/1e6-prepare_ms;report({"aggregate"});std::shared_ptr<Core> nominal;Json nominal_record=Json::object();bool needNominal=false;
-        // The nominal flight is the reference of the Nominal comparison mode; Grid only sweeps the given winds.
-        if(mode=="Monte Carlo")needNominal=!selected.empty()&&state.value("comparison.mode",std::string("Nominal"))=="Nominal";
-        if(needNominal)try{nominal=common?common:calculate(model);nominal_record={{"success",true},{"summary",to_json(nominal->summary)},{"events",Json::object()}};for(const auto& e:nominal->events)if(e.code=="LIFTOFF"&&!nominal_record["events"].contains("liftoff_time_s"))nominal_record["events"]["liftoff_time_s"]=e.time;}catch(const Cancelled&){throw;}catch(const std::exception& error){nominal_record={{"success",false},{"error",error.what()}};}
+        for(auto& row:outcomes)records.push_back(std::move(row));stopped(cancel);double cases_ms=timer.nsecsElapsed()/1e6-prepare_ms;report({"aggregate"});
         Json uniform=Json::array();if(searched)for(size_t i=0;i<uniformCount;++i)uniform.push_back(records[i]);const Json& dispersion=searched?uniform:records;auto stats=collection_statistics(dispersion,output);stopped(cancel);double aggregate_ms=timer.nsecsElapsed()/1e6-prepare_ms-cases_ms;files->log("COMPUTED",std::to_string(executed.load())+" unique flights");stage="output";
-        size_t success=0;for(const auto& row:records)success+=row.value("success",false);Json result={{"success",success==records.size()&&(!needNominal||nominal_record.value("success",false))},{"cases",std::move(records)},{"nominal",nominal_record},{"statistics",stats},{"performance",{{"prepare_ms",prepare_ms},{"cases_ms",cases_ms},{"aggregate_ms",aggregate_ms},{"output_ms",0.},{"unique_flights",executed.load()},{"workers",std::min(workers,groupCount)}}},{"sampler",{{"version","mt19937_64_splitmix_case_v1"},{"seed",seed},{"distribution",searched?"uniform_then_cma_es_toward_input_values":"uniform_on_admissible_input_intersection"},{"uniform_cases",searched?uniformCount:total},{"search_runs",searched?search->run():0},{"flight_failures","retained; never resampled"}}}};
+        size_t success=0;for(const auto& row:records)success+=row.value("success",false);Json result={{"success",success==records.size()&&(!needNominal||nominal_record.value("success",false))},{"cases",std::move(records)},{"nominal",nominal_record},{"statistics",stats},{"performance",{{"prepare_ms",prepare_ms},{"cases_ms",cases_ms},{"aggregate_ms",aggregate_ms},{"output_ms",0.},{"unique_flights",executed.load()},{"workers",std::min(workers,groupCount)}}},{"sampler",{{"version","mt19937_64_splitmix_case_v1"},{"seed",seed},{"distribution",searched?"uniform_then_cma_es_toward_targets":target?"uniform_on_admissible_input_intersection":"normal_by_edge_likelihood_on_admissible_input_intersection"},{"uniform_cases",searched?uniformCount:total},{"search_runs",searched?search->run():0},{"flight_failures","retained; never resampled"}}}};
         if(mode=="Monte Carlo"&&state.value("__custom_mc_comparison",false))result["landing_ellipses"]=landing_ellipses(searched?uniform:result.at("cases"));
         if(!result.at("success").get<bool>()){std::string error;for(const auto& row:result.at("cases"))if(!row.value("success",false)){error+=row.at("case_id").get<std::string>()+": "+row.value("error",std::string("failed"))+"\n";if(error.size()>2000)break;}if(needNominal&&!nominal_record.value("success",false))error+="Nominal: "+nominal_record.value("error",std::string("flight failed"));result["error"]=error;}
         std::vector<QString> ids;for(const auto& task:tasks)ids.push_back(task.id);

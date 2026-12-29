@@ -86,7 +86,7 @@ private:
     QStringList input_error_names(const std::vector<std::string>& keys);QString input_error_message(const QStringList& names);
     void show_input_error(const QStringList& names);void show_calculation_error(const QString& message);void show_status_error(bool error);
     // The sign label before an uncertainty width: "±", or "+" for a width drawn on the positive side only.
-    QMultiMap<QString,QPointer<QLabel>> variation_signs_;void refresh_variation_signs();
+    QMultiMap<QString,QPointer<QLabel>> variation_signs_;void refresh_variation_signs();QMultiMap<QString,QPointer<QLabel>> sigma_labels_;
     std::function<void(int,const QPoint&)> save_menu_;
     void build_design_page(QVBoxLayout*,int);void build_fin_design(QVBoxLayout*,bool payload);void choose_fin(bool payload,const std::string& id);void invalidate_design(const QString&);void design_apply(int);void design_export(int);void refresh_design(int);void refresh_fin_design(bool payload);bool design_current(int)const;bool design_matches(int,const Json& input)const;std::optional<FinOverlay> fin_overlay()const;
     void build_settings_page(QVBoxLayout*);void coordinate_picker(const QString&,const QString&);
@@ -96,7 +96,9 @@ private:
     QWidget* output_preset_choice(QWidget*,bool compact);void set_output_switches(const std::set<std::string>&,const std::string& target={});void refresh_output_presets();
     void register_output_preset(const QString& renamed={});void edit_output_presets(const std::function<void(Json&)>&);
     ReorderTable* custom_jobs_=nullptr;QLabel* custom_jobs_empty_=nullptr;
-    QWidget* custom_jobs_panel(QWidget*);void refresh_custom_jobs();void edit_custom_job(int=-1);void custom_job_menu(int,const QPoint&);
+    QWidget* custom_jobs_panel(QWidget*);void refresh_custom_jobs();void edit_custom_job(const std::string& id={},const std::string& group={});void custom_job_menu(int,const QPoint&);
+    std::vector<std::string> custom_rows_;// The run or group shown in each row.
+    void enable_custom_row(int,bool);void fold_custom_group(int);void move_custom_row(int from,int group,int after);void add_custom_group();void delete_custom_row(const std::string& id);
     void design(int);
     QWidget* make_field(const QString&,QWidget*,const Json& node=Json::object(),bool compact=false);
     void render_nodes(QVBoxLayout*,const Json&,bool compact=false);

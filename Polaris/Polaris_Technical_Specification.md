@@ -2,7 +2,7 @@
 
 SPARK Platform for Integrated Computational Analysis
 
-文書版: 1.161 / 対象アプリ: v1.1.2 / 更新日: 2026-12-26
+文書版: 1.163 / 対象アプリ: v1.1.3 / 更新日: 2026-12-29
 
 対象: Windows x64 / C++17 / Qt Widgets
 
@@ -22,7 +22,7 @@ Polarisは、ランチャー上の運動、離脱後の剛体運動、弾道落�
 |---|---|
 |Single|一組の入力条件で無開傘軌道と必要な回収・ペイロード軌道を計算|
 |Grid|指定した風速・風向の直積条件を計算|
-|Monte Carlo|有効な入力範囲から一様または正規で抽選し、失敗も含めて集計|
+|Monte Carlo|有効な入力範囲から抽選し、失敗も含めて集計|
 |Custom|実行時の入力に項目別上書きを適用し、複数モードを一括実行・比較・統合|
 |フィン最適化|入力した機体に対し、目標の安定余裕になるフィンの寸法を探し、最適化の前後を比較|
 |アニメーション|計算済みの位置・姿勢をBlenderファイルへ出力|
@@ -626,15 +626,18 @@ Gridは風速軸と風向軸の直積である。風速は最小・最大・刻�
 
 機体とペイロードの「制御」のTVC角・舵角は、Gridでも固定角を使う。Monte Carloでは「制御」の固定角を中心に、モンテカルロ設定の幅で各角を独立に抽選し、±30度へ制限する。
 
-Gridは最大1000条件、Monte Carloは1～10000ケースで、分布は一様（既定）か正規を選ぶ。絶対幅wは[x0-w,x0+w]、相対幅p%は[x0-abs(x0)*p/100,x0+abs(x0)*p/100]を要求区間とし、有効入力範囲との共通区間から抽選する。一様ではこの区間から等しい確率で抽選する。正規では指定した幅を3σとし、区間の外を切り捨てた分布から抽選する（仕様1.367）。
+Gridは最大1000条件、Monte Carloは1～10000ケースとする。絶対幅wは[x0-w,x0+w]、相対幅p%は[x0-abs(x0)*p/100,x0+abs(x0)*p/100]を要求区間とし、有効入力範囲との共通区間から等しい確率で抽選する。
 
 ```text
-x = x0 + σ * Φ^-1( Φ(a) + U*(Φ(b) - Φ(a)) ),   σ = w/3,  a = (下限 - x0)/σ,  b = (上限 - x0)/σ,  U: 0～1の一様乱数
+x = 下限 + U*(上限 - 下限),   U: 0～1の一様乱数
+±w: s = w/√3,   0～+w: s = w/√12
 ```
 
-どちらも1ケース・1項目につき乱数を1つ使う。比較モード「入力値」の探索は常に一様とする。例外として風速のm/s偏差は正側だけ（[0,+w]）とし、画面の幅の前は「+」と表示する（風向は別の幅で振る。%は±のまま）。推力のN偏差は正負の[-w,+w]から抽選し、偏差後に0を下回る区間は推力0として扱う（0との交点に節点を加える）。負側の下限は推力の最大値までで、推力がすべて0になる偏差は抽選しない。
+画面とresult.txtのSigmaに示すσは、抽選される値の標準偏差sである。有効入力範囲による制限は含めない。
 
-ペイロードの誤差（仕様1.313）: 乾燥質量・乾燥重心・Cd・CNa・CP・推力・燃焼時間・推力軸の傾きX/Y・推力線の偏心X/Y・パラシュートCdS・開傘時刻偏差・開傘時間の14項目（uncertainty.payload_*_width、単位切替9項目）を機体の誤差と独立に抽選する。各項目の意味・単位・範囲の制限は機体の同じ項目と同じ規則で、ペイロードの諸元（payload.X）とペイロードの飛行モデルに対して適用する（推力のN偏差の0クランプ、乾燥質量と推進剤・慣性の両立、CG・CPのペイロード内の制限を含む）。抽選した乾燥質量・重心からペイロードの初期質量・重心・慣性を作り直し、分離前の機体（ランチャー・飛行）のペイロード分の質量・重心・慣性に反映する。ペイロードが無効なら抽選せず、推進の7項目はペイロードの推進が、パラシュートの3項目はペイロードのパラシュートが無効なら抽選しない。開傘時刻偏差はSILで開傘する場合も抽選しない。乱数は機体の項目の後に1項目1回ずつ消費するため、固定seedでの機体の抽選値は追加前と同じである。画面では機体の誤差の後にペイロードの節を縦に並べ、推力軸の傾き・推力線の偏心は機体・ペイロードともX・Yを1行に並べる。
+1ケース・1項目につき乱数を1つ使う。例外として風速のm/s偏差は正側だけ（[0,+w]）とし、画面の幅の前は「+」と表示する（風向は別の幅で振る。%は±のまま）。推力のN偏差は正負の[-w,+w]から抽選し、偏差後に0を下回る区間は推力0として扱う（0との交点に節点を加える）。負側の下限は推力の最大値までで、推力がすべて0になる偏差は抽選しない。
+
+ペイロードの誤差（仕様1.313）: 乾燥質量・乾燥重心・Cd・CNa・CP・推力・燃焼時間・推力軸の傾きX/Y・推力線の偏心X/Y・パラシュートCdS・開傘時刻偏差・開傘時間の14項目（uncertainty.payload_*_width、単位切替9項目）を機体の誤差と独立に抽選する。各項目の意味・単位・範囲の制限は機体の同じ項目と同じ規則で、ペイロードの諸元（payload.X）とペイロードの飛行モデルに対して適用する（推力のN偏差の0クランプ、乾燥質量と推進剤・慣性の両立、CG・CPのペイロード内の制限を含む）。抽選した乾燥質量・重心からペイロードの初期質量・重心・慣性を作り直し、分離前の機体（ランチャー・飛行）のペイロード分の質量・重心・慣性に反映する。ペイロードが無効なら抽選せず、推進の7項目はペイロードの推進が、パラシュートの3項目はペイロードのパラシュートが無効なら抽選しない。開傘時刻偏差はSILで開傘する場合も抽選しない。乱数は機体の項目の後に1項目1回ずつ消費するため、固定seedでの機体の抽選値は追加前と同じである。画面では機体の誤差の後にペイロードの節を縦に並べ、X・Yのある項目は1行ずつ並べる。
 
 仰角、機体内のCG/CP、正の質量・慣性、モデル風速上限等を満たす領域を先に構成する。質量を先に抽選し、その質量で有効なCGを抽選するため、境界が効くと両者に依存性が生じる。要求領域全体に対する同時一様分布ではない。空の共通区間は開始時にエラーとなる。ペイロードを使う条件では、引き算で求める分離後の1段目が成り立つ範囲に、全機の質量・重心・Cd・CNaと、ペイロードの質量・重心・CNaも制限する。
 
@@ -651,7 +654,7 @@ x = x0 + σ * Φ^-1( Φ(a) + U*(Φ(b) - Φ(a)) ),   σ = w/3,  a = (下限 - x0)
 入力と結果の散布図は、ランチクリア速度・最高高度・機体弾道着地ダウンレンジ・機体開傘着地ダウンレンジの4枚へまとめる。各パラメーターを独立した小グラフへ分け、誤差幅0・無効な入力は省く。最高高度は0m基準の絶対値を使う。推力・燃焼時間は基準値に対する倍率[%]を示す。モンテカルロの図には読み方の注記を入れない（表題・軸・凡例・件数だけ）。Standard/Fullに含め、Customで各図を選択できる。開傘着地図はメインパラシュート有効時に出力する。
 近似曲線は有効点6以上・異なるXが3以上なら2次、それ以外は可能な範囲で直線とする。中心化・スケーリングしたXに再直交化QRを適用し、近似は観測範囲内だけへ描く。近似の種類とR²を併記し、一定の応答ではR²をN/Aとする。他の入力も同時に変化する結果の関連を示す。計算失敗・未到達・欠測を0として使わず、横軸下の印へ分けて近似から除外する。既存ケースから描画し、追加の飛行計算は行わない。
 
-比較オフのときだけ標本に基づく感度を出す（sensitivity.csv、montecarlo_first_order_indices.png、result.txtの「Sensitivity」節）。抽選し計算に成功したケースだけを使い、追加の飛行計算は行わない。入力の座標は抽選時の正規化偏差（ノミナル±幅を±1とする値）で、0/360°の折り返しの影響を受けない。1次感度指数は入力をおよそ√n個（2～50）の等件数区間に分けた区間平均の分散比（相関比）で、区間数による偏りを補正し、負の推定値は0とする。95%区間はseedから決まる200回のブートストラップの百分位を、ブートストラップの偏りだけずらしたものである。符号とR²は全入力の標準化順位回帰による。射角方位・風向を半周以上振った入力は周期的な効果に単調な符号がないため回帰から除く。対象はstatistics.csvと同じ数量と、各着地点を平均着地方向とその直角方向（右を正）に分けた量である。指数は指定した抽選幅に対する値で、幅を変えれば順位も変わる。Morris法・Sobol（Saltelli）法は専用の抽選設計が必要なため採用しない。[P20]
+「比較」がオフのときだけ標本に基づく感度を出す（sensitivity.csv、montecarlo_first_order_indices.png、result.txtの「Sensitivity」節）。抽選し計算に成功したケースだけを使い、追加の飛行計算は行わない。入力の座標は抽選時の正規化偏差（ノミナル±幅を±1とする値）で、0/360°の折り返しの影響を受けない。1次感度指数は入力をおよそ√n個（2～50）の等件数区間に分けた区間平均の分散比（相関比）で、区間数による偏りを補正し、負の推定値は0とする。95%区間はseedから決まる200回のブートストラップの百分位を、ブートストラップの偏りだけずらしたものである。符号とR²は全入力の標準化順位回帰による。射角方位・風向を半周以上振った入力は周期的な効果に単調な符号がないため回帰から除く。対象はstatistics.csvと同じ数量と、各着地点を平均着地方向とその直角方向（右を正）に分けた量である。指数は指定した抽選幅に対する値で、幅を変えれば順位も変わる。Morris法・Sobol（Saltelli）法は専用の抽選設計が必要なため採用しない。[P20]
 
 ### 10.4 Customの一括実行
 
@@ -671,29 +674,36 @@ Gridの親統合はballistic/parachute/payload_ballistic/payload_parachute別の
 
 Monte Carloの各条件は独立したケース・統計を保持する。親montecarlo_comparison.csvは条件名・試行/完了/失敗/未実行数・実seed・上書き値・実効幅・数量別の件数/欠測/平均/標準偏差/分位点等を記録する。統計のない条件も状態行を残し、条件間の標本を混合しない。montecarlo_landing_comparison.pngは条件別の色、枝別記号、等縮尺のEast/North軸、標本95%領域と件数を示す。2σ楕円や将来確率の信頼領域ではない。既存結果を再利用し、両ファイルは独立に選択できる。[P20、P25]
 
-### 10.5 比較モード
+### 10.5 ばらつきと目標
 
-モンテカルロ設定の「比較」で比較モードを選ぶ。オフは比較に関する出力を一切作らない（図の基準線・印、statistics.csvの基準列、cases.csvの比較列、result.txtの比較・ノミナル飛行の節）。ノミナル飛行は計算しない。ノミナルは、スイッチをオンにした項目（すべてオフなら全項目）を無誤差のノミナル飛行の結果と比べる。ノミナル飛行にない量は除く。入力値は、スイッチをオンにした入力値と各ケースを比べる。入力欄はモードによらず常に表示する。
+モンテカルロ設定の「比較」をオフ（既定）にするとばらつきを調べ、オンにすると目標に合う条件を探す。目標の欄はオフのときも表示し、入力できる。どちらも、誤差のないノミナル飛行を先に1回計算する。
 
-オフは「ばらつき評価」、ノミナルと入力値は「比較」として、別の出力を作る。ノミナルと入力値の出力構成は同じである。
-
-|出力|オフ（ばらつき評価）|ノミナル・入力値（比較）|
+|出力|比較オフ|比較オン|
 |---|---|---|
 |cases.csv|あり|あり（差・スコア・探索の列を追加）|
-|result.txt|結果の統計・着地領域・収束・感度|最良の入力・項目別の差・探索ごとの最良|
+|result.txt|結果の統計とノミナル・着地領域・収束・感度|最良の入力・目標ごとの差・探索ごとの最良|
 |statistics.csv、convergence.csv、landing_ellipses.csv、着地範囲KML|あり|なし|
 |montecarlo_distributions.png、入力―応答の散布図4種|あり|なし|
 |sensitivity.csv、montecarlo_first_order_indices.png|あり|なし|
-|montecarlo_landing_points.png|標本95%領域|入力またはノミナルの着地点と各探索の最良|
+|montecarlo_landing_points.png|標本95%領域とノミナルの着地点|目標の着地点と各探索の最良|
 |montecarlo_score_scatter.png、montecarlo_search_inputs.png、montecarlo_search_history.png|なし|あり|
 
-入力値は「着地点」（機体の弾道・開傘着地点）、「高度・速度」（頂点高度・頂点ダウンレンジ・ランチクリア速度・最大対気速度）、「時刻」（ランチクリア・頂点・1段目開傘・弾道着地・開傘着地）に分ける。頂点高度は結果と同じ0m基準の絶対高度で入力し、射点高度・地形高度を自動で差し引かない。時刻の基準は点火（結果のX+）または離床で、離床では各ケースの離床時刻を0sとして比べる。
+目標は「着地点」（機体の弾道・開傘着地点）、「高度・速度」（頂点高度・頂点ダウンレンジ・ランチクリア速度・最大対気速度）、「時刻」（ランチクリア・頂点・1段目開傘・弾道着地・開傘着地）に分け、オンの項目だけを使う。1つもオンでなければ実行前に止める。頂点高度は結果と同じ0m基準の絶対高度で入力し、射点高度・地形高度を自動で差し引かない。時刻の基準は点火（結果のX+）または離床で、離床では各ケースの離床時刻を0sとして比べる。
 
-許容幅は設けない。各項目の差は「シミュレーション−入力値」、着地点は入力点を原点とする局所水平面（地球半径6371008.8m）の距離である。項目ごとに、差の大きさ（着地点は距離）が採点ケースの中で何番目に小さいかを0～1の順位（同じ大きさ以下のケースの割合）にする。単位・ばらつき・入力値の偏りによらず全項目が同じ尺度になる。項目の重みは1/Σ(項目順位間の相関係数の2乗)を正規化したもので、頂点高度と頂点時刻のように同じ情報を持つ項目は1つ分の重みを分け合う。重み付き平均を一致項（Fit）とする。抽選した各入力のノミナルからのずれ（ずれ/±幅）の二乗平均平方根も同じく順位にしてノミナル項とし、スコア＝(1−w)×一致項＋w×ノミナル項（0～1、小さいほど近い）とする。wは「スコアの重み」のスライダー（一致項―ノミナル項、10%刻み、既定20%）で設定する。つまみは両項の境界で、左（青）が一致項、右（赤）がノミナル項の割合を表し、抽選した入力がなければ0とする。全項目が有効なケースだけを採点し、スコアの小さい順に順位を付け、採点ケースの5%（最低10件）を最近傍群とする。result.txtの比較表に各項目の重みを示す。
+差dは「シミュレーション−目標値」、着地点は目標の点を原点とする局所水平面（地球半径6371008.8m）の距離とする。目標ごとに許容差t（空欄は0）を入れる。単位の違う差は、ノミナル飛行から決めた尺度Lで割って比べる。Lは、距離と高度では射点からの最高高度、速度では最大対気速度、時刻では頂点時刻とする。
 
-cases.csvへ項目別の差・着地点の東西南北成分、離床基準では各ケースの離床時刻、スコア・一致項（comparison_fit_term）・ノミナル項（comparison_nominal_term）・順位・最近傍群の判定を加える。result.txtの差は正の値に+を付け、最良ケースの入力とノミナルとの差、範囲の上下限への到達、項目別の入力値・最良・差・重みと全ケースの最小最大、探索ごとの最良、上位10ケースを示す。montecarlo_score_scatter.pngは各入力とスコア、montecarlo_search_inputs.pngは各探索の最良の入力と範囲（上位8探索まで）、montecarlo_search_history.pngはケース数と最良スコア（対数軸）を描く。最近傍群はcases.csvの列だけに残す。結果は抽選範囲内で入力値に近い条件であり、確率分布や飛行の一意な再現ではない。
+```text
+t' = t（t > 0）、0.001*L（t = 0）
+超過 q_i = max(0, |d_i| - t'_i)/L_i
+q_iのどれかが正:  スコア = 1 + sqrt( Σ q_i^2 / n )
+すべて0:          スコア = c/(1 + c),   c = sqrt( Σ (d_i/L_i)^2 / n )
+```
 
-入力値で比較項目と抽選する入力があり、ケース数が40以上なら、最初のmax(20, ケース数/5)件を通常と同じ一様抽選とし、残りをCMA-ESで10件ずつ、2世代を重ねて計算しながら、入力値に近づくように提案する。範囲はノミナル±幅（と入力の許容範囲）に固定する。改善が止まると乱択した位置から再始動する。合計ケース数は変えず、固定seedの結果は並列数に依存しない。採点の尺度と項目の重みは一様抽選分で固定し、スコアは1を超えることがある。探索の図は全ケースを使う。散布図の近似曲線は比較モードがオフのときだけ描く。result.txtに探索ごとの最良ケースを示し、全体の1位がこのケース数・範囲での最良値である。cases.csvにcomparison_search_run（0は一様抽選）とcomparison_search_generationを加える。比較項目が少ないと解は一意でなく、届かない入力値があると他の項目も近づかないことがある。大域最適は保証しない。オフ・ノミナルと40ケース未満は一様抽選で、既存ケースの結果だけを比べる。
+スコアが1未満なら、すべての目標が許容差の中にある。その中でも、目標に近い条件ほど小さい。計算に成功し、オンの目標がすべて得られたケースだけを採点する。
+
+cases.csvへ項目別の差・着地点の東西南北成分、離床基準では各ケースの離床時刻、スコア（comparison_score）、全体の差（comparison_difference[%]、sqrt(Σ(d/L)²/n)）、順位（comparison_rank）、許容差の中か（comparison_matched）を加える。result.txtの差は正の値に+を付け、最良ケースの入力とノミナルとの差、範囲の上下限への到達、目標ごとの目標値・最良・差・許容差と全ケースの最小最大、探索ごとの最良、上位10ケースを示す。montecarlo_score_scatter.pngは各入力とスコア、montecarlo_search_inputs.pngは各探索の最良の入力と範囲（上位8探索まで）、montecarlo_search_history.pngはケース数とスコアを描く。結果は抽選範囲内で目標に合う条件の1つであり、確率分布や飛行の一意な再現ではない。
+
+抽選する入力があり、ケース数が40以上なら、最初のmax(20, ケース数/5)件を一様抽選とし、残りをCMA-ESで10件ずつ、2世代を重ねて計算しながら、スコアが下がるように提案する。範囲はノミナル±幅（と入力の許容範囲）に固定する。改善が止まると乱択した位置から再始動する。合計ケース数は変えず、固定seedの結果は並列数に依存しない。result.txtに探索ごとの最良ケースを示し、全体の1位がこのケース数・範囲での最良値である。cases.csvにcomparison_search_run（0は一様抽選）とcomparison_search_generationを加える。目標が少ないと解は一意でなく、届かない目標があると他の目標も近づかないことがある。大域最適は保証しない。40ケース未満は一様抽選だけで比べる。
 
 ### 10.6 落下区域
 
@@ -793,7 +803,7 @@ inputスイッチで復元用state.jsonと入力CSVを一括選択する。選�
 
 ### 12.2 result.txt
 
-GridとMonte Carloのresult.txtは、Summary（件数・完了率・seed・抽選幅・比較モード）、番号付きの表（結果の統計、着地領域、落下区域、抽選範囲、P95の安定性、感度、失敗。比較モードでは最良のケースと項目別の差）の順に並べ、説明文は載せない。表は列を揃えた固定幅で、比較モードがオフなら基準の列と節を出さない。区間・分位点の詳細はstatistics.csvを正とする。
+GridとMonte Carloのresult.txtは、Summary（件数・完了率・seed・比較・抽選幅）、番号付きの表（結果の統計、着地領域、落下区域、抽選範囲、P95の安定性、感度、失敗。「比較」がオンのときは最良のケースと目標ごとの差）の順に並べ、説明文は載せない。表は列を揃えた固定幅とする。区間・分位点の詳細はstatistics.csvを正とする。
 
 Singleのresult.txtは、実行条件、警告、Flight Summary、機体とペイロードの諸元、発射・環境条件、イベント一覧をこの順にまとめた標準テキストである（仕様1.371）。ランチクリア時刻・速度・加速度、最大動圧・対気速度・Mach、頂点、各軌道の着地などを英語で記録する。諸元には、寸法、フィンの組、質量、推進、回収と、マッハ0.3の空力係数（Cd、CP、CNa、負の値のClp、Cmq、Cnr。向きで違うCP・CNaは向きごと）を、形状・定数・ファイルの別を付けて載せる。着地していない軌道は`N/A`の1行にまとめる。着地の前に計算が終わったときは、Terminationを`Ended early`、Early Termination Causeを原因（終了時間、計算の失敗、中断、出力の失敗）とする。グリッド、モンテカルロ、カスタムの`result.txt`と、個別ケースの`result.txt`も同じ書き方とする。`summary.csv`は、Flight Summaryと諸元を同じ名前と順番で、節・項目・値・単位の列に並べる。ペイロードがない計算では`input.payload.*`（enabledを除く）もN/Aとなる。
 
@@ -1078,7 +1088,7 @@ TXT本文内の同じ引数へのカーソル移動では補助入力欄を保�
 
 |ID|ソース・定義|対応する内容|
 |---|---|---|
-|P01|Native/data/settings_schema.json|主設定495項目、フィンの1組、落下区域の1つ、SILの配線、型・単位・上下限・保存範囲|
+|P01|Native/data/settings_schema.json|主設定506項目、フィンの1組、落下区域の1つ、SILの配線、型・単位・上下限・保存範囲|
 |P02|Simulation/README.md|保守上の詳細仕様・実測比較の範囲|
 |P03|Native/data/application_schema.json、jp.json、en.json|画面・出力・数量・単位・日本語/英語辞書|
 |P04|GUI/window*.cpp、GUI/widgets.cpp、GUI/state.cpp|入力確定、履歴、保存、終了・デバッグ|
@@ -1111,7 +1121,7 @@ TXT本文内の同じ引数へのカーソル移動では補助入力欄を保�
 
 ## 付録A. 入力・設定定義の全項目
 
-主設定495項目と、一覧の中の1つが持つ項目（フィン、落下区域、SILの配線）を示す。
+主設定506項目と、一覧の中の1つが持つ項目（フィン、落下区域、SILの配線）を示す。
 
 scope略号: S=startup、H=history、V=save、E=export、1=single、G=grid、M=montecarlo、C=case_mode。Vは通常の諸元保存・GUIインポートの範囲、Eはエクスポートの範囲（Vからファイルパスを除く）、S/Hは起動復元・Undo/Redo。
 
@@ -1364,7 +1374,7 @@ scope略号: S=startup、H=history、V=save、E=export、1=single、G=grid、M=m
 |payload.control.tvc_max_angle / 最大TVC角|float / 5|deg / 0 .. 30|S,V,E,H,1,G,M|
 |payload.control.tvc_max_rate / 最大角速度|float / 300|deg/s / 0.001 .. 1000000|S,V,E,H,1,G,M|
 
-### A.10 計算設定（7項目）
+### A.10 計算設定（9項目）
 
 |内部キー / 表示名|型 / 既定値|単位 / 範囲・選択肢|scope|
 |---|---|---|---|
@@ -1375,14 +1385,15 @@ scope略号: S=startup、H=history、V=save、E=export、1=single、G=grid、M=m
 |sim.min_time_step / 最小時間刻み|float / 0.0001|s / 1e-06 .. 1000|S,H|
 |sim.montecarlo_runs / 試行回数|int / 100|runs / 1 .. 10000|S,H|
 |sim.custom_jobs / 実行セット|str / []|- / -|S,H|
+|sim.custom_groups / 実行セットの順番とまとめ|str / []|- / -|S,H|
+|sim.custom_closed / 閉じたまとめ|str / []|- / -|S|
 
-### A.11 モンテカルロ設定（95項目）
+### A.11 モンテカルロ設定（104項目）
 
 |内部キー / 表示名|型 / 既定値|単位 / 範囲・選択肢|scope|
 |---|---|---|---|
 |uncertainty.fixed_seed_enabled / 乱数シードを固定|bool / false|- / -|S,H|
 |uncertainty.seed / 固定シード値|int / 1|- / 0 .. 4294967295|S,H|
-|uncertainty.distribution / 分布|choice / Uniform|- / Uniform / Normal|S,H|
 |uncertainty.dry_mass_width / 乾燥質量|float / 0|% / 0 .. 1000000000|S,H|
 |uncertainty.cd_width / Cd|float / 0|% / 0 .. 1000000000|S,H|
 |uncertainty.cna_width / CNa|float / 0|% / 0 .. 1000000000|S,H|
@@ -1444,33 +1455,43 @@ scope略号: S=startup、H=history、V=save、E=export、1=single、G=grid、M=m
 |uncertainty.payload_second_parachute_cds_width / 2段目CdS|float / 0|% / 0 .. 1000000000|S,H|
 |uncertainty.payload_second_parachute_timing_width / 2段目開傘時刻偏差|float / 0|s / 0 .. 1000|S,H|
 |uncertainty.payload_second_parachute_inflation_width / 2段目開傘時間|float / 0|s / 0 .. 1000000000|S,H|
-|comparison.mode / 比較モード|choice / Nominal|- / Off / Nominal / Input|S,H|
-|comparison.nominal_weight / スコアの重み|int / 20|% / 0 .. 100|S,H|
+|comparison.enabled / 比較|bool / false|-|S,H|
 |comparison.hard_landing_enabled / 弾道着地点|bool / false|- / -|S,H|
 |comparison.hard_landing_latitude / 緯度|float / 0|deg / -90 .. 90|S,H|
 |comparison.hard_landing_longitude / 経度|float / 0|deg / -180 .. 180|S,H|
+|comparison.hard_landing_tolerance / 弾道着地点の許容差|float / 空欄（0）|m / 0 .. 10000000|S,H|
 |comparison.soft_landing_enabled / 開傘着地点|bool / false|- / -|S,H|
 |comparison.soft_landing_latitude / 緯度|float / 0|deg / -90 .. 90|S,H|
 |comparison.soft_landing_longitude / 経度|float / 0|deg / -180 .. 180|S,H|
+|comparison.soft_landing_tolerance / 開傘着地点の許容差|float / 空欄（0）|m / 0 .. 10000000|S,H|
 |comparison.apogee_altitude_enabled / 頂点高度|bool / false|- / -|S,H|
 |comparison.apogee_altitude / 頂点高度|float / 0|m / -1000000 .. 10000000|S,H|
+|comparison.apogee_altitude_tolerance / 頂点高度の許容差|float / 空欄（0）|m / 0 .. 10000000|S,H|
 |comparison.apogee_downrange_enabled / 頂点ダウンレンジ|bool / false|- / -|S,H|
 |comparison.apogee_downrange / 頂点ダウンレンジ|float / 0|m / 0 .. 10000000|S,H|
+|comparison.apogee_downrange_tolerance / 頂点ダウンレンジの許容差|float / 空欄（0）|m / 0 .. 10000000|S,H|
 |comparison.launch_clear_velocity_enabled / ランチクリア速度|bool / false|- / -|S,H|
 |comparison.launch_clear_velocity / ランチクリア速度|float / 0|m/s / 0 .. 100000|S,H|
+|comparison.launch_clear_velocity_tolerance / ランチクリア速度の許容差|float / 空欄（0）|m/s / 0 .. 10000000|S,H|
 |comparison.max_velocity_enabled / 最大速度|bool / false|- / -|S,H|
 |comparison.max_velocity / 最大速度|float / 0|m/s / 0 .. 100000|S,H|
+|comparison.max_velocity_tolerance / 最大速度の許容差|float / 空欄（0）|m/s / 0 .. 10000000|S,H|
 |comparison.time_reference / 時刻の基準|choice / Ignition|- / Ignition / Liftoff|S,H|
 |comparison.launch_clear_time_enabled / ランチクリア|bool / false|- / -|S,H|
 |comparison.launch_clear_time / ランチクリア|float / 0|s / 0 .. 1000000|S,H|
+|comparison.launch_clear_time_tolerance / ランチクリアの許容差|float / 空欄（0）|s / 0 .. 10000000|S,H|
 |comparison.apogee_time_enabled / 頂点|bool / false|- / -|S,H|
 |comparison.apogee_time / 頂点|float / 0|s / 0 .. 1000000|S,H|
+|comparison.apogee_time_tolerance / 頂点の許容差|float / 空欄（0）|s / 0 .. 10000000|S,H|
 |comparison.parachute_time_enabled / 1段目開傘|bool / false|- / -|S,H|
 |comparison.parachute_time / 1段目開傘|float / 0|s / 0 .. 1000000|S,H|
+|comparison.parachute_time_tolerance / 1段目開傘の許容差|float / 空欄（0）|s / 0 .. 10000000|S,H|
 |comparison.hard_landing_time_enabled / 弾道着地|bool / false|- / -|S,H|
 |comparison.hard_landing_time / 弾道着地|float / 0|s / 0 .. 1000000|S,H|
+|comparison.hard_landing_time_tolerance / 弾道着地の許容差|float / 空欄（0）|s / 0 .. 10000000|S,H|
 |comparison.soft_landing_time_enabled / 開傘着地|bool / false|- / -|S,H|
 |comparison.soft_landing_time / 開傘着地|float / 0|s / 0 .. 1000000|S,H|
+|comparison.soft_landing_time_tolerance / 開傘着地の許容差|float / 空欄（0）|s / 0 .. 10000000|S,H|
 |uncertainty.tvc_x_width / TVC角 X|float / 0|deg / 0 .. 60|S,H|
 |uncertainty.tvc_y_width / TVC角 Y|float / 0|deg / 0 .. 60|S,H|
 |uncertainty.payload_tvc_x_width / TVC角 ペイロードX|float / 0|deg / 0 .. 60|S,H|

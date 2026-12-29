@@ -74,7 +74,9 @@ public:
         head->setAutoFillBackground(true);auto* line=new QHBoxLayout(head);line->setContentsMargins(5,0,5,0);line->setSpacing(8);
         auto* outer=new QVBoxLayout(this);outer->setContentsMargins(0,0,0,0);outer->setSpacing(0);outer->addWidget(group);setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Fixed);
     }
-    void place(){const int height=head->sizeHint().height();setMinimumHeight(height);layout()->setContentsMargins(0,std::max(0,height/2-ui_pixels(this,8)),0,0);head->adjustSize();head->move(ui_pixels(this,9),0);head->raise();}
+    // At least as high as the heading, and never lower than the inputs that are shown.
+    QSize sizeHint()const override{return QWidget::sizeHint().expandedTo({0,head->sizeHint().height()});}QSize minimumSizeHint()const override{return QWidget::minimumSizeHint().expandedTo({0,head->sizeHint().height()});}
+    void place(){const int height=head->sizeHint().height();layout()->setContentsMargins(0,std::max(0,height/2-ui_pixels(this,8)),0,0);head->adjustSize();head->move(ui_pixels(this,9),0);head->raise();}
     QGroupBox* group;QWidget* head;
 protected:
     void resizeEvent(QResizeEvent* event)override {QWidget::resizeEvent(event);place();}

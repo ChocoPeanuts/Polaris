@@ -69,6 +69,7 @@ bool uncertainty_active(const Parameter& parameter,const Json& state){auto name=
         if(rest.find("parachute")==0&&(!state.value("payload.para.enabled",false)||(rest.find("timing_offset")!=std::string_view::npos&&parachute_deployment_modes(state).at("payload")=="SIL")))return false;
         if(rest.find("second_parachute")==0&&!(state.value("payload.para.enabled",false)&&state.value("payload.para.second_enabled",false)))return false;
         return true;}if(name.find("wind_")==0&&!state.value("wind.enabled",false))return false;bool first=name.find("first_parachute")==0,second=name.find("second_parachute")==0;if(!first&&!second)return true;if(!state.value("para.enabled",false)||(second&&!state.value("para.second_enabled",false)))return false;return name.find("timing_offset")==std::string_view::npos||parachute_deployment_modes(state).at(second?"second":"main")!="SIL";}
+double uncertainty_deviation(bool one_sided){return one_sided?1/std::sqrt(12.):1/std::sqrt(3.);}
 std::string uncertainty_unit_key(const Parameter& p){return p.width+"_unit";}
 bool uncertainty_relative(const Parameter& p,const Json& state){if(!p.absolute_unit)return p.relative;auto unit=state.value(uncertainty_unit_key(p),std::string(p.relative?"percent":"absolute"));if(unit!="percent"&&unit!="absolute")throw std::invalid_argument("#LOC_Uncertainty_Unit_Invalid");return unit=="percent";}
 std::string uncertainty_sample_key(const Parameter& p,const Json& state){return p.alternate&&uncertainty_relative(p,state)!=p.relative?std::string(p.alternate):p.name;}
@@ -179,19 +180,11 @@ std::pair<double,double> SamplingDomain::bounds(const std::string& name,std::pai
     if(name=="wind_speed_percent_of_nominal"&&wind_max_>0){double cap=100*150/wind_max_;if(p.first!=p.second)cap=inward(cap,-INFINITY);return intersect(p,0,cap);}
     return p;
 }
-bool normal_sampling(const Json& state){return state.value("uncertainty.distribution",std::string("Uniform"))=="Normal"&&state.value("comparison.mode",std::string("Nominal"))!="Input";}
-namespace {
-double normal_share(double x){return std::erfc(-x/std::sqrt(2.))/2;}
-// The point of the normal distribution between two bounds (in sigma) below which the given share of its cases lies.
-double normal_between(double low,double high,double share){
-    const double from=normal_share(low),target=from+(normal_share(high)-from)*share;
-    for(int i=0;i<60;++i){const double middle=(low+high)/2;(normal_share(middle)<target?low:high)=middle;}return (low+high)/2;
-}
-}
+bool target_mode(const Json& state){return state.value("comparison.enabled",false);}
 Draw SamplingDomain::draw(uint64_t seed,size_t index,bool include_state,const std::vector<double>* coordinates)const{size_t coordinate=0;std::mt19937_64 rng(mix(seed)^mix(index));Draw draw{include_state?state_:Json::object(),Json::object(),Json::object(),Json::object()};draw.samples.get_ref<Json::object_t&>().reserve(parameters_.size()*2);for(const auto& p:parameters_){
         const auto& parameter=p.parameter;const auto& key=p.key;double nominal=p.nominal,width=p.width,half=p.half,value=nominal;
         double uniform=std::generate_canonical<double,53>(rng);if(!p.active&&(control_angle(parameter.target)||fin_key(parameter.target)))continue;// no columns for surfaces that are not there
-        if(width>0){auto requested=std::pair<double,double>{uncertainty_one_sided(key)?nominal:nominal-half,nominal+half};auto bounds=this->bounds(key,requested,draw.samples);if(coordinates)uniform=coordinates->at(coordinate);++coordinate;value=bounds.first+(bounds.second-bounds.first)*uniform;if(!coordinates&&half>0&&bounds.second>bounds.first&&normal_sampling(state_))value=std::clamp(nominal+half/3*normal_between((bounds.first-nominal)/half*3,(bounds.second-nominal)/half*3,uniform),bounds.first,bounds.second);draw.ranges[key]={{"requested_min",requested.first},{"requested_max",requested.second},{"effective_min",bounds.first},{"effective_max",bounds.second},{"bounded",bounds!=requested},{"input_width",width},{"input_width_unit",p.unit}};draw.deviations[key]=half?(value-nominal)/half:0;}
+        if(width>0){auto requested=std::pair<double,double>{uncertainty_one_sided(key)?nominal:nominal-half,nominal+half};auto bounds=this->bounds(key,requested,draw.samples);if(coordinates)uniform=coordinates->at(coordinate);++coordinate;value=std::min(bounds.first+(bounds.second-bounds.first)*uniform,bounds.second);draw.ranges[key]={{"requested_min",requested.first},{"requested_max",requested.second},{"effective_min",bounds.first},{"effective_max",bounds.second},{"bounded",bounds!=requested},{"input_width",width},{"input_width_unit",p.unit}};draw.deviations[key]=half?(value-nominal)/half:0;}
         if(parameter.name=="launch_azimuth_deg"){value=std::fmod(value,360.);if(value<0)value+=360.;}if(key!=parameter.name)draw.samples[parameter.name]=p.original;draw.samples[key]=value;if(include_state&&p.active&&!parameter.target.empty())set_setting(draw.state,parameter.target,value);
     }if(include_state){draw.state["sim.mode"]="Single";}return draw;}
 size_t SamplingDomain::dimension()const{size_t count=0;for(const auto& p:parameters_)count+=p.width>0;return count;}

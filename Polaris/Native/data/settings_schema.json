@@ -3075,6 +3075,21 @@
         "history"
       ]
     },
+    "sim.custom_groups": {
+      "type": "str",
+      "default": "[]",
+      "state_scope": [
+        "startup",
+        "history"
+      ]
+    },
+    "sim.custom_closed": {
+      "type": "str",
+      "default": "[]",
+      "state_scope": [
+        "startup"
+      ]
+    },
     "uncertainty.fixed_seed_enabled": {
       "type": "bool",
       "ui": "toggle",
@@ -3102,26 +3117,6 @@
         "startup",
         "history"
       ]
-    },
-    "uncertainty.distribution": {
-      "type": "choice",
-      "ui": "segmented",
-      "label_key": "#LOC_Uncertainty_Distribution_Label",
-      "tooltip_key": "#LOC_Uncertainty_Distribution_Tooltip",
-      "page": "uncertainty",
-      "default": "Uniform",
-      "choices": [
-        "Uniform",
-        "Normal"
-      ],
-      "state_scope": [
-        "startup",
-        "history"
-      ],
-      "choice_keys": {
-        "Uniform": "#LOC_Uncertainty_Distribution_Uniform",
-        "Normal": "#LOC_Uncertainty_Distribution_Normal"
-      }
     },
     "uncertainty.dry_mass_width": {
       "type": "float",
@@ -6301,45 +6296,12 @@
       "variation_unit_key": "uncertainty.payload_second_parachute_inflation_width_unit",
       "variation_absolute_unit": "s"
     },
-    "comparison.mode": {
-      "type": "choice",
-      "ui": "segmented",
-      "label_key": "#LOC_Comparison_Mode_Label",
-      "tooltip_key": "#LOC_Comparison_Mode_Tooltip",
+    "comparison.enabled": {
+      "type": "bool",
+      "ui": "toggle",
+      "label_key": "#LOC_Common_Comparison_Label",
       "page": "uncertainty",
-      "default": "Nominal",
-      "choices": [
-        "Off",
-        "Nominal",
-        "Input"
-      ],
-      "choice_tooltips": {
-        "Off": "",
-        "Nominal": "",
-        "Input": ""
-      },
-      "state_scope": [
-        "startup",
-        "history"
-      ],
-      "choice_keys": {
-        "Off": "#LOC_Common_Off",
-        "Nominal": "#LOC_Comparison_Mode_Nominal",
-        "Input": "#LOC_Comparison_Mode_Input"
-      }
-    },
-    "comparison.nominal_weight": {
-      "type": "int",
-      "ui": "slider",
-      "label_key": "#LOC_Comparison_Balance_Label",
-      "tooltip_key": "#LOC_Comparison_Balance_Tooltip",
-      "page": "uncertainty",
-      "default": "20",
-      "unit": "%",
-      "min": 0,
-      "max": 100,
-      "decimals": 0,
-      "entry_max_width": 4,
+      "default": false,
       "state_scope": [
         "startup",
         "history"
@@ -6391,6 +6353,24 @@
         "history"
       ]
     },
+    "comparison.hard_landing_tolerance": {
+      "type": "float",
+      "ui": "numeric",
+      "label_key": "#LOC_Comparison_Tolerance_Label",
+      "tooltip_key": "#LOC_Comparison_Tolerance_Tooltip",
+      "page": "uncertainty",
+      "default": "",
+      "blank": 0,
+      "unit": "m",
+      "min": 0,
+      "max": 10000000,
+      "decimals": 3,
+      "entry_max_width": 8,
+      "state_scope": [
+        "startup",
+        "history"
+      ]
+    },
     "comparison.soft_landing_enabled": {
       "type": "bool",
       "ui": "toggle",
@@ -6437,6 +6417,24 @@
         "history"
       ]
     },
+    "comparison.soft_landing_tolerance": {
+      "type": "float",
+      "ui": "numeric",
+      "label_key": "#LOC_Comparison_Tolerance_Label",
+      "tooltip_key": "#LOC_Comparison_Tolerance_Tooltip",
+      "page": "uncertainty",
+      "default": "",
+      "blank": 0,
+      "unit": "m",
+      "min": 0,
+      "max": 10000000,
+      "decimals": 3,
+      "entry_max_width": 8,
+      "state_scope": [
+        "startup",
+        "history"
+      ]
+    },
     "comparison.apogee_altitude_enabled": {
       "type": "bool",
       "ui": "toggle",
@@ -6461,6 +6459,24 @@
       "max": 10000000,
       "decimals": 3,
       "entry_max_width": 10,
+      "state_scope": [
+        "startup",
+        "history"
+      ]
+    },
+    "comparison.apogee_altitude_tolerance": {
+      "type": "float",
+      "ui": "numeric",
+      "label_key": "#LOC_Comparison_Tolerance_Label",
+      "tooltip_key": "#LOC_Comparison_Tolerance_Tooltip",
+      "page": "uncertainty",
+      "default": "",
+      "blank": 0,
+      "unit": "m",
+      "min": 0,
+      "max": 10000000,
+      "decimals": 3,
+      "entry_max_width": 8,
       "state_scope": [
         "startup",
         "history"
@@ -6495,6 +6511,24 @@
         "history"
       ]
     },
+    "comparison.apogee_downrange_tolerance": {
+      "type": "float",
+      "ui": "numeric",
+      "label_key": "#LOC_Comparison_Tolerance_Label",
+      "tooltip_key": "#LOC_Comparison_Tolerance_Tooltip",
+      "page": "uncertainty",
+      "default": "",
+      "blank": 0,
+      "unit": "m",
+      "min": 0,
+      "max": 10000000,
+      "decimals": 3,
+      "entry_max_width": 8,
+      "state_scope": [
+        "startup",
+        "history"
+      ]
+    },
     "comparison.launch_clear_velocity_enabled": {
       "type": "bool",
       "ui": "toggle",
@@ -6524,6 +6558,24 @@
         "history"
       ]
     },
+    "comparison.launch_clear_velocity_tolerance": {
+      "type": "float",
+      "ui": "numeric",
+      "label_key": "#LOC_Comparison_Tolerance_Label",
+      "tooltip_key": "#LOC_Comparison_Tolerance_Tooltip",
+      "page": "uncertainty",
+      "default": "",
+      "blank": 0,
+      "unit": "m/s",
+      "min": 0,
+      "max": 10000000,
+      "decimals": 3,
+      "entry_max_width": 8,
+      "state_scope": [
+        "startup",
+        "history"
+      ]
+    },
     "comparison.max_velocity_enabled": {
       "type": "bool",
       "ui": "toggle",
@@ -6548,6 +6600,24 @@
       "max": 100000,
       "decimals": 3,
       "entry_max_width": 10,
+      "state_scope": [
+        "startup",
+        "history"
+      ]
+    },
+    "comparison.max_velocity_tolerance": {
+      "type": "float",
+      "ui": "numeric",
+      "label_key": "#LOC_Comparison_Tolerance_Label",
+      "tooltip_key": "#LOC_Comparison_Tolerance_Tooltip",
+      "page": "uncertainty",
+      "default": "",
+      "blank": 0,
+      "unit": "m/s",
+      "min": 0,
+      "max": 10000000,
+      "decimals": 3,
+      "entry_max_width": 8,
       "state_scope": [
         "startup",
         "history"
@@ -6606,6 +6676,24 @@
         "history"
       ]
     },
+    "comparison.launch_clear_time_tolerance": {
+      "type": "float",
+      "ui": "numeric",
+      "label_key": "#LOC_Comparison_Tolerance_Label",
+      "tooltip_key": "#LOC_Comparison_Tolerance_Tooltip",
+      "page": "uncertainty",
+      "default": "",
+      "blank": 0,
+      "unit": "s",
+      "min": 0,
+      "max": 10000000,
+      "decimals": 3,
+      "entry_max_width": 8,
+      "state_scope": [
+        "startup",
+        "history"
+      ]
+    },
     "comparison.apogee_time_enabled": {
       "type": "bool",
       "ui": "toggle",
@@ -6630,6 +6718,24 @@
       "max": 1000000,
       "decimals": 3,
       "entry_max_width": 10,
+      "state_scope": [
+        "startup",
+        "history"
+      ]
+    },
+    "comparison.apogee_time_tolerance": {
+      "type": "float",
+      "ui": "numeric",
+      "label_key": "#LOC_Comparison_Tolerance_Label",
+      "tooltip_key": "#LOC_Comparison_Tolerance_Tooltip",
+      "page": "uncertainty",
+      "default": "",
+      "blank": 0,
+      "unit": "s",
+      "min": 0,
+      "max": 10000000,
+      "decimals": 3,
+      "entry_max_width": 8,
       "state_scope": [
         "startup",
         "history"
@@ -6664,6 +6770,24 @@
         "history"
       ]
     },
+    "comparison.parachute_time_tolerance": {
+      "type": "float",
+      "ui": "numeric",
+      "label_key": "#LOC_Comparison_Tolerance_Label",
+      "tooltip_key": "#LOC_Comparison_Tolerance_Tooltip",
+      "page": "uncertainty",
+      "default": "",
+      "blank": 0,
+      "unit": "s",
+      "min": 0,
+      "max": 10000000,
+      "decimals": 3,
+      "entry_max_width": 8,
+      "state_scope": [
+        "startup",
+        "history"
+      ]
+    },
     "comparison.hard_landing_time_enabled": {
       "type": "bool",
       "ui": "toggle",
@@ -6693,6 +6817,24 @@
         "history"
       ]
     },
+    "comparison.hard_landing_time_tolerance": {
+      "type": "float",
+      "ui": "numeric",
+      "label_key": "#LOC_Comparison_Tolerance_Label",
+      "tooltip_key": "#LOC_Comparison_Tolerance_Tooltip",
+      "page": "uncertainty",
+      "default": "",
+      "blank": 0,
+      "unit": "s",
+      "min": 0,
+      "max": 10000000,
+      "decimals": 3,
+      "entry_max_width": 8,
+      "state_scope": [
+        "startup",
+        "history"
+      ]
+    },
     "comparison.soft_landing_time_enabled": {
       "type": "bool",
       "ui": "toggle",
@@ -6717,6 +6859,24 @@
       "max": 1000000,
       "decimals": 3,
       "entry_max_width": 10,
+      "state_scope": [
+        "startup",
+        "history"
+      ]
+    },
+    "comparison.soft_landing_time_tolerance": {
+      "type": "float",
+      "ui": "numeric",
+      "label_key": "#LOC_Comparison_Tolerance_Label",
+      "tooltip_key": "#LOC_Comparison_Tolerance_Tooltip",
+      "page": "uncertainty",
+      "default": "",
+      "blank": 0,
+      "unit": "s",
+      "min": 0,
+      "max": 10000000,
+      "decimals": 3,
+      "entry_max_width": 8,
       "state_scope": [
         "startup",
         "history"
@@ -8709,7 +8869,7 @@
     "uncertainty.payload_tvc_x_width": {
       "type": "float",
       "ui": "numeric",
-      "label_key": "#LOC_Control_PayloadTVC_X_Label",
+      "label_key": "#LOC_Control_TVC_X_Label",
       "tooltip_key": "#LOC_Control_PayloadUncertainty_Tooltip",
       "page": "uncertainty",
       "default": "0",
@@ -8726,7 +8886,7 @@
     "uncertainty.payload_tvc_y_width": {
       "type": "float",
       "ui": "numeric",
-      "label_key": "#LOC_Control_PayloadTVC_Y_Label",
+      "label_key": "#LOC_Control_TVC_Y_Label",
       "tooltip_key": "#LOC_Control_PayloadUncertainty_Tooltip",
       "page": "uncertainty",
       "default": "0",

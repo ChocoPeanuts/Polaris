@@ -195,7 +195,7 @@ QMenu* SilTabs::menu(const QString& id){
 }
 void SilTabs::rename(int index){
     if(index<0||!renamed||tabBar()->findChild<QLineEdit*>("sil.tab.name"))return;setCurrentIndex(index);const auto id=widget(index)->property("item").toString(),previous=tabText(index);
-    auto* name=new TabName(previous,tabBar(),index);name->taken=[this,id,previous](const QString& text){if(text!=previous)renamed(id,text);};
+    auto* name=new TabName(previous,tabBar(),index);name->taken=[this,id,previous](const QString& text){if(text!=previous&&this->index(id)>=0)renamed(id,text);};// The tab may be gone by now.
 }
 void SilCheckMenu::mouseReleaseEvent(QMouseEvent* event){if(auto* action=actionAt(event->position().toPoint());action&&action->isCheckable()){action->trigger();return;}QMenu::mouseReleaseEvent(event);}
 QToolButton* sil_delete_button(QWidget* parent,const Json& catalog,const std::function<void()>& remove){

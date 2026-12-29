@@ -101,14 +101,19 @@ public:
     ReorderTable(int rows,int columns,QWidget* parent);
     std::function<void(int from,int to)> reordered;int reorderRow()const{return from_;}
     int fixed_rows=0;// That many first rows keep their place.
+    // An outline: groups, their members indented below them, and rows of their own; the columns are grip, switch, text and menu. A group
+    // moves as a whole. Between two members the dropped row joins their group; at the end of a group the horizontal position decides.
+    struct Node {int group=-1;bool container=false,closed=false,off=false;};
+    std::vector<Node> outline;std::function<void(int from,int group,int after)> regrouped;// Into `group` (-1: none) behind the row `after` (-1: first, the group itself: its first, -2: its last).
+    int indent(int row)const;int lead(int row)const;int tail(int row)const;int groupUnderRow()const{return into_;}void placeCells(){updateEditorGeometries();}
     int editingRow()const{return editing_;}void setEditingRow(int row){editing_=row;viewport()->update();}
 protected:void mousePressEvent(QMouseEvent*)override;void mouseMoveEvent(QMouseEvent*)override;void mouseReleaseEvent(QMouseEvent*)override;void mouseDoubleClickEvent(QMouseEvent*)override;void keyPressEvent(QKeyEvent*)override;bool event(QEvent*)override;bool viewportEvent(QEvent*)override;void paintEvent(QPaintEvent*)override;void initViewItemOption(QStyleOptionViewItem*)const override;void updateEditorGeometries()override;
     using QTableWidget::edit;bool edit(const QModelIndex&,EditTrigger,QEvent*)override;
 private:
     struct Row {int top=0,height=0;double offset=0,start=0,goal=0;QElapsedTimer moved;};
     std::vector<Row> rows_;// Where each row is drawn while one is moved; empty otherwise.
-    int from_=-1,to_=-1,editing_=-1;bool dropping_=false;QPoint press_;QTimer frame_,rename_;QElapsedTimer scrolled_;
-    void showCells(bool);void lift();void drag(int y);void drop();void animate();void finish();void release();void cancelReorder();
+    int from_=-1,to_=-1,editing_=-1,gap_=0,into_=-1,target_=-1;std::vector<int> rest_;bool dropping_=false;QPoint press_;QTimer frame_,rename_;QElapsedTimer scrolled_;
+    void showCells(bool);void lift();void drag(const QPoint&);void dragNode(const QPoint&);void slideTo(Row&,double);bool grip(const QPoint&)const;QRect cellRect(int row,int column)const;void drop();void animate();void finish();void release();void cancelReorder();
 };
 struct EditingRowGuard{QPointer<ReorderTable> table;explicit EditingRowGuard(ReorderTable* value,int row):table(value){if(table)table->setEditingRow(row);}~EditingRowGuard(){if(table)table->setEditingRow(-1);}};
 void ui_cards(QTableWidget*);

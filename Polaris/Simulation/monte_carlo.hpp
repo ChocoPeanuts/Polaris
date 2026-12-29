@@ -13,8 +13,10 @@ std::string uncertainty_sample_key(const Parameter&,const Json& state);
 std::string uncertainty_width_unit(const Parameter&,const Json& state);
 // A sample drawn on the positive side only (0 .. +width): the wind-speed offset in m/s. The wind direction has its own width.
 bool uncertainty_one_sided(const std::string& sample_key);
-// The draws of the cases follow the normal distribution, the entered width being 3 sigma. A search for given results draws uniformly.
-bool normal_sampling(const Json& state);
+// The standard deviation of the drawn values, in widths.
+double uncertainty_deviation(bool one_sided);
+// The cases are flown to match given results: a search from uniform draws.
+bool target_mode(const Json& state);
 struct Draw{Json state,samples,deviations,ranges;};
 class SamplingDomain {
 public:

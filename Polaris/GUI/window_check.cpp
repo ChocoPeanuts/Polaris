@@ -157,7 +157,7 @@ QStringList Window::run_input_errors(QStringList* lost){
         if(starts("bw.")||starts("payload.bw."))return false;
         if(starts("sim.")||starts("out."))return true;
         if(starts("uncertainty."))return collection;
-        if(starts("comparison."))return collection&&state_.value("comparison.mode",std::string("Off"))!="Off";
+        if(starts("comparison."))return collection&&state_.value("comparison.enabled",false);
         for(const auto& s:field.at("state_scope"))if(mode=="Custom"?(s=="single"||s=="grid"||s=="montecarlo"):s==scope)return true;
         return false;
     };
@@ -175,7 +175,7 @@ QStringList Window::run_input_errors(QStringList* lost){
             if(payload&&state_["payload.enabled"]!=true)continue;
             const auto sets=fin_sets(state_,payload);for(const auto& set:*sets){const auto id=set.at("id").get<std::string>();
                 for(auto it=fin_schema().fields().begin();it!=fin_schema().fields().end();++it){
-                    const auto type=it.value().at("type").get<std::string>();if((type!="float"&&type!="int")||(it.key()=="angle_width"&&!collection))continue;const auto key=fin_key(payload,id,it.key());
+                    const auto type=it.value().at("type").get<std::string>();if((type!="float"&&type!="int")||(it.value().at("page")=="uncertainty"&&!collection))continue;const auto key=fin_key(payload,id,it.key());
                     // What effective_simulation_state leaves out is not used; the check of the whole set follows the same rule.
                     bool invalid=context.contains(QString::fromStdString(key));if(!invalid)try{setting_number(schema_,state_,key);}catch(const std::exception&){invalid=true;}
                     if(!invalid)continue;auto trial=state_;set_setting(trial,key,"unfinished");if(setting_value(effective_simulation_state(schema_,trial),key)!="unfinished")continue;keys.push_back(key);}}}
@@ -196,6 +196,7 @@ QStringList Window::input_error_names(const std::vector<std::string>& keys){
         if(!schema_.has_field(key)){names<<QString::fromStdString(key);continue;}
         QString label=translated(catalog_,schema_.field(key).at("label_key").get<std::string>()),parent;
         for(const auto& item:custom_input_fields())if(item.at("key")==key){if(item.contains("label_key"))label=translated(catalog_,item.at("label_key").get<std::string>());if(item.contains("parent_label_key"))parent=translated(catalog_,item.at("parent_label_key").get<std::string>());break;}
+        if(const std::string end="_tolerance";key.size()>end.size()&&key.compare(key.size()-end.size(),end.size(),end)==0)parent=translated(catalog_,schema_.field(key.substr(0,key.size()-end.size())+"_enabled").at("label_key").get<std::string>());
         if(!parent.isEmpty())label=parent+" / "+label;
         if((key.rfind("payload.",0)==0||key.rfind("uncertainty.payload_",0)==0))label=translated(catalog_,"#LOC_Common_Payload_Label")+" / "+label;
         if(!names.contains(label))names<<label;

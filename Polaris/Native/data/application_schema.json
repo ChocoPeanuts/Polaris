@@ -652,14 +652,11 @@
                   "title_key": "#LOC_Common_Parachute_Label",
                   "children": [
                     {
-                      "layout": "section",
+                      "layout": "toggle_section",
+                      "key": "para.enabled",
                       "title_key": "#LOC_Parachute_Section_MainParachute_Title",
+                      "always_shown": true,
                       "children": [
-                        {
-                          "layout": "toggle_button_row",
-                          "key": "para.enabled",
-                          "row": 0
-                        },
                         {
                           "layout": "segmented_row",
                           "key": "para.mode",
@@ -667,34 +664,31 @@
                             "Timer",
                             "Apogee"
                           ],
-                          "row": 1
+                          "row": 0
                         },
                         {
                           "layout": "field",
                           "key": "para.first_cds",
-                          "row": 2
+                          "row": 1
                         },
                         {
                           "layout": "field",
                           "key": "para.first_timer_after_ignition",
-                          "row": 3
+                          "row": 2
                         },
                         {
                           "layout": "field",
                           "key": "para.first_inflation_time",
-                          "row": 4
+                          "row": 3
                         }
                       ]
                     },
                     {
-                      "layout": "section",
+                      "layout": "toggle_section",
+                      "key": "para.second_enabled",
                       "title_key": "#LOC_Common_SecondParachute_Label",
+                      "always_shown": true,
                       "children": [
-                        {
-                          "layout": "toggle_button_row",
-                          "key": "para.second_enabled",
-                          "row": 0
-                        },
                         {
                           "layout": "segmented_row",
                           "key": "para.second_mode",
@@ -702,27 +696,27 @@
                             "Timer",
                             "Altitude"
                           ],
-                          "row": 1
+                          "row": 0
                         },
                         {
                           "layout": "field",
                           "key": "para.second_cds",
-                          "row": 2
+                          "row": 1
                         },
                         {
                           "layout": "field",
                           "key": "para.second_timer_after_first_deploy",
-                          "row": 3
+                          "row": 2
                         },
                         {
                           "layout": "field",
                           "key": "para.second_open_altitude",
-                          "row": 4
+                          "row": 3
                         },
                         {
                           "layout": "field",
                           "key": "para.second_inflation_time",
-                          "row": 5
+                          "row": 4
                         }
                       ]
                     }
@@ -1110,14 +1104,11 @@
                   "title_key": "#LOC_Common_Parachute_Label",
                   "children": [
                     {
-                      "layout": "section",
+                      "layout": "toggle_section",
+                      "key": "payload.para.enabled",
                       "title_key": "#LOC_Parachute_Section_MainParachute_Title",
+                      "always_shown": true,
                       "children": [
-                        {
-                          "layout": "toggle_button_row",
-                          "key": "payload.para.enabled",
-                          "row": 0
-                        },
                         {
                           "layout": "segmented_row",
                           "key": "payload.para.mode",
@@ -1126,39 +1117,36 @@
                             "Apogee",
                             "Altitude"
                           ],
-                          "row": 1
+                          "row": 0
                         },
                         {
                           "layout": "field",
                           "key": "payload.para.cds",
-                          "row": 3
-                        },
-                        {
-                          "layout": "field",
-                          "key": "payload.para.timer_after_separation",
-                          "row": 4
-                        },
-                        {
-                          "layout": "field",
-                          "key": "payload.para.open_altitude",
                           "row": 2
                         },
                         {
                           "layout": "field",
+                          "key": "payload.para.timer_after_separation",
+                          "row": 3
+                        },
+                        {
+                          "layout": "field",
+                          "key": "payload.para.open_altitude",
+                          "row": 1
+                        },
+                        {
+                          "layout": "field",
                           "key": "payload.para.inflation_time",
-                          "row": 5
+                          "row": 4
                         }
                       ]
                     },
                     {
-                      "layout": "section",
+                      "layout": "toggle_section",
+                      "key": "payload.para.second_enabled",
                       "title_key": "#LOC_Common_SecondParachute_Label",
+                      "always_shown": true,
                       "children": [
-                        {
-                          "layout": "toggle_button_row",
-                          "key": "payload.para.second_enabled",
-                          "row": 0
-                        },
                         {
                           "layout": "segmented_row",
                           "key": "payload.para.second_mode",
@@ -1166,27 +1154,27 @@
                             "Timer",
                             "Altitude"
                           ],
-                          "row": 1
+                          "row": 0
                         },
                         {
                           "layout": "field",
                           "key": "payload.para.second_cds",
-                          "row": 2
+                          "row": 1
                         },
                         {
                           "layout": "field",
                           "key": "payload.para.second_timer_after_first_deploy",
-                          "row": 3
+                          "row": 2
                         },
                         {
                           "layout": "field",
                           "key": "payload.para.second_open_altitude",
-                          "row": 4
+                          "row": 3
                         },
                         {
                           "layout": "field",
                           "key": "payload.para.second_inflation_time",
-                          "row": 5
+                          "row": 4
                         }
                       ]
                     }
@@ -1513,10 +1501,6 @@
             {
               "layout": "setting",
               "key": "uncertainty.seed"
-            },
-            {
-              "layout": "segmented_row",
-              "key": "uncertainty.distribution"
             }
           ]
         },
@@ -1563,42 +1547,20 @@
                   "key": "uncertainty.burn_time_width"
                 },
                 {
-                  "layout": "components_row",
-                  "label_key": "#LOC_Propulsion_Thrust_Tilt_Label",
-                  "tooltip_key": "#LOC_Uncertainty_ThrustTilt_Tooltip",
-                  "items": [
-                    {
-                      "key": "uncertainty.thrust_tilt_x_width",
-                      "label_key": "#LOC_Output_Custom_Insert_X",
-                      "layout": "uncertainty_row",
-                      "width": 8
-                    },
-                    {
-                      "key": "uncertainty.thrust_tilt_y_width",
-                      "label_key": "#LOC_Output_Custom_Insert_Y",
-                      "layout": "uncertainty_row",
-                      "width": 8
-                    }
-                  ]
+                  "layout": "uncertainty_row",
+                  "key": "uncertainty.thrust_tilt_x_width"
                 },
                 {
-                  "layout": "components_row",
-                  "label_key": "#LOC_Propulsion_Thrust_Offset_Label",
-                  "tooltip_key": "#LOC_Uncertainty_ThrustOffset_Tooltip",
-                  "items": [
-                    {
-                      "key": "uncertainty.thrust_offset_x_width",
-                      "label_key": "#LOC_Output_Custom_Insert_X",
-                      "layout": "uncertainty_row",
-                      "width": 8
-                    },
-                    {
-                      "key": "uncertainty.thrust_offset_y_width",
-                      "label_key": "#LOC_Output_Custom_Insert_Y",
-                      "layout": "uncertainty_row",
-                      "width": 8
-                    }
-                  ]
+                  "layout": "uncertainty_row",
+                  "key": "uncertainty.thrust_tilt_y_width"
+                },
+                {
+                  "layout": "uncertainty_row",
+                  "key": "uncertainty.thrust_offset_x_width"
+                },
+                {
+                  "layout": "uncertainty_row",
+                  "key": "uncertainty.thrust_offset_y_width"
                 }
               ]
             },
@@ -1607,23 +1569,12 @@
               "title_key": "#LOC_Control_Page_Title",
               "children": [
                 {
-                  "layout": "components_row",
-                  "label_key": "#LOC_Control_TVCAngle_Label",
-                  "tooltip_key": "#LOC_Control_Uncertainty_Tooltip",
-                  "items": [
-                    {
-                      "key": "uncertainty.tvc_x_width",
-                      "label_key": "#LOC_Output_Custom_Insert_X",
-                      "layout": "uncertainty_row",
-                      "width": 8
-                    },
-                    {
-                      "key": "uncertainty.tvc_y_width",
-                      "label_key": "#LOC_Output_Custom_Insert_Y",
-                      "layout": "uncertainty_row",
-                      "width": 8
-                    }
-                  ]
+                  "layout": "uncertainty_row",
+                  "key": "uncertainty.tvc_x_width"
+                },
+                {
+                  "layout": "uncertainty_row",
+                  "key": "uncertainty.tvc_y_width"
                 },
                 {
                   "layout": "fin_widths",
@@ -1727,42 +1678,20 @@
                       "key": "uncertainty.payload_burn_time_width"
                     },
                     {
-                      "layout": "components_row",
-                      "label_key": "#LOC_Propulsion_Thrust_Tilt_Label",
-                      "tooltip_key": "#LOC_Uncertainty_ThrustTilt_Tooltip",
-                      "items": [
-                        {
-                          "key": "uncertainty.payload_thrust_tilt_x_width",
-                          "label_key": "#LOC_Output_Custom_Insert_X",
-                          "layout": "uncertainty_row",
-                          "width": 8
-                        },
-                        {
-                          "key": "uncertainty.payload_thrust_tilt_y_width",
-                          "label_key": "#LOC_Output_Custom_Insert_Y",
-                          "layout": "uncertainty_row",
-                          "width": 8
-                        }
-                      ]
+                      "layout": "uncertainty_row",
+                      "key": "uncertainty.payload_thrust_tilt_x_width"
                     },
                     {
-                      "layout": "components_row",
-                      "label_key": "#LOC_Propulsion_Thrust_Offset_Label",
-                      "tooltip_key": "#LOC_Uncertainty_ThrustOffset_Tooltip",
-                      "items": [
-                        {
-                          "key": "uncertainty.payload_thrust_offset_x_width",
-                          "label_key": "#LOC_Output_Custom_Insert_X",
-                          "layout": "uncertainty_row",
-                          "width": 8
-                        },
-                        {
-                          "key": "uncertainty.payload_thrust_offset_y_width",
-                          "label_key": "#LOC_Output_Custom_Insert_Y",
-                          "layout": "uncertainty_row",
-                          "width": 8
-                        }
-                      ]
+                      "layout": "uncertainty_row",
+                      "key": "uncertainty.payload_thrust_tilt_y_width"
+                    },
+                    {
+                      "layout": "uncertainty_row",
+                      "key": "uncertainty.payload_thrust_offset_x_width"
+                    },
+                    {
+                      "layout": "uncertainty_row",
+                      "key": "uncertainty.payload_thrust_offset_y_width"
                     }
                   ]
                 },
@@ -1771,23 +1700,12 @@
                   "title_key": "#LOC_Control_Page_Title",
                   "children": [
                     {
-                      "layout": "components_row",
-                      "label_key": "#LOC_Control_TVCAngle_Label",
-                      "tooltip_key": "#LOC_Control_PayloadUncertainty_Tooltip",
-                      "items": [
-                        {
-                          "key": "uncertainty.payload_tvc_x_width",
-                          "label_key": "#LOC_Output_Custom_Insert_X",
-                          "layout": "uncertainty_row",
-                          "width": 8
-                        },
-                        {
-                          "key": "uncertainty.payload_tvc_y_width",
-                          "label_key": "#LOC_Output_Custom_Insert_Y",
-                          "layout": "uncertainty_row",
-                          "width": 8
-                        }
-                      ]
+                      "layout": "uncertainty_row",
+                      "key": "uncertainty.payload_tvc_x_width"
+                    },
+                    {
+                      "layout": "uncertainty_row",
+                      "key": "uncertainty.payload_tvc_y_width"
                     },
                     {
                       "layout": "fin_widths",
@@ -1830,20 +1748,10 @@
           ]
         },
         {
-          "layout": "section",
-          "title_key": "#LOC_Common_Comparison_Label",
+          "layout": "toggle_section",
+          "key": "comparison.enabled",
+          "always_shown": true,
           "children": [
-            {
-              "layout": "segmented_row",
-              "key": "comparison.mode"
-            },
-            {
-              "layout": "balance_slider",
-              "key": "comparison.nominal_weight",
-              "left_key": "#LOC_Comparison_Balance_Fit",
-              "right_key": "#LOC_Comparison_Balance_Nominal",
-              "resolution": 10
-            },
             {
               "layout": "section",
               "title_key": "#LOC_Comparison_Group_Landing_Title",
@@ -1857,7 +1765,8 @@
                         "comparison.hard_landing_latitude",
                         "comparison.hard_landing_longitude"
                       ],
-                      "picker": true
+                      "picker": true,
+                      "tolerance": "comparison.hard_landing_tolerance"
                     },
                     {
                       "key": "comparison.soft_landing_enabled",
@@ -1865,7 +1774,8 @@
                         "comparison.soft_landing_latitude",
                         "comparison.soft_landing_longitude"
                       ],
-                      "picker": true
+                      "picker": true,
+                      "tolerance": "comparison.soft_landing_tolerance"
                     }
                   ]
                 }
@@ -1882,25 +1792,29 @@
                       "key": "comparison.apogee_altitude_enabled",
                       "values": [
                         "comparison.apogee_altitude"
-                      ]
+                      ],
+                      "tolerance": "comparison.apogee_altitude_tolerance"
                     },
                     {
                       "key": "comparison.apogee_downrange_enabled",
                       "values": [
                         "comparison.apogee_downrange"
-                      ]
+                      ],
+                      "tolerance": "comparison.apogee_downrange_tolerance"
                     },
                     {
                       "key": "comparison.launch_clear_velocity_enabled",
                       "values": [
                         "comparison.launch_clear_velocity"
-                      ]
+                      ],
+                      "tolerance": "comparison.launch_clear_velocity_tolerance"
                     },
                     {
                       "key": "comparison.max_velocity_enabled",
                       "values": [
                         "comparison.max_velocity"
-                      ]
+                      ],
+                      "tolerance": "comparison.max_velocity_tolerance"
                     }
                   ]
                 }
@@ -1921,31 +1835,36 @@
                       "key": "comparison.launch_clear_time_enabled",
                       "values": [
                         "comparison.launch_clear_time"
-                      ]
+                      ],
+                      "tolerance": "comparison.launch_clear_time_tolerance"
                     },
                     {
                       "key": "comparison.apogee_time_enabled",
                       "values": [
                         "comparison.apogee_time"
-                      ]
+                      ],
+                      "tolerance": "comparison.apogee_time_tolerance"
                     },
                     {
                       "key": "comparison.parachute_time_enabled",
                       "values": [
                         "comparison.parachute_time"
-                      ]
+                      ],
+                      "tolerance": "comparison.parachute_time_tolerance"
                     },
                     {
                       "key": "comparison.hard_landing_time_enabled",
                       "values": [
                         "comparison.hard_landing_time"
-                      ]
+                      ],
+                      "tolerance": "comparison.hard_landing_time_tolerance"
                     },
                     {
                       "key": "comparison.soft_landing_time_enabled",
                       "values": [
                         "comparison.soft_landing_time"
-                      ]
+                      ],
+                      "tolerance": "comparison.soft_landing_time_tolerance"
                     }
                   ]
                 }

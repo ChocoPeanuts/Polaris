@@ -73,7 +73,7 @@ void Window::reveal_history(const HistoryEntry& entry){
             if(old&&now)for(auto it=fin_schema().fields().begin();it!=fin_schema().fields().end();++it)if(fin_value(*old,it.key())!=fin_value(*now,it.key())){++count;found=fin_key(payload,id,it.key());}}
         if(count==1)key=QString::fromStdString(found);}
     if(key.isEmpty()||!setting_defined(schema_,key.toStdString()))for(auto it=entry.after.begin();it!=entry.after.end();++it){auto candidate=QString::fromStdString(it.key());if(schema_.has_field(candidate.toStdString())){key=candidate;break;}}
-    auto pageName=setting_defined(schema_,key.toStdString())?QString::fromStdString(setting_field(schema_,key.toStdString()).value("page",std::string{})):QString{};if(key.endsWith("/angle_width"))pageName="uncertainty";if(!page_widgets_.contains(pageName))return;select_page(pageName);auto generation=++history_reveal_generation_;
+    auto pageName=setting_defined(schema_,key.toStdString())?QString::fromStdString(setting_field(schema_,key.toStdString()).value("page",std::string{})):QString{};if(!page_widgets_.contains(pageName))return;select_page(pageName);auto generation=++history_reveal_generation_;
     QTimer::singleShot(0,this,[this,key,pageName,generation](){
         if(generation!=history_reveal_generation_||pages_->currentWidget()!=page_widgets_.value(pageName))return;
         auto* page=page_widgets_.value(pageName);QWidget* target=nullptr;

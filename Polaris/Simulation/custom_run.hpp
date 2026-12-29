@@ -15,6 +15,9 @@ bool custom_output_setting_allowed(const StateSchema&,const std::string&);
 Json custom_output_settings(const StateSchema&,const Json&);
 Json custom_effective_state(const StateSchema&,const Json& baseline,const Json& job);
 Json custom_jobs(const Json& state);
+// The order and the groups of the runs: {"job":id}, or {"id","name","enabled","jobs":[id,...]}. A run that is listed nowhere follows at the end.
+Json custom_outline(const Json& state);
+Json custom_runs(const Json& state);// The runs in that order; a run of a switched-off group is off.
 void validate_custom_jobs(const StateSchema&,const Json& baseline,const Json& jobs,bool require_enabled=true);
 Json run_custom(const StateSchema&,Json,const Json&,const QString&,std::shared_ptr<std::atomic<bool>>,const std::function<void(const Progress&)>&);
 }

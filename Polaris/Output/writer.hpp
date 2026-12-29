@@ -137,13 +137,13 @@ struct MonteCarloScatterPanel {std::string parameter;QString x_label;State x,y,m
 struct MonteCarloScatter {QString title,y_label;size_t cases=0,valid=0;bool search=false;std::vector<MonteCarloScatterPanel> panels;};
 MonteCarloScatter monte_carlo_scatter_data(const StateSchema&,const Json& state,const Json& records,const std::string& summary_key);
 QImage monte_carlo_scatter_image(const MonteCarloScatter&);
-// Monte Carlo outputs by purpose: Off writes the dispersion files, Nominal and Input the comparison files.
+// The Monte Carlo files without and with the comparison: those of the dispersion or those of the search for the targets.
 QStringList collection_files(const Json& state,const QStringList& selected);
-// Input-value comparison with at least one item and one sampled input: Monte Carlo searches toward the input values.
+void check_targets(const StateSchema&,const Json& state);// Matching targets needs one that is on.
+// Matching targets with a sampled input: Monte Carlo searches toward them.
 bool comparison_search(const StateSchema&,const Json& state);
-// Comparison score of each record (lower is closer; NaN when the record is not scored).
-// Records with a positive search_run are scored against the other (uniformly drawn) records.
-State comparison_scores(const StateSchema&,const Json& state,const std::vector<const Json*>& records);
+// Score of each record (lower is closer; NaN when it does not reach a target quantity). nominal: the record of the nominal flight.
+State comparison_scores(const StateSchema&,const Json& state,const Json& nominal,const std::vector<const Json*>& records);
 void write_collection_outputs(const StateSchema&,const Json& state,const Json& records,
     const Json& nominal,const Json& metadata,uint64_t seed,
     const QString& directory,const QStringList& selected,
